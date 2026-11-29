@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>待辦通知｜Smart UKN</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; background: #f4f5f3; color: #1f2937; }
+  header { background: #16503f; color: #fff; padding: 14px 16px; font-weight: 700; }
+  main { padding: 16px; max-width: 480px; margin: 0 auto; }
+  h2 { font-size: 15px; margin: 18px 0 8px; color: #16503f; display: flex; align-items: center; gap: 6px; }
+  h2 .count { background: #b91c1c; color: #fff; font-size: 12px; border-radius: 999px; padding: 1px 8px; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+  .muted { color: #64748b; font-size: 13px; }
+  .msg { font-size: 13px; padding: 8px 10px; border-radius: 6px; margin-bottom: 10px; }
+  .msg.error { background: #fef2f2; color: #b91c1c; }
+  .who { font-size: 13px; color: #475569; margin: 0; }
+  .class-row { display: flex; gap: 12px; align-items: baseline; }
+  .class-time { font-weight: 700; font-size: 14px; white-space: nowrap; min-width: 92px; }
+  .class-name { font-weight: 700; font-size: 15px; }
+  .todo { display: block; text-decoration: none; color: inherit; }
+  .todo-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .tag { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; background: #e8f1ed; color: #16503f; white-space: nowrap; }
+  .due { font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .due.late { color: #b91c1c; }
+  .due.soon { color: #b45309; }
+  .todo-title { font-weight: 700; font-size: 15px; margin-top: 6px; overflow-wrap: anywhere; }
+  .todo-detail { font-size: 13px; color: #64748b; margin-top: 2px; overflow-wrap: anywhere; }
+  .todo-go { font-size: 13px; color: #16503f; font-weight: 700; margin-top: 6px; }
+  a.link-btn { display: block; text-align: center; background: #16503f; color: #fff; text-decoration: none; border-radius: 8px; padding: 12px; font-size: 15px; font-weight: 700; margin-top: 14px; }
+  button.refresh { display: block; width: 100%; background: #fff; color: #16503f; border: 1px solid #16503f; border-radius: 8px; padding: 10px; font-size: 14px; font-weight: 700; margin-top: 10px; }
+  #hint { font-size: 12px; color: #94a3b8; text-align: center; padding: 30px 0; }
+</style>
+</head>
+<body>
+<header>Smart UKN · 待辦通知</header>
+<main>
+  <div id="hint">連接 LINE 中…</div>
+  <div id="app" hidden></div>
+</main>
+<script>
+const LIFF_ID = new URLSearchParams(location.search).get('liffId') || '__LIFF_ID__';
+const WEEKDAY = ['日', '一', '二', '三', '四', '五', '六'];
+// 待辦的 goto 是網站分頁的 DOM id (tab-xxx)；網站網址要用功能代號 (#certs)，tabFromHash() 才找得到對應分頁
+const HASH_OF = {
+  'tab-home': 'home', 'tab-certs': 'certs', 'tab-counseling': 'counseling', 'tab-notices': 'notices',
+  'tab-myclass': 'my-class', 'tab-warning': 'warning', 'tab-services': 'services',
+};
+let idToken = '';
+
+function show(html) {
+  document.getElementById('hint').hidden = true;
+  const app = document.getElementById('app');
+  app.hidden = false;
+  app.innerHTML = html;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function call(path) {
+  const res = await fetch(path, { headers: { 'X-Line-Id-Token': idToken } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || body.status === 'error') throw new Error(body.message || '發生錯誤');
+  return body;
+}
+
+function linkFor(goto) {
+  if (goto === '/admin-workbench' || goto === '/admin') return goto;
+  return '/#' + (HASH_OF[goto] || 'home');
+}
+
+// 跟網站鈴鐺同一套規則：逾期 → 今天到期 → 有期限 → 沒期限
+function dueInfo(item, today) {
+  const due = /^\d{4}-\d{2}-\d{2}$/.test(item.due_date || '') ? item.due_date : '';
+  if (!due) return { rank: 3, label: '', cls: '' };
+  if (due < today) return { rank: 0, label: `已逾期 ${due}`, cls: 'late' };
+  if (due === today) return { rank: 1, label: '今天到期', cls: 'late' };
+  return { rank: 2, label: `期限 ${due}`, cls: 'soon' };
+}
+
+function renderBindPrompt(message) {
+  show(`
+    <div class="card">
+      <p>這個 LINE 帳號還沒綁定 Smart UKN 帳號。請先到網站登入，按「🔗 綁定 LINE」取得代碼，再到「設定常用功能」輸入。</p>
+      ${message ? `<div class="msg error">${esc(message)}</div>` : ''}
+    </div>
+    <a class="link-btn" href="/liff/menu">前往綁定 →</a>`);
+}
+
+function renderClasses(data) {
+  if (data.role !== '老師') return '';
+  const list = data.today_classes || [];
+  const d = new Date(data.today + 'T00:00:00');
+  const body = list.length
+    ? list.map(c => `
+        <div class="card class-row">
+          <div class="class-time">${esc(c.start_time)}–${esc(c.end_time)}</div>
+          <div>
+            <div class="class-name">${esc(c.course_name)}</div>
+            <div class="muted">第 ${c.period_start}${c.period_end !== c.period_start ? `-${c.period_end}` : ''} 節 · ${esc(c.classroom)} · ${esc(c.class_name)}</div>
+          </div>
+        </div>`).join('')
+    : '<div class="card muted">今天沒有排課。</div>';
+  return `<h2>🗓️ 今天的課（週${WEEKDAY[d.getDay()]}）</h2>${body}`;
+}
+
+function renderTodos(data) {
+  const items = (data.items || [])
+    .map(i => ({ ...i, _due: dueInfo(i, data.today) }))
+    .sort((a, b) => a._due.rank - b._due.rank);
+  const body = items.length
+    ? items.map(i => `
+        <a class="card todo" href="${esc(linkFor(i.goto))}">
+          <div class="todo-head">
+            <span class="tag">${esc(i.type)}</span>
+            ${i._due.label ? `<span class="due ${i._due.cls}">${esc(i._due.label)}</span>` : ''}
+          </div>
+          <div class="todo-title">${esc(i.title)}</div>
+          ${i.detail ? `<div class="todo-detail">${esc(i.detail)}</div>` : ''}
+          <div class="todo-go">到網站處理 →</div>
+        </a>`).join('')
+    : '<div class="card muted">目前沒有待處理的事項 👍</div>';
+  return `<h2>📋 待處理事項 ${items.length ? `<span class="count">${items.length}</span>` : ''}</h2>${body}`;
+}
+
+function render(data) {
+  const who = `${esc(data.full_name)}${data.advised_class ? ` · 導師班 ${esc(data.advised_class)}` : ''} · ${esc(data.today)}`;
+  show(`
+    <p class="who">${who}</p>
+    ${renderClasses(data)}
+    ${renderTodos(data)}
+    <p class="muted">點事項會打開網站處理；第一次在 LINE 裡打開網站需要登入一次。</p>
+    <button type="button" class="refresh" onclick="loadTodo()">重新整理</button>`);
+}
+
+async function loadTodo() {
+  try {
+    const res = await call('/api/line/todo');
+    if (!res.data.bound) { renderBindPrompt(); return; }
+    render(res.data);
+  } catch (e) {
+    show(`<div class="card msg error">${esc(e.message)}</div><a class="link-btn" href="/liff/menu">前往綁定或切換帳號 →</a>`);
+  }
+}
+
+(async () => {
+  try {
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) { liff.login(); return; }
+    idToken = liff.getIDToken();
+    if (!idToken) { show('<div class="card msg error">無法取得 LINE 身分權杖，請關閉後重新從選單打開。</div>'); return; }
+    await loadTodo();
+  } catch (e) {
+    show(`<div class="card msg error">LIFF 初始化失敗：${esc(e.message)}</div>`);
+  }
+})();
+</script>
+</body>
+</html>
