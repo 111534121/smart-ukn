@@ -811,7 +811,7 @@
                         <form id="leaveForm" onsubmit="submitLeaveRequest(event)" class="overflow-y-auto p-5 space-y-3 text-sm">
                             <div class="grid grid-cols-2 gap-3">
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">假別</span>
-                                    <select id="leaveType"
+                                    <select id="leaveType" onchange="onLeaveTypeChange()"
                                         class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white">
                                         <option>病假</option>
                                         <option>事假</option>
@@ -825,7 +825,8 @@
                                         <option>婚假</option>
                                         <option>朝會未到</option>
                                         <option>其他</option>
-                                    </select></label>
+                                    </select>
+                                    <span class="block text-[11px] text-slate-400 mt-0.5">只有病假能當天請，其他假別請提前至少一天申請</span></label>
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">開始日期</span>
                                     <input id="leaveStart" type="date" required onchange="onLeaveStartChange()"
                                         class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
@@ -2647,17 +2648,32 @@
 
         function openLeaveModal() {
             document.getElementById('leaveModal').classList.remove('hidden');
-            const today = new Date().toLocaleDateString('sv-SE');
             const startInput = document.getElementById('leaveStart'), endInput = document.getElementById('leaveEnd');
-            startInput.min = today;
-            endInput.min = today;
+            const min = leaveMinStartDate();
+            startInput.min = min;
+            endInput.min = min;
             if (!startInput.value) {
-                startInput.value = today;
+                startInput.value = min;
                 onLeaveStartChange();
             }
         }
         function closeLeaveModal() {
             document.getElementById('leaveModal').classList.add('hidden');
+        }
+        // 只有病假可以當天請 (臨時生病)；其他假別都要提前一天 (跟後端的檢查規則一致)
+        function leaveMinStartDate() {
+            const base = new Date();
+            if (document.getElementById('leaveType').value !== '病假') base.setDate(base.getDate() + 1);
+            return base.toLocaleDateString('sv-SE');
+        }
+        function onLeaveTypeChange() {
+            const startInput = document.getElementById('leaveStart');
+            const min = leaveMinStartDate();
+            startInput.min = min;
+            if (startInput.value && startInput.value < min) {
+                startInput.value = min;
+                onLeaveStartChange();
+            }
         }
         // 開始日期一選：結束日期的最小值跟著變 (不能選比開始日期更早的結束日期)，並重新抓那天的課表給他勾節次
         async function onLeaveStartChange() {
@@ -2679,6 +2695,7 @@
                     <label class="flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 cursor-pointer">
                         <input type="checkbox" value="${p.period}" onchange="onLeavePeriodToggle()" class="leave-period-check">
                         <span class="font-semibold text-slate-700 w-10">第${p.period}節</span>
+                        <span class="text-slate-400 w-24 text-[11px] whitespace-nowrap">${p.start_time ? `${p.start_time}-${p.end_time}` : ''}</span>
                         <span class="text-slate-500">${escapeHtml(p.course_name || '（無課）')}</span>
                     </label>`).join('') || '<p class="text-slate-400 px-3 py-2">當天沒有排課</p>';
             } catch (err) {

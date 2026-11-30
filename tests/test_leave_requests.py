@@ -26,6 +26,15 @@ def test_submit_rejects_past_start_date(client, login):
     assert submit(client, start_date=yesterday, end_date=yesterday).status_code == 400
 
 
+def test_only_sick_leave_can_start_today(client, login, offline_db):
+    login("student1")
+    today = date.today().isoformat()
+    res = submit(client, leave_type="病假", start_date=today, end_date=today)
+    assert res.status_code == 201
+    client.delete(f"/api/student/leave-requests/{res.get_json()['data']['id']}")
+    assert submit(client, leave_type="事假", start_date=today, end_date=today).status_code == 400
+
+
 def test_submit_rejects_meaningless_reason(client, login):
     login("student1")
     assert submit(client, reason="1").status_code == 400  # 太短

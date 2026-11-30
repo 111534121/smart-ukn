@@ -4568,7 +4568,10 @@ def leave_request_day_schedule():
         for p in range(r["period_start"], r["period_end"] + 1):
             periods[p] = r["course_name"]
     max_period = max([8] + list(periods.keys()))
-    data = [{"period": p, "course_name": periods.get(p, "")} for p in range(1, max_period + 1)]
+    data = [{"period": p, "course_name": periods.get(p, ""),
+             "start_time": dashboard_demo.PERIOD_TIMES.get(p, ("", ""))[0],
+             "end_time": dashboard_demo.PERIOD_TIMES.get(p, ("", ""))[1]}
+            for p in range(1, max_period + 1)]
     return jsonify({"status": "success", "data": data}), 200
 
 @app.route("/api/student/leave-requests", methods=["POST"])
@@ -4589,8 +4592,11 @@ def submit_leave_request():
         end = datetime.strptime(end_date, "%Y-%m-%d").date()
     except ValueError:
         return jsonify({"status": "error", "message": "日期格式須為 YYYY-MM-DD"}), 400
-    if start < date.today():
-        return jsonify({"status": "error", "message": "開始日期不能選今天以前的日期"}), 400
+    # 只有病假可以當天請 (臨時生病)；其他假別都算可以事先規劃，至少要提前一天申請
+    earliest_start = date.today() if leave_type == "病假" else date.today() + timedelta(days=1)
+    if start < earliest_start:
+        message = "開始日期不能選今天以前的日期" if leave_type == "病假" else "病假以外的假別須提前至少一天申請，開始日期最早只能選明天"
+        return jsonify({"status": "error", "message": message}), 400
     if end < start:
         return jsonify({"status": "error", "message": "結束日期不可早於開始日期"}), 400
     if (end - start).days > 30:
