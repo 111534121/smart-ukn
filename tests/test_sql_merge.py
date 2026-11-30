@@ -175,6 +175,26 @@ def test_smart_ukn_foreign_keys_integrity():
                     row_dict[cname] = v
             table_data[tbl].append(row_dict)
 
+    # 真實資料區塊 (陳奕臻、呂泑禎) 用 INSERT INTO ... SELECT ... FROM DUAL WHERE NOT EXISTS
+    # 寫法 (帳號可能已存在就跳過)，不是 VALUES，上面的 insert_regex 不會比對到，這裡另外補抓
+    insert_select_regex = re.compile(
+        r'INSERT INTO `([a-zA-Z0-9_]+)`\s*\(([^)]+)\)\s*SELECT\s*(.*?)\s*FROM DUAL WHERE NOT EXISTS',
+        re.DOTALL | re.IGNORECASE
+    )
+    for m in insert_select_regex.finditer(content):
+        tbl = m.group(1)
+        col_names = [c.strip().replace("`", "") for c in m.group(2).split(",")]
+        row_dict = {}
+        for idx, raw_val in enumerate(split_cols(m.group(3))):
+            v = raw_val.strip()
+            if idx < len(col_names):
+                if v == "NULL":
+                    v = None
+                elif (v.startswith("'") and v.endswith("'")) or (v.startswith('"') and v.endswith('"')):
+                    v = v[1:-1]
+                row_dict[col_names[idx]] = v
+        table_data[tbl].append(row_dict)
+
     # 提取 Foreign Keys
     fk_regex = re.compile(
         r'ALTER TABLE `([a-zA-Z0-9_]+)`\s+ADD CONSTRAINT `([a-zA-Z0-9_]+)`\s+FOREIGN KEY\s*\(`([a-zA-Z0-9_]+)`\)\s+REFERENCES `([a-zA-Z0-9_]+)`\s*\(`([a-zA-Z0-9_]+)`\)',
