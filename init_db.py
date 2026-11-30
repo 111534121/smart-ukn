@@ -535,6 +535,21 @@ def init_database():
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         """)
 
+        # 請假表補上出校/返校時間與附加證明 (既有資料庫升級用，已存在就略過)
+        for column, definition in (
+            ("out_time", "time DEFAULT NULL"),
+            ("return_time", "time DEFAULT NULL"),
+            ("attachment_url", "varchar(255) DEFAULT NULL"),
+            ("attachment_name", "varchar(255) DEFAULT NULL"),
+        ):
+            cursor.execute("""
+                SELECT COUNT(*) FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'leave_requests' AND COLUMN_NAME = %s
+            """, (column,))
+            if cursor.fetchone()[0] == 0:
+                cursor.execute(f"ALTER TABLE `leave_requests` ADD COLUMN `{column}` {definition}")
+                print(f"✅ leave_requests 已新增 {column} 欄位")
+
         # 獎助學金比對：students 補上需要的欄位 (既有資料庫升級用，已存在就略過)
         #   grade_level 另外存放而非由入學年推算，因休學、延修會讓年級與入學年不一致
         #   identity_type 為身分別 (低收入戶、中低收入戶、原住民、身心障礙)，多個以逗號分隔

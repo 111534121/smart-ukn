@@ -1,4 +1,7 @@
-LEAVE = {"leave_type": "病假", "start_date": "2026-10-08", "end_date": "2026-10-08", "periods": "3-4", "reason": "發燒就醫"}
+from datetime import date, timedelta
+
+_TOMORROW = (date.today() + timedelta(days=1)).isoformat()
+LEAVE = {"leave_type": "病假", "start_date": _TOMORROW, "end_date": _TOMORROW, "periods": "3-4", "reason": "發燒就醫"}
 
 
 def submit(client, **overrides):
@@ -9,10 +12,16 @@ def test_submit_validation(client, login):
     login("student1")
     assert submit(client, leave_type="颱風假").status_code == 400
     assert submit(client, start_date="2026/10/08").status_code == 400
-    assert submit(client, end_date="2026-10-01").status_code == 400
+    assert submit(client, end_date=date.today().isoformat()).status_code == 400  # 結束日期早於開始日期
     assert submit(client, periods="第三節").status_code == 400
     assert submit(client, reason="").status_code == 400
-    assert submit(client, end_date="2026-12-31").status_code == 400
+    assert submit(client, end_date=(date.today() + timedelta(days=40)).isoformat()).status_code == 400  # 超過 30 天
+
+
+def test_submit_rejects_past_start_date(client, login):
+    login("student1")
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    assert submit(client, start_date=yesterday, end_date=yesterday).status_code == 400
 
 
 def test_only_students_can_submit(client, login):

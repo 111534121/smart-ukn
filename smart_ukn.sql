@@ -1811,7 +1811,11 @@ CREATE TABLE `leave_requests` (
   `reason` varchar(255) DEFAULT NULL,
   `status` enum('待審核','已核准','已退回') NOT NULL DEFAULT '待審核',
   `review_note` varchar(255) NOT NULL DEFAULT '',
-  `submitted_at` datetime NOT NULL
+  `submitted_at` datetime NOT NULL,
+  `out_time` time DEFAULT NULL,
+  `return_time` time DEFAULT NULL,
+  `attachment_url` varchar(255) DEFAULT NULL,
+  `attachment_name` varchar(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --

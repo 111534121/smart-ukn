@@ -26,7 +26,7 @@ import threading
 import time
 from collections import deque
 from io import StringIO
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from attendance.sources import MemoryAttendanceSource, MySQLAttendanceSource, VALID_TYPES as ATTENDANCE_TYPES
 from attendance.policy import summarize_attendance
 from attendance.notify import send_pending_notifications, get_mailer, campus_email, NOTIFY_SUBJECT
@@ -4549,15 +4549,20 @@ def notify_leave_result(student_id):
     except Exception:
         return False
 
+LEAVE_ATTACHMENT_EXTENSIONS = {"pdf", "png", "jpg", "jpeg", "webp"}
+
 @app.route("/api/student/leave-requests", methods=["POST"])
 @role_required("學生")
 def submit_leave_request():
-    data = request.get_json(silent=True) or {}
+    # 前端有附加證明時會送 multipart/form-data；沒有的話(或舊版呼叫方式)仍相容純 JSON
+    data = request.form if request.form or request.files else (request.get_json(silent=True) or {})
     leave_type = str(data.get("leave_type", "")).strip()
     start_date = str(data.get("start_date", "")).strip()
     end_date = str(data.get("end_date", "")).strip() or start_date
     periods = str(data.get("periods", "")).strip() or None
     reason = str(data.get("reason", "")).strip()
+    out_time = str(data.get("out_time", "")).strip() or None
+    return_time = str(data.get("return_time", "")).strip() or None
 
     if leave_type not in LEAVE_TYPES:
         return jsonify({"status": "error", "message": f"假別須為 {'/'.join(LEAVE_TYPES)}"}), 400
@@ -4566,6 +4571,8 @@ def submit_leave_request():
         end = datetime.strptime(end_date, "%Y-%m-%d").date()
     except ValueError:
         return jsonify({"status": "error", "message": "日期格式須為 YYYY-MM-DD"}), 400
+    if start < date.today():
+        return jsonify({"status": "error", "message": "開始日期不能選今天以前的日期"}), 400
     if end < start:
         return jsonify({"status": "error", "message": "結束日期不可早於開始日期"}), 400
     if (end - start).days > 30:
@@ -4574,10 +4581,25 @@ def submit_leave_request():
         return jsonify({"status": "error", "message": "節次格式例如 3 或 3-4"}), 400
     if not reason:
         return jsonify({"status": "error", "message": "請填寫請假事由"}), 400
+    for label, value in (("出校時間", out_time), ("返校時間", return_time)):
+        if value and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", value):
+            return jsonify({"status": "error", "message": f"{label}格式須為 HH:MM"}), 400
+
+    attachment_url = attachment_name = None
+    file_obj = request.files.get("attachment")
+    if file_obj and file_obj.filename:
+        ext = file_obj.filename.rsplit(".", 1)[-1].lower() if "." in file_obj.filename else ""
+        if ext not in LEAVE_ATTACHMENT_EXTENSIONS:
+            return jsonify({"status": "error", "message": "附加證明僅限 PDF、JPG、PNG、WEBP 格式"}), 400
+        attachment_url, attachment_name, _ = save_uploaded_file(file_obj, prefix=f"leave_{session['student_id']}")
+        if not attachment_url:
+            return jsonify({"status": "error", "message": "附加證明格式不支援，僅限 PDF、JPG、PNG、WEBP"}), 400
 
     try:
         record = get_dashboard_source().add_leave_request(
-            session["student_id"], leave_type, start_date, end_date, periods, reason[:255])
+            session["student_id"], leave_type, start_date, end_date, periods, reason[:255],
+            out_time=out_time, return_time=return_time,
+            attachment_url=attachment_url, attachment_name=attachment_name)
     except Exception as e:
         return jsonify({"status": "error", "message": f"送出失敗：{e}"}), 500
     return jsonify({"status": "success", "message": "假單已送出，等待導師審核", "data": record}), 201

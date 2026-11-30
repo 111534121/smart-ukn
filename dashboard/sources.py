@@ -35,7 +35,8 @@ class DashboardSource:
         """該生請假紀錄 (新到舊)"""
         raise NotImplementedError
 
-    def add_leave_request(self, student_id, leave_type, start_date, end_date, periods, reason):
+    def add_leave_request(self, student_id, leave_type, start_date, end_date, periods, reason,
+                           out_time=None, return_time=None, attachment_url=None, attachment_name=None):
         """新增一筆待審核假單，回傳新紀錄"""
         raise NotImplementedError
 
@@ -80,6 +81,14 @@ def _fmt(value, with_time=False):
     if isinstance(value, date):
         return value.strftime("%Y-%m-%d")
     return value
+
+
+def _fmt_time(value):
+    """MySQL 的 TIME 欄位 mysql.connector 讀回來是 timedelta，轉成 HH:MM 字串給前端"""
+    if value is None:
+        return None
+    total_minutes = int(value.total_seconds()) // 60
+    return f"{total_minutes // 60:02d}:{total_minutes % 60:02d}"
 
 
 def _for_student(row, class_name, student_id):
@@ -133,12 +142,15 @@ class MemoryDashboardSource(DashboardSource):
         rows = [dict(r) for r in self._leave_requests if r["student_id"] == student_id]
         return sorted(rows, key=lambda r: r["submitted_at"], reverse=True)
 
-    def add_leave_request(self, student_id, leave_type, start_date, end_date, periods, reason):
+    def add_leave_request(self, student_id, leave_type, start_date, end_date, periods, reason,
+                           out_time=None, return_time=None, attachment_url=None, attachment_name=None):
         record = {
             "id": max((r["id"] for r in self._leave_requests), default=0) + 1,
             "student_id": student_id, "leave_type": leave_type, "start_date": start_date, "end_date": end_date,
             "periods": periods, "reason": reason, "status": LEAVE_PENDING, "review_note": "",
-            "submitted_at": datetime.now().strftime("%Y-%m-%d %H:%M")
+            "submitted_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "out_time": out_time, "return_time": return_time,
+            "attachment_url": attachment_url, "attachment_name": attachment_name,
         }
         self._leave_requests.append(record)
         return dict(record)
@@ -243,7 +255,8 @@ class MySQLDashboardSource(DashboardSource):
         """, (student_id, class_name, student_id))
         return [{**r, "due_at": _fmt(r["due_at"], with_time=True), "submitted": bool(r["submitted"])} for r in rows]
 
-    _LEAVE_COLUMNS = "id, student_id, leave_type, start_date, end_date, periods, reason, status, review_note, submitted_at"
+    _LEAVE_COLUMNS = ("id, student_id, leave_type, start_date, end_date, periods, reason, status, review_note, "
+                      "submitted_at, out_time, return_time, attachment_url, attachment_name")
 
     @staticmethod
     def _leave_row(r):
@@ -251,7 +264,9 @@ class MySQLDashboardSource(DashboardSource):
             **r,
             "start_date": _fmt(r["start_date"]),
             "end_date": _fmt(r["end_date"]),
-            "submitted_at": _fmt(r["submitted_at"], with_time=True)
+            "submitted_at": _fmt(r["submitted_at"], with_time=True),
+            "out_time": _fmt_time(r.get("out_time")),
+            "return_time": _fmt_time(r.get("return_time")),
         }
 
     def list_leave_requests(self, student_id):
@@ -263,16 +278,19 @@ class MySQLDashboardSource(DashboardSource):
         """, (student_id,))
         return [self._leave_row(r) for r in rows]
 
-    def add_leave_request(self, student_id, leave_type, start_date, end_date, periods, reason):
+    def add_leave_request(self, student_id, leave_type, start_date, end_date, periods, reason,
+                           out_time=None, return_time=None, attachment_url=None, attachment_name=None):
         conn = self._connect()
         if not conn:
             raise ConnectionError("MySQL 無法連線")
         try:
             cursor = conn.cursor()
             cursor.execute("""
-                INSERT INTO leave_requests (student_id, leave_type, start_date, end_date, periods, reason, status, submitted_at)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, NOW())
-            """, (student_id, leave_type, start_date, end_date, periods, reason, LEAVE_PENDING))
+                INSERT INTO leave_requests (student_id, leave_type, start_date, end_date, periods, reason, status,
+                                             submitted_at, out_time, return_time, attachment_url, attachment_name)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, NOW(), %s, %s, %s, %s)
+            """, (student_id, leave_type, start_date, end_date, periods, reason, LEAVE_PENDING,
+                  out_time, return_time, attachment_url, attachment_name))
             conn.commit()
             new_id = cursor.lastrowid
             cursor.close()
