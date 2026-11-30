@@ -89,6 +89,11 @@ function openModal(title, html, wide = false) {
 function closeModal() {
     document.getElementById('uiModal').classList.add('hidden');
     document.body.style.overflow = '';
+    // 關掉「綁定 LINE」視窗時順便重新整理置頂區塊的狀態，不用手動重新整理整個頁面
+    if (lineBindModalOpen) {
+        lineBindModalOpen = false;
+        loadPinned();
+    }
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeMegaPanel(); } });
 
@@ -329,7 +334,10 @@ async function loadPinned() {
 
 // ---------- 綁定 LINE：取代碼，在 LINE「設定常用功能」輸入即可同步置頂清單 ----------
 
+let lineBindModalOpen = false;
+
 async function openLineBindModal() {
+    lineBindModalOpen = true;
     openModal('綁定 LINE', '<div class="text-sm text-slate-500">取得代碼中…</div>');
     try {
         const res = await api('/api/line/bind/start', { method: 'POST' });
