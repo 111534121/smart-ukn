@@ -38,7 +38,7 @@ from datetime import datetime, timedelta, timezone
 from attendance.sources import MemoryAttendanceSource, MySQLAttendanceSource, VALID_TYPES as ATTENDANCE_TYPES
 from attendance.policy import summarize_attendance
 from attendance.notify import send_pending_notifications, get_mailer, campus_email
-from dashboard.sources import MemoryDashboardSource, MySQLDashboardSource
+from dashboard.sources import MemoryDashboardSource, MySQLDashboardSource, PersonalScheduleSnapshotSource
 from dashboard.summary import build_dashboard
 from dashboard import demo_data as dashboard_demo
 from scholarship_demo import DEMO_SCHOLARSHIPS, DEMO_SCHOLARSHIP_PROFILES
@@ -4303,7 +4303,11 @@ DEMO_DASHBOARD_SOURCE = MemoryDashboardSource(
 def get_dashboard_source():
     """資料來源切換點：MySQL 可用且已建表時讀資料庫，否則使用記憶體示範資料"""
     source = MySQLDashboardSource(get_db_connection)
-    return source if source.is_available() else DEMO_DASHBOARD_SOURCE
+    source = source if source.is_available() else DEMO_DASHBOARD_SOURCE
+    # 校方目前未提供正式串接；僅本人顯示已人工核對的 1151 學期快照。
+    if session.get("role") == "學生" and session.get("student_id") == "111534117":
+        return PersonalScheduleSnapshotSource(source)
+    return source
 
 # ---------- Moodle 數位學習平台串接 (作業與繳交狀態) ----------
 #   學生輸入 Moodle 帳密 → 換成權杖後只存權杖；儀表板開啟時同步 (moodle_sync/assignments.py 有 3 分鐘快取)
@@ -4390,6 +4394,19 @@ def get_student_dashboard():
     class_name = student_class_name(student_id)
     data = build_dashboard(source, class_name, student_id, now)
     data["moodle"] = moodle
+    # 學生本人可查看從校方請假畫面手動匯入的歷史快照；不作為本平台請假審核資料。
+    data["external_leave_snapshot"] = []
+    if session.get("role") == "學生":
+        snapshot_rows = fetch_db_rows(
+            "SELECT external_id, leave_type, start_date, end_date, status, captured_on "
+            "FROM external_leave_snapshots WHERE student_id = %s ORDER BY start_date DESC",
+            (student_id,)
+        )
+        if snapshot_rows:
+            data["external_leave_snapshot"] = [
+                {**r, "start_date": str(r["start_date"]), "end_date": str(r["end_date"]),
+                 "captured_on": str(r["captured_on"])} for r in snapshot_rows
+            ]
 
     attendance = summarize_attendance(get_attendance_source().list_records(student_id), course_weekly_hours(), course_semester_hours(), current_attendance_semester())
     data["attendance"] = {

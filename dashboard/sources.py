@@ -15,6 +15,7 @@ class DashboardSource:
 
     name = "base"
 
+
     def list_schedule(self, class_name, student_id):
         """整班課表 + 該生個人加選 (重補修)"""
         raise NotImplementedError
@@ -54,6 +55,21 @@ class DashboardSource:
     def cancel_leave_request(self, leave_id, student_id):
         """學生撤回自己尚未審核的假單；回傳是否撤回成功"""
         raise NotImplementedError
+
+
+class PersonalScheduleSnapshotSource:
+    """Delegate other dashboard data and use the captured timetable for one student."""
+
+    def __init__(self, source):
+        self._source = source
+        self.name = "official_snapshot"
+
+    def __getattr__(self, name):
+        return getattr(self._source, name)
+
+    def list_schedule(self, class_name, student_id):
+        from .official_schedule_snapshot import STUDENT_ID, rows
+        return rows() if student_id == STUDENT_ID else self._source.list_schedule(class_name, student_id)
 
 
 LEAVE_PENDING = "待審核"
@@ -165,7 +181,8 @@ class MySQLDashboardSource(DashboardSource):
     def is_available(self):
         """MySQL 可連線且儀表板資料表已建立"""
         try:
-            self._query("SELECT 1 FROM class_schedule LIMIT 1")
+            # 舊版資料表可能已存在，但缺少目前儀表板讀取所需欄位。
+            self._query("SELECT activity_type, allow_retake_overlap FROM class_schedule LIMIT 1")
             self._query("SELECT 1 FROM leave_requests LIMIT 1")
             return True
         except Exception:

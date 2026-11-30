@@ -28,7 +28,7 @@ def _class_item(row, day, now):
         "start_time": start,
         "end_time": end,
         "status": status,
-        "is_personal": bool(row.get("student_id")),
+        "is_personal": bool(row.get("student_id")) and not row.get("schedule_snapshot"),
     }
 
 
