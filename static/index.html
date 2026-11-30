@@ -2598,8 +2598,9 @@
             // 精簡首頁：登入後所有身分都用 (排版見 <style> 的 #tab-home.simple-home)；訪客維持完整入口頁
             document.getElementById('tab-home').classList.toggle('simple-home', !!currentUser.role && currentUser.role !== '訪客');
             if (!isStudentLoggedIn()) {
-                // 教職員/管理員不顯示登入提示
+                // 教職員/管理員不顯示登入提示；之前顯示過的學生區塊 (例如換帳號登入) 也要收起來
                 guest.classList.toggle('hidden', currentUser.role !== '訪客');
+                section.classList.add('hidden');
                 return;
             }
             try {
@@ -2650,6 +2651,16 @@
                     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
                 });
                 const data = await res.json();
+                if (res.status === 401 || res.status === 403) {
+                    // 常見原因：在別的分頁登出或換成老師/行政帳號，這頁還停在學生畫面
+                    const me = await fetch('/api/auth/me').then(r => r.json()).catch(() => ({}));
+                    const role = me.role || me.user?.role;
+                    showLeaveFormMsg(role && role !== '學生'
+                        ? `目前登入的是「${role}」帳號，只有學生能請假。畫面將重新整理…`
+                        : '登入狀態已變更，請重新登入學生帳號。畫面將重新整理…', false);
+                    setTimeout(() => location.reload(), 2500);
+                    return;
+                }
                 showLeaveFormMsg(data.message || (res.ok ? '已送出' : '送出失敗'), res.ok);
                 if (res.ok) {
                     e.target.reset();
