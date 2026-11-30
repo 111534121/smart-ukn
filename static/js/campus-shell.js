@@ -17,7 +17,7 @@ const FEATURES = [
     { key: 'warning', tab: 'tab-warning', name: '學業預警', icon: '⚠️', group: '學習', desc: '這學期不及格科目與擋修提醒', staff: { group: '導師班', desc: '導師班誰有科目沒過、誰要特別注意（行政人員可用學號查詢）' } },
     { key: 'retake', tab: 'tab-retake', name: '重補修推薦', icon: '🔁', group: '學習', desc: '沒過的科目哪班可以補、會不會衝堂' },
     { key: 'conduct', tab: 'tab-conduct', name: '我的操行', icon: '🎖️', group: '學習', desc: '操行成績、獎懲與怎麼算的' },
-    { key: 'assistant', tab: 'tab-assistant', name: '申請問題小幫手', icon: '🤖', group: '校務', desc: '一句話問要辦什麼、怎麼辦，或直接瀏覽全部規章與流程', staff: false },
+    { key: 'assistant', tab: 'tab-assistant', name: '智慧搜尋', icon: '🔍', group: '校務', desc: '一句話問要辦什麼、怎麼辦，或直接瀏覽全部規章與流程', staff: false },
     { key: 'checklist', tab: 'tab-checklist', name: '行政申請流程', icon: '📝', group: '校務', desc: '要準備什麼、去哪裡辦', staff: false },
     { key: 'calendar', tab: 'tab-calendar', name: '行事曆', icon: '📅', group: '校務', desc: '假日、申辦期限與我的行程' },
     { key: 'scholarship', tab: 'tab-scholarship', name: '獎助學金檢核', icon: '💰', group: '校務', desc: '勾選看看自己符不符合', staff: false },
@@ -27,7 +27,7 @@ const FEATURES = [
     { key: 'events', tab: 'tab-events', name: '活動報名', icon: '🎉', group: '校園生活', desc: '線上報名校園活動，查看我的報名與通知狀態' },
     { key: 'map', tab: 'tab-map', name: '校園地圖與老師辦公室', icon: '🗺️', group: '校園生活', desc: '找教室、看老師現在有沒有課、查教師專長與專題指導' },
     { key: 'traffic', tab: 'tab-traffic', name: '天氣與交通', icon: '🚌', group: '校園生活', desc: '目前天氣、預報與上學路線', staff: false },
-    { key: 'links', tab: 'tab-links', name: '購書與常用系統', icon: '🔗', group: '校園生活', desc: '直接連到要用的系統', staff: false },
+    { key: 'links', tab: 'tab-links', name: '常用系統', icon: '🔗', group: '校園生活', desc: '直接連到要用的系統', staff: false },
     { key: 'notices', tab: 'tab-notices', name: '班級通知', icon: '📣', group: '社群', desc: '導師、任課老師發給你的通知', staff: { group: '學習', desc: '發給導師班、課程廣播；教職員可廣播科系、年級、全校' } },
     { key: 'meetings', tab: 'tab-meetings', name: '線上會議', icon: '🎥', group: '社群', desc: '開視訊會議、邀請同學老師、用邀請碼加入' },
 ];

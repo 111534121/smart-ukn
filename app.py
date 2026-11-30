@@ -1696,7 +1696,7 @@ def load_unmatched_queries():
     return rows
 
 # 【功能：首頁快速搜尋】先把口語換成正式名稱 (同義詞)，再依關鍵字/名稱/分類/內文命中給分，取最高分的規章
-# (原「AI 智慧校規」頁面已併入「申請問題小幫手」；這支 API 現由首頁快速搜尋 home-portal.js 使用)
+# (原「AI 智慧校規」頁面已併入「智慧搜尋」；這支 API 現由首頁快速搜尋 home-portal.js 使用)
 @app.route("/api/search", methods=["POST"])
 def search_knowledge():
     data = request.get_json(silent=True) or {}
@@ -4787,13 +4787,29 @@ faculty.init_app(app, SimpleNamespace(
 # AI 申辦小幫手 (assistant 套件)：先查資料庫，有設定 Claude 時再由 Claude 整理成口語回答
 import assistant
 
+from assistant import site_features as assistant_site_features
+
 def load_synonyms_for_assistant():
-    """同義詞轉成 {口語關鍵字: 官方名稱} 字典，供小幫手比對用；資料來源與其他地方共用 load_synonyms()"""
-    return {r["user_keyword"]: r["official_term"] for r in load_synonyms()}
+    """同義詞轉成 {口語關鍵字: [官方名稱…]} 字典，供智慧搜尋比對用。
+    資料庫 (管理員在後台加的)、官網規章的口語說法 (campus/official_rules.py) 與本站功能的說法全部合併"""
+    merged = {w: list(terms) for w, terms in assistant_site_features.SYNONYMS.items()}
+    pairs = [(word, term) for _, word, term in OFFICIAL_SYNONYMS] + [(r["user_keyword"], r["official_term"]) for r in load_synonyms()]
+    for word, term in pairs:
+        if term not in merged.setdefault(word, []):
+            merged[word].insert(0, term)
+    return merged
+
+def load_rules_for_assistant():
+    """資料庫的規章 + 資料庫還沒有的官網規章 (同名以資料庫為準) + 本站功能，
+    這樣就算組員的資料庫只有幾筆示範規章，智慧搜尋也找得到休學、轉系、宿舍等問題"""
+    rules = list(load_rules())
+    terms = {str(r.get("official_term") or "") for r in rules}
+    rules += [dict(r) for r in OFFICIAL_RULES if r["official_term"] not in terms]
+    return rules + assistant_site_features.RULES
 
 assistant.init_app(app, SimpleNamespace(
     load_checklists=load_checklists,
-    load_rules=load_rules,
+    load_rules=load_rules_for_assistant,
     load_synonyms=load_synonyms_for_assistant,
     log_search=log_search,
     record_unmatched_query=record_unmatched_query,

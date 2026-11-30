@@ -20,6 +20,7 @@ from types import SimpleNamespace
 from flask import Blueprint, jsonify, request
 
 from .logic import MAX_QUESTION_LEN, local_answer, retrieve
+from .site_features import suggest_offices
 
 bp = Blueprint("assistant", __name__)
 deps = SimpleNamespace()
@@ -27,8 +28,8 @@ log = logging.getLogger(__name__)
 
 CLAUDE_MODEL = "claude-opus-5-5"
 CLAUDE_TIMEOUT_SECONDS = 30
-# 每個來源 10 分鐘內最多問 20 次 (Claude 依用量計費)
-RATE_LIMIT, RATE_WINDOW_SECONDS = 20, 600
+# 每個來源 10 分鐘內最多問 60 次 (Claude 依用量計費；展示時常常連續問很多題)
+RATE_LIMIT, RATE_WINDOW_SECONDS = 60, 600
 _rate_lock = threading.Lock()
 _recent = {}
 _client = None
@@ -135,7 +136,7 @@ def _rule_payload(score, r):
     content = str(r.get("content") or "")
     return {"id": r.get("id"), "title": r.get("official_term") or r.get("keyword"), "subcategory": r.get("subcategory"),
             "excerpt": content[:160] + ("…" if len(content) > 160 else ""), "doc_name": r.get("doc_name"),
-            "page": r.get("page"), "url": r.get("url"), "score": score}
+            "page": r.get("page"), "url": r.get("url"), "feature": bool(r.get("feature")), "score": score}
 
 
 @bp.route("/api/assistant/ask", methods=["POST"])
@@ -146,7 +147,8 @@ def ask():
         return jsonify({"status": "error", "message": "請描述一下你的狀況，例如「生病不能去上課怎麼辦」"}), 400
     if len(question) > MAX_QUESTION_LEN:
         return jsonify({"status": "error", "message": f"問題請在 {MAX_QUESTION_LEN} 字以內"}), 400
-    if _too_many(request.remote_addr or "unknown"):
+    # 只有會呼叫 Claude (依用量計費) 時才限制次數；純資料庫比對不花錢，展示時怎麼問都可以
+    if claude_enabled() and _too_many(request.remote_addr or "unknown"):
         return jsonify({"status": "error", "message": "問得太頻繁了，請稍後再試"}), 429
 
     found = retrieve(question, deps.load_checklists(), deps.load_rules(), deps.load_synonyms())
@@ -163,6 +165,11 @@ def ask():
         mode = "claude" if answer else "local"
     if not answer:
         answer = local_answer(flows, rules)
+    contacts, office_hit = suggest_offices(question, deps.contacts)
+    if not matched and office_hit:
+        c = contacts[0]
+        answer = (f"資料庫還沒有這件事的申辦流程，這類問題通常由「{c['office']}」承辦（{c['location']}，{c['phone']}），"
+                  f"建議直接洽詢。你的問題已經記錄下來，管理員會補上答案。")
 
     return jsonify({
         "status": "success",
@@ -173,7 +180,8 @@ def ask():
         "understood_as": found["terms"],
         "flows": [_flow_payload(s, f) for s, f in found["flows"]],
         "rules": [_rule_payload(s, r) for s, r in found["rules"]],
-        "contacts": [] if matched else deps.contacts,
+        "contacts": [] if matched else contacts,
+        "office_suggested": (not matched) and office_hit,
     }), 200
 
 

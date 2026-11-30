@@ -213,14 +213,25 @@ function renderAssistantAnswers() {
                     </div>
                 </div>
                 ${a.flows.length ? `<div class="space-y-2"><h3 class="text-xs font-bold text-slate-600">相關申請步驟</h3>${a.flows.map((f, j) => renderAssistantFlow(f, i === 0 && j === 0)).join('')}</div>` : ''}
-                ${a.rules.length ? `<div class="space-y-1.5"><h3 class="text-xs font-bold text-slate-600">相關規章</h3>${a.rules.map(r => `
+                ${a.rules.some(r => r.feature) ? `<div class="space-y-1.5"><h3 class="text-xs font-bold text-slate-600">本站可以辦的功能</h3>${a.rules.filter(r => r.feature).map(r => `
+                    <a href="${escapeHtml(r.url)}" class="block text-xs rounded bg-ukn-50 border border-ukn-200 px-3 py-2 hover:bg-ukn-100"><span class="font-semibold text-ukn-800">${escapeHtml(r.title)} →</span>
+                        <p class="text-slate-600 mt-0.5">${escapeHtml(r.excerpt)}</p></a>`).join('')}</div>` : ''}
+                ${a.rules.some(r => !r.feature) ? `<div class="space-y-1.5"><h3 class="text-xs font-bold text-slate-600">相關規章</h3>${a.rules.filter(r => !r.feature).map(r => `
                     <div class="text-xs rounded bg-slate-50 border border-slate-200 px-3 py-2"><span class="font-semibold text-slate-800">${escapeHtml(r.title)}</span>
                         <span class="text-slate-500">《${escapeHtml(r.doc_name || '')}》${r.page ? ` 第 ${escapeHtml(r.page)} 頁` : ''}</span>
                         <p class="text-slate-600 mt-0.5">${escapeHtml(r.excerpt)}</p>
                         ${r.url ? `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" class="text-ukn-700 hover:underline">原文 ↗</a>` : ''}</div>`).join('')}</div>` : ''}
-                ${a.contacts.length ? `<div class="space-y-1"><h3 class="text-xs font-bold text-slate-600">可以洽詢的處室</h3>${a.contacts.map(c => `
-                    <div class="text-xs text-slate-600">${escapeHtml(c.office)}：${escapeHtml(c.location)}，${escapeHtml(c.phone)}（${escapeHtml(c.business)}）</div>`).join('')}
-                    <p class="text-[11px] text-slate-400">這個問題已記錄下來，管理員會補上對應的說法。</p></div>` : ''}
+                ${a.contacts.length ? `<div class="space-y-2 rounded border border-amber-200 bg-amber-50 p-3">
+                    <h3 class="text-xs font-bold text-amber-900">🙋 轉交承辦處室</h3>
+                    ${a.office_suggested ? `<div class="rounded bg-white border border-amber-300 px-3 py-2 text-sm">
+                        <div class="font-semibold text-slate-900">建議洽詢：${escapeHtml(a.contacts[0].office)}</div>
+                        <div class="text-xs text-slate-600">📍 ${escapeHtml(a.contacts[0].location)}　☎️ ${escapeHtml(a.contacts[0].phone)}</div>
+                        <div class="text-[11px] text-slate-500">承辦：${escapeHtml(a.contacts[0].business)}</div></div>` : ''}
+                    <details ${a.office_suggested ? '' : 'open'}><summary class="cursor-pointer text-xs text-amber-900">${a.office_suggested ? '其他處室' : '可以洽詢的處室'}</summary>
+                        ${a.contacts.slice(a.office_suggested ? 1 : 0).map(c => `<div class="text-xs text-slate-600 mt-1">${escapeHtml(c.office)}：${escapeHtml(c.location)}，${escapeHtml(c.phone)}（${escapeHtml(c.business)}）</div>`).join('')}</details>
+                    <div class="flex flex-wrap gap-2 text-xs">
+                        <a href="#checklist" class="px-2 py-1 rounded bg-white border border-amber-300 text-amber-900 hover:bg-amber-100">看全部申辦流程 →</a>                    </div>
+                    <p class="text-[11px] text-slate-500">這個問題已記錄下來，管理員會補上答案；也可以換個說法再問一次。</p></div>` : ''}
             </article>`;
     }).join('');
 }

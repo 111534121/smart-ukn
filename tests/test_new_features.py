@@ -239,10 +239,17 @@ def test_assistant_falls_back_when_claude_fails(client, monkeypatch):
     assert data["mode"] == "local" and "學生請假" in data["answer"]
 
 
-def test_assistant_validation_and_rate_limit(client):
+def test_assistant_validation_and_rate_limit(client, monkeypatch):
+    # 沒啟用 Claude 時不限次數
+    assert all(client.post("/api/assistant/ask", json={"question": "請假"}).status_code == 200
+               for _ in range(assistant.RATE_LIMIT + 1))
+    assistant._recent.clear()
+    # 啟用 Claude (依用量計費) 時才限制次數
+    monkeypatch.setattr(assistant, "claude_enabled", lambda: True)
+    monkeypatch.setattr(assistant, "ask_claude", lambda q, f, r: None)
     assert client.post("/api/assistant/ask", json={"question": "a"}).status_code == 400
     assert client.post("/api/assistant/ask", json={"question": "字" * 201}).status_code == 400
-    codes = [client.post("/api/assistant/ask", json={"question": "請假"}).status_code for _ in range(21)]
+    codes = [client.post("/api/assistant/ask", json={"question": "請假"}).status_code for _ in range(assistant.RATE_LIMIT + 1)]
     assert codes[-1] == 429 and codes[0] == 200
 
 
@@ -256,3 +263,32 @@ def test_context_marks_question_as_data():
 def test_bigram_stopwords():
     assert "怎麼" not in assistant_logic.bigrams("怎麼請病假")
     assert "病假" in assistant_logic.bigrams("怎麼請病假")
+
+
+def test_smart_search_uses_official_rules_and_site_features(client):
+    """資料庫只有幾筆示範規章時，官網規章與本站功能也要找得到"""
+    def ask(q):
+        return client.post("/api/assistant/ask", json={"question": q}).get_json()
+    assert any(r["title"] == "休學與復學規定" for r in ask("我想休學")["rules"])
+    data = ask("獎學金怎麼申請")
+    feat = [r for r in data["rules"] if r["feature"]]
+    assert feat and feat[0]["url"] == "/#scholarship" and "獎助學金檢核" in data["answer"]
+    assert ask("我要請假")["flows"]  # 流程名稱裡有「請假」就要找到
+
+
+def test_smart_search_typos_and_fuzzy():
+    from assistant import site_features
+    syn = site_features.SYNONYMS
+    assert "休學與復學規定" in assistant_logic.expand_terms(assistant_logic.fix_typos("休血怎麼辦"), syn)
+    assert "轉系科規定" in assistant_logic.expand_terms(assistant_logic.fix_typos("轉係"), syn)
+    assert assistant_logic.fuzzy_in("登不進去", "我登不近去了")      # 三個字以上打錯一個字也算
+    assert not assistant_logic.fuzzy_in("請假", "請家")              # 兩個字不做模糊比對
+    assert set(syn["被當"]) >= {"學期成績不及格處理", "重補修推薦"}  # 一個說法可以對到多個地方
+
+
+def test_smart_search_hands_off_to_office(client):
+    data = client.post("/api/assistant/ask", json={"question": "學生證掉了怎麼辦"}).get_json()
+    assert not data["matched"] and data["office_suggested"]
+    assert data["contacts"][0]["office"] == "教務處註冊組" and "教務處註冊組" in data["answer"]
+    data = client.post("/api/assistant/ask", json={"question": "asdfgh"}).get_json()
+    assert not data["matched"] and not data["office_suggested"] and data["contacts"]

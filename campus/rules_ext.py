@@ -1,4 +1,4 @@
-"""校規與申辦流程瀏覽：大分類 → 子分類 → 規章與對應申辦流程 (併入「申請問題小幫手」的瀏覽入口)。"""
+"""校規與申辦流程瀏覽：大分類 → 子分類 → 規章與對應申辦流程 (併入「智慧搜尋」的瀏覽入口)。"""
 from flask import Blueprint
 
 from .calendar_ext import load_checklists, checklist_detail

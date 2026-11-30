@@ -27,7 +27,7 @@ STOP_BIGRAMS = {
 
 MAX_QUESTION_LEN = 200
 MIN_SCORE = 20
-TOP_FLOWS, TOP_RULES = 3, 2
+TOP_FLOWS, TOP_RULES = 3, 3
 
 
 def normalize(text):
@@ -39,8 +39,36 @@ def bigrams(text):
     return {t[i:i + 2] for i in range(len(t) - 1)} - STOP_BIGRAMS
 
 
+def fuzzy_in(kw, q):
+    """kw 出現在 q 裡，或打錯一個字也算 (只對 3 個字以上的詞，避免「請假」「請家」這種兩字詞誤判太多)"""
+    if kw in q:
+        return True
+    n = len(kw)
+    if n < 3:
+        return False
+    for i in range(len(q) - n + 1):
+        if sum(a != b for a, b in zip(kw, q[i:i + n])) <= 1:
+            return True
+    return False
+
+
+# 兩個字的詞打錯字時 fuzzy_in 不會比對 (太容易誤判)，常見的同音錯字直接改回來
+TYPO_FIXES = {
+    "休血": "休學", "宿社": "宿舍", "轉係": "轉系", "請家": "請假", "請價": "請假", "請駕": "請假",
+    "獎學經": "獎學金", "學份": "學分", "選克": "選課", "畢頁": "畢業", "曠克": "曠課", "抵兔": "抵免",
+    "重秀": "重修", "補秀": "補修", "成積": "成績", "證招": "證照", "操型": "操行", "門進": "門禁",
+}
+
+
+def fix_typos(text):
+    for wrong, right in TYPO_FIXES.items():
+        text = text.replace(wrong, right)
+    return text
+
+
 def expand_terms(question, synonyms):
-    """問題中出現的情境詞 / 同義詞 → 正式名稱 list (保持順序、去重)"""
+    """問題中出現的情境詞 / 同義詞 → 正式名稱 list (保持順序、去重)。
+    synonyms 的值可以是一個名稱，也可以是名稱 list (同一個說法對到好幾個地方)"""
     q = normalize(question)
     terms = []
     for hint, extra in INTENT_HINTS.items():
@@ -48,8 +76,8 @@ def expand_terms(question, synonyms):
             terms.extend(extra)
     for user_kw, official in synonyms.items():
         kw = normalize(user_kw)
-        if len(kw) >= 2 and kw in q:
-            terms.append(official)
+        if len(kw) >= 2 and fuzzy_in(kw, q):
+            terms.extend(official if isinstance(official, (list, tuple)) else [official])
     return list(dict.fromkeys(t for t in terms if t))
 
 
@@ -79,6 +107,8 @@ def score_flow(flow, question, terms):
             score += 8
     overlap = bigrams(question) & bigrams(f"{flow.get('business_name')}{_steps_text(flow)}{flow.get('required_docs') or ''}")
     score += min(len(overlap), 10) * 4
+    # 問題裡的詞直接出現在流程名稱 (例：「我要請假」的「請假」) 是很強的訊號
+    score += min(len(bigrams(question) & bigrams(flow.get("business_name"))), 4) * 12
     return score
 
 
@@ -103,11 +133,14 @@ def score_rule(rule, question, terms):
             score += 10
     overlap = bigrams(question) & bigrams(f"{rule.get('keyword')}{rule.get('subcategory')}{rule.get('content')}")
     score += min(len(overlap), 10) * 3
+    # 問題裡的詞直接出現在規章名稱 (例：「休學要怎麼辦」→「休學與復學規定」)
+    score += min(len(bigrams(question) & bigrams(f"{rule.get('keyword')}{rule.get('official_term')}")), 4) * 10
     return score
 
 
 def retrieve(question, flows, rules, synonyms):
     """回傳 {terms, flows: [(score, flow)], rules: [(score, rule)]}，皆已依分數排序並過濾"""
+    question = fix_typos(question)
     terms = expand_terms(question, synonyms)
     scored_rules = sorted(((score_rule(r, question, terms), r) for r in rules), key=lambda x: -x[0])
     scored_rules = [(s, r) for s, r in scored_rules if s >= MIN_SCORE][:TOP_RULES]
@@ -137,7 +170,19 @@ def local_answer(flows, rules):
             parts.append(f"受理期間：{main['deadline_week_info']}。")
         if len(flows) > 1:
             parts.append("另外也可能和這些有關：" + "、".join(f"「{f['business_name']}」" for f in flows[1:]) + "。")
-    if rules:
-        parts.append(f"相關規定可參考《{rules[0].get('doc_name')}》。")
-    parts.append("詳細步驟與要準備的文件請看下方。")
+    regs = [r for r in rules if not r.get("feature")]
+    features = [r for r in rules if r.get("feature")]
+    if not flows and regs:
+        # 沒有對應的申辦流程時，直接把最相關的規定講出來
+        main = regs[0]
+        content = str(main.get("content") or "")
+        parts.append(f"相關規定是「{main.get('official_term') or main.get('keyword')}」：{content[:150]}{'…' if len(content) > 150 else ''}"
+                     f"（出處《{main.get('doc_name')}》）")
+    elif regs:
+        parts.append(f"相關規定可參考《{regs[0].get('doc_name')}》。")
+    if features:
+        names = "、".join(f"「{f['official_term']}」" for f in features)
+        parts.append(f"也可以直接到本站的{names}辦理或查看。" if (flows or regs) else
+                     f"可以直接到本站的{names}：{features[0].get('content')}")
+    parts.append("詳細內容請看下方。" if not flows else "詳細步驟與要準備的文件請看下方。")
     return "".join(parts)

@@ -9652,7 +9652,7 @@ window.FEATURE_GUIDE = {
     },
     {
       "id": "assistant",
-      "name": "申請問題小幫手與校規瀏覽",
+      "name": "智慧搜尋與校規瀏覽",
       "group": "校務",
       "summary": "比對申請流程與規章，依設定產生問題回覆；也可直接瀏覽全部分類與申辦流程。",
       "routes": [
@@ -9662,7 +9662,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "assistant/__init__.py",
-          "line": 142,
+          "line": 143,
           "function": "ask",
           "tables": [
             {
@@ -9759,37 +9759,37 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "assistant/__init__.py",
-              "line": 142,
+              "line": 143,
               "function": "ask"
             },
             {
               "file": "assistant/__init__.py",
-              "line": 134,
+              "line": 135,
               "function": "_rule_payload"
             },
             {
               "file": "assistant/__init__.py",
-              "line": 128,
+              "line": 129,
               "function": "_flow_payload"
             },
             {
               "file": "assistant/__init__.py",
-              "line": 85,
+              "line": 86,
               "function": "ask_claude"
             },
             {
               "file": "assistant/__init__.py",
-              "line": 70,
+              "line": 71,
               "function": "_context_text"
             },
             {
               "file": "assistant/__init__.py",
-              "line": 61,
+              "line": 62,
               "function": "_get_client"
             },
             {
               "file": "assistant/__init__.py",
-              "line": 51,
+              "line": 52,
               "function": "claude_enabled"
             },
             {
@@ -9828,14 +9828,14 @@ window.FEATURE_GUIDE = {
               "function": "load_checklists"
             },
             {
+              "file": "assistant/__init__.py",
+              "line": 117,
+              "function": "_too_many"
+            },
+            {
               "file": "app.py",
               "line": 1609,
               "function": "log_search"
-            },
-            {
-              "file": "assistant/__init__.py",
-              "line": 116,
-              "function": "_too_many"
             }
           ],
           "storage": []
@@ -9846,18 +9846,18 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "assistant/__init__.py",
-          "line": 181,
+          "line": 189,
           "function": "status",
           "tables": [],
           "files": [
             {
               "file": "assistant/__init__.py",
-              "line": 181,
+              "line": 189,
               "function": "status"
             },
             {
               "file": "assistant/__init__.py",
-              "line": 51,
+              "line": 52,
               "function": "claude_enabled"
             }
           ],
@@ -13077,7 +13077,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4806,
+              "line": 4822,
               "function": "notify_student"
             },
             {
@@ -27545,7 +27545,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4831,
+              "line": 4847,
               "function": "term_of"
             },
             {
@@ -27792,7 +27792,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4831,
+              "line": 4847,
               "function": "term_of"
             },
             {
@@ -30188,7 +30188,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4806,
+              "line": 4822,
               "function": "notify_student"
             },
             {
@@ -32215,7 +32215,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4831,
+              "line": 4847,
               "function": "term_of"
             },
             {
@@ -32408,7 +32408,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4831,
+              "line": 4847,
               "function": "term_of"
             },
             {
@@ -32595,7 +32595,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4831,
+              "line": 4847,
               "function": "term_of"
             },
             {
@@ -32812,7 +32812,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4831,
+              "line": 4847,
               "function": "term_of"
             },
             {
@@ -33014,7 +33014,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4831,
+              "line": 4847,
               "function": "term_of"
             },
             {
