@@ -40,7 +40,11 @@ function selectPortalAudience(id) {
     document.getElementById('portalAudienceHint').textContent = audience.hint;
     const available = audience.keys.map(featureByKey).filter(Boolean);
     document.getElementById('portalAudienceLinks').innerHTML = available.map(f => `<button type="button" data-portal-tab="${f.tab}">${escapeHtml(f.name)} →</button>`).join('') + (audience.official ? '<a href="https://www.ukn.edu.tw" target="_blank" rel="noopener noreferrer">學校官網與招生資訊 ↗</a>' : '') + (!available.length ? '<a href="/login">登入對應身分帳號 →</a>' : '');
-    document.getElementById('portalRecommended').innerHTML = (available.length ? available : FEATURES.slice(0,6)).map(portalFeatureButton).join('');
+    // 已經在「我的置頂」出現過的功能，這裡不用重複顯示，兩個區塊才不會一打開就看到同樣的東西
+    const shortcuts = (available.length ? available : FEATURES.slice(0,6)).filter(f => !pinnedKeys.includes(f.key));
+    document.getElementById('portalRecommended').innerHTML = shortcuts.length
+        ? shortcuts.map(portalFeatureButton).join('')
+        : '<p class="text-xs text-slate-400 px-1">常用的功能都已經在下面「我的置頂」了。</p>';
 }
 function portalSafeUrl(value) {
     try { const u = new URL(value, location.origin); return ['http:','https:'].includes(u.protocol) ? u.href : null; } catch { return null; }
