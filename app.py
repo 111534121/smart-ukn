@@ -4529,7 +4529,7 @@ def mark_announcement_read(announcement_id):
 #      老師只能審核自己導師班學生的假單；教職員/管理員可審核全校
 # ==========================================
 
-LEAVE_TYPES = ("病假", "事假", "公假", "喪假", "生理假")
+LEAVE_TYPES = ("病假", "事假", "公假", "公假疫苗", "喪假", "生理假", "心理假", "住院", "產假", "婚假", "朝會未到", "其他")
 LEAVE_REVIEW_RESULTS = ("已核准", "已退回")
 LEAVE_REVIEW_ROLES = ("老師", "教職員", "管理員", "系統管理員")
 LEAVE_NOTIFY_SUBJECT = "【康寧大學】請假審核結果通知"
@@ -4601,6 +4601,10 @@ def submit_leave_request():
             return jsonify({"status": "error", "message": "節次格式例如 3 或 3-4，範圍須為 1-9 且結束節次不可小於開始節次"}), 400
     if not reason:
         return jsonify({"status": "error", "message": "請填寫請假事由"}), 400
+    if len(reason) < 2:
+        return jsonify({"status": "error", "message": "請假事由請至少輸入 2 個字"}), 400
+    if len(set(reason)) == 1:
+        return jsonify({"status": "error", "message": "請假事由不能只是重複同一個字元"}), 400
     attachment_url = attachment_name = None
     file_obj = request.files.get("attachment")
     if file_obj and file_obj.filename:

@@ -1806,7 +1806,7 @@ INSERT INTO `knowledge_categories` (`category_id`, `category_name`, `icon`, `sor
 CREATE TABLE `leave_requests` (
   `id` int(11) NOT NULL,
   `student_id` varchar(20) NOT NULL,
-  `leave_type` enum('病假','事假','公假','喪假','生理假') NOT NULL,
+  `leave_type` enum('病假','事假','公假','公假疫苗','喪假','生理假','心理假','住院','產假','婚假','朝會未到','其他') NOT NULL,
   `start_date` date NOT NULL,
   `end_date` date NOT NULL,
   `periods` varchar(50) DEFAULT NULL COMMENT '節次，例如 3-4',

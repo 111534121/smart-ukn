@@ -537,7 +537,7 @@ def init_database():
             CREATE TABLE IF NOT EXISTS `leave_requests` (
               `id` int(11) NOT NULL AUTO_INCREMENT,
               `student_id` varchar(20) NOT NULL,
-              `leave_type` enum('病假','事假','公假','喪假','生理假') NOT NULL,
+              `leave_type` enum('病假','事假','公假','公假疫苗','喪假','生理假','心理假','住院','產假','婚假','朝會未到','其他') NOT NULL,
               `start_date` date NOT NULL,
               `end_date` date NOT NULL,
               `periods` varchar(50) DEFAULT NULL COMMENT '節次，例如 3-4',
@@ -573,6 +573,12 @@ def init_database():
             if cursor.fetchone()[0] > 0:
                 cursor.execute(f"ALTER TABLE `leave_requests` DROP COLUMN `{column}`")
                 print(f"✅ leave_requests 已移除不需要的 {column} 欄位")
+
+        # 假別補齊跟校方請假系統一致的完整選項 (既有資料庫升級用；MODIFY COLUMN 本身就是冪等的，重跑沒差)
+        cursor.execute("""
+            ALTER TABLE `leave_requests`
+            MODIFY COLUMN `leave_type` enum('病假','事假','公假','公假疫苗','喪假','生理假','心理假','住院','產假','婚假','朝會未到','其他') NOT NULL
+        """)
 
         # 獎助學金比對：students 補上需要的欄位 (既有資料庫升級用，已存在就略過)
         #   grade_level 另外存放而非由入學年推算，因休學、延修會讓年級與入學年不一致

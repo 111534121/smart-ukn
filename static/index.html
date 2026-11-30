@@ -816,8 +816,15 @@
                                         <option>病假</option>
                                         <option>事假</option>
                                         <option>公假</option>
+                                        <option>公假疫苗</option>
                                         <option>喪假</option>
                                         <option>生理假</option>
+                                        <option>心理假</option>
+                                        <option>住院</option>
+                                        <option>產假</option>
+                                        <option>婚假</option>
+                                        <option>朝會未到</option>
+                                        <option>其他</option>
                                     </select></label>
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">開始日期</span>
                                     <input id="leaveStart" type="date" required onchange="onLeaveStartChange()"
@@ -834,7 +841,7 @@
                                 </div>
                             </div>
                             <label class="block space-y-1"><span class="block font-semibold text-slate-700">事由</span>
-                                <input id="leaveReason" required maxlength="255" placeholder="例如：發燒就醫"
+                                <input id="leaveReason" required minlength="2" maxlength="255" placeholder="例如：發燒就醫"
                                     class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
                             <label class="block space-y-1"><span class="block font-semibold text-slate-700">附加證明 (選填，PDF／JPG／PNG／WEBP)</span>
                                 <input id="leaveAttachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp"
