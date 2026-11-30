@@ -182,10 +182,13 @@ function renderScholarships() {
     const applyLink = (typeof studentLinksCache !== 'undefined' ? studentLinksCache : []).find(l => l.title.includes('獎助學金線上申請'));
     body.innerHTML = catBar + (scholarshipAuto?.avg != null ? `<div class="md:col-span-2 text-xs text-slate-600 bg-ukn-50 border border-ukn-100 rounded px-3 py-2">已依你的成績自動判斷部分條件（上學期平均 ${scholarshipAuto.avg} 分），其他請自己勾選。</div>` : '') +
         shown.map(s => `
-        <div class="rounded border ${s.expired ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-slate-200 bg-white'} p-4 space-y-3" data-sch="${s.id}">
+        <div class="rounded border ${s.expired ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-slate-200 bg-white'} p-4 space-y-3" data-sch="${s.id}" id="sch-card-${esc(s.id)}">
             <div class="flex items-start justify-between gap-2">
                 <div><div class="font-bold text-slate-900">${esc(s.name)}${s.category ? ` <span class="text-[10px] font-normal text-ukn-700 border border-ukn-200 rounded-full px-2 py-0.5 ml-1">${esc(s.category)}</span>` : ''}</div><div class="text-xs text-slate-500">${esc(s.office)} · ${esc(s.amount)}</div></div>
-                ${s.expired ? statusBadge('已截止', 'gray') : statusBadge(`${mmdd(s.deadline)} 截止`, 'amber')}
+                <div class="flex flex-col items-end gap-1.5 shrink-0">
+                    ${s.expired ? statusBadge('已截止', 'gray') : statusBadge(`${mmdd(s.deadline)} 截止`, 'amber')}
+                    <span data-sch-fav>${scholarshipFavButton(s)}</span>
+                </div>
             </div>
             <div class="space-y-1.5">${s.criteria.map((c, ci) => `
                 <label class="flex items-start gap-2 text-sm cursor-pointer">
@@ -193,10 +196,38 @@ function renderScholarships() {
                     <span>${esc(c.text)}${c.auto_value != null ? `<span class="text-[10px] ${c.auto_value ? 'text-emerald-700' : 'text-rose-700'} ml-1">（系統判斷：${c.auto_value ? '符合' : '不符合'}）</span>` : ''}</span>
                 </label>`).join('')}</div>
             <div data-sch-result class="text-sm font-semibold"></div>
+            ${(s.prepare || []).length ? `<div class="text-xs text-slate-600"><span class="font-semibold text-slate-700">📋 要準備：</span>${s.prepare.map(esc).join('、')}</div>` : ''}
             ${!s.expired && applyLink && applyLink.url !== '#' ? `<a href="${esc(applyLink.url)}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs bg-ukn-800 text-white rounded px-3 py-1.5">前往線上申請 ↗</a>` : ''}
         </div>`).join('') +
         '<p class="md:col-span-2 text-[11px] text-slate-400">獎助學金項目為示範資料，實際條件與金額以生輔組或各主辦機關最新公告為準。</p>';
     shown.forEach(s => updateScholarship(s.id));
+}
+
+// 收藏 (只有學生本人)：收藏後貼在證照牆，通知中心提醒要準備的文件；已截止的只能取消、不能新收藏
+function scholarshipFavButton(s) {
+    if (currentUser?.role !== '學生' || (s.expired && !s.favorited)) return '';
+    return s.favorited
+        ? `<button type="button" onclick="toggleScholarshipFav('${esc(s.id)}', false)" aria-pressed="true" class="text-xs font-bold text-amber-800 bg-amber-100 border border-amber-300 rounded px-2 py-1 hover:bg-amber-200">★ 已收藏</button>`
+        : `<button type="button" onclick="toggleScholarshipFav('${esc(s.id)}', true)" aria-pressed="false" class="text-xs font-bold text-slate-600 border border-slate-300 rounded px-2 py-1 hover:border-amber-400 hover:text-amber-800">☆ 收藏</button>`;
+}
+
+async function toggleScholarshipFav(id, on) {
+    try {
+        const r = await api(`/api/campus/scholarships/${encodeURIComponent(id)}/favorite`, { json: { on } });
+        toast(r.message);
+    } catch (e) { toast(e.message, 'error'); return; }
+    if (!on && typeof closeModal === 'function') closeModal();
+    // 三個地方一起更新：獎助學金檢核卡片、證照牆、通知中心
+    // 只換收藏按鈕，不重畫整張卡片，學生已經勾的條件不會被清掉
+    const s = scholarshipData.find(x => x.id === id);
+    if (s) {
+        s.favorited = on;
+        const slot = document.querySelector(`[data-sch="${CSS.escape(id)}"] [data-sch-fav]`);
+        if (slot) slot.innerHTML = scholarshipFavButton(s);
+    }
+    if (document.getElementById('certBoard') && typeof renderCertBoard === 'function')
+        renderCertBoard(certBoardItems.filter(it => !it.sch));
+    if (typeof loadScholarshipFavsForHome === 'function') loadScholarshipFavsForHome();
 }
 
 function updateScholarship(id) {
@@ -586,7 +617,7 @@ async function loadLockers() {
             </div>
             <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">${r.areas.map(a => `
                 <div>
-                    <div class="flex items-center justify-between text-sm mb-2"><span class="font-bold text-slate-900">${esc(a.area)}</span><span class="text-xs text-slate-500">剩 ${a.free} 格 · 每學期 ${a.fee} 元</span></div>
+                    <div class="flex items-center justify-between flex-wrap gap-x-3 gap-y-0.5 text-sm mb-2"><span class="font-bold text-slate-900">${esc(a.area)}</span><span class="text-xs text-slate-500 shrink-0">剩 ${a.free} 格 · 每學期 ${a.fee} 元</span></div>
                     <div class="grid gap-1" style="grid-template-columns: repeat(${a.cols}, minmax(0, 1fr))">
                         ${a.cells.map(c => `<button type="button" ${c.status === '可租借' ? `onclick="reserveLocker('${esc(c.locker_id)}', ${a.fee})"` : 'disabled'}
                             class="aspect-square rounded-sm border text-[9px] sm:text-[10px] ${colors[c.status]}" title="${esc(c.locker_id)} ${esc(c.status)}">${esc(c.locker_id.slice(1))}</button>`).join('')}
@@ -687,73 +718,31 @@ async function showOnMap(locationText) {
 
 const TEACHER_TONE = { '上課中': 'red', '可以找老師': 'green', '沒有課': 'blue', '非上班時間': 'gray' };
 
-const teacherFilter = { q: '', dept: '', unit: '' };
-
 function teacherAvatar(t) {
     return t.photo_url
         ? `<img src="${esc(t.photo_url)}" alt="${esc(t.name)} 老師的照片" loading="lazy" class="w-14 h-14 rounded-full object-cover border border-slate-200 shrink-0">`
         : `<div class="w-14 h-14 rounded-full bg-ukn-50 border border-ukn-100 text-ukn-800 font-bold text-lg flex items-center justify-center shrink-0" aria-hidden="true">${esc(t.name.slice(0, 1))}</div>`;
 }
 
-// 【功能：老師辦公室與目前狀態】畫面：照片、目前狀態，科系 / 服務單位 / 姓名篩選在瀏覽器端完成
+// 【功能：老師辦公室與目前狀態（整合教師專長查詢）】同時載入 /api/campus/teachers（課表、即時狀態、服務單位、可找時間）與 /api/faculty（專長、領域、可指導專題）
 async function loadTeachers() {
     const body = document.getElementById('teachersBody');
+    if (!body) return;
     try {
-        const r = await api('/api/campus/teachers');
-        const options = (list, all) => `<option value="">${all}</option>` + list.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
-        body.innerHTML = `
-            <div class="flex flex-wrap items-center gap-2 mb-3">
-                <input type="search" placeholder="搜尋老師姓名" oninput="teacherFilter.q = this.value.trim(); filterTeachers()" value="${esc(teacherFilter.q)}" class="border border-slate-300 rounded px-3 py-2 text-sm w-full sm:w-52">
-                <select id="teacherDeptFilter" aria-label="依科系篩選" onchange="teacherFilter.dept = this.value; filterTeachers()" class="border border-slate-300 rounded px-2 py-2 text-sm bg-white flex-1 sm:flex-none">${options(r.depts, '全部科系')}</select>
-                <select id="teacherUnitFilter" aria-label="依服務單位篩選" onchange="teacherFilter.unit = this.value; filterTeachers()" class="border border-slate-300 rounded px-2 py-2 text-sm bg-white flex-1 sm:flex-none">${options(r.units, '全部服務單位')}</select>
-                <span class="text-xs text-slate-500 sm:ml-auto">狀態依課表推算 · ${esc(r.now.slice(5).replace('-', '/'))} 更新 <button type="button" onclick="loadTeachers()" class="text-ukn-700 hover:underline ml-1">重新整理</button></span>
-            </div>
-            <p id="teacherCount" class="text-xs text-slate-500 mb-2" role="status"></p>
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">${r.data.map(t => `
-                <div class="rounded border border-slate-200 p-4 space-y-2" data-teacher-name="${esc(t.name)}" data-dept="${esc(t.dept)}" data-unit="${esc(t.unit)}">
-                    <div class="flex items-start gap-3">
-                        ${teacherAvatar(t)}
-                        <div class="flex-1 min-w-0">
-                            <div class="flex items-start justify-between gap-2">
-                                <div class="font-bold text-slate-900">${esc(t.name)} 老師</div>
-                                ${statusBadge(t.status.state, TEACHER_TONE[t.status.state])}
-                            </div>
-                            <div class="text-xs text-slate-500">${[t.dept, t.unit !== t.dept ? t.unit : '', t.title].filter(Boolean).map(esc).join(' · ') || '科系與服務單位尚未登錄'}</div>
-                        </div>
-                    </div>
-                    <div class="text-xs text-slate-700">${esc(t.status.detail)}</div>
-                    ${t.office ? `<div class="text-xs text-slate-600">🚪 ${esc(t.building_name)} ${esc(t.office)}${t.ext ? ` · ${esc(t.ext)}` : ''}</div>` : '<div class="text-xs text-slate-400">🚪 辦公室資料尚未登錄，可以先在課堂上或寄信找老師</div>'}
-                    ${t.office_hours.length ? `<div class="text-xs text-slate-600">🕒 可以找老師的時間：${t.office_hours.map(o => `週${WEEKDAY_TEXT[o.weekday]} ${o.start}–${o.end}`).join('、')}</div>` : ''}
-                    ${t.email ? `<a href="mailto:${esc(t.email)}" class="block text-xs text-ukn-700 hover:underline">✉️ ${esc(t.email)}</a>` : ''}
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="showTeacherTimetable('${esc(t.name)}')" class="text-xs border border-slate-300 rounded px-2 py-1 hover:border-ukn-500">看課表</button>
-                        ${t.building ? `<button type="button" onclick="showOnMap('${esc(t.building_name)} ${esc(t.office)}')" class="text-xs border border-slate-300 rounded px-2 py-1 hover:border-ukn-500">在地圖上看 🗺️</button>` : ''}
-                    </div>
-                </div>`).join('')}</div>
-            <p class="text-[11px] text-slate-400 mt-3">老師辦公室、分機與可以找老師的時間由學校後台維護，以各科公告為準。</p>`;
-        window._teachers = r;
-        document.getElementById('teacherDeptFilter').value = r.depts.includes(teacherFilter.dept) ? teacherFilter.dept : '';
-        document.getElementById('teacherUnitFilter').value = r.units.includes(teacherFilter.unit) ? teacherFilter.unit : '';
-        filterTeachers();
-    } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`; }
-}
-
-function filterTeachers() {
-    const dept = document.getElementById('teacherDeptFilter')?.value || '';
-    const unit = document.getElementById('teacherUnitFilter')?.value || '';
-    let shown = 0;
-    document.querySelectorAll('[data-teacher-name]').forEach(el => {
-        const hit = (!teacherFilter.q || el.dataset.teacherName.includes(teacherFilter.q))
-            && (!dept || el.dataset.dept === dept) && (!unit || el.dataset.unit === unit);
-        el.classList.toggle('hidden', !hit);
-        if (hit) shown++;
-    });
-    const count = document.getElementById('teacherCount');
-    if (count) count.textContent = shown ? `共 ${shown} 位老師` : '找不到符合的老師，請換個條件。';
+        window._teachers = await api('/api/campus/teachers');
+    } catch (e) {
+        if (!window._teachers) window._teachers = null;
+    }
+    if (typeof loadFaculty === 'function') {
+        await loadFaculty();
+    } else if (!window._teachers) {
+        body.innerHTML = '<div class="text-sm text-rose-700">老師資料載入失敗，請稍後再試。</div>';
+    }
 }
 
 function showTeacherTimetable(name) {
-    const t = window._teachers.data.find(x => x.name === name);
+    const t = window._teachers?.data?.find(x => x.name === name);
+    if (!t) { toast('尚無該老師的課表資料', 'error'); return; }
     const periods = window._teachers.periods;
     const cell = (wd, p) => {
         const c = t.timetable.find(s => s.weekday === wd && s.period_start <= p && s.period_end >= p);
@@ -824,7 +813,7 @@ function noticeListHtml(inbox, readonly) {
     return `
         <h3 class="font-bold text-slate-900">${readonly ? '子女收到的通知' : '收到的通知'} ${inbox.unread_count ? `<span class="text-xs text-accent-500">(${inbox.unread_count} 則未讀)</span>` : ''}</h3>
         ${inbox.data.length ? inbox.data.map(n => `
-            <details class="rounded border ${PRIORITY_STYLE[n.priority]?.bar || ''} ${n.is_read ? 'border-slate-200' : 'border-accent-500/50 bg-accent-50/40'}" ${readonly ? '' : `ontoggle="if(this.open) readNotice(${n.id}, this)"`}>
+            <details id="notice-item-${Number(n.id)}" class="rounded border ${PRIORITY_STYLE[n.priority]?.bar || ''} ${n.is_read ? 'border-slate-200' : 'border-accent-500/50 bg-accent-50/40'}" ${readonly ? '' : `ontoggle="if(this.open) readNotice(${n.id}, this)"`}>
                 <summary class="cursor-pointer list-none px-4 py-3">
                     <div class="flex items-center gap-2 flex-wrap">${n.is_read ? '' : '<span data-dot class="w-2 h-2 rounded-full bg-accent-500"></span>'}
                         ${priorityBadge(n.priority)}
@@ -1108,7 +1097,7 @@ async function loadNoticesTeacher() {
                             <details class="rounded border border-slate-200 px-4 py-3"><summary class="cursor-pointer list-none">
                                 <div class="flex flex-wrap items-center justify-between gap-2"><span class="flex items-center gap-2">${priorityBadge(n.priority)}<span class="font-semibold text-slate-900">${esc(n.title)}</span></span>
                                     ${statusBadge(`已讀 ${n.read_count} / ${n.total}`, n.read_count === n.total ? 'green' : 'blue')}</div>
-                                <div class="text-[11px] text-slate-500">${noticeTargetText(n)} · ${n.target_type !== '班級' ? `${n.total} 位學生` : (n.whole_class ? '整班' : '個別通知')} · ${esc(n.created_at.slice(5, 16).replace('-', '/'))}</div></summary>
+                                <div class="text-[11px] text-slate-500">${noticeTargetText(n)} · ${n.target_type !== '班級' ? `${n.total} 位學生` : (n.whole_class ? '整班' : '個別通知')} · 發送：<span class="font-semibold text-slate-700">${esc(n.sender || '—')}</span> · ${esc(n.created_at.slice(5, 16).replace('-', '/'))}</div></summary>
                                 <p class="text-sm text-slate-700 mt-2 whitespace-pre-line">${esc(n.content)}</p>
                                 ${sentReplyHtml(n)}
                                 ${n.unread_names.length ? `<p class="text-xs text-amber-800 mt-2">尚未讀：${n.unread_names.map(esc).join('、')}</p>` : ''}

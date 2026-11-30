@@ -206,6 +206,23 @@ def test_schedule_for_bound_student(client, login, monkeypatch):
     assert isinstance(data["schedule"], list) and data["schedule"]
 
 
+def test_schedule_for_bound_teacher_shows_own_timetable_not_a_student_schedule(client, login, monkeypatch):
+    """老師沒有學號，「我的課表」要是自己的授課課表 (teacher_name/timetable)，不是學生那套 (student/schedule)"""
+    login("teacher1")  # 彭賓鈺，示範課表資管五忠「統計學」等課
+    code = client.post("/api/line/bind/start").get_json()["data"]["code"]
+    line_user_id = "U" + "8" * 32
+    monkeypatch.setattr(line_binding, "verify_line_id_token", _fake_verify(line_user_id))
+    client.post("/api/line/bind/confirm", json={"code": code, "id_token": "good-token"})
+
+    res = client.get("/api/line/schedule", headers={"X-Line-Id-Token": "good-token"})
+    assert res.status_code == 200
+    data = res.get_json()["data"]
+    assert data["bound"] is True and data["role"] == "老師"
+    assert data["teacher_name"] == "彭賓鈺"
+    assert isinstance(data["timetable"], list) and data["timetable"]
+    assert "student" not in data and "schedule" not in data
+
+
 def test_notices_requires_valid_token(client):
     res = client.get("/api/line/notices", headers={"X-Line-Id-Token": "bad-token"})
     assert res.status_code == 401
@@ -253,11 +270,127 @@ def test_notices_for_bound_student_matches_website_inbox(client, login, monkeypa
     assert mine2["is_read"] is True
 
 
-def test_notices_requires_bound_student_id(client, login, monkeypatch):
-    """沒有學號的帳號 (例如老師) 綁定後查詢我的公告應該回錯誤，不是回一堆不相干的資料"""
-    login("teacher1")
+def test_teacher_notices_shows_sent_class_notices_not_an_error(client, login, monkeypatch):
+    """老師沒有學號，「我的公告」對老師來說不是收到的班級通知，而是自己發出去的通知跟已讀狀況，
+    不應該走學生那套學號檢查、回一個不相干的 403"""
+    login("teacher1")  # 導師班 資管五忠，示範資料有老師發出去的停課/調課通知
     code = client.post("/api/line/bind/start").get_json()["data"]["code"]
     line_user_id = "U" + "a" * 32
+    monkeypatch.setattr(line_binding, "verify_line_id_token", _fake_verify(line_user_id))
+    client.post("/api/line/bind/confirm", json={"code": code, "id_token": "good-token"})
+
+    res = client.get("/api/line/notices", headers={"X-Line-Id-Token": "good-token"})
+    assert res.status_code == 200
+    data = res.get_json()["data"]
+    assert data["bound"] is True and data["role"] == "老師"
+    assert "sent_count" in data and all("recipient_count" in i and "read_count" in i for i in data["items"])
+
+
+def _bind(client, login, monkeypatch, username, line_user_id):
+    """登入網站 → 取代碼 → 用 LINE 確認綁定 → 登出網站，之後只靠 LINE 身分權杖呼叫"""
+    login(username)
+    code = client.post("/api/line/bind/start").get_json()["data"]["code"]
+    monkeypatch.setattr(line_binding, "verify_line_id_token", _fake_verify(line_user_id))
+    assert client.post("/api/line/bind/confirm", json={"code": code, "id_token": "good-token"}).status_code == 200
+    client.post("/api/auth/logout")
+
+
+def test_liff_todo_page_injects_liff_id(client, monkeypatch):
+    """「待辦通知」LIFF 頁面 (/liff/todo) 要注入自己的 LIFF ID，不跟其他 LIFF app 共用"""
+    monkeypatch.setenv("LINE_LIFF_ID_TODO", "2012266647-testTodo")
+    res = client.get("/liff/todo")
+    assert res.status_code == 200
+    assert b"2012266647-testTodo" in res.data
+    assert b"__LIFF_ID__" not in res.data
+
+
+def test_todo_requires_valid_token(client):
+    res = client.get("/api/line/todo", headers={"X-Line-Id-Token": "bad-token"})
+    assert res.status_code == 401
+
+
+def test_todo_unbound_reports_unbound(client, monkeypatch):
+    monkeypatch.setattr(line_binding, "verify_line_id_token", _fake_verify("U" + "c" * 32))
+    res = client.get("/api/line/todo", headers={"X-Line-Id-Token": "good-token"})
+    assert res.status_code == 200
+    assert res.get_json()["data"]["bound"] is False
+
+
+def test_teacher_todo_matches_website_bell_and_includes_today_classes(client, login, monkeypatch):
+    """老師在 LINE 看到的待辦要跟網站右上角鈴鐺 (/api/staff/alerts) 一模一樣，不能是另一套規則算出來的；
+    另外附上今天的授課 (星期幾跟著日期走，週末可以是空的，但欄位一定要有)"""
+    login("teacher1")
+    web_keys = {a["key"] for a in client.get("/api/staff/alerts").get_json()["data"]}
+    client.post("/api/auth/logout")
+    assert web_keys, "示範資料應該要有老師的待辦 (例如導師班的待審假單)"
+
+    _bind(client, login, monkeypatch, "teacher1", "U" + "d" * 32)
+    res = client.get("/api/line/todo", headers={"X-Line-Id-Token": "good-token"})
+    assert res.status_code == 200, res.get_json()
+    data = res.get_json()["data"]
+    assert data["bound"] is True and data["role"] == "老師"
+    assert data["advised_class"] == "資管五忠"
+    assert {i["key"] for i in data["items"]} == web_keys
+    assert data["count"] == len(data["items"])
+    assert isinstance(data["today_classes"], list)
+
+
+def test_line_todo_does_not_log_the_browser_into_the_website(client, login, monkeypatch):
+    """算待辦時借用帳號身分是在獨立的請求情境裡做的，不能順便讓呼叫的瀏覽器變成已登入網站"""
+    _bind(client, login, monkeypatch, "teacher1", "U" + "e" * 32)
+    assert client.get("/api/line/todo", headers={"X-Line-Id-Token": "good-token"}).status_code == 200
+    me = client.get("/api/auth/me").get_json()
+    assert not me.get("is_authenticated")
+    assert client.get("/api/staff/alerts").status_code == 401
+
+
+def test_teacher_today_classes_follow_weekday(client):
+    """今天的課只列出該老師、該星期的課，依節次排序，並附上節次時間"""
+    teacher = {"full_name": "彭賓鈺 老師"}
+    with client.application.app_context():
+        week = {wd: line_binding._teacher_today_classes(teacher, wd) for wd in range(1, 8)}
+    assert any(week.values()), "示範課表裡彭賓鈺老師應該有課"
+    for classes in week.values():
+        assert [c["period_start"] for c in classes] == sorted(c["period_start"] for c in classes)
+        for c in classes:
+            assert c["start_time"] and c["end_time"]
+
+
+def test_staff_todo_uses_school_wide_scope(client, login, monkeypatch):
+    """教職員也在「老師・行政人員專區」：待辦跟網站一致，而且沒有老師專用的今天課表欄位"""
+    login("staff1")
+    web_keys = {a["key"] for a in client.get("/api/staff/alerts").get_json()["data"]}
+    client.post("/api/auth/logout")
+
+    _bind(client, login, monkeypatch, "staff1", "U" + "f" * 32)
+    data = client.get("/api/line/todo", headers={"X-Line-Id-Token": "good-token"}).get_json()["data"]
+    assert data["role"] == "教職員"
+    assert {i["key"] for i in data["items"]} == web_keys
+    assert "today_classes" not in data
+
+
+def test_student_and_parent_have_no_todo(client, login, monkeypatch):
+    """待辦通知是老師・行政人員專用；學生、家長要回清楚的錯誤，不是空清單假裝沒事"""
+    for i, username in enumerate(("student1", "parent1")):
+        _bind(client, login, monkeypatch, username, "U" + str(i) * 31 + "z")
+        res = client.get("/api/line/todo", headers={"X-Line-Id-Token": "good-token"})
+        assert res.status_code == 403
+
+
+def test_disabled_account_cannot_read_todo_through_line(client, login, monkeypatch):
+    """帳號被停用後，就算 LINE 還綁著，也不能繼續從 LINE 看到待辦"""
+    _bind(client, login, monkeypatch, "teacher1", "U" + "g" * 32)
+    original = line_binding._full_user_record
+    monkeypatch.setattr(line_binding, "_full_user_record", lambda name: {**original(name), "is_active": 0})
+    res = client.get("/api/line/todo", headers={"X-Line-Id-Token": "good-token"})
+    assert res.status_code == 403
+
+
+def test_staff_without_student_id_or_teacher_role_gets_clear_error(client, login, monkeypatch):
+    """教職員/管理員既沒有學號、也不是老師，沒有「我的公告」可以查，要回清楚的錯誤，不是不相干的資料"""
+    login("staff1")
+    code = client.post("/api/line/bind/start").get_json()["data"]["code"]
+    line_user_id = "U" + "b" * 32
     monkeypatch.setattr(line_binding, "verify_line_id_token", _fake_verify(line_user_id))
     client.post("/api/line/bind/confirm", json={"code": code, "id_token": "good-token"})
 

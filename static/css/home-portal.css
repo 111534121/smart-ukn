@@ -36,11 +36,29 @@
     #tab-home .service-tile{padding:48px 10px 14px;min-height:110px;font-size:.85rem}
     #tab-home .service-pin{width:44px;height:44px;top:2px;right:2px;font-size:22px}
     .ukn-header a[href="/feature-guide.html"]{display:none}
-    .ukn-header img{max-width:42vw;object-fit:contain}
+    /* Logo 列：Logo 跟著螢幕寬度等比例縮小，右邊名字太長就截斷成「…」，兩邊不會再疊在一起 */
+    .ukn-header a[href="#home"]{flex:1 1 auto;min-width:0}
+    .ukn-header a[href="#home"] img{flex-shrink:1;min-width:0;max-width:100%;height:auto;max-height:36px;object-fit:contain;object-position:left center}
+    #headerActions{flex-shrink:1;min-width:0;gap:6px}
+    #currentUserBadge{min-width:0}
+    #userFullName{max-width:clamp(3.5rem,24vw,8rem)}
+    #logoutBtn{padding:6px 8px}
+    /* 上方工具列：手機上允許換行，右半邊也可以縮到螢幕寬度內，不會把「切換帳號」擠出畫面 */
+    .ukn-topbar{font-size:13px}
     .ukn-topbar>div{height:auto;min-height:44px;flex-wrap:wrap;gap:0 10px;padding-top:2px;padding-bottom:2px}
-    .ukn-topbar>div>div{flex-wrap:wrap;gap:4px 10px;overflow:visible}
-    .ukn-topbar button:not(.hidden),.ukn-topbar a{min-height:44px;min-width:44px;align-content:center}
+    .ukn-topbar>div>div{flex-wrap:wrap;gap:0 4px;overflow:visible;flex-shrink:1;min-width:0;max-width:100%}
+    .ukn-topbar button:not(.hidden),.ukn-topbar a:not(.hidden){min-height:40px;min-width:40px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center}
     #mobileMenuBtn{min-width:44px;min-height:44px}
+    #notifyBellCount{top:4px;right:-2px}
+    /* 輪播左右箭頭移到底部兩側 (跟圓點同一排)，不會蓋到說明文字 */
+    .hero-arrow{top:auto;bottom:6px;transform:none;width:36px;height:36px;font-size:22px;line-height:34px}
+    /* 輪播高度跟著文字自動長高 (窄螢幕字會換比較多行)，上方留空間給照片出處，不再互相重疊 */
+    .hero-slide,.portal-welcome~#heroSection .hero-slide{height:auto;min-height:200px}
+    .hero-slide>div:not(.hero-credit){padding-top:36px}
+}
+/* 特別窄的手機 (例如 iPhone SE 第一代、部分小螢幕 Android)：名字已經在首頁問候卡片上，這裡先收起來讓 Logo 有空間 */
+@media(max-width:359px){
+    #currentUserBadge{display:none}
 }
 @media(max-width:359px){
     .portal-search-row{flex-direction:column}

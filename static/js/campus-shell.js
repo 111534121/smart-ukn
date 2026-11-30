@@ -16,9 +16,7 @@ const FEATURES = [
     { key: 'warning', tab: 'tab-warning', name: '學業預警', icon: '⚠️', group: '學習', desc: '這學期不及格科目與擋修提醒', staff: { group: '導師班', desc: '導師班誰有科目沒過、誰要特別注意（行政人員可用學號查詢）' } },
     { key: 'retake', tab: 'tab-retake', name: '重補修推薦', icon: '🔁', group: '學習', desc: '沒過的科目哪班可以補、會不會衝堂' },
     { key: 'conduct', tab: 'tab-conduct', name: '我的操行', icon: '🎖️', group: '學習', desc: '操行成績、獎懲與怎麼算的' },
-    { key: 'faculty', tab: 'tab-faculty', name: '教師專長查詢', icon: '🧑‍🏫', group: '學習', desc: '找專題指導老師、依領域找專長' },
-    { key: 'assistant', tab: 'tab-assistant', name: '申請問題小幫手', icon: '🤖', group: '校務', desc: '一句話問要辦什麼、怎麼辦', staff: false },
-    { key: 'rules', tab: 'tab-ai', name: 'AI 智慧校規', icon: '💬', group: '校務', desc: '打一個字就有選項、引導式詢問' },
+    { key: 'assistant', tab: 'tab-assistant', name: '申請問題小幫手', icon: '🤖', group: '校務', desc: '一句話問要辦什麼、怎麼辦，或直接瀏覽全部規章與流程', staff: false },
     { key: 'checklist', tab: 'tab-checklist', name: '行政申請流程', icon: '📝', group: '校務', desc: '要準備什麼、去哪裡辦', staff: false },
     { key: 'calendar', tab: 'tab-calendar', name: '行事曆', icon: '📅', group: '校務', desc: '假日、申辦期限與我的行程' },
     { key: 'scholarship', tab: 'tab-scholarship', name: '獎助學金檢核', icon: '💰', group: '校務', desc: '勾選看看自己符不符合', staff: false },
@@ -26,9 +24,9 @@ const FEATURES = [
     { key: 'reports', tab: 'tab-reports', name: '報表與文件下載', icon: '📄', group: '校務', desc: '公告、表單、活動資料下載' },
     { key: 'rent', tab: 'tab-rent', name: '教室與櫃子租借', icon: '🔑', group: '校園生活', desc: '線上看空教室、點格子租櫃子', staff: { name: '教室借用', desc: '線上看空教室、借教室' } },
     { key: 'events', tab: 'tab-events', name: '活動報名', icon: '🎉', group: '校園生活', desc: '線上報名校園活動，查看我的報名與通知狀態' },
-    { key: 'map', tab: 'tab-map', name: '校園地圖與老師辦公室', icon: '🗺️', group: '校園生活', desc: '找教室、看老師現在有沒有課' },
+    { key: 'map', tab: 'tab-map', name: '校園地圖與老師辦公室', icon: '🗺️', group: '校園生活', desc: '找教室、看老師現在有沒有課、查教師專長與專題指導' },
     { key: 'traffic', tab: 'tab-traffic', name: '天氣與交通', icon: '🚌', group: '校園生活', desc: '目前天氣、預報與上學路線', staff: false },
-    { key: 'links', tab: 'tab-links', name: '學餐、購書與常用系統', icon: '🔗', group: '校園生活', desc: '直接連到要用的系統', staff: false },
+    { key: 'links', tab: 'tab-links', name: '購書與常用系統', icon: '🔗', group: '校園生活', desc: '直接連到要用的系統', staff: false },
     { key: 'notices', tab: 'tab-notices', name: '班級通知', icon: '📣', group: '社群', desc: '導師、任課老師發給你的通知', staff: { group: '學習', desc: '發給導師班、課程廣播；教職員可廣播科系、年級、全校' } },
     { key: 'meetings', tab: 'tab-meetings', name: '線上會議', icon: '🎥', group: '社群', desc: '開視訊會議、邀請同學老師、用邀請碼加入' },
 ];
@@ -200,6 +198,7 @@ function highlightNav(tabId) {
 
 let currentTabId = HOME_TAB;
 function switchTab(tabId, { updateHash = true, skipScroll = false } = {}) {
+    if (tabId === 'tab-faculty') tabId = 'tab-map';
     const target = document.getElementById(tabId);
     if (!target) return;
     document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
@@ -222,16 +221,30 @@ function switchTab(tabId, { updateHash = true, skipScroll = false } = {}) {
 
 function tabFromHash() {
     const key = decodeURIComponent(location.hash.replace('#', ''));
+    if (key === 'faculty') return 'tab-map';
     return featureByKey(key)?.tab || HOME_TAB;
 }
 function isAnnouncementsHash() { return decodeURIComponent(location.hash.replace('#', '')) === 'announcements'; }
-function maybeScrollToAnnouncements() {
-    if (!isAnnouncementsHash()) return;
-    setTimeout(() => document.getElementById('homeNewsSection')?.scrollIntoView({ behavior: 'auto', block: 'start' }), 0);
+function isVisitHash() { return decodeURIComponent(location.hash.replace('#', '')) === 'visit'; }
+function isScrollAnchorHash() { return isAnnouncementsHash() || isVisitHash(); }
+function maybeScrollToHashTarget() {
+    if (isAnnouncementsHash()) {
+        // 學生首頁精簡版平常不顯示公告區，從 #announcements 連進來時才打開
+        document.getElementById('tab-home')?.classList.add('show-news');
+        setTimeout(() => document.getElementById('homeNewsSection')?.scrollIntoView({ behavior: 'auto', block: 'start' }), 0);
+    }
+    if (isVisitHash()) {
+        // 預約參觀表單藏在首頁的 <details> 折疊區塊裡，跳過去前先展開，不然只會看到收合的標題列
+        setTimeout(() => {
+            const details = document.getElementById('visitBookingDetails');
+            if (details) details.open = true;
+            details?.scrollIntoView({ behavior: 'auto', block: 'start' });
+        }, 0);
+    }
 }
 window.addEventListener('hashchange', () => {
-    switchTab(tabFromHash(), { updateHash: false, skipScroll: isAnnouncementsHash() });
-    maybeScrollToAnnouncements();
+    switchTab(tabFromHash(), { updateHash: false, skipScroll: isScrollAnchorHash() });
+    maybeScrollToHashTarget();
 });
 
 // ---------- 首頁：主視覺輪播 ----------
@@ -303,8 +316,8 @@ async function loadPinned() {
             pinnedKeys = (await api('/api/campus/prefs')).data.pinned;
         } catch (e) { pinnedKeys = []; }
     } else {
-        try { pinnedKeys = JSON.parse(localStorage.getItem(PIN_STORAGE) || 'null') || ['calendar', 'rules', 'course-plan', 'map']; }
-        catch (e) { pinnedKeys = ['calendar', 'rules', 'course-plan', 'map']; }
+        try { pinnedKeys = JSON.parse(localStorage.getItem(PIN_STORAGE) || 'null') || ['calendar', 'assistant', 'course-plan', 'map']; }
+        catch (e) { pinnedKeys = ['calendar', 'assistant', 'course-plan', 'map']; }
     }
     pinnedKeys = pinnedKeys.filter(k => featureByKey(k));
     renderServices();
@@ -499,8 +512,6 @@ async function loadWeatherSummary() {
             <button type="button" onclick="switchTab('tab-traffic')" class="text-xs underline opacity-90">看預報與交通 ➔</button>`;
         const top = document.getElementById('topbarWeather');
         top.innerHTML = `${c.icon} ${Math.round(c.temp)}°C ${escapeHtml(c.text)}`;
-        top.classList.remove('hidden');
-        top.classList.add('sm:inline-flex');
     } catch (e) {
         card.innerHTML = `<div class="text-xs opacity-80">康寧大學 · 目前天氣</div><div class="text-sm">天氣資料暫時無法取得</div>`;
     }
@@ -512,7 +523,7 @@ async function loadHomeUpcoming() {
     try {
         const results = await Promise.all([0, 1].map(k => {
             const d = new Date(now.getFullYear(), now.getMonth() + k, 1);
-            return api(withScope(`/api/campus/calendar/month?year=${d.getFullYear()}&month=${d.getMonth() + 1}`));
+            return api(`/api/campus/calendar/month?year=${d.getFullYear()}&month=${d.getMonth() + 1}`);
         }));
         const today = results[0].today;
         const seen = new Set();
@@ -693,8 +704,8 @@ function campusInit() {
     loadHomeCertReminder();
     renderVisitorWelcome();
     if (typeof campusFeaturesInit === 'function') campusFeaturesInit();
-    switchTab(tabFromHash(), { updateHash: false, skipScroll: isAnnouncementsHash() });
-    maybeScrollToAnnouncements();
+    switchTab(tabFromHash(), { updateHash: false, skipScroll: isScrollAnchorHash() });
+    maybeScrollToHashTarget();
 }
 
 // ---------- 我的導師班：總覽、出缺勤、學業預警、關懷紀錄、學分與證照 共用上方分頁列 ----------
@@ -847,9 +858,9 @@ async function loadVisitorVisits() {
         const mine = (await api('/api/campus/visits')).data;
         box.innerHTML = mine.length ? `<div class="text-xs font-bold text-slate-500">我的預約</div>` +
             mine.map(v => `
-                <div class="flex items-center justify-between text-xs border border-slate-200 rounded px-3 py-2">
+                <div class="flex items-center justify-between flex-wrap gap-x-3 gap-y-1 text-xs border border-slate-200 rounded px-3 py-2">
                     <span>${escapeHtml(v.date)} ${escapeHtml(v.slot)}（${v.party_size} 人）</span>
-                    <span class="flex items-center gap-2">
+                    <span class="flex items-center gap-2 shrink-0">
                         <span class="px-1.5 py-0.5 rounded ${v.status === '已取消' ? 'bg-slate-100 text-slate-500' : v.status === '已確認' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">${escapeHtml(v.status)}</span>
                         ${v.status === '待確認' ? `<button type="button" onclick="cancelVisitBooking(${v.id})" class="text-rose-600 hover:underline">取消</button>` : ''}
                     </span>

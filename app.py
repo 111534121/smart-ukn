@@ -30,7 +30,7 @@ from datetime import datetime, timedelta
 from attendance.sources import MemoryAttendanceSource, MySQLAttendanceSource, VALID_TYPES as ATTENDANCE_TYPES
 from attendance.policy import summarize_attendance
 from attendance.notify import send_pending_notifications, get_mailer, campus_email, NOTIFY_SUBJECT
-from dashboard.sources import MemoryDashboardSource, MySQLDashboardSource
+from dashboard.sources import MemoryDashboardSource, MySQLDashboardSource, PersonalScheduleSnapshotSource
 from dashboard.summary import build_dashboard
 from dashboard import demo_data as dashboard_demo
 from scholarship_demo import DEMO_SCHOLARSHIPS, DEMO_SCHOLARSHIP_PROFILES
@@ -252,12 +252,15 @@ def format_updated_at(value):
 # ==========================================
 
 ADMIN_ROLES = {"管理員", "系統管理員"}
+OFFICE_STAFF_ROLES = {"教職員", "內容管理人員", "處室承辦", "科助"}
 
 def _expand_roles(roles):
-    """將包含任一管理員角色的身分集合自動展開為包含所有同等管理員身分"""
+    """將包含任一管理員或行政人員角色的身分集合自動展開為同等角色"""
     s = set(roles)
     if s & ADMIN_ROLES:
         s.update(ADMIN_ROLES)
+    if "教職員" in s:
+        s.update(OFFICE_STAFF_ROLES)
     return s
 
 def login_required(f):
@@ -444,7 +447,8 @@ _DEMO_PW_123456 = "123456"
 _DEMO_PW_ADMIN123 = "12345678"
 
 DEMO_USERS = [
-    {"user_id": 20, "username": "dorm_demo", "password_hash": _DEMO_PW_123456, "role": "教職員", "student_id": None, "full_name": "宿舍管理示範員", "can_manage_dorm": True},
+    {"user_id": 20, "username": "dorm_demo", "password_hash": _DEMO_PW_123456, "role": "教職員", "student_id": None, "full_name": "宿舍管理示範員", "office": "學生事務處／住宿管理", "can_manage_dorm": True},
+    {"user_id": 21, "username": "staff_admin", "password_hash": _DEMO_PW_123456, "role": "內容管理人員", "student_id": None, "full_name": "林怡君 (校務行政人員)", "office": "教務處", "permissions": "查看,建立,修改", "can_manage_dorm": False},
     {"user_id": 1, "username": "student1", "password_hash": _DEMO_PW_123456, "role": "學生", "student_id": "S112001", "full_name": "王小明"},
     {"user_id": 2, "username": "student2", "password_hash": _DEMO_PW_123456, "role": "學生", "student_id": "S112002", "full_name": "李美華"},
     {"user_id": 3, "username": "parent1", "password_hash": _DEMO_PW_123456, "role": "家長", "student_id": "S112001", "full_name": "王大明 (小明家長)"},
@@ -894,9 +898,11 @@ CAMPUS_CONTACT_DIRECTORY = [
 
 @app.route("/")
 def serve_index():
-    # 管理員不使用前台，只要管理員登入即直接導向後台 (/admin)
-    if session.get("role") in ('系統管理員', '管理員', '內容管理人員'):
+    # 系統管理員導向系統管理員後台 (/admin)；行政人員直達行政人員後台 (/staff-admin)；宿舍行政人員維持前台宿舍審核頁面
+    if session.get("role") in ('系統管理員', '管理員'):
         return redirect("/admin")
+    if session.get("role") in ('內容管理人員', '處室承辦', '科助') and not session.get("can_manage_dorm"):
+        return redirect("/staff-admin")
     return app.send_static_file("index.html")
 
 @app.route("/login")
@@ -906,6 +912,10 @@ def serve_login():
 @app.route("/admin")
 def serve_admin():
     return app.send_static_file("admin.html")
+
+@app.route("/staff-admin")
+def serve_staff_admin():
+    return app.send_static_file("staff-admin.html")
 
 @app.route("/admin-core")
 def serve_admin_core():
@@ -947,6 +957,14 @@ def serve_liff_notices():
     with open(path, encoding="utf-8") as f:
         html = f.read()
     return html.replace("__LIFF_ID__", os.getenv("LINE_LIFF_ID_NOTICES", ""))
+
+@app.route("/liff/todo")
+def serve_liff_todo():
+    """LINE LIFF「待辦通知」頁面 (老師・行政人員專區)；LIFF ID 從環境變數注入，避免寫死在前端原始碼裡。"""
+    path = os.path.join(app.static_folder, "liff", "todo.html")
+    with open(path, encoding="utf-8") as f:
+        html = f.read()
+    return html.replace("__LIFF_ID__", os.getenv("LINE_LIFF_ID_TODO", ""))
 
 
 # ==========================================
@@ -1002,7 +1020,7 @@ def auth_login():
         if str(stored_val) in ("12345678", "admin123") and str(input_val) in ("12345678", "admin123"):
             return True
         try:
-            if str(stored_val).startswith("scrypt:"):
+            if str(stored_val).startswith(("scrypt:", "pbkdf2:")):
                 return check_password_hash(str(stored_val), str(input_val))
         except Exception as e:
             app.logger.error("密碼雜湊格式異常，視為驗證失敗：%s", e)
@@ -1101,7 +1119,12 @@ def auth_login():
                 "role": user_record["role"],
                 "permissions": user_record.get("permissions"),
                 "office": user_record.get("office", ""),
-                "workbench_url": "/admin" if user_record["role"] in ('系統管理員', '管理員', '內容管理人員') else ("/admin-workbench" if user_record["role"] in ('處室承辦', '科助', '住宿管理員') else "/"),
+                "can_manage_dorm": bool(session.get("can_manage_dorm")),
+                "workbench_url": (
+                    "/admin" if user_record["role"] in ('系統管理員', '管理員')
+                    else ("/staff-admin" if (user_record["role"] in ('內容管理人員', '處室承辦', '科助') and not session.get("can_manage_dorm"))
+                          else "/")
+                ),
                 "full_name": user_record["full_name"],
                 "student_id": user_record.get("student_id"),
                 "dept_name": user_record.get("dept_name", "資訊管理科（五專）"),
@@ -1672,7 +1695,8 @@ def load_unmatched_queries():
                 r[key] = r[key].strftime("%Y-%m-%d %H:%M:%S")
     return rows
 
-# 【功能：AI 智慧校規】①「我知道要查什麼」：先把口語換成正式名稱 (同義詞)，再依關鍵字/名稱/分類/內文命中給分，取最高分的規章
+# 【功能：首頁快速搜尋】先把口語換成正式名稱 (同義詞)，再依關鍵字/名稱/分類/內文命中給分，取最高分的規章
+# (原「AI 智慧校規」頁面已併入「申請問題小幫手」；這支 API 現由首頁快速搜尋 home-portal.js 使用)
 @app.route("/api/search", methods=["POST"])
 def search_knowledge():
     data = request.get_json(silent=True) or {}
@@ -4368,7 +4392,11 @@ DEMO_DASHBOARD_SOURCE = MemoryDashboardSource(
 def get_dashboard_source():
     """資料來源切換點：MySQL 可用且已建表時讀資料庫，否則使用記憶體示範資料"""
     source = MySQLDashboardSource(get_db_connection)
-    return source if source.is_available() else DEMO_DASHBOARD_SOURCE
+    source = source if source.is_available() else DEMO_DASHBOARD_SOURCE
+    # 校方目前未提供正式串接；僅本人顯示已人工核對的 1151 學期快照。
+    if session.get("role") == "學生" and session.get("student_id") == "111534117":
+        return PersonalScheduleSnapshotSource(source)
+    return source
 
 # ---------- Moodle 數位學習平台串接 (作業與繳交狀態) ----------
 #   學生輸入 Moodle 帳密 → 換成權杖後只存權杖；儀表板開啟時同步 (moodle_sync/assignments.py 有 3 分鐘快取)
@@ -4455,6 +4483,19 @@ def get_student_dashboard():
     class_name = student_class_name(student_id)
     data = build_dashboard(source, class_name, student_id, now)
     data["moodle"] = moodle
+    # 學生本人可查看從校方請假畫面手動匯入的歷史快照；不作為本平台請假審核資料。
+    data["external_leave_snapshot"] = []
+    if session.get("role") == "學生":
+        snapshot_rows = fetch_db_rows(
+            "SELECT external_id, leave_type, start_date, end_date, status, captured_on "
+            "FROM external_leave_snapshots WHERE student_id = %s ORDER BY start_date DESC",
+            (student_id,)
+        )
+        if snapshot_rows:
+            data["external_leave_snapshot"] = [
+                {**r, "start_date": str(r["start_date"]), "end_date": str(r["end_date"]),
+                 "captured_on": str(r["captured_on"])} for r in snapshot_rows
+            ]
 
     attendance = summarize_attendance(get_attendance_source().list_records(student_id), course_weekly_hours(), course_semester_hours(), current_attendance_semester())
     data["attendance"] = {

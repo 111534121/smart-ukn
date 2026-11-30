@@ -66,11 +66,6 @@
             font-size: 20px;
         }
 
-        /* 字放大後上方工具列放不下：校園地圖、交通、常用系統先收起 (大選單裡都有) */
-        html[data-font="large"] .ukn-topbar .topbar-quick,
-        html[data-font="xlarge"] .ukn-topbar .topbar-quick {
-            display: none;
-        }
 
         /* 原本寫死 9~11px 的小字改成跟著字級縮放，且最小 12px，長輩老師也看得清楚 */
         .text-\[9px\],
@@ -115,6 +110,8 @@
             background-size: 14px 14px;
             overflow: hidden;
             user-select: none;
+            /* 自成一個疊放層：便利貼的 z-index 只在牆裡比，捲動時不會蓋到上方固定的頁首 */
+            isolation: isolate;
         }
 
         .cert-note {
@@ -155,6 +152,7 @@
         .cert-note-證照 { background: #fff4a3; }
         .cert-note-競賽 { background: #ffc9de; }
         .cert-note-作品 { background: #c5f0d2; }
+        .cert-note-獎學金 { background: #cfe6ff; }
 
         @media (max-width: 640px) {
             .cert-board { height: 520px; }
@@ -437,21 +435,6 @@
             border-bottom-color: #ff5511;
         }
 
-        .rules-mode {
-            border: 1px solid #cbd5e1;
-            border-radius: 9999px;
-            padding: .4rem .9rem;
-            color: #475569;
-            background: #fff;
-        }
-
-        .rules-mode.active {
-            background: #003377;
-            border-color: #003377;
-            color: #fff;
-            font-weight: 700;
-        }
-
         .service-tile {
             position: relative;
             display: flex;
@@ -561,9 +544,34 @@
                 transition: none;
             }
         }
+
+        /* 精簡首頁 (登入後所有身分；loadDashboard 依身分加上 simple-home，訪客維持完整入口頁)：
+           學生／家長：今天的重點 → 常用服務 → 把官網帶著走
+           老師／行政：今日工作台 → 請假審核 → 線上申辦審核 → 常用服務 → 把官網帶著走
+           其餘區塊在各自的功能頁看，到期提醒在右上角通知中心 */
+        #tab-home.simple-home:not(.hidden) {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        #tab-home.simple-home > * { margin-top: 0 !important; order: 10; }
+        #tab-home.simple-home > #staffHome { order: 1; }
+        #tab-home.simple-home > #homeDashboard { order: 2; }
+        #tab-home.simple-home > #homeLeaveReview { order: 3; }
+        #tab-home.simple-home > #homeAppReview { order: 4; }
+        #tab-home.simple-home > #homeServices { order: 5; }
+        #tab-home.simple-home > .campus-access { order: 6; }
+        #tab-home.simple-home > .portal-welcome,
+        #tab-home.simple-home > #heroSection,
+        #tab-home.simple-home:not(.show-news) > #homeNewsGrid,
+        #tab-home.simple-home > #calendarNowBanner,
+        #tab-home.simple-home > #homeOnlineApps,
+        #tab-home.simple-home > #homeMyApplications {
+            display: none !important;
+        }
     </style>
-    <link rel="stylesheet" href="/css/home-portal.css?v=49">
-    <link rel="stylesheet" href="/css/campus-access.css?v=46">
+    <link rel="stylesheet" href="/css/home-portal.css?v=50">
+    <link rel="stylesheet" href="/css/campus-access.css?v=47">
 </head>
 
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-ukn-700 selection:text-white">
@@ -578,19 +586,14 @@
                     <button type="button" onclick="switchTab('tab-traffic')" id="topbarWeather"
                         class="hidden sm:inline-flex items-center gap-1 hover:underline whitespace-nowrap"
                         title="查看天氣與交通"></button>
-                    <button type="button" onclick="openDeptScopeDialog()" id="deptScopeBtn"
-                        class="inline-flex items-center gap-1 hover:underline whitespace-nowrap min-w-0"
-                        title="設定我的科系與顯示範圍">
-                        🏫 <span id="deptScopeText" class="truncate max-w-[9rem] sm:max-w-none">選擇科系</span>
-                    </button>
                 </div>
                 <div class="flex items-center gap-3 sm:gap-4 shrink-0">
                     <button type="button" id="tourReplayBtn" onclick="startSiteTour()"
                         class="inline-flex items-center gap-1 opacity-80 hover:opacity-100 hover:underline whitespace-nowrap"
-                        title="重新觀看網站導覽" aria-label="重新觀看網站導覽">🧭<span class="hidden sm:inline">導覽</span></button>
+                        title="重新觀看網站導覽" aria-label="重新觀看網站導覽">🧭<span>導覽</span></button>
                     <button type="button" onclick="openFormsFinder()"
                         class="inline-flex items-center gap-1 hover:underline whitespace-nowrap" title="查詢與下載申請表單"
-                        aria-label="查詢與下載申請表單">📄<span class="hidden sm:inline">表單</span></button>
+                        aria-label="查詢與下載申請表單">📄<span>表單</span></button>
                     <button type="button" onclick="switchTab('tab-map')"
                         class="topbar-quick hidden md:inline hover:underline">校園地圖</button>
                     <button type="button" onclick="switchTab('tab-traffic')"
@@ -603,7 +606,7 @@
                     <button type="button" id="notifyBellBtn" onclick="switchTab('tab-notices')"
                         class="hidden relative hover:underline" title="班級通知">
                         🔔<span id="notifyBellCount"
-                            class="hidden absolute -top-1.5 -right-2.5 bg-accent-500 text-white text-[10px] font-bold rounded-full min-w-[16px] h-4 px-1 leading-4 text-center"></span>
+                            class="hidden absolute -top-1.5 -right-2.5 bg-accent-500 text-white text-[10px] font-bold rounded-full min-w-4 h-4 px-1 leading-4 text-center"></span>
                     </button>
                     <a href="/admin" target="_blank" id="adminEntryLink" class="hidden hover:underline">校務管理後台 ↗</a>
                     <a href="/login" id="loginLink" class="font-bold hover:underline">登入</a>
@@ -621,7 +624,7 @@
                     </span>
                 </a>
 
-                <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                <div id="headerActions" class="flex items-center gap-1.5 sm:gap-3 shrink-0">
                     <!-- 通知鈴鐺按鈕 (Notification Bell) -->
                     <div class="relative" id="notificationDropdownContainer">
                         <button id="notificationBellBtn" onclick="toggleNotificationMenu(event)"
@@ -633,7 +636,7 @@
                             </svg>
                             <!-- 未讀紅點 / 計數徽章 -->
                             <span id="notificationBadge"
-                                class="hidden absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white shadow"></span>
+                                class="hidden absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white shadow"></span>
                         </button>
 
                         <!-- 手機版背景遮罩：點空白處也能關閉通知卡片 -->
@@ -646,8 +649,8 @@
                             class="hidden fixed left-4 right-4 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 rounded-2xl bg-white shadow-2xl border border-slate-200 z-50 overflow-hidden origin-top-right transition-all">
                             <!-- 頂部標題與操作 -->
                             <div
-                                class="p-3.5 bg-gradient-to-r from-ukn-900 to-ukn-800 text-white flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-2 min-w-0">
+                                class="p-3.5 bg-gradient-to-r from-ukn-900 to-ukn-800 text-white flex items-center justify-between flex-wrap gap-x-2 gap-y-1.5">
+                                <div class="flex items-center gap-2 min-w-0 flex-wrap">
                                     <span class="text-base">🔔</span>
                                     <span class="font-bold text-sm whitespace-nowrap">通知與待辦提醒</span>
                                     <span id="unreadCountText"
@@ -713,6 +716,7 @@
 
             <!-- 教職員登入後優先顯示今日工作台 -->
             <div id="staffHome" class="hidden space-y-4"></div>
+
 
             <!-- 今日儀表板：學生/家長登入後一進來先看到自己的課表與修課資料 (登入學生/家長才顯示，資料來源 /api/student/dashboard) -->
             <section id="homeDashboard" class="hidden bg-white rounded border border-slate-200 p-5 sm:p-6 space-y-5">
@@ -867,7 +871,7 @@
                 </div>
             </section>
 
-            <section class="campus-access" aria-labelledby="campusAccessHeading">
+            <section id="campusAccessSection" class="campus-access" aria-labelledby="campusAccessHeading">
                 <div>
                     <h2 id="campusAccessHeading">把校園智慧官網帶著走</h2>
                     <p id="campusAccessStatus" role="status" aria-live="polite">正在準備分享與主畫面捷徑…</p><button
@@ -879,6 +883,7 @@
                         type="button">加入手機主畫面</button><a id="campusLineOa" class="campus-line" hidden target="_blank"
                         rel="noopener noreferrer">加 LINE 好友 ↗</a></div>
             </section>
+            <button id="campusAccessFab" type="button" hidden aria-label="展開分享與加入主畫面">📲</button>
 
             <!-- 主視覺輪播 (老師、教職員不顯示) -->
             <section id="heroSection" class="hero -mx-4 sm:-mx-6 lg:-mx-8 -mt-6 relative overflow-hidden"
@@ -904,7 +909,7 @@
                     <summary class="cursor-pointer px-4 py-3 font-bold text-slate-900 text-sm">❓ 常見問題</summary>
                     <div id="visitorFaqList" class="px-4 pb-4 space-y-2 text-sm"></div>
                 </details>
-                <details class="rounded border border-slate-200">
+                <details id="visitBookingDetails" class="rounded border border-slate-200">
                     <summary class="cursor-pointer px-4 py-3 font-bold text-slate-900 text-sm">📅 預約校園參觀</summary>
                     <div class="px-4 pb-4 space-y-3 text-sm">
                         <p class="text-xs text-slate-500">平日開放上午／下午兩個時段，每個時段最多接待 3 個團體；送出後承辦單位確認後會以電話聯絡您。</p>
@@ -948,7 +953,7 @@
             </section>
 
             <!-- 常用服務 (可置頂) -->
-            <section class="bg-white rounded border border-slate-200 p-5 sm:p-6 space-y-4">
+            <section id="homeServices" class="bg-white rounded border border-slate-200 p-5 sm:p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                     <div>
                         <h2 class="ukn-title text-lg sm:text-xl font-bold text-slate-900">常用服務</h2>
@@ -963,17 +968,17 @@
                     <div id="portalRecommended" class="portal-recommended"></div>
                 </div>
                 <div>
-                    <div class="flex items-center justify-between mb-2">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 mb-2">
                         <div class="text-[11px] font-bold text-accent-500 tracking-wider">★ 我的置頂</div>
                         <button type="button" id="lineBindBtn" onclick="openLineBindModal()"
-                            class="hidden text-xs text-ukn-700 hover:underline font-semibold">🔗 綁定 LINE，用 LINE 看我的常用功能</button>
+                            class="hidden text-xs text-ukn-700 hover:underline font-semibold text-left sm:text-right">🔗 綁定 LINE，用 LINE 看我的常用功能</button>
                     </div>
                     <div id="pinnedServices" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5"></div>
                 </div>
                 <div id="allServicesWrap" class="hidden space-y-4 pt-3 border-t border-slate-100"></div>
             </section>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div id="homeNewsGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- 最新消息：校園公告 / 班級通知 -->
                 <section id="homeNewsSection" class="lg:col-span-2 bg-white rounded border border-slate-200">
                     <div class="flex items-end justify-between border-b border-slate-200 px-5 sm:px-6 pt-4">
@@ -1104,204 +1109,8 @@
                 <div id="homeMyApplicationsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
             </section>
 
-            <!-- 我的缺曠課摘要 (登入學生才顯示，資料來源 /api/student/attendance) -->
-            <section id="homeAttendance" class="hidden bg-white rounded border border-slate-200 px-5 py-4 space-y-3">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <h2 class="ukn-title text-sm font-bold text-slate-900 flex items-center gap-1.5">我的缺曠課統計</h2>
-                    <div id="attTotals" class="flex flex-wrap gap-2 text-xs"></div>
-                </div>
-                <div id="attWarning" class="hidden"></div>
-                <div id="attCourseList" class="space-y-2.5"></div>
-                <p class="text-[11px] text-slate-400">
-                    依官網學則，計算一般缺曠課時數；普通病假亦列入。公假、重大傷病及核准排除情形須另核對。缺少實際時數時顯示估算，正式扣考由任課教師與教務處確認。</p>
-            </section>
-
         </div>
 
-
-        <!-- ======================================================== -->
-        <!-- 模組 1: 校務規章檢索、口語對照與問答查詢 (Tab 1) -->
-        <!-- ======================================================== -->
-        <div id="tab-ai" class="tab-content hidden space-y-6">
-            <!-- 查詢卡片 -->
-            <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
-                <div class="border-b border-slate-100 pb-3">
-                    <h1 class="ukn-title text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-2">
-                        AI 智慧校規查詢
-                    </h1>
-                    <p class="text-slate-500 text-xs sm:text-sm mt-1">
-                        知道要查什麼就直接打字（打第一個字就有選項）；不確定的話用自己的話描述，系統會一步步問你「是不是想問…」；也可以直接看所有申辦流程。
-                    </p>
-                </div>
-
-                <!-- 三種查詢方式 -->
-                <div class="flex flex-wrap gap-2 text-sm" role="tablist">
-                    <button type="button" data-rules-mode="search" onclick="setRulesMode('search')"
-                        class="rules-mode active">🔎 我知道要查什麼</button>
-                    <button type="button" data-rules-mode="guide" onclick="setRulesMode('guide')" class="rules-mode">🤔
-                        我不確定，幫我問</button>
-                    <button type="button" data-rules-mode="process" onclick="setRulesMode('process')"
-                        class="rules-mode">📋 看完整申請步驟</button>
-                </div>
-
-                <!-- 模式 1：輸入第一個字就出現選項 + 大分類 -->
-                <div id="rulesModeSearch" class="space-y-4">
-                    <div class="relative">
-                        <div class="flex flex-col sm:flex-row gap-2">
-                            <input type="text" id="searchInput" autocomplete="off" role="combobox"
-                                aria-autocomplete="list" aria-controls="ruleSuggestList" aria-expanded="false"
-                                placeholder="輸入第一個字就會出現選項，例如：停、病、證、擋…"
-                                class="flex-grow px-4 py-2.5 rounded border border-slate-300 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-ukn-500 text-sm">
-                            <button onclick="handleSearch()"
-                                class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold px-6 py-2.5 rounded transition text-sm whitespace-nowrap">搜尋規章</button>
-                        </div>
-                        <ul id="ruleSuggestList" role="listbox"
-                            class="hidden absolute z-30 left-0 right-0 sm:right-28 mt-1 bg-white border border-slate-200 rounded shadow-lg max-h-72 overflow-y-auto text-sm">
-                        </ul>
-                    </div>
-
-                    <div>
-                        <div class="text-xs font-semibold text-slate-600 mb-2">或從大分類找：</div>
-                        <div id="ruleCategoryChips" class="flex flex-wrap gap-2"></div>
-                        <div id="ruleCategoryItems"
-                            class="hidden mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
-                    </div>
-                </div>
-
-                <!-- 模式 2：大概描述 → 逐一詢問『你是不是想問…』 -->
-                <div id="rulesModeGuide" class="hidden space-y-4">
-                    <div class="bg-slate-50 border border-slate-200 rounded p-4 space-y-3">
-                        <label for="guideInput"
-                            class="block text-sm font-semibold text-slate-800">用自己的話大概說一下遇到什麼事：</label>
-                        <textarea id="guideInput" rows="2" placeholder="例如：這門課快被當了不想上、生病沒去上課、考到多益想少修英文…"
-                            class="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-ukn-500"></textarea>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <select id="guideCategory"
-                                class="text-sm border border-slate-300 rounded px-2 py-2 bg-white">
-                                <option value="">不確定是哪一類</option>
-                            </select>
-                            <button type="button" onclick="startGuide()"
-                                class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold px-5 py-2 rounded text-sm">幫我找</button>
-                        </div>
-                    </div>
-                    <div id="guideDialog" class="space-y-3"></div>
-                </div>
-
-                <!-- 模式 3：所有流程下拉選單 -->
-                <div id="rulesModeProcess" class="hidden space-y-4">
-                    <label for="processSelect" class="block text-sm font-semibold text-slate-800">選擇要辦理的事項：</label>
-                    <select id="processSelect" onchange="showProcessDetail(this.value)"
-                        class="w-full sm:w-2/3 bg-slate-50 text-slate-800 px-3.5 py-2.5 rounded border border-slate-300 focus:outline-none focus:ring-2 focus:ring-ukn-500 text-sm">
-                        <option value="">請選擇…</option>
-                    </select>
-                    <div id="processDetail"></div>
-                </div>
-
-                <div class="flex items-center flex-wrap gap-2 text-xs pt-2 border-t border-slate-100">
-                    <span class="text-slate-400 font-medium">常見問題：</span>
-                    <button onclick="quickSearch('棄修')"
-                        class="bg-slate-100 hover:bg-ukn-50 hover:text-ukn-800 text-slate-700 px-3 py-1 rounded border border-slate-200 transition font-medium">棄修
-                        (停修申請)</button>
-                    <button onclick="quickSearch('英文抵免')"
-                        class="bg-slate-100 hover:bg-ukn-50 hover:text-ukn-800 text-slate-700 px-3 py-1 rounded border border-slate-200 transition font-medium">英文可免修
-                        (多益)</button>
-                    <button onclick="quickSearch('擋修')"
-                        class="bg-slate-100 hover:bg-ukn-50 hover:text-ukn-800 text-slate-700 px-3 py-1 rounded border border-slate-200 transition font-medium">先修擋修規定</button>
-                    <button onclick="quickSearch('病假')"
-                        class="bg-slate-100 hover:bg-ukn-50 hover:text-ukn-800 text-slate-700 px-3 py-1 rounded border border-slate-200 transition font-medium">學生請假辦法</button>
-                    <button onclick="quickSearch('證照補助')"
-                        class="bg-slate-100 hover:bg-ukn-50 hover:text-ukn-800 text-slate-700 px-3 py-1 rounded border border-slate-200 transition font-medium">專業證照獎勵金</button>
-                    <button onclick="quickSearch('學業退學規定')"
-                        class="bg-slate-100 hover:bg-ukn-50 hover:text-ukn-800 text-slate-700 px-3 py-1 rounded border border-slate-200 transition font-medium">成績不及格與退學</button>
-                </div>
-
-                <!-- 搜尋結果展示區 -->
-                <div id="resultSection" class="hidden pt-2 space-y-4">
-
-                    <!-- 同義詞對應提示 -->
-                    <div id="synonymBadge"
-                        class="hidden bg-slate-50 border border-slate-300 text-slate-800 px-4 py-2.5 rounded flex items-center justify-between">
-                        <div class="text-xs sm:text-sm flex items-center gap-2">
-                            <span>口語詞彙「<strong id="searchedTermText"
-                                    class="text-ukn-800 font-bold"></strong>」已為您自動對應官方標準術語「<strong id="officialTermText"
-                                    class="text-ukn-800 underline font-bold"></strong>」。</span>
-                        </div>
-                        <span
-                            class="text-xs bg-slate-200 text-slate-700 font-semibold px-2 py-0.5 rounded">詞彙自動對應</span>
-                    </div>
-
-                    <!-- 搜尋解答主卡片 -->
-                    <div id="successResultCard" class="bg-white border border-slate-300 rounded p-6 space-y-4">
-                        <div
-                            class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
-                            <div>
-                                <span id="resultCategoryBadge"
-                                    class="text-[11px] bg-ukn-100 text-ukn-900 font-bold px-2 py-0.5 rounded">教務規章</span>
-                                <h3 class="ukn-title text-lg font-bold text-slate-900 mt-1" id="resultCardTitle">
-                                    官方規章條文內容</h3>
-                            </div>
-                            <div class="text-xs text-slate-500 sm:text-right">
-                                <div id="resultSourceInfo">出處：康寧大學學生學則</div>
-                                <div id="resultLastUpdated" class="text-slate-400 mt-0.5"></div>
-                            </div>
-                        </div>
-
-                        <!-- 答案內文 -->
-                        <div id="resultAnswerBody"
-                            class="text-sm text-slate-800 leading-relaxed bg-slate-50 p-4 rounded border border-slate-200">
-                        </div>
-
-                        <!-- 關聯申辦清單導航按鈕 -->
-                        <div id="relatedChecklistAction"
-                            class="hidden bg-ukn-50 border border-ukn-200 p-4 rounded flex flex-col sm:flex-row items-center justify-between gap-3">
-                            <div class="text-xs text-ukn-950">
-                                <div class="font-bold flex items-center gap-1.5">
-                                    <span id="relatedChecklistTitle">對應行政申辦流程：課程停修申請</span>
-                                </div>
-                                <p class="text-ukn-800 mt-0.5" id="relatedChecklistOffice">承辦單位：教務處課程與教學組 (行政大樓 2 樓) ·
-                                    校內分機 323</p>
-                            </div>
-                            <button id="jumpChecklistBtn" onclick="jumpToRelatedChecklist()"
-                                class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold px-4 py-2 rounded text-xs transition whitespace-nowrap flex items-center gap-1">
-                                <span>前往申辦步驟與表單下載 ➔</span>
-                            </button>
-                        </div>
-
-                        <!-- 答案滿意度回饋 -->
-                        <div
-                            class="pt-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                            <div class="text-slate-600 font-medium">這個答案有幫助嗎？</div>
-                            <div class="flex items-center gap-2">
-                                <button onclick="sendFeedback(1)" id="btnHelpfulYes" title="有幫助" aria-label="有幫助"
-                                    class="bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-500 px-3 py-1.5 rounded transition text-base leading-none disabled:opacity-50 disabled:cursor-not-allowed">👍</button>
-                                <button onclick="sendFeedback(0)" id="btnHelpfulNo" title="沒幫助" aria-label="沒幫助"
-                                    class="bg-white hover:bg-rose-50 border border-slate-300 hover:border-rose-500 px-3 py-1.5 rounded transition text-base leading-none disabled:opacity-50 disabled:cursor-not-allowed">👎</button>
-                                <span id="feedbackToast" class="hidden text-emerald-700 font-bold ml-2">✓ 感謝您的回饋！</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 查無結果卡片 -->
-                    <div id="noResultCard" class="hidden bg-amber-50 border border-amber-200 rounded p-6 space-y-3">
-                        <div class="flex items-center gap-2 text-amber-900 font-bold text-base">
-                            <span>⚠️</span> <span>法規資料庫目前未檢索到相關條文</span>
-                        </div>
-                        <p class="text-xs sm:text-sm text-amber-950 leading-relaxed">
-                            系統已將您查詢的關鍵字記錄於後台待補清單中，管理人員將盡速補齊相關規章與常見問答。
-                        </p>
-                        <div class="bg-white p-4 rounded border border-amber-200 text-xs text-slate-700 space-y-1.5">
-                            <div class="font-bold text-slate-900">若有急切申辦需求，歡迎直接洽詢各專責處室：</div>
-                            <div>• 課程與教學組 (選課、停修、先修課程)：行政大樓 2 樓教務處 (分機 323, 325)</div>
-                            <div>• 註冊組 (學籍、成績、學分抵免)：行政大樓 2 樓教務處 (分機 324, 312, 313)</div>
-                            <div>• 生輔組 (請假、獎懲、二一預警)：行政大樓 1 樓學務處 (分機 464, 412)</div>
-                        </div>
-                    </div>
-
-                </div>
-
-            </section>
-
-        </div>
 
         <!-- ======================================================== -->
         <!-- 模組 2: 個人修課進度、先修擋修與影響試算 (Tab 2) -->
@@ -1712,6 +1521,19 @@
         <!-- ======================================================== -->
         <div id="tab-warning" class="tab-content hidden space-y-6">
 
+            <!-- 我的缺曠課統計 (登入學生/家長才顯示，資料來源 /api/student/attendance)
+                 原本放在首頁最下面；首頁的缺曠數字與通知中心點缺曠提醒會直接跳到這裡 -->
+            <section id="homeAttendance" class="hidden bg-white rounded border border-slate-200 px-5 py-4 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h2 class="ukn-title text-sm font-bold text-slate-900 flex items-center gap-1.5">我的缺曠課統計</h2>
+                    <div id="attTotals" class="flex flex-wrap gap-2 text-xs"></div>
+                </div>
+                <div id="attWarning" class="hidden"></div>
+                <div id="attCourseList" class="space-y-2.5"></div>
+                <p class="text-[11px] text-slate-400">
+                    依官網學則，計算一般缺曠課時數；普通病假亦列入。公假、重大傷病及核准排除情形須另核對。缺少實際時數時顯示估算，正式扣考由任課教師與教務處確認。</p>
+            </section>
+
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-6">
                 <div class="border-b border-slate-100 pb-4">
                     <div class="flex items-center gap-2">
@@ -1728,6 +1550,7 @@
                 <div id="warningConsentCard" class="bg-slate-50 border border-slate-200 p-5 rounded space-y-4">
                     <div class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
                         <span>學生個人隱私與預警通知授權開關：</span>
+                        <span id="consentReadOnlyHint" class="hidden text-[11px] font-normal text-slate-400">（僅供查看，只有學生本人可以修改）</span>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="bg-white p-4 rounded border border-slate-200 flex items-center justify-between">
@@ -1735,11 +1558,11 @@
                                 <div class="font-bold text-slate-800 text-sm">授權家長查閱與通知</div>
                                 <div class="text-xs text-slate-500">允許綁定家長帳號查閱學期二一預警，並在符合獎助學金資格或出現學業預警時收到 Email 通知</div>
                             </div>
-                            <label class="relative inline-flex items-center cursor-pointer">
+                            <label id="consentParentToggleLabel" class="relative inline-flex items-center cursor-pointer">
                                 <input type="checkbox" id="consentParentToggle" onchange="updatePrivacyConsent()"
                                     class="sr-only peer" checked>
                                 <div
-                                    class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-ukn-700">
+                                    class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-ukn-700 peer-disabled:opacity-40">
                                 </div>
                             </label>
                         </div>
@@ -1748,11 +1571,11 @@
                                 <div class="font-bold text-slate-800 text-sm">授權班級導師輔導關懷</div>
                                 <div class="text-xs text-slate-500">允許導師於期中評量落後時安排學習輔導訪談</div>
                             </div>
-                            <label class="relative inline-flex items-center cursor-pointer">
+                            <label id="consentAdvisorToggleLabel" class="relative inline-flex items-center cursor-pointer">
                                 <input type="checkbox" id="consentAdvisorToggle" onchange="updatePrivacyConsent()"
                                     class="sr-only peer" checked>
                                 <div
-                                    class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-ukn-700">
+                                    class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-ukn-700 peer-disabled:opacity-40">
                                 </div>
                             </label>
                         </div>
@@ -2107,9 +1930,16 @@
                 <div id="mapBody" class="grid grid-cols-1 lg:grid-cols-3 gap-6"></div>
             </section>
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
-                <div class="border-b border-slate-100 pb-3">
-                    <h2 class="ukn-title text-xl font-bold text-slate-900">老師辦公室與目前狀態</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">連結老師課表，看得出老師現在是不是在上課、什麼時候在辦公室。</p>
+                <div
+                    class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                    <div>
+                        <h2 class="ukn-title text-xl font-bold text-slate-900">老師辦公室與目前狀態</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">連結老師課表與專長資料，可查看老師現在是不是在上課、辦公室與可找時間，也能輸入關鍵字（例如
+                            AI、資安、長照、多益）或依領域找專題指導老師。</p>
+                    </div>
+                    <button type="button" id="facultyEditMineBtn" onclick="openMyFacultyProfile()"
+                        class="hidden text-xs border border-ukn-300 text-ukn-800 hover:bg-ukn-50 rounded px-3 py-1.5 font-semibold whitespace-nowrap">✏️
+                        編輯我的專長</button>
                 </div>
                 <div id="teachersBody"></div>
             </section>
@@ -2128,7 +1958,7 @@
         </div>
 
 
-        <!-- 學餐、購書與常用系統 -->
+        <!-- 購書與常用系統 -->
         <div id="tab-links" class="tab-content hidden space-y-6">
             <!-- 學生專區統一入口 (連結由 /api/links 載入，於 links.json 或後台維護) -->
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-4">
@@ -2171,24 +2001,6 @@
             </section>
         </div>
 
-
-        <!-- 教師專長查詢 (faculty.js) -->
-        <div id="tab-faculty" class="tab-content hidden space-y-6">
-            <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
-                <div
-                    class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-                    <div>
-                        <h2 class="ukn-title text-xl font-bold text-slate-900">教師專長查詢</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-1">找專題指導老師、想請教某個領域的問題？輸入關鍵字（例如
-                            AI、資安、長照、多益），或用領域篩選。</p>
-                    </div>
-                    <button type="button" id="facultyEditMineBtn" onclick="openMyFacultyProfile()"
-                        class="hidden text-xs border border-ukn-300 text-ukn-800 hover:bg-ukn-50 rounded px-3 py-1.5 font-semibold whitespace-nowrap">✏️
-                        編輯我的專長</button>
-                </div>
-                <div id="facultyBody"></div>
-            </section>
-        </div>
 
         <!-- 我的課表 (老師專用，campus-features.js loadMySchedule) -->
         <div id="tab-myschedule" class="tab-content hidden space-y-6">
@@ -2430,15 +2242,10 @@
             // (homeNewsSection 本來就在靜態 HTML 裡，不需要 currentUser/科系資料才能捲過去)
             if (typeof maybeScrollToAnnouncements === 'function') maybeScrollToAnnouncements();
             await loadCurrentUser();
-            // 我的科系與顯示範圍 (dept-scope.js)：要先載入，期限、課程等資料才會依科系過濾
-            await loadDeptPref();
             // 選單、首頁與新功能 (campus-shell.js)；網址 #xxx 直接開到對應分頁
             campusInit();
-            // 帳號第一次登入時顯示網站導覽 (tour.js)，結束後 (或沒有導覽時) 再請登入者確認科系
-            maybeStartSiteTour().then(started => {
-                if (!started) maybePromptDept();
-                else window.addEventListener('ukn-tour-finished', maybePromptDept, { once: true });
-            });
+            // 帳號第一次登入時顯示網站導覽 (tour.js)
+            maybeStartSiteTour();
             // 儀表板的「前往請假系統」連結取自統一入口設定，因此先載入連結
             loadStudentLinks().then(loadDashboard);
             loadLeaveReview();
@@ -2605,6 +2412,9 @@
                 const data = await res.json();
                 const ongoing = data.ongoing || [];
                 const upcoming = data.upcoming || [];
+                // 通知中心會提醒 7 天內截止的進行中事項 (精簡首頁不顯示本週可辦橫幅)
+                notifSources.calendar = ongoing;
+                if (typeof renderNotifications === 'function') renderNotifications();
                 if (!ongoing.length && !upcoming.length) return;
 
                 document.getElementById('calendarNowOngoing').innerHTML = ongoing.length
@@ -2653,7 +2463,7 @@
                 normal: 'border-slate-200 bg-slate-50 text-slate-800'
             };
             return `
-                <button type="button" onclick="document.getElementById('${target}').scrollIntoView({ behavior: 'smooth', block: 'center' })"
+                <button type="button" onclick="goToElement('${target}')"
                     class="text-left rounded border px-3 py-2.5 hover:border-ukn-400 transition ${tones[tone]}">
                     <div class="text-[11px] opacity-80">${label}</div>
                     <div class="text-2xl font-bold leading-tight">${value}</div>
@@ -2667,8 +2477,8 @@
             document.getElementById('dashSubtitle').textContent =
                 `${d.now.slice(5, 10).replace('-', '/')} ${d.weekday} · ${d.class_name || ''}${currentUser.role === '家長' ? `（學號 ${d.student_id}）` : ''}`;
             const sourceTag = document.getElementById('dashSourceTag');
-            sourceTag.textContent = d.source === 'memory' ? '示範資料' : '';
-            sourceTag.classList.toggle('hidden', d.source !== 'memory');
+            sourceTag.textContent = d.source === 'official_snapshot' ? '課表：校方1151學期快照 · 非即時同步' : d.source === 'memory' ? '示範資料' : '';
+            sourceTag.classList.toggle('hidden', !['memory', 'official_snapshot'].includes(d.source));
 
             const s = d.schedule, a = d.assignments, ann = d.announcements, lv = d.leave, att = d.attendance;
             const upcoming = s.classes.filter(c => c.status !== 'done');
@@ -2761,7 +2571,8 @@
                             ${r.review_note ? `<div class="text-xs text-rose-700 mt-0.5">審核意見：${escapeHtml(r.review_note)}</div>` : ''}
                         </li>`;
                 }).join('')
-                : '<li class="text-xs text-slate-400">本學期沒有請假紀錄。</li>')
+                : '<li class="text-xs text-slate-400">本平台目前沒有請假紀錄；校方請假系統不會自動同步至此。</li>')
+                + ((d.external_leave_snapshot || []).length ? `<li class="mt-3 border-t border-slate-200 pt-3"><div class="text-xs font-bold text-ukn-800">校方請假畫面紀錄（截圖手動匯入，非即時同步）</div><div class="text-[11px] text-slate-500">僅供本人核對；最新結果請以校方請假系統為準。</div></li>` + d.external_leave_snapshot.map(r => `<li class="rounded border border-slate-200 px-3 py-2"><div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold text-slate-900">${escapeHtml(r.leave_type)} · ${escapeHtml(r.start_date)}${r.end_date !== r.start_date ? ' 至 ' + escapeHtml(r.end_date) : ''}</span><span class="text-[11px] border rounded px-1.5 py-0.5 ${leaveTone['已核准']}">${escapeHtml(r.status)}</span></div><div class="text-[11px] text-slate-500">校方假單編號 ${escapeHtml(r.external_id)}</div></li>`).join('') : '')
                 + (leaveLink ? `<li><a href="${escapeHtml(leaveLink.url)}" target="_blank" rel="noopener noreferrer" class="text-xs text-ukn-700 font-semibold hover:underline">前往學生請假系統 ↗</a></li>` : '');
         }
 
@@ -2782,6 +2593,8 @@
         async function loadDashboard(refreshMoodle = false) {
             const section = document.getElementById('homeDashboard');
             const guest = document.getElementById('homeDashboardGuest');
+            // 精簡首頁：登入後所有身分都用 (排版見 <style> 的 #tab-home.simple-home)；訪客維持完整入口頁
+            document.getElementById('tab-home').classList.toggle('simple-home', !!currentUser.role && currentUser.role !== '訪客');
             if (!isStudentLoggedIn()) {
                 // 教職員/管理員不顯示登入提示
                 guest.classList.toggle('hidden', currentUser.role !== '訪客');
@@ -2795,6 +2608,7 @@
                 notifSources.dashboard = data;
                 renderNotifications();
                 renderDashboard(data);
+                loadScholarshipFavsForHome();
                 // 只有學生本人可以線上請假，家長僅能查看
                 document.getElementById('leaveFormToggle').classList.toggle('hidden', currentUser.role !== '學生');
                 section.classList.remove('hidden');
@@ -2990,16 +2804,29 @@
                 const adminBtn = document.getElementById('adminEntryLink');
                 if (data.is_authenticated && data.user) {
                     currentUser = data.user;
-                    // 管理員無前台，登入後一律直接導向後台 (/admin)
-                    if (['管理員', '系統管理員', '內容管理人員'].includes(currentUser.role)) {
+                    // 系統管理員導向 /admin；行政人員直達專屬行政人員後台 /staff-admin；宿舍行政人員留在首頁宿舍專區
+                    if (['管理員', '系統管理員'].includes(currentUser.role)) {
                         window.location.replace('/admin');
                         return;
                     }
+                    const isDormOnlyStaff = currentUser.role === '住宿管理員' || (currentUser.role === '教職員' && Boolean(currentUser.can_manage_dorm));
+                    if (['內容管理人員', '處室承辦', '科助'].includes(currentUser.role) && !isDormOnlyStaff) {
+                        window.location.replace('/staff-admin');
+                        return;
+                    }
                     document.getElementById('userFullName').textContent = currentUser.full_name.replace(new RegExp(`\\s*${currentUser.role}$`), ''); // 旁邊已有身分標籤，名字後面的「老師」不重複顯示
-                    document.getElementById('userRoleTag').textContent = currentUser.role;
-                    document.getElementById('userSubInfo').textContent = (currentUser.student_id ? `學號 ${currentUser.student_id} · ` : '') + (currentUser.dept_name || '');
+                    document.getElementById('userRoleTag').textContent = isDormOnlyStaff ? '宿舍行政人員' : currentUser.role;
+                    document.getElementById('userSubInfo').textContent = (currentUser.student_id ? `學號 ${currentUser.student_id} · ` : '') + (isDormOnlyStaff ? '學生事務處／住宿管理' : (currentUser.dept_name || ''));
                     if (adminBtn) {
-                        if (currentUser.role === '管理員' || (currentUser.role === '教職員' && !currentUser.can_manage_dorm)) {
+                        if (!isDormOnlyStaff && ['教職員', '處室承辦', '科助', '內容管理人員'].includes(currentUser.role)) {
+                            adminBtn.href = '/staff-admin';
+                            // 手機上只顯示「後台 ↗」，工具列才不會被擠成三行
+                            adminBtn.innerHTML = '<span class="sm:hidden">後台</span><span class="hidden sm:inline">行政管理後台</span> ↗';
+                            adminBtn.classList.remove('hidden');
+                            adminBtn.classList.add('flex');
+                        } else if (['管理員', '系統管理員'].includes(currentUser.role)) {
+                            adminBtn.href = '/admin';
+                            adminBtn.innerHTML = '<span class="sm:hidden">後台</span><span class="hidden sm:inline">系統管理後台</span> ↗';
                             adminBtn.classList.remove('hidden');
                             adminBtn.classList.add('flex');
                         } else {
@@ -3034,128 +2861,6 @@
                     document.getElementById('calendarYearText').textContent = `${data.academic_year} 學年度`;
                     renderRadarPills(data.active_highlights);
                 }
-            } catch (e) {
-                console.error(e);
-            }
-        }
-
-        // 3~4. 分類瀏覽與引導式查詢：見 campus-features.js (AI 智慧校規)
-
-        // 5. 搜尋功能 (含同義詞、查無結果記錄與回饋)
-        async function handleSearch() {
-            const query = document.getElementById('searchInput').value.trim();
-            if (!query) return;
-
-            try {
-                const res = await fetch('/api/search', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ query: query })
-                });
-                const data = await res.json();
-
-                const resultSection = document.getElementById('resultSection');
-                resultSection.classList.remove('hidden');
-
-                if (data.status === 'success' && data.matched) {
-                    document.getElementById('successResultCard').classList.remove('hidden');
-                    document.getElementById('noResultCard').classList.add('hidden');
-
-                    // 同義詞提醒
-                    const synonymBadge = document.getElementById('synonymBadge');
-                    if (data.is_synonym_matched && data.search_term) {
-                        synonymBadge.classList.remove('hidden');
-                        document.getElementById('searchedTermText').textContent = query;
-                        document.getElementById('officialTermText').textContent = data.search_term;
-                    } else {
-                        synonymBadge.classList.add('hidden');
-                    }
-
-                    // 將 /api/search 回傳欄位轉為 displayRuleResult 所需格式
-                    const chk = data.related_checklist;
-                    displayRuleResult({
-                        rule_id: data.kb_id,
-                        title: data.official_term || data.subcategory,
-                        category_name: data.category_name,
-                        office_name: chk ? chk.category_name : '',
-                        office_phone: chk ? chk.contact_phone : '',
-                        content: data.answer,
-                        related_checklist_id: chk ? chk.item_id : null,
-                        checklist_title: chk ? chk.business_name : '',
-                        source_doc: data.source_doc,
-                        page_num: data.page_num,
-                        source_url: data.source_url,
-                        last_updated: data.last_updated
-                    }, query);
-                } else {
-                    document.getElementById('successResultCard').classList.add('hidden');
-                    document.getElementById('synonymBadge').classList.add('hidden');
-                    document.getElementById('noResultCard').classList.remove('hidden');
-                }
-            } catch (e) {
-                console.error('Search error:', e);
-            }
-        }
-
-        function quickSearch(keyword) {
-            document.getElementById('searchInput').value = keyword;
-            handleSearch();
-        }
-
-        let currentActiveRuleId = null;
-        let currentSearchQuery = '';
-        function displayRuleResult(rule, query) {
-            currentActiveRuleId = rule.rule_id;
-            currentSearchQuery = query || rule.title || '';
-            document.getElementById('resultSection').classList.remove('hidden');
-            document.getElementById('successResultCard').classList.remove('hidden');
-            document.getElementById('noResultCard').classList.add('hidden');
-
-            document.getElementById('resultCardTitle').textContent = rule.title;
-            document.getElementById('resultCategoryBadge').textContent = rule.category_name || '校務規章';
-            const sourceLabel = rule.source_doc
-                ? `出處：${rule.source_doc}${rule.page_num ? `（第 ${rule.page_num} 頁）` : ''}`
-                : `主管處室：${rule.office_name || '教務處'} · 法規編號 #${rule.rule_id}`;
-            const sourceInfoEl = document.getElementById('resultSourceInfo');
-            if (rule.source_url) {
-                sourceInfoEl.innerHTML = `${sourceLabel} <a href="${rule.source_url}" target="_blank" rel="noopener" class="text-ukn-700 underline hover:text-ukn-900">查看原文 ↗</a>`;
-            } else {
-                sourceInfoEl.textContent = sourceLabel;
-            }
-            document.getElementById('resultLastUpdated').textContent = rule.last_updated ? `最後更新日期：${rule.last_updated}` : '';
-            document.getElementById('resultAnswerBody').innerHTML = (rule.content || '').replace(/\n/g, '<br>');
-
-            // 關聯申辦流程導航
-            const relatedBox = document.getElementById('relatedChecklistAction');
-            if (rule.related_checklist_id) {
-                relatedBox.classList.remove('hidden');
-                document.getElementById('relatedChecklistTitle').textContent = `對應行政申辦流程：${rule.checklist_title || '查看申辦清單'}`;
-                document.getElementById('relatedChecklistOffice').textContent = `承辦單位：${rule.office_name || '教務處'} · 分機 ${rule.office_phone || '323'}`;
-            } else {
-                relatedBox.classList.add('hidden');
-            }
-
-            // 重置反饋狀態
-            document.getElementById('btnHelpfulYes').disabled = false;
-            document.getElementById('btnHelpfulNo').disabled = false;
-            document.getElementById('feedbackToast').classList.add('hidden');
-        }
-
-        async function sendFeedback(isHelpful) {
-            if (!currentActiveRuleId) return;
-            try {
-                await fetch('/api/feedback', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        query: currentSearchQuery || '規章檢索',
-                        rule_id: currentActiveRuleId,
-                        helpful: isHelpful
-                    })
-                });
-                document.getElementById('btnHelpfulYes').disabled = true;
-                document.getElementById('btnHelpfulNo').disabled = true;
-                document.getElementById('feedbackToast').classList.remove('hidden');
             } catch (e) {
                 console.error(e);
             }
@@ -3629,6 +3334,7 @@
         const NOTIF_LEAVE_DAYS = 7;
         const NOTIF_ABSENCE_DAYS = 3;
         const NOTIF_APP_DAYS = 14;
+        const NOTIF_CALENDAR_DAYS = 7;
         const NOTIF_STYLES = {
             urgent: 'bg-rose-50 text-rose-700 border-rose-200',
             warning: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -3684,7 +3390,7 @@
                     list.push({
                         id: `notice-${n.id}`, level: n.priority === '緊急' ? 'urgent' : n.priority === '重要' ? 'warning' : 'info',
                         pin: 'message', icon: '📣', title: `班級通知：${n.title}`, desc: `${n.sender}：${(n.content || '').slice(0, 60)}`,
-                        time: relativeDayLabel((n.created_at || '').slice(0, 10)), tab: 'tab-notices'
+                        time: relativeDayLabel((n.created_at || '').slice(0, 10)), tab: 'tab-notices', scrollTo: `notice-item-${n.id}`
                     });
                 });
             }
@@ -3776,6 +3482,25 @@
                     });
                 }
             }
+            // 收藏的獎學金 (獎助學金檢核按 ☆ 收藏)：還沒截止的一項一則，提醒要準備哪些文件；7 天內截止變紅
+            (notifSources.schFavs || []).forEach(s => {
+                list.push({
+                    id: `schfav-${s.id}-${s.days_left <= 3 ? 'due' : s.days_left <= 7 ? 'week' : 'fav'}`,
+                    level: s.days_left <= 7 ? 'urgent' : 'warning', icon: '💰', style: 'scholarship',
+                    title: `準備申請：${s.name}`,
+                    desc: `要準備：${(s.prepare || []).join('、') || '請洽承辦單位'}（${s.deadline.slice(5).replace('-', '/')} 截止，${s.office}）`,
+                    time: s.days_left === 0 ? '今天截止' : `剩 ${s.days_left} 天`, tab: 'tab-scholarship', scrollTo: `sch-card-${s.id}`
+                });
+            });
+            // 行事曆：7 天內截止的進行中事項 (例如受理棄選)；有對應申辦流程就直接跳過去
+            (notifSources.calendar || []).filter(e => e.days_left != null && e.days_left <= NOTIF_CALENDAR_DAYS).forEach(e => {
+                list.push({
+                    id: `cal-${e.id}-${e.days_left <= 3 ? 'due' : 'week'}`, level: e.days_left <= 3 ? 'urgent' : 'warning', icon: '📅',
+                    title: `即將截止：${e.event_name}`, desc: `行事曆期限${e.end_date ? `：${e.end_date.slice(5).replace('-', '/')} 截止` : ''}`,
+                    time: e.days_left === 0 ? '今天截止' : `剩 ${e.days_left} 天`,
+                    ...(e.related_checklist_id ? { tab: 'tab-checklist', scrollTo: `checklist-card-${Number(e.related_checklist_id)}` } : { tab: 'tab-calendar' })
+                });
+            });
             // 重補修推薦 (retake.js)：一科一則，id 帶狀態，狀態改變 (例如有班可選了) 會變成新的未讀
             (notifSources.retake || []).forEach(r => {
                 const blocked = r.status === 'prereq_blocked' || r.status === 'all_conflict';
@@ -3890,24 +3615,47 @@
             saveReadNotifIds(readIds);
             renderNotifications();
             closeNotificationMenu();
+            openNotifTarget(notif);
+        }
+
+        // 通知中心用：直接跳到該功能頁，並捲到那一筆、框起來
+        function openNotifTarget(notif) {
             // 帶查詢字串的通知 (例如重補修 /?retake=課程代碼#retake)：先換網址，分頁載入時才知道要捲到哪一科
             if (notif.url) history.replaceState(null, '', notif.url);
             if (notif.tab) {
                 switchTab(notif.tab);
-                // 分頁內的某一張卡片 (例如線上申請)：等分頁畫好再捲過去並框起來
-                if (notif.scrollTo) setTimeout(() => {
-                    const el = document.getElementById(notif.scrollTo);
-                    if (!el) return;
-                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    el.classList.add('ring-4', 'ring-ukn-300');
-                    setTimeout(() => el.classList.remove('ring-4', 'ring-ukn-300'), 3000);
-                }, 600);
+                // 分頁內的某一筆 (例如某張線上申請、某則班級通知)：等分頁畫好再捲過去並框起來
+                if (notif.scrollTo) goToElement(notif.scrollTo);
             } else if (notif.anchor) {
-                // 儀表板上的卡片：切回首頁並捲到該區塊
-                switchTab('tab-home');
-                const el = document.getElementById(notif.anchor);
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                goToElement(notif.anchor);
             }
+        }
+
+        // 捲到某個元素；它在別的分頁裡就先切過去。分頁資料是非同步載入的，最多等 4 秒讓它畫出來
+        function goToElement(id, waited = 0) {
+            const el = document.getElementById(id);
+            if (!el || el.classList.contains('hidden')) {
+                if (waited < 4000) setTimeout(() => goToElement(id, waited + 200), 200);
+                return;
+            }
+            const tab = el.closest('.tab-content');
+            if (tab && tab.classList.contains('hidden')) switchTab(tab.id);
+            if (el.tagName === 'DETAILS' && !el.open) el.open = true;  // 班級通知：直接展開 (也會標記已讀)
+            setTimeout(() => {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                el.classList.add('ring-4', 'ring-ukn-300');
+                setTimeout(() => el.classList.remove('ring-4', 'ring-ukn-300'), 3000);
+            }, waited ? 0 : 100);
+        }
+
+        // 收藏的獎學金 (campus/services.py 的 scholarship_favs)：通知中心用，只抓還沒截止的
+        async function loadScholarshipFavsForHome() {
+            if (currentUser?.role !== '學生') return;
+            try {
+                const r = await (await fetch('/api/campus/scholarships')).json();
+                notifSources.schFavs = (r.data || []).filter(s => s.favorited && !s.expired);
+                renderNotifications();
+            } catch (e) { console.error(e); }
         }
 
         function markAllNotificationsRead() {
@@ -4219,10 +3967,6 @@
             }
         }
 
-        function jumpToRelatedChecklist() {
-            switchTab('tab-checklist');
-        }
-
         function jumpToChecklist(id) {
             switchTab('tab-checklist');
             setTimeout(() => {
@@ -4520,7 +4264,12 @@
                     return;
                 }
                 const isStudent = currentUser && currentUser.role === '學生';
-                ['consentParentToggle', 'consentAdvisorToggle'].forEach(id => document.getElementById(id).disabled = !isStudent);
+                ['consentParentToggle', 'consentAdvisorToggle'].forEach(id => {
+                    document.getElementById(id).disabled = !isStudent;
+                    document.getElementById(id + 'Label').classList.toggle('cursor-not-allowed', !isStudent);
+                    document.getElementById(id + 'Label').classList.toggle('cursor-pointer', isStudent);
+                });
+                document.getElementById('consentReadOnlyHint').classList.toggle('hidden', isStudent);
                 document.getElementById('consentParentToggle').checked = data.consent_parent;
                 document.getElementById('consentAdvisorToggle').checked = data.consent_advisor;
 
@@ -4654,7 +4403,7 @@
 
         async function loadDeadlines() {
             try {
-                const res = await fetch(withScope('/api/deadlines'));
+                const res = await fetch('/api/deadlines');
                 const data = await res.json();
                 const list = data.data || data.deadlines;
                 if (data.status === 'success' && list) {
@@ -4732,21 +4481,20 @@
         // 分頁切換 switchTab()：見 campus-shell.js (同步網址 #hash、選單反白、分頁第一次打開時才載入資料)
     </script>
     <script src="/js/field-validate.js"></script>
-    <script src="/js/campus-shell.js?v=20261126-linebind-role"></script>
-    <script src="/js/home-portal.js?v=50"></script>
-    <script src="/js/campus-access.js?v=48"></script>
-    <script src="/js/campus-features.js?v=20261116-merge"></script>
-    <script src="/js/campus-life.js?v=20261121-coursechange"></script>
-    <script src="/js/dept-scope.js"></script>
-    <script src="/js/faculty.js?v=20261029"></script>
+    <script src="/js/campus-shell.js?v=20261127-no-dept-scope"></script>
+    <script src="/js/home-portal.js?v=51"></script>
+    <script src="/js/campus-access.js?v=49"></script>
+    <script src="/js/campus-features.js?v=20261129-linebind"></script>
+    <script src="/js/campus-life.js?v=20261128-merge"></script>
+    <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
     <script src="/js/applications.js"></script>
     <script src="/js/conduct.js"></script>
     <script src="/js/retake.js?v=20261109"></script>
     <script src="/js/forms-finder.js?v=20261029"></script>
     <script src="/js/meetings.js?v=20261029b"></script>
-    <script src="/js/assistant.js"></script>
-    <script src="/js/tour.js"></script>
+    <script src="/js/assistant.js?v=20261126-merge-rules"></script>
+    <script src="/js/tour.js?v=20261127-no-dept-scope"></script>
     <script src="/js/anniversary.js"></script>
     <script>
         // PWA：註冊 Service Worker (需 https 或 localhost 才會生效)
