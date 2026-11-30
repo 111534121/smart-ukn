@@ -3,6 +3,7 @@
 // 依賴 index.html 內的 currentUser、escapeHtml、isStudentLoggedIn。
 
 const FEATURE_GROUPS = ['學習', '校務', '校園生活', '社群'];
+const STUDENT_MOODLE_URL = 'https://moodle.ukn.edu.tw/';
 const FEATURES = [
     { key: 'my-schedule', tab: 'tab-myschedule', name: '我的課表', icon: '🗓️', group: '學習', desc: '本週授課、Office Hour 與現在狀態', onlyRoles: ['老師'] },
     { key: 'my-class', tab: 'tab-myclass', name: '我的導師班', icon: '🏫', group: '學習', desc: '全班出缺勤、學業預警、關懷紀錄一次看', onlyRoles: ['老師', '教職員', '管理員'] },
@@ -127,6 +128,7 @@ function renderNav() {
                     </button>
                     <div class="mobile-group-body hidden grid grid-cols-2 gap-1 pb-1">
                         ${FEATURES.filter(f => f.group === g).map(f => `<button type="button" class="mega-link text-sm" data-tab="${f.tab}" onclick="switchTab('${f.tab}')">${f.icon} ${escapeHtml(f.name)}</button>`).join('')}
+                        ${g === '學習' && currentUser.role === '學生' ? `<a class="mega-link text-sm" href="${STUDENT_MOODLE_URL}" target="_blank" rel="noopener noreferrer">💻 Moodle 數位學習 ↗</a>` : ''}
                     </div>
                 </div>`).join('')}
         </div>`;
@@ -151,6 +153,7 @@ function openMegaPanel(group) {
                     <span class="text-2xl">${f.icon}</span>
                     <span><span class="block font-semibold text-sm">${escapeHtml(f.name)}</span><span class="block text-[11px] text-slate-500">${escapeHtml(f.desc)}</span></span>
                 </button>`).join('')}
+            ${group === '學習' && currentUser.role === '學生' ? `<a class="mega-link text-left" href="${STUDENT_MOODLE_URL}" target="_blank" rel="noopener noreferrer"><span class="text-2xl">💻</span><span><span class="block font-semibold text-sm">Moodle 數位學習 ↗</span><span class="block text-[11px] text-slate-500">前往課程教材與線上作業</span></span></a>` : ''}
         </div>`;
     panel.classList.remove('hidden');
     document.querySelectorAll('#megaNav [data-group]').forEach(b => {
