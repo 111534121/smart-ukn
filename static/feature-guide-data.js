@@ -31442,18 +31442,18 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/line_binding.py",
-          "line": 95,
+          "line": 117,
           "function": "bind_start",
           "tables": [],
           "files": [
             {
               "file": "campus/line_binding.py",
-              "line": 95,
+              "line": 117,
               "function": "bind_start"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 80,
+              "line": 102,
               "function": "_bindings"
             }
           ],
@@ -31468,29 +31468,29 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/line_binding.py",
-          "line": 114,
+          "line": 136,
           "function": "bind_confirm",
           "tables": [],
           "files": [
             {
               "file": "campus/line_binding.py",
-              "line": 114,
+              "line": 136,
               "function": "bind_confirm"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 80,
+              "line": 102,
               "function": "_bindings"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 65,
+              "line": 80,
               "function": "verify_line_id_token"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 60,
-              "function": "_liff_channel_id"
+              "line": 70,
+              "function": "_liff_channel_ids"
             }
           ],
           "storage": [
@@ -31504,29 +31504,29 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/line_binding.py",
-          "line": 136,
+          "line": 158,
           "function": "unbind",
           "tables": [],
           "files": [
             {
               "file": "campus/line_binding.py",
-              "line": 136,
+              "line": 158,
               "function": "unbind"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 80,
+              "line": 102,
               "function": "_bindings"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 65,
+              "line": 80,
               "function": "verify_line_id_token"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 60,
-              "function": "_liff_channel_id"
+              "line": 70,
+              "function": "_liff_channel_ids"
             }
           ],
           "storage": [
@@ -31540,7 +31540,7 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "campus/line_binding.py",
-          "line": 148,
+          "line": 170,
           "function": "line_menu",
           "tables": [
             {
@@ -31577,12 +31577,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/line_binding.py",
-              "line": 148,
+              "line": 170,
               "function": "line_menu"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 89,
+              "line": 111,
               "function": "_id_token_from_request"
             },
             {
@@ -31607,23 +31607,23 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/line_binding.py",
-              "line": 84,
+              "line": 106,
               "function": "username_for_line_user"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 80,
+              "line": 102,
               "function": "_bindings"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 65,
+              "line": 80,
               "function": "verify_line_id_token"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 60,
-              "function": "_liff_channel_id"
+              "line": 70,
+              "function": "_liff_channel_ids"
             }
           ],
           "storage": [
@@ -31636,7 +31636,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/line_binding.py",
-          "line": 165,
+          "line": 187,
           "function": "line_schedule",
           "tables": [
             {
@@ -31673,7 +31673,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/line_binding.py",
-              "line": 165,
+              "line": 187,
               "function": "line_schedule"
             },
             {
@@ -31693,28 +31693,28 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/line_binding.py",
-              "line": 89,
+              "line": 111,
               "function": "_id_token_from_request"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 84,
+              "line": 106,
               "function": "username_for_line_user"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 80,
+              "line": 102,
               "function": "_bindings"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 65,
+              "line": 80,
               "function": "verify_line_id_token"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 60,
-              "function": "_liff_channel_id"
+              "line": 70,
+              "function": "_liff_channel_ids"
             }
           ],
           "storage": [
@@ -31727,7 +31727,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/line_binding.py",
-          "line": 202,
+          "line": 224,
           "function": "line_notices",
           "tables": [
             {
@@ -31764,7 +31764,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/line_binding.py",
-              "line": 202,
+              "line": 224,
               "function": "line_notices"
             },
             {
@@ -31784,28 +31784,28 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/line_binding.py",
-              "line": 89,
+              "line": 111,
               "function": "_id_token_from_request"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 84,
+              "line": 106,
               "function": "username_for_line_user"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 80,
+              "line": 102,
               "function": "_bindings"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 65,
+              "line": 80,
               "function": "verify_line_id_token"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 60,
-              "function": "_liff_channel_id"
+              "line": 70,
+              "function": "_liff_channel_ids"
             }
           ],
           "storage": [
@@ -31818,13 +31818,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/line_binding.py",
-          "line": 295,
+          "line": 317,
           "function": "line_todo",
           "tables": [
             {
               "name": "users",
               "file": "campus/line_binding.py",
-              "line": 239,
+              "line": 261,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31839,7 +31839,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "users",
               "file": "campus/line_binding.py",
-              "line": 247,
+              "line": 269,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31855,27 +31855,27 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/line_binding.py",
-              "line": 295,
+              "line": 317,
               "function": "line_todo"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 282,
+              "line": 304,
               "function": "_teacher_today_classes"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 89,
+              "line": 111,
               "function": "_id_token_from_request"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 253,
+              "line": 275,
               "function": "_staff_alerts_for"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 236,
+              "line": 258,
               "function": "_full_user_record"
             },
             {
@@ -31890,23 +31890,23 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/line_binding.py",
-              "line": 84,
+              "line": 106,
               "function": "username_for_line_user"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 80,
+              "line": 102,
               "function": "_bindings"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 65,
+              "line": 80,
               "function": "verify_line_id_token"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 60,
-              "function": "_liff_channel_id"
+              "line": 70,
+              "function": "_liff_channel_ids"
             }
           ],
           "storage": [
@@ -31919,18 +31919,18 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/line_binding.py",
-          "line": 334,
+          "line": 356,
           "function": "line_oa",
           "tables": [],
           "files": [
             {
               "file": "campus/line_binding.py",
-              "line": 334,
+              "line": 356,
               "function": "line_oa"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 328,
+              "line": 350,
               "function": "_oa_id"
             }
           ],
@@ -31942,18 +31942,18 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/line_binding.py",
-          "line": 342,
+          "line": 364,
           "function": "line_oa_qr",
           "tables": [],
           "files": [
             {
               "file": "campus/line_binding.py",
-              "line": 342,
+              "line": 364,
               "function": "line_oa_qr"
             },
             {
               "file": "campus/line_binding.py",
-              "line": 328,
+              "line": 350,
               "function": "_oa_id"
             }
           ],

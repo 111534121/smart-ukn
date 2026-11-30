@@ -62,8 +62,11 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-async function call(path) {
-  const res = await fetch(path, { headers: { 'X-Line-Id-Token': idToken } });
+async function call(path, options = {}) {
+  const res = await fetch(path, {
+    ...options,
+    headers: { 'X-Line-Id-Token': idToken, 'Content-Type': 'application/json', ...(options.headers || {}) },
+  });
   const body = await res.json().catch(() => ({}));
   if (!res.ok || body.status === 'error') throw new Error(body.message || '發生錯誤');
   return body;
@@ -84,12 +87,24 @@ function dueInfo(item, today) {
 }
 
 function renderBindPrompt(message) {
+  // 這個 LIFF app 開在另一個 LINE Login 頻道，跟「設定常用功能」不是同一個頻道，
+  // 就算之前在那邊綁過，這邊的 LINE 帳號識別碼也不一樣，要在這裡重新綁一次
   show(`
     <div class="card">
-      <p>這個 LINE 帳號還沒綁定 Smart UKN 帳號。請先到網站登入，按「🔗 綁定 LINE」取得代碼，再到「設定常用功能」輸入。</p>
+      <p>這個 LINE 帳號還沒綁定 Smart UKN 帳號（即使之前在「設定常用功能」綁過，這裡也要再綁一次）。請先到網站登入，按「🔗 綁定 LINE」取得 6 位數代碼，再輸入到這裡：</p>
       ${message ? `<div class="msg error">${esc(message)}</div>` : ''}
-    </div>
-    <a class="link-btn" href="/liff/menu">前往綁定 →</a>`);
+      <input type="text" id="code" inputmode="numeric" maxlength="6" placeholder="123456"
+        style="width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #cbd5e1;border-radius:8px;margin-top:8px;">
+      <button class="refresh" id="confirmBtn" style="margin-top:10px;">完成綁定</button>
+    </div>`);
+  document.getElementById('confirmBtn').onclick = async () => {
+    const code = document.getElementById('code').value.trim();
+    if (!/^\d{6}$/.test(code)) { renderBindPrompt('請輸入 6 位數代碼'); return; }
+    try {
+      await call('/api/line/bind/confirm', { method: 'POST', body: JSON.stringify({ code, id_token: idToken }) });
+      await loadTodo();
+    } catch (e) { renderBindPrompt(e.message); }
+  };
 }
 
 function renderClasses(data) {

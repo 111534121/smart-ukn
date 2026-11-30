@@ -57,24 +57,46 @@ def _role_for_username(username):
     return user["role"] if user else None
 
 
-def _liff_channel_id():
-    liff_id = os.getenv("LINE_LIFF_ID", "")
-    return liff_id.split("-")[0] if "-" in liff_id else ""
+# 所有 LIFF 頁面共用這份綁定資料，但各頁面的 LIFF app 不一定都開在同一個 LINE Login
+# 頻道底下（例如 2026-11 新增的「待辦通知」就是在另一個帳號管理的新頻道）。LINE 的
+# token 驗證要求 client_id 必須等於簽發 token 的那個頻道，猜錯頻道整次驗證就直接失敗
+# (不是「驗證成功但拿到別的 sub」)，所以這裡把目前所有已知頻道都列出來，依序試到對的為止。
+_LIFF_CHANNEL_ENV_VARS = (
+    "LINE_LIFF_ID", "LINE_LIFF_ID_SCHEDULE", "LINE_LIFF_ID_FAVORITES",
+    "LINE_LIFF_ID_NOTICES", "LINE_LIFF_ID_TODO",
+)
+
+
+def _liff_channel_ids():
+    seen = []
+    for env_var in _LIFF_CHANNEL_ENV_VARS:
+        liff_id = os.getenv(env_var, "")
+        channel_id = liff_id.split("-")[0] if "-" in liff_id else ""
+        if channel_id and channel_id not in seen:
+            seen.append(channel_id)
+    return seen
 
 
 def verify_line_id_token(id_token):
-    """回傳驗證過的 LINE user id (sub)；驗證失敗或未設定 LIFF ID 時回傳 None。"""
-    channel_id = _liff_channel_id()
-    if not id_token or not channel_id:
+    """回傳驗證過的 LINE user id (sub)；驗證失敗或未設定 LIFF ID 時回傳 None。
+
+    同一個人在不同 LINE Login 頻道底下的 sub 不一樣，所以這裡拿到的 sub 只在
+    「簽發這個 token 的那個頻道」底下有意義——跨頻道綁定不會自動互通，要在每個
+    頻道各自綁定一次。"""
+    if not id_token:
         return None
-    payload = urllib.parse.urlencode({"id_token": id_token, "client_id": channel_id}).encode()
-    req = urllib.request.Request("https://api.line.me/oauth2/v2.1/verify", data=payload, method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-    except (OSError, urllib.error.HTTPError, ValueError):
-        return None
-    return data.get("sub")
+    for channel_id in _liff_channel_ids():
+        payload = urllib.parse.urlencode({"id_token": id_token, "client_id": channel_id}).encode()
+        req = urllib.request.Request("https://api.line.me/oauth2/v2.1/verify", data=payload, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except (OSError, urllib.error.HTTPError, ValueError):
+            continue
+        sub = data.get("sub")
+        if sub:
+            return sub
+    return None
 
 
 def _bindings():
