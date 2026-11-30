@@ -72,19 +72,31 @@ OFFICES = [
 
 ]
 
-# 老師辦公室資料：參考康寧大學官網 (ukn.edu.tw) 各系科公開師資與臺北校區分機表；
+# 老師辦公室資料：參考康寧大學官網 (ukn.edu.tw / im.ukn.edu.tw 115 年師資結構與 2026/05 導師名單) 各系科公開師資與臺北校區分機表；
 # teacher_directory 表 (或 JSON 示範模式) 第一次是空的時候灌入，之後由後台「老師辦公室」維護
-# (兼任教師張丕白僅出現於課表，未列入專任辦公室名錄，供示範與測試未登錄老師機制)
 TEACHER_OFFICES = [
-    # 資訊管理科（第一教學大樓 A 棟，科辦分機 280 / 281 / 283）
-    {"name": "彭賓鈺", "title": "專任教師 / 資管五忠導師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 284", "email": "mis@g.ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "13:20", "end": "15:10"}, {"weekday": 3, "start": "10:30", "end": "12:20"}]},
-    {"name": "周建羽", "title": "講師兼資管科代理主任", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "分機 280 / 283", "email": "beckchou@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}, {"weekday": 4, "start": "13:20", "end": "15:10"}]},
-    {"name": "謝樹明", "title": "專任教師 / 資管五孝導師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 289", "email": "stanleyh@ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "13:20", "end": "15:10"}, {"weekday": 5, "start": "10:30", "end": "12:20"}]},
-    {"name": "嚴竹華", "title": "專任教師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 286", "email": "echoyan@ukn.edu.tw", "office_hours": [{"weekday": 1, "start": "13:20", "end": "15:10"}]},
-    {"name": "朱錦文", "title": "專任教師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 294", "email": "winnie@ukn.edu.tw", "office_hours": [{"weekday": 5, "start": "10:30", "end": "12:20"}]},
-    {"name": "益西曲珍", "title": "專任教師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 289", "email": "amy0718@ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "10:30", "end": "12:20"}]},
+    # 資訊管理科 — 專任教師（第一教學大樓 A 棟，科辦分機 280 / 281 / 282 / 283）
+    {"name": "彭賓鈺", "title": "副教授 / 資管五忠導師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 284", "email": "yfpeng@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "13:20", "end": "15:10"}, {"weekday": 3, "start": "10:30", "end": "12:20"}]},
+    {"name": "周建羽", "title": "講師兼科副主任", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "分機 283", "email": "beckchou@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}, {"weekday": 4, "start": "13:20", "end": "15:10"}]},
+    {"name": "謝樹明", "title": "副教授 / 資管五孝導師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 281 / 289", "email": "stanleyh@ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "13:20", "end": "15:10"}, {"weekday": 5, "start": "10:30", "end": "12:20"}]},
+    {"name": "嚴竹華", "title": "副教授兼科主任", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "分機 280 / 286", "email": "echoyan@ukn.edu.tw", "office_hours": [{"weekday": 1, "start": "13:20", "end": "15:10"}]},
+    {"name": "朱錦文", "title": "副教授", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 294", "email": "winnie@ukn.edu.tw", "office_hours": [{"weekday": 5, "start": "10:30", "end": "12:20"}]},
+    {"name": "益西曲珍", "title": "助理教授級專業技術人員", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 280 / 289", "email": "amy0718@ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "10:30", "end": "12:20"}]},
     {"name": "李栢松", "title": "專任教師兼資訊組組長", "dept": "資訊管理科", "unit": "資訊暨圖書中心", "office": "圖書館資訊組", "building": "D", "floor": 1, "ext": "分機 375", "email": "jacklee521@ukn.edu.tw", "office_hours": [{"weekday": 4, "start": "10:30", "end": "12:20"}]},
-    {"name": "楊景琦", "title": "專任教師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 289", "email": "mis@g.ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}]},
+    {"name": "楊景琦", "title": "副教授", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 289", "email": "yang@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}]},
+    {"name": "李岳倫", "title": "講師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 281", "email": "", "office_hours": []},
+    # 資訊管理科 — 兼任教師（聯絡窗口：資管科辦公室，分機 282）
+    {"name": "朱緯國", "title": "兼任副教授", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "吳宗杰", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "謝印展", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "洪湘圍", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "許惠雅", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "羅堅泰", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "張丕白", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "李春南", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "許巧諮", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "秦宥林", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "孫婉倩", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
     # 護理科（第二教學大樓 B 棟，科辦分機 200 / 202）
     {"name": "葉美玉", "title": "教授兼護理健康學院院長、護理科主任", "dept": "護理科", "office": "B3 護理科主任室", "building": "B", "floor": 3, "ext": "分機 200", "email": "yehdiana@g.ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "13:20", "end": "15:10"}]},
     {"name": "劉璧瑜", "title": "副教授兼護理科副主任", "dept": "護理科", "office": "B3 護理科辦公室", "building": "B", "floor": 3, "ext": "分機 211", "email": "n4889159@g.ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "13:20", "end": "15:10"}]},
