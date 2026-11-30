@@ -190,7 +190,7 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 2801
+          "line": 2802
         },
         {
           "file": "static/login.html",
@@ -242,7 +242,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4462,
+          "line": 4466,
           "function": "get_student_dashboard",
           "tables": [
             {
@@ -338,7 +338,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 4445,
+              "line": 4449,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -353,7 +353,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 192,
+              "line": 208,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -368,7 +368,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -383,7 +383,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -398,7 +398,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 214,
+              "line": 230,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -413,7 +413,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignments",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -428,7 +428,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignment_submissions",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -443,7 +443,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 168,
+              "line": 184,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -458,7 +458,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 169,
+              "line": 185,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -473,7 +473,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 211,
+              "line": 227,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -488,7 +488,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 243,
+              "line": 259,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -503,7 +503,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 256,
+              "line": 272,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -518,7 +518,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 268,
+              "line": 284,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -533,7 +533,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 282,
+              "line": 298,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -548,7 +548,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 291,
+              "line": 307,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -563,7 +563,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 297,
+              "line": 313,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -579,7 +579,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4462,
+              "line": 4466,
               "function": "get_student_dashboard"
             },
             {
@@ -599,7 +599,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4403,
+              "line": 4407,
               "function": "moodle_error_message"
             },
             {
@@ -714,12 +714,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4444,
+              "line": 4448,
               "function": "student_class_name"
             },
             {
               "file": "app.py",
-              "line": 4412,
+              "line": 4416,
               "function": "moodle_status_for"
             },
             {
@@ -729,17 +729,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "dashboard/sources.py",
-              "line": 156,
+              "line": 59,
+              "function": "PersonalScheduleSnapshotSource"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 171,
               "function": "MySQLDashboardSource"
             },
             {
               "file": "dashboard/sources.py",
-              "line": 62,
+              "line": 77,
               "function": "_fmt"
             },
             {
               "file": "app.py",
-              "line": 4451,
+              "line": 4455,
               "function": "parse_dashboard_now"
             },
             {
@@ -756,13 +761,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4501,
+          "line": 4518,
           "function": "mark_announcement_read",
           "tables": [
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 192,
+              "line": 208,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -777,7 +782,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -792,7 +797,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -807,7 +812,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 214,
+              "line": 230,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -822,7 +827,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignments",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -837,7 +842,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignment_submissions",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -852,7 +857,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 168,
+              "line": 184,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -867,7 +872,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 169,
+              "line": 185,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -882,7 +887,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 211,
+              "line": 227,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -897,7 +902,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 243,
+              "line": 259,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -912,7 +917,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 256,
+              "line": 272,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -927,7 +932,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 268,
+              "line": 284,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -942,7 +947,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 282,
+              "line": 298,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -957,7 +962,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 291,
+              "line": 307,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -972,7 +977,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 297,
+              "line": 313,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -988,7 +993,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4501,
+              "line": 4518,
               "function": "mark_announcement_read"
             },
             {
@@ -998,12 +1003,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "dashboard/sources.py",
-              "line": 156,
+              "line": 59,
+              "function": "PersonalScheduleSnapshotSource"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 171,
               "function": "MySQLDashboardSource"
             },
             {
               "file": "dashboard/sources.py",
-              "line": 62,
+              "line": 77,
               "function": "_fmt"
             },
             {
@@ -1025,13 +1035,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4537,
+          "line": 4554,
           "function": "submit_leave_request",
           "tables": [
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 192,
+              "line": 208,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1046,7 +1056,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1061,7 +1071,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1076,7 +1086,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 214,
+              "line": 230,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1091,7 +1101,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignments",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1106,7 +1116,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignment_submissions",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1121,7 +1131,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 168,
+              "line": 184,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1136,7 +1146,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 169,
+              "line": 185,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1151,7 +1161,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 211,
+              "line": 227,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1166,7 +1176,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 243,
+              "line": 259,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1181,7 +1191,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 256,
+              "line": 272,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1196,7 +1206,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 268,
+              "line": 284,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1211,7 +1221,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 282,
+              "line": 298,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1226,7 +1236,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 291,
+              "line": 307,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1241,7 +1251,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 297,
+              "line": 313,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1257,7 +1267,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4537,
+              "line": 4554,
               "function": "submit_leave_request"
             },
             {
@@ -1267,12 +1277,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "dashboard/sources.py",
-              "line": 156,
+              "line": 59,
+              "function": "PersonalScheduleSnapshotSource"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 171,
               "function": "MySQLDashboardSource"
             },
             {
               "file": "dashboard/sources.py",
-              "line": 62,
+              "line": 77,
               "function": "_fmt"
             },
             {
@@ -1294,13 +1309,13 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "app.py",
-          "line": 4570,
+          "line": 4587,
           "function": "cancel_leave_request",
           "tables": [
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 192,
+              "line": 208,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1315,7 +1330,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1330,7 +1345,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1345,7 +1360,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 214,
+              "line": 230,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1360,7 +1375,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignments",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1375,7 +1390,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignment_submissions",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1390,7 +1405,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 168,
+              "line": 184,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1405,7 +1420,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 169,
+              "line": 185,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1420,7 +1435,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 211,
+              "line": 227,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1435,7 +1450,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 243,
+              "line": 259,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1450,7 +1465,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 256,
+              "line": 272,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1465,7 +1480,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 268,
+              "line": 284,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1480,7 +1495,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 282,
+              "line": 298,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1495,7 +1510,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 291,
+              "line": 307,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1510,7 +1525,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 297,
+              "line": 313,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1526,7 +1541,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4570,
+              "line": 4587,
               "function": "cancel_leave_request"
             },
             {
@@ -1536,12 +1551,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "dashboard/sources.py",
-              "line": 156,
+              "line": 59,
+              "function": "PersonalScheduleSnapshotSource"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 171,
               "function": "MySQLDashboardSource"
             },
             {
               "file": "dashboard/sources.py",
-              "line": 62,
+              "line": 77,
               "function": "_fmt"
             },
             {
@@ -1563,7 +1583,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4577,
+          "line": 4594,
           "function": "list_leave_requests_for_review",
           "tables": [
             {
@@ -1584,7 +1604,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 192,
+              "line": 208,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1599,7 +1619,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1614,7 +1634,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1629,7 +1649,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 214,
+              "line": 230,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1644,7 +1664,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignments",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1659,7 +1679,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignment_submissions",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1674,7 +1694,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 168,
+              "line": 184,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1689,7 +1709,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 169,
+              "line": 185,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1704,7 +1724,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 211,
+              "line": 227,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1719,7 +1739,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 243,
+              "line": 259,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1734,7 +1754,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 256,
+              "line": 272,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1749,7 +1769,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 268,
+              "line": 284,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1764,7 +1784,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 282,
+              "line": 298,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1779,7 +1799,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 291,
+              "line": 307,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1794,7 +1814,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 297,
+              "line": 313,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1825,7 +1845,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4577,
+              "line": 4594,
               "function": "list_leave_requests_for_review"
             },
             {
@@ -1850,17 +1870,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "dashboard/sources.py",
-              "line": 156,
+              "line": 59,
+              "function": "PersonalScheduleSnapshotSource"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 171,
               "function": "MySQLDashboardSource"
             },
             {
               "file": "dashboard/sources.py",
-              "line": 62,
+              "line": 77,
               "function": "_fmt"
             },
             {
               "file": "app.py",
-              "line": 4521,
+              "line": 4538,
               "function": "reviewable_student_ids"
             },
             {
@@ -1887,7 +1912,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4596,
+          "line": 4613,
           "function": "review_leave_request",
           "tables": [
             {
@@ -1946,7 +1971,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 192,
+              "line": 208,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1961,7 +1986,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1976,7 +2001,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1991,7 +2016,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 214,
+              "line": 230,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2006,7 +2031,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignments",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2021,7 +2046,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignment_submissions",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2036,7 +2061,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 168,
+              "line": 184,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2051,7 +2076,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 169,
+              "line": 185,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2066,7 +2091,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 211,
+              "line": 227,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2081,7 +2106,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 243,
+              "line": 259,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2096,7 +2121,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 256,
+              "line": 272,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2111,7 +2136,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 268,
+              "line": 284,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2126,7 +2151,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 282,
+              "line": 298,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2141,7 +2166,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 291,
+              "line": 307,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2156,7 +2181,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 297,
+              "line": 313,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2172,12 +2197,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4596,
+              "line": 4613,
               "function": "review_leave_request"
             },
             {
               "file": "app.py",
-              "line": 4527,
+              "line": 4544,
               "function": "notify_leave_result"
             },
             {
@@ -2217,7 +2242,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4521,
+              "line": 4538,
               "function": "reviewable_student_ids"
             },
             {
@@ -2237,12 +2262,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "dashboard/sources.py",
-              "line": 156,
+              "line": 59,
+              "function": "PersonalScheduleSnapshotSource"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 171,
               "function": "MySQLDashboardSource"
             },
             {
               "file": "dashboard/sources.py",
-              "line": 62,
+              "line": 77,
               "function": "_fmt"
             },
             {
@@ -2266,27 +2296,27 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 2586
+          "line": 2587
         },
         {
           "file": "static/index.html",
-          "line": 2603
+          "line": 2604
         },
         {
           "file": "static/index.html",
-          "line": 2646
+          "line": 2647
         },
         {
           "file": "static/index.html",
-          "line": 2662
+          "line": 2663
         },
         {
           "file": "static/index.html",
-          "line": 2673
+          "line": 2674
         },
         {
           "file": "static/index.html",
-          "line": 2708
+          "line": 2709
         }
       ]
     },
@@ -2500,15 +2530,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 2877
-        },
-        {
-          "file": "static/index.html",
           "line": 2878
         },
         {
           "file": "static/index.html",
-          "line": 3751
+          "line": 2879
+        },
+        {
+          "file": "static/index.html",
+          "line": 3752
         },
         {
           "file": "static/js/campus-features.js",
@@ -3066,7 +3096,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 192,
+              "line": 208,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3081,7 +3111,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3096,7 +3126,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3111,7 +3141,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 214,
+              "line": 230,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3126,7 +3156,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignments",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3141,7 +3171,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignment_submissions",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3156,7 +3186,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 168,
+              "line": 184,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3171,7 +3201,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 169,
+              "line": 185,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3186,7 +3216,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 211,
+              "line": 227,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3201,7 +3231,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 243,
+              "line": 259,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3216,7 +3246,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 256,
+              "line": 272,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3231,7 +3261,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 268,
+              "line": 284,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3246,7 +3276,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 282,
+              "line": 298,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3261,7 +3291,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 291,
+              "line": 307,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3276,7 +3306,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 297,
+              "line": 313,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3347,12 +3377,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "dashboard/sources.py",
-              "line": 156,
+              "line": 59,
+              "function": "PersonalScheduleSnapshotSource"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 171,
               "function": "MySQLDashboardSource"
             },
             {
               "file": "dashboard/sources.py",
-              "line": 62,
+              "line": 77,
               "function": "_fmt"
             },
             {
@@ -4083,23 +4118,23 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 3680
+          "line": 3681
         },
         {
           "file": "static/index.html",
-          "line": 4011
+          "line": 4012
         },
         {
           "file": "static/index.html",
-          "line": 4039
+          "line": 4040
         },
         {
           "file": "static/index.html",
-          "line": 4213
+          "line": 4214
         },
         {
           "file": "static/index.html",
-          "line": 4309
+          "line": 4310
         }
       ]
     },
@@ -4136,7 +4171,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 192,
+              "line": 208,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4151,7 +4186,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4166,7 +4201,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4181,7 +4216,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 214,
+              "line": 230,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4196,7 +4231,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignments",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4211,7 +4246,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignment_submissions",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4226,7 +4261,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 168,
+              "line": 184,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4241,7 +4276,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 169,
+              "line": 185,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4256,7 +4291,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 211,
+              "line": 227,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4271,7 +4306,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 243,
+              "line": 259,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4286,7 +4321,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 256,
+              "line": 272,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4301,7 +4336,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 268,
+              "line": 284,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4316,7 +4351,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 282,
+              "line": 298,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4331,7 +4366,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 291,
+              "line": 307,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4346,7 +4381,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 297,
+              "line": 313,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4517,12 +4552,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "dashboard/sources.py",
-              "line": 156,
+              "line": 59,
+              "function": "PersonalScheduleSnapshotSource"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 171,
               "function": "MySQLDashboardSource"
             },
             {
               "file": "dashboard/sources.py",
-              "line": 62,
+              "line": 77,
               "function": "_fmt"
             },
             {
@@ -5191,7 +5231,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 2747
+          "line": 2748
         },
         {
           "file": "static/staff-admin.html",
@@ -5551,7 +5591,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 192,
+              "line": 208,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5566,7 +5606,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5581,7 +5621,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5596,7 +5636,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 214,
+              "line": 230,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5611,7 +5651,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignments",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5626,7 +5666,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignment_submissions",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5641,7 +5681,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 168,
+              "line": 184,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5656,7 +5696,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 169,
+              "line": 185,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5671,7 +5711,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 211,
+              "line": 227,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5686,7 +5726,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 243,
+              "line": 259,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5701,7 +5741,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 256,
+              "line": 272,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5716,7 +5756,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 268,
+              "line": 284,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5731,7 +5771,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 282,
+              "line": 298,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5746,7 +5786,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 291,
+              "line": 307,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5761,7 +5801,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 297,
+              "line": 313,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -6042,12 +6082,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "dashboard/sources.py",
-              "line": 156,
+              "line": 59,
+              "function": "PersonalScheduleSnapshotSource"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 171,
               "function": "MySQLDashboardSource"
             },
             {
               "file": "dashboard/sources.py",
-              "line": 62,
+              "line": 77,
               "function": "_fmt"
             },
             {
@@ -6957,15 +7002,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 4258
+          "line": 4259
         },
         {
           "file": "static/index.html",
-          "line": 4282
+          "line": 4283
         },
         {
           "file": "static/index.html",
-          "line": 4287
+          "line": 4288
         }
       ]
     },
@@ -10365,23 +10410,23 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 3803
+          "line": 3804
         },
         {
           "file": "static/index.html",
-          "line": 3807
+          "line": 3808
         },
         {
           "file": "static/index.html",
-          "line": 3809
+          "line": 3810
         },
         {
           "file": "static/index.html",
-          "line": 3909
+          "line": 3910
         },
         {
           "file": "static/index.html",
-          "line": 3947
+          "line": 3948
         },
         {
           "file": "static/staff-admin.html",
@@ -11081,7 +11126,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 192,
+              "line": 208,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11096,7 +11141,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11111,7 +11156,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11126,7 +11171,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 214,
+              "line": 230,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11141,7 +11186,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignments",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11156,7 +11201,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignment_submissions",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11171,7 +11216,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 168,
+              "line": 184,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11186,7 +11231,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 169,
+              "line": 185,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11201,7 +11246,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 211,
+              "line": 227,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11216,7 +11261,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 243,
+              "line": 259,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11231,7 +11276,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 256,
+              "line": 272,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11246,7 +11291,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 268,
+              "line": 284,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11261,7 +11306,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 282,
+              "line": 298,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11276,7 +11321,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 291,
+              "line": 307,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11291,7 +11336,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 297,
+              "line": 313,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11477,12 +11522,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "dashboard/sources.py",
-              "line": 156,
+              "line": 59,
+              "function": "PersonalScheduleSnapshotSource"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 171,
               "function": "MySQLDashboardSource"
             },
             {
               "file": "dashboard/sources.py",
-              "line": 62,
+              "line": 77,
               "function": "_fmt"
             },
             {
@@ -11845,19 +11895,19 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 2856
+          "line": 2857
         },
         {
           "file": "static/index.html",
-          "line": 3088
+          "line": 3089
         },
         {
           "file": "static/index.html",
-          "line": 3125
+          "line": 3126
         },
         {
           "file": "static/index.html",
-          "line": 4405
+          "line": 4406
         },
         {
           "file": "static/staff-admin.html",
@@ -12993,7 +13043,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4789,
+              "line": 4806,
               "function": "notify_student"
             },
             {
@@ -17613,15 +17663,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 4360
+          "line": 4361
         },
         {
           "file": "static/index.html",
-          "line": 4369
+          "line": 4370
         },
         {
           "file": "static/index.html",
-          "line": 4384
+          "line": 4385
         },
         {
           "file": "static/js/campus-shell.js",
@@ -18675,7 +18725,7 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 3654
+          "line": 3655
         },
         {
           "file": "static/js/campus-features.js",
@@ -18766,7 +18816,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 192,
+              "line": 208,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -18781,7 +18831,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -18796,7 +18846,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -18811,7 +18861,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 214,
+              "line": 230,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -18826,7 +18876,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignments",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -18841,7 +18891,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignment_submissions",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -18856,7 +18906,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 168,
+              "line": 184,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -18871,7 +18921,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 169,
+              "line": 185,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -18886,7 +18936,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 211,
+              "line": 227,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -18901,7 +18951,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 243,
+              "line": 259,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -18916,7 +18966,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 256,
+              "line": 272,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -18931,7 +18981,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 268,
+              "line": 284,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -18946,7 +18996,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 282,
+              "line": 298,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -18961,7 +19011,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 291,
+              "line": 307,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -18976,7 +19026,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 297,
+              "line": 313,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -19032,12 +19082,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "dashboard/sources.py",
-              "line": 156,
+              "line": 59,
+              "function": "PersonalScheduleSnapshotSource"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 171,
               "function": "MySQLDashboardSource"
             },
             {
               "file": "dashboard/sources.py",
-              "line": 62,
+              "line": 77,
               "function": "_fmt"
             },
             {
@@ -26863,13 +26918,13 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "app.py",
-          "line": 4421,
+          "line": 4425,
           "function": "link_moodle",
           "tables": [],
           "files": [
             {
               "file": "app.py",
-              "line": 4421,
+              "line": 4425,
               "function": "link_moodle"
             },
             {
@@ -26916,7 +26971,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4632,
+          "line": 4649,
           "function": "staff_alerts",
           "tables": [
             {
@@ -26952,7 +27007,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 192,
+              "line": 208,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -26967,7 +27022,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -26982,7 +27037,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 200,
+              "line": 216,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -26997,7 +27052,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcement_reads",
               "file": "dashboard/sources.py",
-              "line": 214,
+              "line": 230,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -27012,7 +27067,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignments",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -27027,7 +27082,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "assignment_submissions",
               "file": "dashboard/sources.py",
-              "line": 220,
+              "line": 236,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -27042,7 +27097,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "dashboard/sources.py",
-              "line": 168,
+              "line": 184,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -27057,7 +27112,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 169,
+              "line": 185,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -27072,7 +27127,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "announcements",
               "file": "dashboard/sources.py",
-              "line": 211,
+              "line": 227,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -27087,7 +27142,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 243,
+              "line": 259,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -27102,7 +27157,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 256,
+              "line": 272,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -27117,7 +27172,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 268,
+              "line": 284,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -27132,7 +27187,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 282,
+              "line": 298,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -27147,7 +27202,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 291,
+              "line": 307,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -27162,7 +27217,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "leave_requests",
               "file": "dashboard/sources.py",
-              "line": 297,
+              "line": 313,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -27208,7 +27263,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4632,
+              "line": 4649,
               "function": "staff_alerts"
             },
             {
@@ -27253,12 +27308,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "dashboard/sources.py",
-              "line": 156,
+              "line": 59,
+              "function": "PersonalScheduleSnapshotSource"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 171,
               "function": "MySQLDashboardSource"
             },
             {
               "file": "dashboard/sources.py",
-              "line": 62,
+              "line": 77,
               "function": "_fmt"
             },
             {
@@ -27268,7 +27328,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4521,
+              "line": 4538,
               "function": "reviewable_student_ids"
             },
             {
@@ -27451,7 +27511,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4814,
+              "line": 4831,
               "function": "term_of"
             },
             {
@@ -27698,7 +27758,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4814,
+              "line": 4831,
               "function": "term_of"
             },
             {
@@ -27959,11 +28019,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 3032
+          "line": 3033
         },
         {
           "file": "static/index.html",
-          "line": 3057
+          "line": 3058
         },
         {
           "file": "static/staff-admin.html",
@@ -30094,7 +30154,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4789,
+              "line": 4806,
               "function": "notify_student"
             },
             {
@@ -32121,7 +32181,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4814,
+              "line": 4831,
               "function": "term_of"
             },
             {
@@ -32314,7 +32374,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4814,
+              "line": 4831,
               "function": "term_of"
             },
             {
@@ -32501,7 +32561,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4814,
+              "line": 4831,
               "function": "term_of"
             },
             {
@@ -32718,7 +32778,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4814,
+              "line": 4831,
               "function": "term_of"
             },
             {
@@ -32920,7 +32980,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4814,
+              "line": 4831,
               "function": "term_of"
             },
             {
