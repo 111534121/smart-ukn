@@ -31,10 +31,12 @@
     LINE_DEMO_HOME_URL           圖文選單裡還沒換成自己網站的項目用的退路網址
     LINE_STUDENT_SCHEDULE_URL    「課表查詢」要連去的網址 (line-student.html 的完整網址)
     LINE_LIFF_ID_FAVORITES      「我的常用功能」那一格要連去的 LIFF ID
-    LINE_LIFF_ID_NOTICES        「我的公告」那一格要連去的 LIFF ID (目前學生、行政人員專區
-                                 共用同一個 LIFF 頁面；這個頁面查學生公告需要帳號綁學號，
-                                 行政人員帳號沒有學號，目前點了會看到「沒有綁定學號」的錯誤，
-                                 是已知限制，不是這次改版要解決的範圍)
+    LINE_LIFF_ID_NOTICES        「我的公告」那一格要連去的 LIFF ID (學生、老師・行政人員專區共用
+                                 同一個 LIFF 頁面，依身分分流：學生/家長看收到的班級通知，老師看
+                                 自己發出去的通知與已讀人數；教職員沒有對應資料，會看到清楚的說明)
+    LINE_LIFF_ID_TODO           老師・行政人員專區「待辦通知」要連去的 LIFF ID (Endpoint URL 填
+                                 /liff/todo)；綁定 LINE 後不用登入網站，直接看今天的課跟待處理事項。
+                                 還沒建立這個 LIFF app 時退回連到網站首頁 (要另外登入網站才看得到待辦)
     PUBLIC_SITE_URL / RENDER_EXTERNAL_URL  自己網站的公開網址 (跟 public_portal.py 共用這組)；
                                  有設定的話「活動報名」「最新公告」「待辦通知」「預約參觀」
                                  會直接連到自己網站對應分頁，本機測試時可以先設成目前的 ngrok 網址
@@ -130,8 +132,11 @@ def build_menus():
     # 不需要登入，一打開就是對的內容，不會有「先看到別的、才跳過去」的感覺
     announcements_url = f"{own_site}/announcements" if own_site else demo_home
     calendar_url = f"{own_site}/#calendar" if own_site else demo_home
-    # 「待辦通知」(行政人員) 是首頁 (tab-home) 一打開就看得到的卡片，連回首頁即可
+    # 「待辦通知」(老師・行政人員)：有 LIFF 就用 /liff/todo (靠 LINE 綁定直接看，不用登入網站)；
+    # 還沒建立 LIFF 時退回網站首頁，首頁一打開就看得到待審案件卡片 (但要先登入網站)
     home_url = own_site if own_site else demo_home
+    todo_liff_id = os.getenv("LINE_LIFF_ID_TODO", "")
+    todo_url = f"https://liff.line.me/{todo_liff_id}" if todo_liff_id else home_url
     # 「預約參觀」表單藏在首頁訪客歡迎區塊裡的收合區，用 #visit 讓首頁載入後自動展開並捲過去
     visit_url = f"{own_site}/#visit" if own_site else demo_home
 
@@ -177,7 +182,7 @@ def build_menus():
         "image": os.path.join(ASSETS_DIR, "richmenu-staff.jpg"),
         "areas": [
             area(**BACK_BUTTON, action=switch_action("ukn-main", "回主選單")),
-            grid_cell(0, 0, uri_action("待辦通知", home_url)),
+            grid_cell(0, 0, uri_action("待辦通知", todo_url)),
             grid_cell(0, 1, uri_action("我的公告", notices_url)),
             grid_cell(0, 2, uri_action("校園行事曆", calendar_url)),
             half_cell(1, 0, uri_action("我的常用功能", favorites_url)),

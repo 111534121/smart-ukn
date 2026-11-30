@@ -142,17 +142,18 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+            <!-- 手機版：不設 shrink-0，讓這排按鈕可以縮到螢幕寬度內自動換行，不會撐出畫面 -->
+            <div class="flex items-center gap-2 flex-wrap min-w-0 max-w-full">
                 <div id="dbStatusBadge"
                     class="flex items-center gap-1.5 text-xs text-slate-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                     <span id="dbModeText">資料庫連線中...</span>
                 </div>
                 <div class="flex items-center gap-1.5 text-xs bg-slate-100 border border-slate-300 px-2.5 py-1 rounded">
-                    <span class="text-slate-500">登入身分：</span>
-                    <span id="adminIdentityBadge" class="font-bold text-ukn-900">系統管理員</span>
+                    <span class="text-slate-500 hidden sm:inline whitespace-nowrap">登入身分：</span>
+                    <span id="adminIdentityBadge" class="font-bold text-ukn-900 min-w-0">系統管理員</span>
                     <button type="button" onclick="openAdminLoginModal()"
-                        class="ml-1 text-[11px] bg-ukn-700 hover:bg-ukn-800 text-white px-2 py-0.5 rounded font-bold transition cursor-pointer">
+                        class="ml-1 shrink-0 whitespace-nowrap text-[11px] bg-ukn-700 hover:bg-ukn-800 text-white px-2 py-0.5 rounded font-bold transition cursor-pointer">
                         切換帳號
                     </button>
                 </div>

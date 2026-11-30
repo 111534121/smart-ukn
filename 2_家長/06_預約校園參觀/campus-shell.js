@@ -512,8 +512,6 @@ async function loadWeatherSummary() {
             <button type="button" onclick="switchTab('tab-traffic')" class="text-xs underline opacity-90">看預報與交通 ➔</button>`;
         const top = document.getElementById('topbarWeather');
         top.innerHTML = `${c.icon} ${Math.round(c.temp)}°C ${escapeHtml(c.text)}`;
-        top.classList.remove('hidden');
-        top.classList.add('sm:inline-flex');
     } catch (e) {
         card.innerHTML = `<div class="text-xs opacity-80">康寧大學 · 目前天氣</div><div class="text-sm">天氣資料暫時無法取得</div>`;
     }

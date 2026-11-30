@@ -958,6 +958,14 @@ def serve_liff_notices():
         html = f.read()
     return html.replace("__LIFF_ID__", os.getenv("LINE_LIFF_ID_NOTICES", ""))
 
+@app.route("/liff/todo")
+def serve_liff_todo():
+    """LINE LIFF「待辦通知」頁面 (老師・行政人員專區)；LIFF ID 從環境變數注入，避免寫死在前端原始碼裡。"""
+    path = os.path.join(app.static_folder, "liff", "todo.html")
+    with open(path, encoding="utf-8") as f:
+        html = f.read()
+    return html.replace("__LIFF_ID__", os.getenv("LINE_LIFF_ID_TODO", ""))
+
 
 # ==========================================
 # 4. 身分認證與 Session 管理 API (/api/auth)

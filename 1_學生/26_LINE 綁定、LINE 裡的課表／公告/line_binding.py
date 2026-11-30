@@ -57,24 +57,46 @@ def _role_for_username(username):
     return user["role"] if user else None
 
 
-def _liff_channel_id():
-    liff_id = os.getenv("LINE_LIFF_ID", "")
-    return liff_id.split("-")[0] if "-" in liff_id else ""
+# 所有 LIFF 頁面共用這份綁定資料，但各頁面的 LIFF app 不一定都開在同一個 LINE Login
+# 頻道底下（例如 2026-11 新增的「待辦通知」就是在另一個帳號管理的新頻道）。LINE 的
+# token 驗證要求 client_id 必須等於簽發 token 的那個頻道，猜錯頻道整次驗證就直接失敗
+# (不是「驗證成功但拿到別的 sub」)，所以這裡把目前所有已知頻道都列出來，依序試到對的為止。
+_LIFF_CHANNEL_ENV_VARS = (
+    "LINE_LIFF_ID", "LINE_LIFF_ID_SCHEDULE", "LINE_LIFF_ID_FAVORITES",
+    "LINE_LIFF_ID_NOTICES", "LINE_LIFF_ID_TODO",
+)
+
+
+def _liff_channel_ids():
+    seen = []
+    for env_var in _LIFF_CHANNEL_ENV_VARS:
+        liff_id = os.getenv(env_var, "")
+        channel_id = liff_id.split("-")[0] if "-" in liff_id else ""
+        if channel_id and channel_id not in seen:
+            seen.append(channel_id)
+    return seen
 
 
 def verify_line_id_token(id_token):
-    """回傳驗證過的 LINE user id (sub)；驗證失敗或未設定 LIFF ID 時回傳 None。"""
-    channel_id = _liff_channel_id()
-    if not id_token or not channel_id:
+    """回傳驗證過的 LINE user id (sub)；驗證失敗或未設定 LIFF ID 時回傳 None。
+
+    同一個人在不同 LINE Login 頻道底下的 sub 不一樣，所以這裡拿到的 sub 只在
+    「簽發這個 token 的那個頻道」底下有意義——跨頻道綁定不會自動互通，要在每個
+    頻道各自綁定一次。"""
+    if not id_token:
         return None
-    payload = urllib.parse.urlencode({"id_token": id_token, "client_id": channel_id}).encode()
-    req = urllib.request.Request("https://api.line.me/oauth2/v2.1/verify", data=payload, method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-    except (OSError, urllib.error.HTTPError, ValueError):
-        return None
-    return data.get("sub")
+    for channel_id in _liff_channel_ids():
+        payload = urllib.parse.urlencode({"id_token": id_token, "client_id": channel_id}).encode()
+        req = urllib.request.Request("https://api.line.me/oauth2/v2.1/verify", data=payload, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except (OSError, urllib.error.HTTPError, ValueError):
+            continue
+        sub = data.get("sub")
+        if sub:
+            return sub
+    return None
 
 
 def _bindings():
@@ -226,6 +248,101 @@ def line_notices():
         return ok(data={"bound": True, "username": username, "role": role, "items": items,
                         "unread_count": sum(1 for i in items if not i["is_read"])})
     return error("這個身分目前沒有公告可以查詢", 403)
+
+
+# ---------- 老師・行政人員專區「待辦通知」：綁定 LINE 後不用登入網站，直接看今天的課跟待處理事項 ----------
+
+LINE_TODO_ROLES = ("老師", "教職員", "管理員")
+
+
+def _full_user_record(username):
+    """跟 _user_record_for_username 一樣的 MySQL → 示範帳號 → SQLite 退路，但取整筆帳號資料：
+    算待辦要用到導師班 (advised_class)、宿舍權限 (can_manage_dorm)、停用狀態 (is_active) 等欄位。"""
+    rows = deps.fetch_db_rows("SELECT * FROM users WHERE username = %s", (username,))
+    if rows:
+        return dict(rows[0])
+    if rows is None:
+        user = next((u for u in (deps.users or []) if u["username"] == username), None)
+        return dict(user) if user else None
+    try:
+        import admin_db  # 延後匯入，避免跟 admin_db/app 互相匯入造成循環
+        candidates = admin_db.query_db("SELECT * FROM users WHERE username = %s", (username,))
+        return dict(candidates[0]) if candidates else None
+    except Exception:
+        return None
+
+
+def _staff_alerts_for(user):
+    """用綁定帳號的身分算待辦，直接沿用網站右上角鈴鐺那支 /api/staff/alerts 的邏輯，
+    LINE 跟網站看到的待辦才會一模一樣，不用維護兩套規則。
+
+    那支 API 的權限範圍 (導師班、處室、宿舍權限…) 全部從登入 session 讀；LINE 這邊沒有網站 session，
+    所以開一個獨立的請求情境、只在裡面放這個帳號的 session 資料去呼叫它。這個情境的 session 不會
+    寫回瀏覽器 cookie，呼叫完就丟掉，不會讓 LINE 內建瀏覽器因此變成已登入網站。"""
+    from flask import current_app, session as flask_session
+    app = current_app._get_current_object()
+    with app.test_request_context("/api/staff/alerts"):
+        flask_session.update({
+            "user_id": user.get("user_id"),
+            "username": user["username"],
+            "role": user["role"],
+            "is_active": user.get("is_active", 1),
+            "permissions": user.get("permissions"),
+            "office": user.get("office") or "",
+            "full_name": user.get("full_name") or "",
+            "student_id": None,
+            "advised_class": user.get("advised_class"),
+            "can_manage_dorm": bool(user.get("can_manage_dorm")) or user["role"] in ("系統管理員", "管理員"),
+        })
+        result = app.view_functions["staff_alerts"]()
+    response, status = result if isinstance(result, tuple) else (result, 200)
+    if status != 200:
+        return None
+    return response.get_json().get("data", [])
+
+
+def _teacher_today_classes(user, weekday):
+    from campus.facilities import load_schedule, PERIODS  # 延後匯入，避免循環 import
+    teacher_name = str(user.get("full_name") or "").replace("老師", "").strip()
+    classes = sorted((s for s in load_schedule() if s["teacher"] == teacher_name and s["weekday"] == weekday),
+                     key=lambda s: s["period_start"])
+    return [{"period_start": s["period_start"], "period_end": s["period_end"],
+             "start_time": PERIODS.get(int(s["period_start"]), ("", ""))[0],
+             "end_time": PERIODS.get(int(s["period_end"]), ("", ""))[1],
+             "course_name": s["course_name"], "classroom": s["classroom"],
+             "class_name": s.get("class_name") or "重補修"} for s in classes]
+
+
+@bp.route("/api/line/todo", methods=["GET"])
+def line_todo():
+    """LIFF「待辦通知」頁面專用：帶 X-Line-Id-Token 標頭呼叫。老師看今天的課 + 待審假單、學業預警、
+    關懷追蹤、未收齊回條；教職員看全校待審假單、教室借用、行政案件等。內容跟網站鈴鐺完全一致。"""
+    line_user_id = verify_line_id_token(_id_token_from_request())
+    if not line_user_id:
+        return error("LINE 驗證失敗，請從 LINE 選單重新打開這個頁面", 401)
+    username = username_for_line_user(line_user_id)
+    if not username:
+        return ok(data={"bound": False})
+    user = _full_user_record(username)
+    if not user:
+        return error("找不到綁定的帳號，請回網站重新綁定 LINE", 404)
+    if user.get("is_active") is not None and int(user["is_active"]) == 0:
+        return error("此帳號已停用，請洽系統管理員", 403)
+    role = user.get("role")
+    if role not in LINE_TODO_ROLES:
+        return error("待辦通知是老師・行政人員專用，這個身分沒有待辦可以查詢", 403)
+    items = _staff_alerts_for(user)
+    if items is None:
+        return error("這個帳號目前沒有待辦可以查詢", 403)
+
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone(timedelta(hours=8)))
+    data = {"bound": True, "username": username, "role": role, "full_name": user.get("full_name") or username,
+            "today": now.date().isoformat(), "items": items, "count": len(items)}
+    if role == "老師":
+        data["advised_class"] = user.get("advised_class") or ""
+        data["today_classes"] = _teacher_today_classes(user, now.isoweekday())
+    return ok(data=data)
 
 
 # ---------- LINE 官方帳號加好友：QR Code 與連結，公開資訊，不含任何登入狀態 ----------
