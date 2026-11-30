@@ -71,6 +71,7 @@ POST,/api/admin/attendance,/api/admin/attendance,,新增缺曠,401,403,403,403,4
 POST,/api/admin/attendance/notify,/api/admin/attendance/notify,,寄送缺曠通知,401,403,403,403,403,OK,OK,測試中已替換寄信函式，不會真的寄
 GET,/api/student/dashboard,/api/student/dashboard,,今日儀表板,401,403*,OK,OK,403*,403*,403*,已登入但身分不符目前回 401（請先登入），應為 403（權限不足）
 POST,/api/student/announcements/<int:announcement_id>/read,/api/student/announcements/999999/read,,公告標已讀,401,403,OK,403,403,403,403,
+GET,/api/student/leave-requests/day-schedule,/api/student/leave-requests/day-schedule?date=2026-12-07,,請假表單用：那天的課表(勾節次用),401,403,OK,403,403,403,403,
 POST,/api/student/leave-requests,/api/student/leave-requests,,送出假單,401,403,OK,403,403,403,403,
 DELETE,/api/student/leave-requests/<int:leave_id>,/api/student/leave-requests/999999,,撤回假單,401,403,OK,403,403,403,403,
 GET,/api/leave-requests/review,/api/leave-requests/review,,待審假單,401,403,403,403,OK,OK,OK,老師只看到導師班

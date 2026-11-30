@@ -1194,7 +1194,9 @@ CREATE TABLE `class_schedule` (
   `period_end` tinyint(4) NOT NULL,
   `course_name` varchar(100) NOT NULL,
   `classroom` varchar(50) DEFAULT NULL,
-  `teacher` varchar(50) DEFAULT NULL
+  `teacher` varchar(50) DEFAULT NULL,
+  `activity_type` varchar(20) NOT NULL DEFAULT 'class',
+  `allow_retake_overlap` tinyint(1) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --

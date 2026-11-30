@@ -467,6 +467,22 @@ def init_database():
               CONSTRAINT `fk_sched_student` FOREIGN KEY (`student_id`) REFERENCES `students` (`student_id`) ON DELETE CASCADE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         """)
+
+        # class_schedule 補上 activity_type / allow_retake_overlap (既有資料庫升級用，已存在就略過)
+        # ⚠️ 這兩個欄位沒補上時 MySQLDashboardSource.is_available() 的檢查會連不過，
+        #    導致整個儀表板 (課表/公告/作業/請假) 悄悄退回示範資料，不會報錯也看不出來
+        for column, definition in (
+            ("activity_type", "varchar(20) NOT NULL DEFAULT 'class'"),
+            ("allow_retake_overlap", "tinyint(1) NOT NULL DEFAULT 0"),
+        ):
+            cursor.execute("""
+                SELECT COUNT(*) FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'class_schedule' AND COLUMN_NAME = %s
+            """, (column,))
+            if cursor.fetchone()[0] == 0:
+                cursor.execute(f"ALTER TABLE `class_schedule` ADD COLUMN `{column}` {definition}")
+                print(f"✅ class_schedule 已新增 {column} 欄位")
+
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS `announcements` (
               `id` int(11) NOT NULL AUTO_INCREMENT,

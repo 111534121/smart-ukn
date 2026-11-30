@@ -4551,6 +4551,26 @@ def notify_leave_result(student_id):
 
 LEAVE_ATTACHMENT_EXTENSIONS = {"pdf", "png", "jpg", "jpeg", "webp"}
 
+@app.route("/api/student/leave-requests/day-schedule", methods=["GET"])
+@role_required("學生")
+def leave_request_day_schedule():
+    """請假表單用：選好日期後，列出那天(依星期幾比對課表) 每一節課的課名，讓學生用勾的選節次，不用自己猜節次編號"""
+    date_str = request.args.get("date", "").strip()
+    try:
+        d = datetime.strptime(date_str, "%Y-%m-%d").date()
+    except ValueError:
+        return jsonify({"status": "error", "message": "日期格式須為 YYYY-MM-DD"}), 400
+    student_id = session["student_id"]
+    class_name = student_class_name(student_id)
+    rows = [r for r in get_dashboard_source().list_schedule(class_name, student_id) if r["weekday"] == d.isoweekday()]
+    periods = {}
+    for r in rows:
+        for p in range(r["period_start"], r["period_end"] + 1):
+            periods[p] = r["course_name"]
+    max_period = max([8] + list(periods.keys()))
+    data = [{"period": p, "course_name": periods.get(p, "")} for p in range(1, max_period + 1)]
+    return jsonify({"status": "success", "data": data}), 200
+
 @app.route("/api/student/leave-requests", methods=["POST"])
 @role_required("學生")
 def submit_leave_request():
