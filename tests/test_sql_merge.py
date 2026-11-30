@@ -151,7 +151,7 @@ def test_smart_ukn_foreign_keys_integrity():
 
     table_data = defaultdict(list)
     insert_regex = re.compile(
-        r'INSERT INTO `([a-zA-Z0-9_]+)`\s*(?:\(([^)]+)\)\s*)?VALUES\s*(.*?);',
+        r'INSERT (?:IGNORE )?INTO `([a-zA-Z0-9_]+)`\s*(?:\(([^)]+)\)\s*)?VALUES\s*(.*?);',
         re.DOTALL | re.IGNORECASE
     )
     for m in insert_regex.finditer(content):
