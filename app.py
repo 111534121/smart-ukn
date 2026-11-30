@@ -4581,8 +4581,6 @@ def submit_leave_request():
     end_date = str(data.get("end_date", "")).strip() or start_date
     periods = str(data.get("periods", "")).strip() or None
     reason = str(data.get("reason", "")).strip()
-    out_time = str(data.get("out_time", "")).strip() or None
-    return_time = str(data.get("return_time", "")).strip() or None
 
     if leave_type not in LEAVE_TYPES:
         return jsonify({"status": "error", "message": f"假別須為 {'/'.join(LEAVE_TYPES)}"}), 400
@@ -4597,14 +4595,12 @@ def submit_leave_request():
         return jsonify({"status": "error", "message": "結束日期不可早於開始日期"}), 400
     if (end - start).days > 30:
         return jsonify({"status": "error", "message": "單次請假不可超過 30 天，長期請假請洽生輔組"}), 400
-    if periods and not re.fullmatch(r"\d{1,2}(-\d{1,2})?", periods):
-        return jsonify({"status": "error", "message": "節次格式例如 3 或 3-4"}), 400
+    if periods:
+        m = re.fullmatch(r"([1-9])(?:-([1-9]))?", periods)
+        if not m or (m.group(2) and int(m.group(2)) < int(m.group(1))):
+            return jsonify({"status": "error", "message": "節次格式例如 3 或 3-4，範圍須為 1-9 且結束節次不可小於開始節次"}), 400
     if not reason:
         return jsonify({"status": "error", "message": "請填寫請假事由"}), 400
-    for label, value in (("出校時間", out_time), ("返校時間", return_time)):
-        if value and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", value):
-            return jsonify({"status": "error", "message": f"{label}格式須為 HH:MM"}), 400
-
     attachment_url = attachment_name = None
     file_obj = request.files.get("attachment")
     if file_obj and file_obj.filename:
@@ -4618,7 +4614,6 @@ def submit_leave_request():
     try:
         record = get_dashboard_source().add_leave_request(
             session["student_id"], leave_type, start_date, end_date, periods, reason[:255],
-            out_time=out_time, return_time=return_time,
             attachment_url=attachment_url, attachment_name=attachment_name)
     except Exception as e:
         return jsonify({"status": "error", "message": f"送出失敗：{e}"}), 500
