@@ -17,6 +17,7 @@ import stat
 import time
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -91,8 +92,14 @@ def clean_name(text):
     """表格第一欄 → 資料夾名稱：去掉連結、反引號、emoji 與 Windows 不能用的字元"""
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"[`*]", "", text)
-    text = "".join(ch for ch in text if ord(ch) < 0x2190 or 0x2E80 <= ord(ch) < 0x1F000)  # 中文保留，emoji 去掉
-    text = re.sub(r'[\\/:*?"<>|]', "", text).strip(" 、")
+    # 中文保留；emoji、emoji 的變體選擇字元 (FE0F)、零寬連接字 (200D) 等看不見的字元去掉
+    text = "".join(ch for ch in text if (ord(ch) < 0x2190 or 0x2E80 <= ord(ch) < 0x1F000)
+                   and not 0xFE00 <= ord(ch) <= 0xFE0F and unicodedata.category(ch) != "Cf")
+    text = re.sub(r'[\\/]', " ", text)
+    text = re.sub(r'[:*?"<>|]', "", text)
+    text = re.sub(r"\s+", " ", text).replace(" 、", "、").replace("、 ", "、").strip(" 、")
+    if len(text) > 24 and "（" in text:  # 太長就去掉括號裡的補充說明
+        text = text.split("（")[0]
     return text[:40].rstrip(" 、（(") or "其他"
 
 
