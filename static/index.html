@@ -457,6 +457,16 @@
             color: #003377;
         }
 
+        /* 點了之後瀏覽器預設會留一圈藍色外框 (不是取消置頂，只是按鈕本身的點擊焦點樣式)；
+           用鍵盤 Tab 切換時仍保留外框方便操作，滑鼠點擊就不留痕跡 */
+        .service-tile:focus {
+            outline: none;
+        }
+        .service-tile:focus-visible {
+            outline: 2px solid #5b86c0;
+            outline-offset: 1px;
+        }
+
         .service-pin {
             position: absolute;
             top: 1px;
