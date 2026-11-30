@@ -4879,7 +4879,8 @@ COMMIT;
 -- =====================================================================
 SET FOREIGN_KEY_CHECKS = 0;
 START TRANSACTION;
-INSERT IGNORE INTO `course_map` (`course_id`, `course_name`, `credits`, `prerequisite_id`, `is_required`, `course_type`, `dept_id`) VALUES
+DELETE FROM `course_map` WHERE `course_id` IN ('5920085', '5343397H', '5341336H', '5344124H');
+INSERT INTO `course_map` (`course_id`, `course_name`, `credits`, `prerequisite_id`, `is_required`, `course_type`, `dept_id`) VALUES
 ('5920085', '體育─球類運動', 1, NULL, 1, '共同必修', 'CS'),
 ('5343397H', '多媒體製作與應用', 3, NULL, 0, '專業選修', 'CS'),
 ('5341336H', '生成式人工智慧之應用', 3, NULL, 0, '專業選修', 'CS'),

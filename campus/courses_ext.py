@@ -49,20 +49,53 @@ def offerings_with_course():
     return result
 
 
+def _norm(name):
+    """課名比對用：去空白、全形括號換半形"""
+    return str(name or "").replace(" ", "").replace("（", "(").replace("）", ")")
+
+
+class Passed:
+    """已及格的課。用課號比對，也用課名比對：
+    學校正式課號 (例如 5343113 資料結構) 和示範課號 (CS201 資料結構) 是同一門課，課號不同也算修過。
+    正式課號結尾是 B 的是下學期 (例如 5342829B 程式設計) → 也算修過「程式設計(二)」，沒有 B 的算「程式設計(一)」。
+    用起來跟原本的課號 set 一樣：`course_id in passed`、`for cid in passed`。"""
+
+    def __init__(self, ids, course_map=None):
+        self.ids = set(ids)
+        self.names_by_id = {c["course_id"]: c["course_name"] for c in (course_map if course_map is not None else deps.load_course_map())}
+        self.names = set()
+        for cid in self.ids:
+            name = _norm(self.names_by_id.get(cid))
+            if not name:
+                continue
+            base = name.split("(")[0] if name.endswith(("(一)", "(二)", "(三)")) else name
+            self.names |= {name, base, base + ("(二)" if cid.endswith("B") else "(一)")}
+
+    def __contains__(self, course_id):
+        return course_id in self.ids or _norm(self.names_by_id.get(course_id)) in self.names
+
+    def __iter__(self):
+        return iter(self.ids)
+
+    def __len__(self):
+        return len(self.ids)
+
+
 def student_passed_ids():
     u = current_user()
     if u and u["role"] in ("學生", "家長") and u["student_id"]:
         passed, failed, _ = deps.summarize_credits(deps.load_student_credits(u["student_id"]))
-        return passed, failed, True
+        return Passed(passed), failed, True
     return None, set(), False
 
 
 @bp.route("/api/campus/course-plan/offerings", methods=["GET"])
 def list_offerings():
-    """開課清單；登入學生 / 家長每門課帶 blocked (已及格、擋修的原因)，前端標紅色並不能勾選。
-    未登入時 blocked 一律 None，passed_course_ids 由前端依使用者勾的「已通過的課」自己判斷"""
+    """開課清單；登入學生 / 家長：已經修過 (及格) 的課直接不列出來，其他每門課帶 blocked (擋修原因)，
+    前端標紅色並不能勾選。未登入時 blocked 一律 None，由前端依使用者勾的「已通過的課」自己判斷"""
     passed, _, from_record = student_passed_ids()
-    data = [{**o, "blocked": block_reason(o, passed) if from_record else None} for o in offerings_with_course()]
+    data = [{**o, "blocked": block_reason(o, passed) if from_record else None} for o in offerings_with_course()
+            if not (from_record and o["course_id"] in passed)]
     return ok(data=data, min_credits=SEMESTER_MIN_CREDITS, max_credits=SEMESTER_MAX_CREDITS,
               passed_course_ids=sorted(passed) if from_record else None)
 
@@ -120,7 +153,7 @@ def check_plan():
         return error("請至少選擇一門課")
     passed, failed, from_record = student_passed_ids()
     if passed is None:
-        passed = {str(x) for x in data.get("passed_course_ids", [])}
+        passed = Passed({str(x) for x in data.get("passed_course_ids", [])})
     result, message = evaluate_plan(chosen_ids, passed, failed)
     if message:
         return error(message)

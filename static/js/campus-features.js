@@ -276,7 +276,8 @@ async function toggleDocCheck(el) {
 let planOfferings = [], planChosen = new Set(), planManualPassed = new Set(), planCourses = [], planTimer = null;
 let planSaved = null;          // 學生存過的選課 {offering_ids, saved_at}；沒存過為 null
 let planLastCheck = null;      // 最近一次 /check 的結果 (儲存按鈕要知道有沒有錯誤)
-const PLAN_AUTO_TYPE = '專業必修';  // 這類課一進來自動排進課表；共同必修 (英文等) 由行政人員安排，不自動加
+const PLAN_AUTO_TYPE = '專業必修';
+const PLAN_PASSED = '已經及格，不用再修';  // 跟後端 campus/courses_ext.py 的 block_reason() 同一句  // 這類課一進來自動排進課表；共同必修 (英文等) 由行政人員安排，不自動加
 
 async function loadPlan() {
     const body = document.getElementById('planBody');
@@ -301,8 +302,9 @@ async function loadPlan() {
             ${isStudentLoggedIn() ? `<div class="text-xs text-slate-600 bg-ukn-50 border border-ukn-100 rounded px-3 py-2">已自動帶入 ${esc(currentUser.full_name)} 的歷年成績：已及格、擋修、衝堂的課會標紅色不能選。${planSaved ? `已帶入你 ${esc(planSaved.saved_at)} 儲存的選課。` : '專業必修已自動排進課表（共同必修由行政人員安排），選好後按右邊的「儲存選課」。'}</div>`
                 : `<details class="rounded border border-slate-200 bg-slate-50 p-3"><summary class="cursor-pointer text-xs font-semibold text-slate-700">未登入：先勾選你已經通過的課（登入學生帳號會自動帶入）</summary>
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mt-2">${planCourses.map(c => `<label class="text-xs flex items-center gap-1.5"><input type="checkbox" onchange="togglePlanPassed('${esc(c.course_id)}', this.checked)"> ${esc(c.course_name)}</label>`).join('')}</div></details>`}
+            ${!planOfferings.length ? '<div class="rounded border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">下學期開的課你都已經修過了 👍</div>' : ''}
             ${Object.entries(groups).map(([type, list]) => `
-                <div>
+                <div data-plan-group>
                     <div class="text-xs font-bold text-slate-600 mb-1.5">${esc(type)}</div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         ${list.map(o => `
@@ -335,7 +337,7 @@ function planEmptyResult() {
 function planBlockReason(o) {
     if (o.blocked) return o.blocked;
     if (!isStudentLoggedIn()) {
-        if (planManualPassed.has(o.course_id)) return '已經及格，不用再修';
+        if (planManualPassed.has(o.course_id)) return PLAN_PASSED;
         if (o.prerequisite_id && !planManualPassed.has(o.prerequisite_id)) return `擋修：需先通過「${o.prerequisite_name || o.prerequisite_id}」`;
     }
     for (const id of planChosen) {
@@ -356,6 +358,9 @@ function refreshPlanBlocks() {
         const input = card.querySelector('input[type=checkbox]');
         const chosen = planChosen.has(o.offering_id);
         const reason = planBlockReason(o);
+        // 已經修過 (及格) 的課不顯示：登入學生由後端直接不給；未登入時依勾選的「已通過的課」藏起來
+        const passed = reason === PLAN_PASSED;
+        card.classList.toggle('hidden', passed && !chosen);
         const blocked = !!reason && !chosen;
         input.checked = chosen;
         input.disabled = blocked;
@@ -366,6 +371,9 @@ function refreshPlanBlocks() {
         card.querySelector('[data-plan-block]').innerHTML = reason
             ? `<span class="block text-[11px] font-bold text-rose-700 mt-0.5">🚫 ${esc(reason)}${chosen ? '（請取消）' : ''}</span>` : '';
     });
+    // 一個類別 (專業必修、專業選修…) 的課都藏起來了，標題也一起藏
+    document.querySelectorAll('[data-plan-group]').forEach(g =>
+        g.classList.toggle('hidden', !g.querySelector('[id^="plan-off-"]:not(.hidden)')));
 }
 
 function togglePlanOffering(id, on) {
@@ -516,9 +524,11 @@ async function loadCerts() {
         <div id="certExemptionReminder"></div>
         <form onsubmit="submitCert(event)" class="rounded border border-slate-200 bg-slate-50 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
             <div><label class="block text-xs font-semibold text-slate-600 mb-1">類別</label>
-                <select name="kind" onchange="document.getElementById('certAwardRow').classList.toggle('hidden', this.value !== '競賽')" class="w-full border border-slate-300 rounded px-3 py-2 bg-white">
+                <select name="kind" onchange="document.getElementById('certAwardRow').classList.toggle('hidden', this.value !== '競賽'); renderCertNameChoices(this.value)" class="w-full border border-slate-300 rounded px-3 py-2 bg-white">
                     <option>證照</option><option>競賽</option><option>作品</option></select></div>
-            <div><label class="block text-xs font-semibold text-slate-600 mb-1">名稱 *</label><input name="name" required maxlength="80" placeholder="例如：乙級電腦軟體應用技術士" class="w-full border border-slate-300 rounded px-3 py-2"></div>
+            <div><label for="certNameSelect" class="block text-xs font-semibold text-slate-600 mb-1">名稱 *</label>
+                <select id="certNameSelect" onchange="pickCertName(this)" class="w-full border border-slate-300 rounded px-3 py-2 bg-white"></select>
+                <input id="certNameInput" name="name" required maxlength="80" placeholder="輸入名稱" aria-label="名稱" class="hidden mt-2 w-full border border-slate-300 rounded px-3 py-2"></div>
             <div><label class="block text-xs font-semibold text-slate-600 mb-1">發證 / 主辦單位</label><input name="issuer" maxlength="80" class="w-full border border-slate-300 rounded px-3 py-2"></div>
             <div><label class="block text-xs font-semibold text-slate-600 mb-1">取得日期</label><input type="date" name="issue_date" class="w-full border border-slate-300 rounded px-3 py-2"></div>
             <div><label class="block text-xs font-semibold text-slate-600 mb-1">證號</label><input name="number" maxlength="60" class="w-full border border-slate-300 rounded px-3 py-2"></div>
@@ -546,6 +556,7 @@ async function loadCerts() {
         </div>
         <div><h3 class="font-bold text-slate-900 mb-2">我的紀錄</h3><div id="myCertList" class="space-y-2"></div></div>
         <div><h3 class="font-bold text-slate-900 mb-2">🎖️ 我的獎懲與幹部</h3><div id="myRecordsBox"></div></div>`;
+    renderCertNameChoices('證照');
     loadMyCerts();
     loadMyRecords();
     loadCertExemptionReminder();
@@ -622,9 +633,71 @@ async function submitCert(event) {
         if (!res.ok) throw new Error(data.message);
         toast(data.message);
         event.target.reset();
+        renderCertNameChoices('證照');
         loadMyCerts();
     } catch (e) { toast(e.message, 'error'); }
     btn.disabled = false;
+}
+
+// 名稱用選的：證照、競賽列出常見的 (選了自動帶入發證 / 主辦單位)，清單沒有的選「其他」再自己打；作品每件都不同，直接打字
+const CERT_NAME_CHOICES = {
+    '證照': [
+        ['技能檢定（勞動部）', '勞動部勞動力發展署技能檢定中心', ['乙級電腦軟體應用技術士', '丙級電腦軟體應用技術士', '乙級電腦硬體裝修技術士', '丙級電腦硬體裝修技術士',
+            '乙級網頁設計技術士', '丙級網頁設計技術士', '乙級電腦軟體設計技術士', '丙級電腦軟體設計技術士']],
+        ['TQC 電腦技能認證', '財團法人中華民國電腦技能基金會', ['TQC 文書處理（Word）', 'TQC 電子試算表（Excel）', 'TQC 電腦簡報（PowerPoint）',
+            'TQC 程式語言（Python）', 'TQC+ 網頁設計工程師']],
+        ['語言檢定', '', [['全民英檢初級', '財團法人語言訓練測驗中心'], ['全民英檢中級', '財團法人語言訓練測驗中心'], ['全民英檢中高級', '財團法人語言訓練測驗中心'],
+            ['多益測驗 550 分以上', '忠欣股份有限公司'], ['多益測驗 600 分以上', '忠欣股份有限公司'], ['多益測驗 750 分以上', '忠欣股份有限公司']]],
+        ['國際認證', 'Microsoft / Certiport', ['MOS Word', 'MOS Excel', 'MOS PowerPoint', 'IC3 計算機綜合能力']],
+    ],
+    '競賽': [
+        ['校內競賽', '', [['校內程式設計競賽', '康寧大學資訊管理科'], ['校內簡報競賽', '康寧大學學務處'], ['校內英文單字比賽', '康寧大學語言中心']]],
+        ['全國 / 國際競賽', '', [['全國技藝競賽 資訊技術類', '教育部國民及學前教育署'], ['全國大專校院資訊應用服務創新競賽', '教育部'],
+            ['全國專科學校專題實作競賽', '教育部技術及職業教育司'], ['AERC 亞洲智慧型機器人大賽', 'AERC 亞洲機器人聯盟'], ['IIIC 國際創新發明競賽', '台灣創新發明人協會']]],
+    ],
+};
+const CERT_OTHER = '__other__';
+
+function renderCertNameChoices(kind) {
+    const select = document.getElementById('certNameSelect');
+    const input = document.getElementById('certNameInput');
+    if (!select || !input) return;
+    const groups = CERT_NAME_CHOICES[kind];
+    input.value = '';
+    // 看得到的那一格才設必填 (藏起來的必填欄位會讓瀏覽器擋下送出又不說原因)
+    select.required = !!groups;
+    input.required = !groups;
+    if (!groups) {  // 作品：直接打字
+        select.classList.add('hidden');
+        input.classList.remove('hidden', 'mt-2');
+        input.placeholder = '例如：班級網站製作';
+        return;
+    }
+    select.classList.remove('hidden');
+    input.classList.add('hidden', 'mt-2');
+    input.placeholder = '輸入名稱';
+    select.innerHTML = `<option value="">請選擇${esc(kind)}</option>` + groups.map(([label, issuer, items]) =>
+        `<optgroup label="${esc(label)}">${items.map(it => {
+            const [name, org] = Array.isArray(it) ? it : [it, issuer];
+            return `<option value="${esc(name)}" data-issuer="${esc(org)}">${esc(name)}</option>`;
+        }).join('')}</optgroup>`).join('') + `<option value="${CERT_OTHER}">其他（自行輸入）</option>`;
+}
+
+function pickCertName(select) {
+    const input = document.getElementById('certNameInput');
+    const other = select.value === CERT_OTHER;
+    input.classList.toggle('hidden', !other);
+    input.required = other;
+    input.value = other ? '' : select.value;  // 真正送出的是 input (name="name")
+    if (other) input.focus();
+    // 發證單位：空白或是上次自動帶入的才換掉，使用者自己打的不動
+    const issuer = select.selectedOptions[0]?.dataset.issuer || '';
+    const issuerInput = select.form.querySelector('[name=issuer]');
+    if (issuerInput && (!issuerInput.value || issuerInput.dataset.auto === '1')) {
+        issuerInput.value = issuer;
+        issuerInput.dataset.auto = issuer ? '1' : '';
+        issuerInput.oninput = () => { issuerInput.dataset.auto = ''; };
+    }
 }
 
 async function deleteCert(id) {

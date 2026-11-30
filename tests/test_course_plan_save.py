@@ -22,7 +22,25 @@ def test_offerings_carry_block_reasons_for_students(client, login):
     assert off["CS102-A"]["blocked"] is None
     client.post("/api/auth/logout")
     login("student2")
-    assert offerings(client)["CS102-B"]["blocked"] == "已經及格，不用再修"
+    off = offerings(client)
+    assert "CS102-A" not in off and "CS102-B" not in off  # 修過的課不列出來
+
+
+def test_passed_matches_by_course_name_across_codes():
+    """學校正式課號和示範課號是同一門課：課名一樣就算修過；結尾 B 的正式課號算下學期 (二)"""
+    from campus.courses_ext import Passed
+    course_map = [
+        {"course_id": "CS201", "course_name": "資料結構"}, {"course_id": "5343113", "course_name": "資料結構"},
+        {"course_id": "CS102", "course_name": "程式設計(一)"}, {"course_id": "CS103", "course_name": "程式設計(二)"},
+        {"course_id": "5342829", "course_name": "程式設計"}, {"course_id": "5342829B", "course_name": "程式設計"},
+        {"course_id": "CS999", "course_name": "演算法分析"},
+    ]
+    p = Passed({"5343113", "5342829"}, course_map)
+    assert "CS201" in p and "5343113" in p          # 課號不同、課名相同
+    assert "CS102" in p and "CS103" not in p        # 沒有 B 只算上學期 (一)
+    assert "CS999" not in p
+    assert "CS103" in Passed({"5342829B"}, course_map)
+    assert set(p) == {"5343113", "5342829"} and len(p) == 2
 
 
 def test_save_and_reload_plan(client, login):
