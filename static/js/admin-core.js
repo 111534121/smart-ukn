@@ -2346,7 +2346,7 @@ function switchAdminCoreTab(tabName) {
     else if (tabName === 'approvals') { if (typeof loadStaffApprovals === 'function') loadStaffApprovals(); }
     else if (tabName === 'comms') { if (typeof loadStaffComms === 'function') loadStaffComms(); }
     else if (tabName === 'reports') { if (typeof loadStaffReports === 'function') loadStaffReports(); }
-    else if (tabName === 'users') { loadUsers(); loadForgotPasswordRequests(); }
+    else if (tabName === 'users') { loadUsers(); if (typeof loadForgotPasswordRequests === 'function') loadForgotPasswordRequests(); }
     else if (tabName === 'departments') loadDepartments();
     else if (tabName === 'coursemap') loadCourseMap();
     else if (tabName === 'gradreqs') loadGraduationRequirements();

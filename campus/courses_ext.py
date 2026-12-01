@@ -54,6 +54,18 @@ def _norm(name):
     return str(name or "").replace(" ", "").replace("（", "(").replace("）", ")")
 
 
+# 學校正式課名 → 選課清單上的同一門課 (課名不同但內容相同，修過就算通過，不擋修)
+# 依 111534121 (資管科五專) 歷年成績單上的正式課名對照
+EQUIVALENT_COURSES = {
+    "一年英文": ["基礎英文(一)"],
+    "一年英文(二)": ["基礎英文(二)"],
+    "資訊科技": ["計算機概論"],
+    "資料庫管理實務(SQL)": ["資料庫系統概論"],
+    "資料庫伺服器管理與實作": ["資料庫系統概論"],
+    "行動應用服務開發": ["行動應用程式開發"],
+}
+
+
 class Passed:
     """已及格的課。用課號比對，也用課名比對：
     學校正式課號 (例如 5343113 資料結構) 和示範課號 (CS201 資料結構) 是同一門課，課號不同也算修過。
@@ -69,7 +81,10 @@ class Passed:
             if not name:
                 continue
             base = name.split("(")[0] if name.endswith(("(一)", "(二)", "(三)")) else name
-            self.names |= {name, base, base + ("(二)" if cid.endswith("B") else "(一)")}
+            names = {name, base, base + ("(二)" if cid.endswith("B") else "(一)")}
+            for n in list(names):
+                names |= {_norm(x) for x in EQUIVALENT_COURSES.get(n, [])}
+            self.names |= names
 
     def __contains__(self, course_id):
         return course_id in self.ids or _norm(self.names_by_id.get(course_id)) in self.names

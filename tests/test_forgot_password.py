@@ -33,7 +33,7 @@ def test_forgot_password_known_account_matched_in_admin_list(client, login):
     assert res.status_code == 201
     generic_message = res.get_json()["message"]
 
-    login("admin", "admin123")
+    login("admin", "123456")
     pending = client.get("/api/admin/password-reset-requests?status=pending").get_json()["data"]
     assert len(pending) == 1
     assert pending[0]["account"] == "student1"
@@ -49,7 +49,7 @@ def test_forgot_password_known_account_matched_in_admin_list(client, login):
 
 def test_forgot_password_unknown_account_not_matched(client, login):
     client.post("/api/account/forgot-password", json={"account": "沒有這個帳號xyz"})
-    login("admin", "admin123")
+    login("admin", "123456")
     pending = client.get("/api/admin/password-reset-requests?status=pending").get_json()["data"]
     assert len(pending) == 1
     assert pending[0]["matched_user_id"] is None
@@ -69,7 +69,7 @@ def test_forgot_password_requests_require_sys_admin(client, login):
 
 def test_resolve_request_removes_it_from_pending(client, login):
     client.post("/api/account/forgot-password", json={"account": "student1"})
-    login("admin", "admin123")
+    login("admin", "123456")
     pending = client.get("/api/admin/password-reset-requests?status=pending").get_json()["data"]
     request_id = pending[0]["request_id"]
 
@@ -83,7 +83,7 @@ def test_resolve_request_removes_it_from_pending(client, login):
 
 
 def test_resolve_unknown_request_404(client, login):
-    login("admin", "admin123")
+    login("admin", "123456")
     res = client.post("/api/admin/password-reset-requests/999999/resolve")
     assert res.status_code == 404
 
