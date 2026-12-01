@@ -1099,6 +1099,11 @@ def auth_login():
     if user_record:
         if user_record.get("is_active") is not None and int(user_record["is_active"]) == 0:
             return jsonify({"status": "error", "message": "此帳號已停用，請洽系統管理員"}), 403
+        role_for_check = "行政人員" if user_record.get("role") == "教職員" else user_record.get("role")
+        if role_for_check not in ADMIN_ROLES:
+            from campus.common import is_maintenance_mode, maintenance_message
+            if is_maintenance_mode():
+                return jsonify({"status": "error", "message": maintenance_message()}), 503
         _clear_login_failures(ip)
         session.clear()
         session.permanent = data.get("remember", True) is not False
@@ -1207,6 +1212,9 @@ def register_visitor():
         return jsonify({"status": "error", "message": "手機號碼格式不正確，請輸入 09 開頭共 10 碼的門號"}), 400
     if school not in VISITOR_SCHOOL_OPTIONS:
         return jsonify({"status": "error", "message": "請從清單選擇就讀/畢業學校"}), 400
+    from campus.common import is_maintenance_mode, maintenance_message
+    if is_maintenance_mode():
+        return jsonify({"status": "error", "message": maintenance_message()}), 503
 
     try:
         saved = db_execute(

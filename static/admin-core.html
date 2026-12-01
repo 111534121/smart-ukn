@@ -428,6 +428,22 @@
                         </div>
                     </div>
 
+                    <!-- 系統維護模式：開啟後一般帳號 (不含系統管理員/管理員) 都無法登入，訪客登記也會暫停 -->
+                    <div id="maintenanceModeCard"
+                        class="rounded-lg border border-slate-200 bg-slate-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5 flex-wrap">
+                                <span>🚧 系統維護模式</span>
+                                <span id="maintenanceStatusBadge"
+                                    class="text-[10px] px-1.5 py-0.5 rounded-full border font-semibold bg-slate-100 text-slate-600 border-slate-300">載入中…</span>
+                            </div>
+                            <p class="text-xs text-slate-600 mt-0.5">開啟後，除了系統管理員／管理員以外的帳號都無法登入；訪客登記也會暫停。</p>
+                            <p id="maintenanceInfoText" class="text-[11px] text-slate-400 mt-0.5"></p>
+                        </div>
+                        <button type="button" id="maintenanceToggleBtn" onclick="toggleMaintenanceMode()"
+                            class="shrink-0 bg-slate-200 text-slate-500 px-4 py-2 rounded text-xs font-bold transition" disabled>載入中…</button>
+                    </div>
+
                     <!-- 待辦事項與即時預警提示 (Notice / Alert Center) -->
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <!-- 待轉未匹配詞提醒 -->
@@ -4070,7 +4086,7 @@
             }
         }
     </script>
-    <script src="/js/admin-core.js?v=20261201-dynamic2"></script>
+    <script src="/js/admin-core.js?v=20261201-maint"></script>
     <script src="/js/table-download.js?v=20261201"></script>
 </body>
 

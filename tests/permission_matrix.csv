@@ -392,3 +392,5 @@ GET,/api/admin/schedules,/api/admin/schedules,,老師授課班級與教室課表
 POST,/api/admin/schedules,/api/admin/schedules,{},老師授課班級與教室課表新增,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
 PUT,/api/admin/schedules/<int:schedule_id>,/api/admin/schedules/999999,{},老師授課班級與教室課表修改,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
 DELETE,/api/admin/schedules/<int:schedule_id>,/api/admin/schedules/999999,,老師授課班級與教室課表刪除,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+GET,/api/admin/maintenance,/api/admin/maintenance,,查詢系統維護模式狀態,401,403,403,403,403,403,OK,僅系統管理員可操作
+POST,/api/admin/maintenance,/api/admin/maintenance,{},開啟/關閉系統維護模式,401,403,403,403,403,403,OK,僅系統管理員可操作；會影響全站登入請小心測試
