@@ -20,6 +20,12 @@ def test_submit_validation(client, login):
     assert submit(client, periods="8-3").status_code == 400  # 結束節次不可小於開始節次
 
 
+def test_submit_requires_end_date(client, login):
+    """結束日期不能留空自動當成跟開始日期同一天，使用者要自己選"""
+    login("student1")
+    assert submit(client, end_date="").status_code == 400
+
+
 def test_submit_rejects_past_start_date(client, login):
     login("student1")
     yesterday = (date.today() - timedelta(days=1)).isoformat()

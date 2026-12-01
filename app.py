@@ -4599,12 +4599,14 @@ def submit_leave_request():
     data = request.form if request.form or request.files else (request.get_json(silent=True) or {})
     leave_type = str(data.get("leave_type", "")).strip()
     start_date = str(data.get("start_date", "")).strip()
-    end_date = str(data.get("end_date", "")).strip() or start_date
+    end_date = str(data.get("end_date", "")).strip()
     periods = str(data.get("periods", "")).strip() or None
     reason = str(data.get("reason", "")).strip()
 
     if leave_type not in LEAVE_TYPES:
         return jsonify({"status": "error", "message": f"假別須為 {'/'.join(LEAVE_TYPES)}"}), 400
+    if not end_date:
+        return jsonify({"status": "error", "message": "請選擇結束日期"}), 400
     try:
         start = datetime.strptime(start_date, "%Y-%m-%d").date()
         end = datetime.strptime(end_date, "%Y-%m-%d").date()
@@ -5007,6 +5009,56 @@ app.register_blueprint(admin_core_bp)
 # 14. 伺服器主入口
 # ==========================================
 
+def start_ngrok_tunnel(port):
+    """自動開 ngrok 公開通道，並把網址寫進 PUBLIC_SITE_URL，讓「加入主畫面」等分享功能自動抓到最新公開網址。
+    找不到 ngrok 執行檔、已經有人開著、或連不上時都安靜略過，絕不影響本機伺服器正常啟動。
+    不想自動開可設定環境變數 DISABLE_AUTO_NGROK=1。"""
+    if os.getenv("DISABLE_AUTO_NGROK") == "1":
+        return
+    import shutil
+    if not shutil.which("ngrok"):
+        print("ℹ️ 找不到 ngrok 執行檔，略過自動開公開網址 (可自行安裝後重開，或設定 PUBLIC_SITE_URL)")
+        return
+
+    import subprocess
+    try:
+        # ngrok 免費帳號同時間只能開一個連線，已經有人開著 (自己手動開、或其他視窗) 就不要再開一個，
+        # 避免把既有的通道擠掉；用行程清單判斷比較可靠，ngrok 本機 API 不一定每台電腦都能連到
+        result = subprocess.run(["tasklist", "/FI", "IMAGENAME eq ngrok.exe"], capture_output=True, text=True, timeout=5)
+        already_running = "ngrok.exe" in result.stdout
+    except Exception:
+        already_running = False
+    if already_running:
+        print("ℹ️ 偵測到 ngrok 已經在執行中，不會另外開一個 (免費帳號同時間只能開一個連線)")
+        print("   要讓「加入主畫面」等分享功能抓到目前的公開網址，請設定環境變數 PUBLIC_SITE_URL 為該網址")
+        return
+
+    try:
+        subprocess.Popen(["ngrok", "http", str(port)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception as e:
+        print(f"⚠️ 自動開啟 ngrok 失敗（不影響本機伺服器）：{e}")
+        return
+
+    import urllib.request
+
+    def fetch_tunnel_url():
+        with urllib.request.urlopen("http://127.0.0.1:4040/api/tunnels", timeout=1) as resp:
+            tunnels = json.loads(resp.read().decode("utf-8")).get("tunnels", [])
+        return next((t["public_url"] for t in tunnels if t["public_url"].startswith("https://")), None)
+
+    for _ in range(15):  # ngrok 啟動需要一點時間，重試最多 15 秒
+        time.sleep(1)
+        try:
+            url = fetch_tunnel_url()
+        except Exception:
+            url = None
+        if url:
+            os.environ["PUBLIC_SITE_URL"] = url
+            print(f"🌍 ngrok 公開網址已自動開啟：{url}")
+            return
+    print("⚠️ ngrok 已啟動，但還沒抓到公開網址，可能要再等一下 (可自行查看 http://127.0.0.1:4040)")
+
+
 if __name__ == "__main__":
     os.makedirs("static", exist_ok=True)
     os.makedirs("static/uploads", exist_ok=True)
@@ -5028,4 +5080,8 @@ if __name__ == "__main__":
     debug = os.getenv("FLASK_DEBUG") == "1"
     if debug:
         print("⚠️ FLASK_DEBUG=1：除錯模式已開啟，請勿在對外開放的伺服器使用")
-    app.run(host=os.getenv("HOST", "0.0.0.0"), port=int(os.getenv("PORT", 8000)), debug=debug)
+    port = int(os.getenv("PORT", 8000))
+    # debug 模式下 Flask 重載器會把這支程式跑兩次，只在真正要監聽的那次開 ngrok，避免開出兩個通道
+    if not debug or os.getenv("WERKZEUG_RUN_MAIN") == "true":
+        start_ngrok_tunnel(port)
+    app.run(host=os.getenv("HOST", "0.0.0.0"), port=port, debug=debug)

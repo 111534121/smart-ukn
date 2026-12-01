@@ -1627,7 +1627,7 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "app.py",
-          "line": 4661,
+          "line": 4663,
           "function": "cancel_leave_request",
           "tables": [
             {
@@ -1859,7 +1859,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4661,
+              "line": 4663,
               "function": "cancel_leave_request"
             },
             {
@@ -1901,7 +1901,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4668,
+          "line": 4670,
           "function": "list_leave_requests_for_review",
           "tables": [
             {
@@ -2163,7 +2163,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4668,
+              "line": 4670,
               "function": "list_leave_requests_for_review"
             },
             {
@@ -2230,7 +2230,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4687,
+          "line": 4689,
           "function": "review_leave_request",
           "tables": [
             {
@@ -2515,7 +2515,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4687,
+              "line": 4689,
               "function": "review_leave_request"
             },
             {
@@ -13405,7 +13405,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4896,
+              "line": 4898,
               "function": "notify_student"
             },
             {
@@ -22472,31 +22472,31 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/meetings.js",
-          "line": 273
+          "line": 277
         },
         {
           "file": "static/js/meetings.js",
-          "line": 302
+          "line": 306
         },
         {
           "file": "static/js/meetings.js",
-          "line": 323
+          "line": 327
         },
         {
           "file": "static/js/meetings.js",
-          "line": 335
+          "line": 339
         },
         {
           "file": "static/js/meetings.js",
-          "line": 344
+          "line": 348
         },
         {
           "file": "static/js/meetings.js",
-          "line": 349
+          "line": 353
         },
         {
           "file": "static/js/meetings.js",
-          "line": 366
+          "line": 370
         }
       ]
     },
@@ -27429,7 +27429,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4723,
+          "line": 4725,
           "function": "staff_alerts",
           "tables": [
             {
@@ -27721,7 +27721,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4723,
+              "line": 4725,
               "function": "staff_alerts"
             },
             {
@@ -27969,7 +27969,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4921,
+              "line": 4923,
               "function": "term_of"
             },
             {
@@ -28216,7 +28216,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4921,
+              "line": 4923,
               "function": "term_of"
             },
             {
@@ -30670,7 +30670,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4896,
+              "line": 4898,
               "function": "notify_student"
             },
             {
@@ -32697,7 +32697,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4921,
+              "line": 4923,
               "function": "term_of"
             },
             {
@@ -32890,7 +32890,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4921,
+              "line": 4923,
               "function": "term_of"
             },
             {
@@ -33077,7 +33077,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4921,
+              "line": 4923,
               "function": "term_of"
             },
             {
@@ -33294,7 +33294,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4921,
+              "line": 4923,
               "function": "term_of"
             },
             {
@@ -33496,7 +33496,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4921,
+              "line": 4923,
               "function": "term_of"
             },
             {

@@ -812,7 +812,7 @@
                                     <input id="leaveStart" type="date" required onchange="onLeaveStartChange()"
                                         class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">結束日期</span>
-                                    <input id="leaveEnd" type="date"
+                                    <input id="leaveEnd" type="date" required
                                         class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
                             </div>
                             <div>
@@ -2699,7 +2699,7 @@
             const payload = new FormData();
             payload.set('leave_type', document.getElementById('leaveType').value);
             payload.set('start_date', document.getElementById('leaveStart').value);
-            payload.set('end_date', document.getElementById('leaveEnd').value || document.getElementById('leaveStart').value);
+            payload.set('end_date', document.getElementById('leaveEnd').value);
             payload.set('periods', document.getElementById('leavePeriods').value.trim());
             payload.set('reason', document.getElementById('leaveReason').value.trim());
             const file = document.getElementById('leaveAttachment').files[0];

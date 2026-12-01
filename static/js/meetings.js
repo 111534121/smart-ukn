@@ -231,11 +231,15 @@ function inviteeEditorHtml(classes) {
         </fieldset>`;
 }
 
+function toDatetimeLocal(d) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 function defaultMeetingStart() {
     const d = new Date(Date.now() + 30 * 60000);
     d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0);
-    const pad = n => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return toDatetimeLocal(d);
 }
 
 function toggleMeetingForm(show) {
@@ -251,7 +255,7 @@ function toggleMeetingForm(show) {
                 <label class="sm:col-span-3 space-y-1"><span class="block text-xs font-semibold text-slate-600">會議名稱 *</span>
                     <input name="title" required maxlength="80" placeholder="例如：實務專題第 3 次討論" class="w-full border border-slate-300 rounded px-3 py-2 text-sm"></label>
                 <label class="space-y-1"><span class="block text-xs font-semibold text-slate-600">開始時間 *</span>
-                    <input name="start_at" type="datetime-local" required value="${defaultMeetingStart()}" class="w-full border border-slate-300 rounded px-3 py-2 text-sm"></label>
+                    <input name="start_at" type="datetime-local" required value="${defaultMeetingStart()}" min="${toDatetimeLocal(new Date())}" class="w-full border border-slate-300 rounded px-3 py-2 text-sm"></label>
                 <label class="space-y-1"><span class="block text-xs font-semibold text-slate-600">長度</span>
                     <select name="duration_min" class="w-full border border-slate-300 rounded px-3 py-2 text-sm bg-white">
                         ${[30, 60, 90, 120, 180].map(n => `<option value="${n}" ${n === 60 ? 'selected' : ''}>${n} 分鐘</option>`).join('')}</select></label>
