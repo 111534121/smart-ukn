@@ -1,3 +1,10 @@
 {
-    "python.defaultInterpreterPath": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python314\\python.exe"
+    "python.defaultInterpreterPath": "C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+    "python-envs.pythonProjects": [
+        {
+            "path": "5_行政人員後台",
+            "envManager": "ms-python.python:venv",
+            "packageManager": "ms-python.python:pip"
+        }
+    ]
 }
