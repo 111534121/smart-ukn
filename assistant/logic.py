@@ -27,7 +27,20 @@ STOP_BIGRAMS = {
 
 MAX_QUESTION_LEN = 200
 MIN_SCORE = 20
-TOP_FLOWS, TOP_RULES = 3, 3
+# 盡量把所有可能相關的都列出來：流程最多 5 筆、規章最多 5 筆、本站功能最多 5 筆
+TOP_FLOWS, TOP_RULES, TOP_FEATURES = 5, 5, 5
+
+# 問題裡沒意義的字詞；拿掉之後剩下 1-3 個字 (例如「申請獎」→「獎」) 就當成關鍵字的一部分去找
+FILLER = ("請問", "我要", "我想", "想要", "如何", "怎麼辦", "怎麼", "怎樣", "要怎", "哪裡", "在哪", "申請", "辦理",
+          "可以", "需要", "什麼", "的", "了", "嗎", "呢", "吧", "要", "辦", "去", "找")
+
+
+def core_keyword(question):
+    """去掉「申請、怎麼、我想…」後剩下的短關鍵字；太長就回傳空字串 (交給一般比對)"""
+    q = normalize(question)
+    for w in FILLER:
+        q = q.replace(w, "")
+    return q if 1 <= len(q) <= 3 else ""
 
 
 def normalize(text):
@@ -78,6 +91,13 @@ def expand_terms(question, synonyms):
         kw = normalize(user_kw)
         if len(kw) >= 2 and fuzzy_in(kw, q):
             terms.extend(official if isinstance(official, (list, tuple)) else [official])
+    # 只打了幾個字 (例如「申請獎」)：剩下的短關鍵字出現在哪些說法裡，就把那些全部列為可能
+    core = core_keyword(question)
+    if core:
+        terms.append(core)
+        for user_kw, official in synonyms.items():
+            if core in normalize(user_kw):
+                terms.extend(official if isinstance(official, (list, tuple)) else [official])
     return list(dict.fromkeys(t for t in terms if t))
 
 
@@ -143,7 +163,10 @@ def retrieve(question, flows, rules, synonyms):
     question = fix_typos(question)
     terms = expand_terms(question, synonyms)
     scored_rules = sorted(((score_rule(r, question, terms), r) for r in rules), key=lambda x: -x[0])
-    scored_rules = [(s, r) for s, r in scored_rules if s >= MIN_SCORE][:TOP_RULES]
+    scored_rules = [(s, r) for s, r in scored_rules if s >= MIN_SCORE]
+    # 規章與本站功能分開取，兩邊都盡量列出所有可能相關的
+    scored_rules = ([x for x in scored_rules if not x[1].get("feature")][:TOP_RULES]
+                    + [x for x in scored_rules if x[1].get("feature")][:TOP_FEATURES])
     matched_rule_ids = {r.get("id") for _, r in scored_rules}
 
     scored_flows = []
@@ -162,6 +185,8 @@ def local_answer(flows, rules):
     if not flows and not rules:
         return "資料庫裡沒有找到相符的申辦流程。可以換個說法再問一次，或直接洽詢下方處室。"
     parts = []
+    if len(flows) + len(rules) > 2:
+        parts.append(f"找到 {len(flows) + len(rules)} 項可能相關的資訊。")
     if flows:
         main = flows[0]
         parts.append(f"你可能要辦理「{main['business_name']}」，由{main.get('category_name') or '承辦單位'}受理"

@@ -22,6 +22,16 @@ from flask import Blueprint, jsonify, request
 from .logic import MAX_QUESTION_LEN, local_answer, retrieve
 from .site_features import suggest_offices
 
+
+def find_places(question):
+    """問題裡提到的教室、處室、大樓、老師 → 地圖位置 (campus.facilities 有載入時才找)"""
+    try:
+        from campus.facilities import search_places
+        return search_places(question)
+    except Exception:  # 地圖模組沒載入或資料有問題時，不影響其他搜尋結果
+        log.exception("智慧搜尋：地點查詢失敗")
+        return []
+
 bp = Blueprint("assistant", __name__)
 deps = SimpleNamespace()
 log = logging.getLogger(__name__)
@@ -154,17 +164,22 @@ def ask():
     found = retrieve(question, deps.load_checklists(), deps.load_rules(), deps.load_synonyms())
     flows = [f for _, f in found["flows"]]
     rules = [r for _, r in found["rules"]]
-    matched = bool(flows or rules)
+    places = find_places(question)
+    matched = bool(flows or rules or places)
     deps.log_search(question, matched)
     if not matched:
         deps.record_unmatched_query(question)
 
     answer, mode = None, "local"
-    if matched and claude_enabled():
+    if (flows or rules) and claude_enabled():
         answer = ask_claude(question, flows, rules)
         mode = "claude" if answer else "local"
     if not answer:
-        answer = local_answer(flows, rules)
+        answer = local_answer(flows, rules) if (flows or rules) else ""
+    if places:
+        where = "；".join(f"{p['name']}在{p['where']}" for p in places[:3])
+        more = f"（共找到 {len(places)} 個地點）" if len(places) > 3 else ""
+        answer = f"📍 {where}{more}，可以點下方「在地圖上看」標出位置。" + (answer if answer else "")
     contacts, office_hit = suggest_offices(question, deps.contacts)
     if not matched and office_hit:
         c = contacts[0]
@@ -182,6 +197,7 @@ def ask():
         "rules": [_rule_payload(s, r) for s, r in found["rules"]],
         "contacts": [] if matched else contacts,
         "office_suggested": (not matched) and office_hit,
+        "places": places,
     }), 200
 
 

@@ -1,7 +1,7 @@
 // AI 申辦小幫手：口語提問 → 資料庫找出申辦流程與規章 → (有設定 Claude 時) 由 Claude 整理成回答。
 // 依賴 campus-shell.js (api、tabLoaders) 與 index.html (escapeHtml、jumpToChecklist)。
 
-const ASSISTANT_EXAMPLES = ['生病不能去上課怎麼辦', '我想退掉一門跟不上的課', '多益考過可以免修英文嗎', '考到證照可以領獎金嗎', '畢業學分要怎麼審查'];
+const ASSISTANT_EXAMPLES = ['註冊組在哪裡', '生病不能去上課怎麼辦', '我想退掉一門跟不上的課', '多益考過可以免修英文嗎', '考到證照可以領獎金嗎', '畢業學分要怎麼審查'];
 const ASSISTANT_HISTORY_KEY = 'ukn-assistant-history';
 const ASSISTANT_HISTORY_MAX = 10;
 let assistantHistory = [];
@@ -33,7 +33,8 @@ async function loadAssistant() {
             </div>
             <p class="text-[11px] text-slate-400">${mode === 'claude'
                 ? '回答由 Claude 根據學校資料庫整理，步驟與文件以下方列出的資料庫內容為準。'
-                : '目前以資料庫關鍵字比對回答 (未啟用 Claude)。'} 正式規定請以各處室公告為準。</p>
+                : '目前以資料庫關鍵字比對回答 (未啟用 Claude)。'} 正式規定請以各處室公告為準。
+                搜尋內容由系統管理員、行政人員與教職員在後台「同義詞設定」「搜尋未命中問題」「校規條文」「申辦流程」補充。</p>
         </form>
         <div id="assistantAnswers" class="space-y-4" aria-live="polite"></div>
         <details id="assistantBrowse" class="rounded border border-slate-200">
@@ -212,6 +213,13 @@ function renderAssistantAnswers() {
                         <p class="text-[11px] text-slate-400">${a.mode === 'claude' ? '由 Claude 依資料庫內容整理' : '資料庫比對結果'}${a.understood_as.length ? `・理解為：${a.understood_as.map(escapeHtml).join('、')}` : ''}</p>
                     </div>
                 </div>
+                ${(a.places || []).length ? `<div class="space-y-1.5"><h3 class="text-xs font-bold text-slate-600">📍 地點（${a.places.length}）</h3>${a.places.map(p => `
+                    <div class="flex items-center justify-between gap-2 text-xs rounded bg-emerald-50 border border-emerald-200 px-3 py-2">
+                        <div class="min-w-0"><span class="font-semibold text-slate-900">${escapeHtml(p.name)}</span>
+                            <span class="text-[10px] text-slate-500 border border-slate-200 rounded px-1 ml-1">${escapeHtml(p.type)}</span>
+                            <div class="text-slate-600">${escapeHtml(p.where)}</div></div>
+                        <button type="button" onclick="assistantShowPlace(${escapeHtml(JSON.stringify(p))})" class="shrink-0 px-2 py-1 rounded bg-emerald-700 text-white font-semibold hover:bg-emerald-800">在地圖上看 →</button>
+                    </div>`).join('')}</div>` : ''}
                 ${a.flows.length ? `<div class="space-y-2"><h3 class="text-xs font-bold text-slate-600">相關申請步驟</h3>${a.flows.map((f, j) => renderAssistantFlow(f, i === 0 && j === 0)).join('')}</div>` : ''}
                 ${a.rules.some(r => r.feature) ? `<div class="space-y-1.5"><h3 class="text-xs font-bold text-slate-600">本站可以辦的功能</h3>${a.rules.filter(r => r.feature).map(r => `
                     <a href="${escapeHtml(r.url)}" class="block text-xs rounded bg-ukn-50 border border-ukn-200 px-3 py-2 hover:bg-ukn-100"><span class="font-semibold text-ukn-800">${escapeHtml(r.title)} →</span>
@@ -234,6 +242,19 @@ function renderAssistantAnswers() {
                     <p class="text-[11px] text-slate-500">這個問題已記錄下來，管理員會補上答案；也可以換個說法再問一次。</p></div>` : ''}
             </article>`;
     }).join('');
+}
+
+// 智慧搜尋找到的地點 → 切到校園地圖並標出那棟建築 (教室、處室、老師用地圖搜尋列出細節)
+async function assistantShowPlace(place) {
+    switchTab('tab-map');
+    if (typeof mapData === 'undefined' || !mapData) await loadMap();
+    const input = document.getElementById('mapSearch');
+    if (input) input.value = place.query || place.name;
+    if (place.type === '建築物') selectBuilding(place.building);
+    else await findOnMap(place.query || place.name);
+    // 捲到地圖最上面 (扣掉固定在上方的頁首)，讓標出的建築物和右邊的說明都看得到
+    const body = document.getElementById('mapBody');
+    if (body) window.scrollTo({ top: body.getBoundingClientRect().top + window.scrollY - 180, behavior: 'smooth' });
 }
 
 tabLoaders['tab-assistant'] = loadAssistant;

@@ -292,3 +292,34 @@ def test_smart_search_hands_off_to_office(client):
     assert data["contacts"][0]["office"] == "教務處註冊組" and "教務處註冊組" in data["answer"]
     data = client.post("/api/assistant/ask", json={"question": "asdfgh"}).get_json()
     assert not data["matched"] and not data["office_suggested"] and data["contacts"]
+
+
+def test_smart_search_finds_places_on_map(client):
+    def places(q):
+        return client.post("/api/assistant/ask", json={"question": q}).get_json()["places"]
+    p = places("註冊組在哪裡")
+    assert p and p[0]["name"] == "教務處註冊組" and p[0]["building"] == "G"
+    assert any(x["name"] == "彭賓鈺 老師" for x in places("彭老師辦公室在哪"))   # 只有姓氏也列出可能的老師
+    assert places("A305 在哪")[0]["query"] == "A305"
+    assert places("A999 在哪") == []                                          # 沒有 9 樓
+    assert places("圖書館怎麼去")[0]["type"] == "建築物"
+    assert places("宿舍怎麼申請") == []                                       # 沒有問位置就不列地點
+
+
+def test_smart_search_lists_all_possibilities_for_short_query(client):
+    data = client.post("/api/assistant/ask", json={"question": "申請獎"}).get_json()
+    titles = {r["title"] for r in data["rules"]} | {f["business_name"] for f in data["flows"]}
+    assert "獎助學金檢核" in titles and any("獎" in t and t != "獎助學金檢核" for t in titles)
+    assert len(titles) >= 3
+
+
+def test_every_menu_feature_is_searchable():
+    """選單上的每個功能都要能被智慧搜尋找到並直接連過去 (新增功能時記得加到 assistant/site_features.py)"""
+    import re
+    from pathlib import Path
+    from assistant import site_features
+    shell = Path(__file__).resolve().parent.parent / "static" / "js" / "campus-shell.js"
+    keys = set(re.findall(r"\{ key: '([a-z-]+)', tab:", shell.read_text(encoding="utf-8"))) - {"assistant"}
+    urls = {url for _, url, _, _ in site_features.SITE_FEATURES}
+    missing = sorted(k for k in keys if f"/#{k}" not in urls)
+    assert not missing, f"智慧搜尋還找不到這些功能：{missing}"

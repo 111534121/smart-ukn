@@ -524,7 +524,7 @@ async function loadWeatherSummary() {
             <div class="text-xs bg-white/15 rounded px-2 py-1.5">💡 ${escapeHtml(weatherCache.advice)}</div>
             <button type="button" onclick="switchTab('tab-traffic')" class="text-xs underline opacity-90">看預報與交通 ➔</button>`;
         const top = document.getElementById('topbarWeather');
-        top.innerHTML = `${c.icon} ${Math.round(c.temp)}°C ${escapeHtml(c.text)}`;
+        if (top) top.innerHTML = `${c.icon} ${Math.round(c.temp)}°C ${escapeHtml(c.text)}`;
     } catch (e) {
         card.innerHTML = `<div class="text-xs opacity-80">康寧大學 · 目前天氣</div><div class="text-sm">天氣資料暫時無法取得</div>`;
     }
@@ -569,6 +569,7 @@ async function pollNotices(showSystemNotification = true) {
         const count = data.unread_count;
         ['notifyBellCount', 'newsNoticeCount'].forEach(id => {
             const el = document.getElementById(id);
+            if (!el) return;
             el.textContent = count;
             el.classList.toggle('hidden', !count);
         });
