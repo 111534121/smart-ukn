@@ -1168,12 +1168,16 @@
                     </div>
                     <div id="gradAuditTotal" class="text-sm text-slate-700"></div>
                 </div>
+                <!-- 統計圖表：學分進度、科目狀態、各學期取得學分、各類別完成度 -->
+                <div id="gradAuditStats" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+                <div id="gradAuditStatus" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+                <div id="gradAuditTermChart" class="rounded border border-slate-200 p-4"></div>
                 <div id="gradAuditTodo" class="space-y-2"></div>
-                <div id="gradAuditCategories" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+                <div id="gradAuditCategories" class="rounded border border-slate-200 p-4 space-y-2.5"></div>
                 <div id="gradAuditElective"
-                    class="rounded border border-slate-200 p-4 text-xs text-slate-700 space-y-2"></div>
+                    class="rounded border border-slate-200 p-4 text-xs text-slate-700 space-y-2 overflow-x-auto"></div>
                 <details class="rounded border border-slate-200">
-                    <summary class="cursor-pointer px-4 py-2.5 text-sm font-semibold text-slate-800">查看全部必修科目對照
+                    <summary class="cursor-pointer px-4 py-2.5 text-sm font-semibold text-slate-800">查看全部必修科目對照（含學期與年級）
                     </summary>
                     <div id="gradAuditAll" class="px-4 pb-4 overflow-x-auto"></div>
                 </details>
@@ -3748,6 +3752,69 @@
             missing: ['未通過・需重補修', 'bg-rose-50 text-rose-800 border-rose-300']
         };
         const termLabel = t => `${t.slice(0, 3)} 學年第 ${t.slice(4)} 學期`;
+        const GRADE_NAMES = ['一', '二', '三', '四', '五', '六'];
+        let gradAdmissionYear = null; // 入學學年 (從修業科目表標題「111 學年度入學」取得)
+
+        // 學期代碼 → 年級，例：113-2 → 三年級下；113-3 → 三年級暑修
+        function termGrade(term) {
+            const m = /^(\d{3})-(\d)$/.exec(String(term || ''));
+            if (!m || !gradAdmissionYear) return '';
+            const g = Number(m[1]) - gradAdmissionYear + 1;
+            if (g < 1 || g > GRADE_NAMES.length) return '';
+            return `${GRADE_NAMES[g - 1]}年級${{ 1: '上', 2: '下', 3: '暑修' }[m[2]] || ''}`;
+        }
+        // 「113-2（三年級下）」
+        const termWithGrade = t => t ? `${t}${termGrade(t) ? `（${termGrade(t)}）` : ''}` : '—';
+
+        function gradBar(value, max, color) {
+            const pct = max ? Math.min(100, Math.round(value / max * 100)) : 0;
+            return `<div class="h-2.5 rounded-full bg-slate-100 overflow-hidden" role="img" aria-label="${pct}%"><div class="h-full rounded-full ${color}" style="width:${pct}%"></div></div>`;
+        }
+
+        // 各學期取得學分：必修對到的修課紀錄 + 選修 (科內、跨科)，依學期加總；本學期再加上修課中的學分
+        function gradCreditsByTerm(d) {
+            const byTerm = {};
+            const add = (term, credits) => { if (term && credits) byTerm[term] = (byTerm[term] || 0) + Number(credits); };
+            d.requirements.forEach(r => r.matched.forEach(m => add(m.semester, m.credits)));
+            [...(d.elective.in_dept || []), ...(d.elective.cross_dept || [])].forEach(i => add(i.semester, i.credits));
+            const inProgress = d.requirements.filter(r => r.status === 'in_progress').reduce((s, r) => s + r.remaining, 0)
+                + (d.elective.in_progress || []).reduce((s, i) => s + (i.credits || 0), 0);
+            const terms = Object.keys(byTerm);
+            if (d.current_term && !terms.includes(d.current_term)) terms.push(d.current_term);
+            terms.sort();
+            return terms.map(t => ({ term: t, earned: byTerm[t] || 0, inProgress: t === d.current_term ? inProgress : 0 }));
+        }
+
+        function renderGradTermChart(d) {
+            const rows = gradCreditsByTerm(d);
+            const max = Math.max(1, ...rows.map(r => r.earned + r.inProgress));
+            const total = rows.reduce((s, r) => s + r.earned, 0);
+            document.getElementById('gradAuditTermChart').innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h4 class="text-sm font-bold text-slate-900">各學期取得學分</h4>
+                    <div class="flex items-center gap-3 text-[11px] text-slate-600">
+                        <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-ukn-700"></span>已取得</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-ukn-200 border border-ukn-400 border-dashed"></span>本學期修課中</span>
+                    </div>
+                </div>
+                <div class="flex items-end gap-1.5 sm:gap-2.5 h-44 border-b border-slate-200 pb-0.5">
+                    ${rows.map(r => {
+                        const h1 = Math.round(r.earned / max * 150), h2 = Math.round(r.inProgress / max * 150);
+                        const tip = `${termWithGrade(r.term)}：已取得 ${r.earned} 學分${r.inProgress ? `，修課中 ${r.inProgress} 學分` : ''}`;
+                        return `<div class="flex-1 min-w-0 flex flex-col items-center justify-end h-full group cursor-default" title="${escapeHtml(tip)}">
+                            <span class="text-[10px] sm:text-[11px] font-semibold text-slate-700 mb-0.5">${r.earned + r.inProgress}</span>
+                            ${h2 ? `<div class="w-full max-w-[38px] rounded-t bg-ukn-200 border border-ukn-400 border-dashed" style="height:${h2}px"></div>` : ''}
+                            <div class="w-full max-w-[38px] ${h2 ? '' : 'rounded-t'} bg-ukn-700 group-hover:bg-ukn-900" style="height:${Math.max(h1, r.earned ? 2 : 0)}px"></div>
+                        </div>`;
+                    }).join('')}
+                </div>
+                <div class="flex gap-1.5 sm:gap-2.5 mt-1">
+                    ${rows.map(r => `<div class="flex-1 min-w-0 text-center leading-tight"><div class="text-[10px] sm:text-[11px] font-semibold text-slate-700 truncate">${escapeHtml(termGrade(r.term) || r.term)}</div><div class="text-[9px] sm:text-[10px] text-slate-400">${escapeHtml(r.term)}</div></div>`).join('')}
+                </div>
+                <p class="text-[11px] text-slate-500 mt-2">已取得學分合計 ${total}（依修課紀錄的學期加總；滑鼠移到長條上可看細節）</p>
+                <table class="sr-only" data-download-name="各學期取得學分"><thead><tr><th>學期</th><th>年級</th><th>已取得學分</th><th>修課中學分</th></tr></thead>
+                    <tbody>${rows.map(r => `<tr><td>${r.term}</td><td>${termGrade(r.term)}</td><td>${r.earned}</td><td>${r.inProgress}</td></tr>`).join('')}</tbody></table>`;
+        }
 
         async function loadGraduationAudit() {
             if (!isStudentLoggedIn()) return;
@@ -3759,13 +3826,40 @@
                 return;
             }
             if (d.status !== 'success' || !d.available) return;
+            gradAdmissionYear = Number(d.admission_year || (/(\d{3})\s*學年度入學/.exec(d.title || '') || [])[1]) || null;
             document.getElementById('whatIfSection').classList.add('hidden');
             document.getElementById('gradAuditSection').classList.remove('hidden');
 
             document.getElementById('gradAuditSource').innerHTML =
-                `${escapeHtml(d.title)}（<a href="${escapeHtml(d.source_url)}" target="_blank" rel="noopener noreferrer" class="text-ukn-700 hover:underline">資管科官網 PDF ↗</a>）・資管科沒有先修擋修規定，未通過的必修需重補修`;
+                `${escapeHtml(d.title)}（<a href="${escapeHtml(d.source_url)}" target="_blank" rel="noopener noreferrer" class="text-ukn-700 hover:underline">資管科官網 PDF ↗</a>）・資管科沒有先修擋修規定，未通過的必修需重補修${d.current_term ? `・現在是 ${escapeHtml(termWithGrade(d.current_term))}` : ''}`;
             document.getElementById('gradAuditTotal').innerHTML =
                 `已通過 <strong class="text-ukn-900 text-lg">${d.total.earned}</strong> / ${d.total.required} 學分・必修 ${d.required.earned}/${d.required.required}・選修 ${d.elective.earned}/${d.elective.required}`;
+
+            // 學分進度：總學分、必修、選修
+            document.getElementById('gradAuditStats').innerHTML = [
+                ['畢業總學分', d.total.earned, d.total.required],
+                ['必修學分', d.required.earned, d.required.required],
+                ['選修學分', d.elective.earned, d.elective.required],
+            ].map(([name, v, max]) => {
+                const pct = max ? Math.round(v / max * 100) : 0;
+                return `<div class="rounded border border-slate-200 p-3.5">
+                    <div class="text-[11px] text-slate-500">${name}</div>
+                    <div class="flex items-baseline gap-1.5 mt-0.5"><span class="text-2xl font-bold text-slate-900">${v}</span><span class="text-sm text-slate-500">/ ${max}</span><span class="ml-auto text-sm font-semibold text-slate-700">${pct}%</span></div>
+                    <div class="mt-2">${gradBar(v, max, pct >= 100 ? 'bg-emerald-600' : 'bg-ukn-700')}</div>
+                    <div class="text-[11px] text-slate-500 mt-1.5">${v >= max ? '✅ 已達標' : `還差 ${max - v} 學分`}</div>
+                </div>`;
+            }).join('');
+
+            // 科目狀態統計
+            const count = st => d.requirements.filter(r => r.status === st).length;
+            document.getElementById('gradAuditStatus').innerHTML = [
+                ['passed', '✅'], ['in_progress', '📘'], ['planned', '🗓️'], ['missing', '⚠️']
+            ].map(([st, icon]) => {
+                const [label, style] = GRAD_STATUS[st];
+                return `<div class="rounded border ${style} px-3 py-2.5"><div class="text-[11px]">${icon} ${label}</div><div class="text-xl font-bold">${count(st)} <span class="text-xs font-normal">科必修</span></div></div>`;
+            }).join('');
+
+            renderGradTermChart(d);
 
             const todo = d.requirements.filter(r => r.status !== 'passed')
                 .sort((a, b) => ['missing', 'in_progress', 'planned'].indexOf(a.status) - ['missing', 'in_progress', 'planned'].indexOf(b.status));
@@ -3773,49 +3867,66 @@
                 ? `<h4 class="text-sm font-bold text-slate-900">還沒完成的必修（${todo.length} 科，${todo.reduce((s, r) => s + r.remaining, 0)} 學分）</h4>` +
                 todo.map(r => {
                     const [label, style] = GRAD_STATUS[r.status];
-                    const when = r.status === 'missing' ? `原排在 ${termLabel(r.term)}` : r.status === 'planned' ? `排在 ${termLabel(r.term)}` : '';
+                    const when = r.status === 'missing' ? `原排在 ${termWithGrade(r.term)}`
+                        : r.status === 'planned' ? `排在 ${termWithGrade(r.term)}` : `${termWithGrade(d.current_term)} 修課中`;
                     return `
                         <div class="flex items-center justify-between gap-3 rounded border ${style} px-3 py-2">
                             <div class="min-w-0">
                                 <div class="text-sm font-semibold">${escapeHtml(r.name)}</div>
-                                <div class="text-[11px] opacity-80">${escapeHtml(r.category)}・還差 ${r.remaining} 學分${when ? '・' + when : ''}</div>
+                                <div class="text-[11px] opacity-80">${escapeHtml(r.category)}・${r.credits} 學分・還差 ${r.remaining} 學分・${escapeHtml(when)}</div>
                             </div>
                             <span class="shrink-0 text-[11px] font-bold">${label}</span>
                         </div>`;
                 }).join('')
                 : '<p class="text-sm text-emerald-700 font-semibold">🎉 所有必修都已通過！</p>';
 
-            document.getElementById('gradAuditCategories').innerHTML = d.categories.map(c => `
-                <div class="rounded border ${c.done === c.count ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-slate-50'} px-3 py-2">
-                    <div class="text-[11px] text-slate-500">${escapeHtml(c.category)}</div>
-                    <div class="text-sm font-bold text-slate-900">${c.earned} / ${c.credits} 學分</div>
-                    <div class="text-[11px] text-slate-500">${c.done} / ${c.count} 科完成</div>
-                </div>`).join('') + `
-                <div class="rounded border ${d.elective.earned >= d.elective.required ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-slate-50'} px-3 py-2">
-                    <div class="text-[11px] text-slate-500">專業選修</div>
-                    <div class="text-sm font-bold text-slate-900">${d.elective.earned} / ${d.elective.required} 學分</div>
-                    <div class="text-[11px] text-slate-500">還差 ${Math.max(0, d.elective.required - d.elective.earned)} 學分</div>
+            // 各類別完成度 (橫條圖)
+            const cats = [...d.categories.map(c => ({ name: c.category, earned: c.earned, credits: c.credits, note: `${c.done} / ${c.count} 科完成` })),
+                { name: '專業選修', earned: d.elective.earned, credits: d.elective.required, note: d.elective.earned >= d.elective.required ? '已達標' : `還差 ${d.elective.required - d.elective.earned} 學分` }];
+            document.getElementById('gradAuditCategories').innerHTML = `<h4 class="text-sm font-bold text-slate-900">各類別完成度</h4>` + cats.map(c => {
+                const pct = c.credits ? Math.round(c.earned / c.credits * 100) : 0;
+                return `<div class="grid grid-cols-[6.5rem_1fr_7.5rem] sm:grid-cols-[8rem_1fr_10rem] items-center gap-3 text-xs" title="${escapeHtml(`${c.name}：${c.earned}/${c.credits} 學分（${pct}%），${c.note}`)}">
+                    <span class="text-slate-700 font-semibold truncate">${escapeHtml(c.name)}</span>
+                    ${gradBar(c.earned, c.credits, pct >= 100 ? 'bg-emerald-600' : 'bg-ukn-700')}
+                    <span class="text-slate-600 text-right">${c.earned}/${c.credits} 學分・${escapeHtml(c.note)}</span>
                 </div>`;
+            }).join('') + `<table class="sr-only" data-download-name="各類別完成度"><thead><tr><th>類別</th><th>已取得學分</th><th>應修學分</th><th>說明</th></tr></thead>
+                <tbody>${cats.map(c => `<tr><td>${escapeHtml(c.name)}</td><td>${c.earned}</td><td>${c.credits}</td><td>${escapeHtml(c.note)}</td></tr>`).join('')}</tbody></table>`;
 
+            // 選修學分明細：每門課都標學期與年級
             const e = d.elective;
-            const list = items => items.map(i => `${escapeHtml(i.course_name)} ${i.credits}`).join('、') || '無';
             const progressCredits = e.in_progress.reduce((s, i) => s + (i.credits || 0), 0);
+            const electiveRows = [
+                ...e.in_dept.map(i => ({ ...i, kind: '科內選修', state: '已取得' })),
+                ...e.cross_dept.map(i => ({ ...i, kind: '跨科選修', state: '已取得' })),
+                ...e.in_progress.map(i => ({ ...i, semester: d.current_term, kind: i.cross_dept ? '跨科選修' : '科內選修', state: '修課中' })),
+            ].sort((a, b) => String(a.semester).localeCompare(String(b.semester)));
             document.getElementById('gradAuditElective').innerHTML = `
-                <div class="font-bold text-slate-900 text-sm">選修學分明細</div>
-                <div>科內選修：${list(e.in_dept)}</div>
-                <div>跨科選修（最多採計 ${e.cross_dept_cap} 學分，目前 ${e.cross_dept_earned}）：${list(e.cross_dept)}</div>
-                ${e.in_progress.length ? `<div>本學期修課中：${e.in_progress.map(i => `${escapeHtml(i.course_name)}${i.credits ? ' ' + i.credits : ''}${i.cross_dept ? '（跨科／學分依課程而定）' : ''}`).join('、')}</div>` : ''}
-                <div class="text-slate-500">全部通過後預估選修 ${e.earned + progressCredits}${e.in_progress.some(i => !i.credits) ? ' 以上' : ''} / ${e.required} 學分</div>`;
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <div class="font-bold text-slate-900 text-sm">選修學分明細（${electiveRows.length} 門）</div>
+                    <div class="text-slate-500">跨科選修最多採計 ${e.cross_dept_cap} 學分，目前 ${e.cross_dept_earned}・全部通過後預估 ${e.earned + progressCredits}${e.in_progress.some(i => !i.credits) ? ' 以上' : ''} / ${e.required} 學分</div>
+                </div>
+                <table class="w-full text-xs" data-download-name="選修學分明細">
+                    <thead><tr class="text-left text-slate-500 border-b border-slate-200"><th class="py-1.5 pr-2">課程</th><th class="pr-2">學分</th><th class="pr-2">學期</th><th class="pr-2">年級</th><th class="pr-2">類型</th><th>狀態</th></tr></thead>
+                    <tbody>${electiveRows.map(i => `<tr class="border-b border-slate-100">
+                        <td class="py-1.5 pr-2 font-semibold text-slate-800">${escapeHtml(i.course_name)}</td>
+                        <td class="pr-2">${i.credits ?? '依課程而定'}</td>
+                        <td class="pr-2 whitespace-nowrap">${escapeHtml(i.semester || '')}</td>
+                        <td class="pr-2 whitespace-nowrap">${escapeHtml(termGrade(i.semester))}</td>
+                        <td class="pr-2 whitespace-nowrap">${i.kind}</td>
+                        <td class="whitespace-nowrap ${i.state === '修課中' ? 'text-ukn-800 font-semibold' : 'text-emerald-700'}">${i.state}</td></tr>`).join('')}</tbody>
+                </table>`;
 
             document.getElementById('gradAuditAll').innerHTML = `
-                <table class="w-full text-xs mt-2">
-                    <thead><tr class="text-left text-slate-500 border-b border-slate-200"><th class="py-1.5 pr-2">類別</th><th class="pr-2">科目</th><th class="pr-2">學分</th><th class="pr-2">對應到的修課紀錄</th><th>狀態</th></tr></thead>
+                <table class="w-full text-xs mt-2" data-download-name="必修科目對照">
+                    <thead><tr class="text-left text-slate-500 border-b border-slate-200"><th class="py-1.5 pr-2">類別</th><th class="pr-2">科目</th><th class="pr-2">學分</th><th class="pr-2">排定學期（年級）</th><th class="pr-2">對應到的修課紀錄（學期・年級）</th><th>狀態</th></tr></thead>
                     <tbody>${d.requirements.map(r => `
                         <tr class="border-b border-slate-100 align-top">
                             <td class="py-1.5 pr-2 text-slate-500 whitespace-nowrap">${escapeHtml(r.category)}</td>
                             <td class="pr-2 font-semibold text-slate-800">${escapeHtml(r.name)}</td>
                             <td class="pr-2 whitespace-nowrap">${r.earned}/${r.credits}</td>
-                            <td class="pr-2 text-slate-600">${r.matched.map(m => `${escapeHtml(m.course_name)}（${escapeHtml(m.semester)}）`).join('、') || '—'}</td>
+                            <td class="pr-2 whitespace-nowrap">${escapeHtml(termWithGrade(r.term))}</td>
+                            <td class="pr-2 text-slate-600">${r.matched.map(m => `${escapeHtml(m.course_name)}（${escapeHtml(termWithGrade(m.semester))}）`).join('、') || '—'}</td>
                             <td class="whitespace-nowrap">${GRAD_STATUS[r.status][0]}</td>
                         </tr>`).join('')}</tbody>
                 </table>`;
@@ -4611,6 +4722,7 @@
         </div>
         <div id="campusAccessBody"></div>
     </dialog>
+    <script src="/js/table-download.js?v=20261201"></script>
 </body>
 
 </html>
