@@ -515,7 +515,7 @@ def cancel_locker(locker_id):
 
 
 @bp.route("/api/campus/lockers/admin", methods=["GET"])
-@require("管理員", "教職員")
+@require("管理員", "行政人員")
 def lockers_admin():
     """保留中 (待繳費) 與租用中的櫃子，含保留人學號，供總務處現場收費時確認"""
     with store.lock:
@@ -534,7 +534,7 @@ def lockers_admin():
 
 
 @bp.route("/api/campus/lockers/<locker_id>/paid", methods=["POST"])
-@require("管理員", "教職員")
+@require("管理員", "行政人員")
 def locker_paid(locker_id):
     with store.lock:
         lk = next((x for x in lockers() if x["locker_id"] == locker_id), None)

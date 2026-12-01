@@ -450,14 +450,14 @@ _DEMO_PW_123456 = "123456"
 _DEMO_PW_ADMIN123 = "12345678"
 
 DEMO_USERS = [
-    {"user_id": 20, "username": "dorm_demo", "password_hash": _DEMO_PW_123456, "role": "教職員", "student_id": None, "full_name": "宿舍管理示範員", "office": "學生事務處／住宿管理", "can_manage_dorm": True},
+    {"user_id": 20, "username": "dorm_demo", "password_hash": _DEMO_PW_123456, "role": "行政人員", "student_id": None, "full_name": "宿舍管理示範員", "office": "學生事務處／住宿管理", "can_manage_dorm": True},
     {"user_id": 21, "username": "staff_admin", "password_hash": _DEMO_PW_123456, "role": "行政人員", "student_id": None, "full_name": "林怡君 (校務行政人員)", "office": "教務處", "permissions": "查看,建立,修改", "can_manage_dorm": False},
     {"user_id": 1, "username": "student1", "password_hash": _DEMO_PW_123456, "role": "學生", "student_id": "S112001", "full_name": "王小明"},
     {"user_id": 2, "username": "student2", "password_hash": _DEMO_PW_123456, "role": "學生", "student_id": "S112002", "full_name": "李美華"},
     {"user_id": 3, "username": "parent1", "password_hash": _DEMO_PW_123456, "role": "家長", "student_id": "S112001", "full_name": "王大明 (小明家長)"},
     # S112002 尚未開啟家長預警授權 (DEMO_PRIVACY_SETTINGS)，用來示範「家長未授權時系統不會寄信」
     {"user_id": 9, "username": "parent2", "password_hash": _DEMO_PW_123456, "role": "家長", "student_id": "S112002", "full_name": "李建國 (美華家長)"},
-    {"user_id": 4, "username": "staff1", "password_hash": _DEMO_PW_123456, "role": "教職員", "student_id": None, "full_name": "周立威 (教務處職員)"},
+    {"user_id": 4, "username": "staff1", "password_hash": _DEMO_PW_123456, "role": "行政人員", "student_id": None, "full_name": "周立威 (教務處職員)"},
     {"user_id": 6, "username": "teacher1", "password_hash": _DEMO_PW_123456, "role": "老師", "student_id": None, "full_name": "彭賓鈺 老師", "dept_id": "CS", "dept_name": "資訊管理科（五專）", "advised_class": "資管五忠"},
     {"user_id": 5, "username": "admin", "password_hash": _DEMO_PW_ADMIN123, "role": "管理員", "student_id": None, "full_name": "系統超級管理員"},
     # 示範學號登入帳號 (密碼 123456，與 seed_data.py 一致)
@@ -1101,6 +1101,8 @@ def auth_login():
         session.permanent = data.get("remember", True) is not False
         session["user_id"] = user_record["user_id"]
         session["username"] = user_record["username"]
+        if user_record.get("role") == "教職員":  # 舊帳號：教職員已併入行政人員
+            user_record["role"] = "行政人員"
         session["role"] = user_record["role"]
         session["is_active"] = user_record.get("is_active", 1)
         session["permissions"] = user_record.get("permissions")
@@ -1326,6 +1328,8 @@ def _deadline_visible_to_role(applies_to_role, viewer_role):
     if not applies_to_role or str(applies_to_role).strip().lower() == "all":
         return True
     allowed = [r.strip() for r in str(applies_to_role).split(",") if r.strip()]
+    if "教職員" in allowed:  # 教職員已併入行政人員
+        allowed.append("行政人員")
     return viewer_role in allowed
 
 def _compute_deadline_status(item, today):
@@ -1375,7 +1379,7 @@ def normalize_deadline_row(row):
     return item
 
 @app.route("/api/deadlines", methods=["GET", "POST"])
-@write_roles_required("管理員", "教職員")
+@write_roles_required("管理員", "行政人員")
 def manage_deadlines():
     if request.method == "GET":
         today = datetime.now().date()
@@ -1440,7 +1444,7 @@ def manage_deadlines():
 
 
 @app.route("/api/deadlines/<int:deadline_id>", methods=["PUT", "DELETE"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def update_or_delete_deadline(deadline_id):
     global DEMO_DEADLINES
     rows = fetch_db_rows("SELECT * FROM deadlines WHERE deadline_id = %s", (deadline_id,))
@@ -1597,7 +1601,7 @@ def get_calendar_now():
     }), 200
 
 @app.route("/api/academic-calendar", methods=["GET", "POST"])
-@write_roles_required("管理員", "教職員")
+@write_roles_required("管理員", "行政人員")
 def manage_academic_calendar():
     if request.method == "GET":
         return jsonify({"status": "success", "data": fetch_calendar_events()}), 200
@@ -1630,7 +1634,7 @@ def manage_academic_calendar():
     return jsonify({"status": "success", "message": "校曆事項新增成功！", "data": item}), 201
 
 @app.route("/api/academic-calendar/<int:event_id>", methods=["PUT", "DELETE"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def update_or_delete_academic_calendar(event_id):
     item = None
     if request.method == "PUT":
@@ -1930,7 +1934,7 @@ def submit_search_feedback():
     return jsonify({"status": "success", "message": "感謝您的評價與回饋！這將幫助系統更加完善。"}), 201
 
 @app.route("/api/admin/missed-queries", methods=["GET"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def get_missed_queries():
     """學生找不到的問題：查無結果的關鍵字 + 被按 👎 的查詢，依總次數排序"""
     unmatched = fetch_db_rows("SELECT query, COUNT(*) AS cnt, MAX(created_at) AS last_at FROM search_logs WHERE matched = 0 GROUP BY query")
@@ -1962,7 +1966,7 @@ def get_missed_queries():
     return jsonify({"status": "success", "data": items}), 200
 
 @app.route("/api/admin/search-stats", methods=["GET"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def get_search_stats():
     """本週 (週一 00:00 起) 搜尋次數與未命中率"""
     now = datetime.now()
@@ -1987,13 +1991,13 @@ def get_search_stats():
     }), 200
 
 @app.route("/api/admin/unmatched-queries", methods=["GET"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def get_unmatched_queries():
     """後台查看學生搜了但找不到的關鍵字 (功能 4)"""
     return jsonify({"status": "success", "data": load_unmatched_queries()}), 200
 
 @app.route("/api/admin/unmatched-queries/convert-synonym", methods=["POST"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def convert_unmatched_to_synonym():
     """管理員一鍵將未命中關鍵字轉為同義詞 (功能 4 閉環)"""
     data = request.get_json(silent=True) or {}
@@ -2027,7 +2031,7 @@ def convert_unmatched_to_synonym():
     return jsonify({"status": "success", "message": f"成功將「{user_keyword}」轉換為同義詞「{official_term}」！詞庫已即時更新。"}), 200
 
 @app.route("/api/admin/audit-logs", methods=["GET"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def get_audit_logs():
     """後台修改紀錄：誰在何時新增/修改/刪除了規章、同義詞、期限、申辦流程、連結 (R5)"""
     rows = fetch_db_rows("SELECT * FROM audit_logs ORDER BY changed_at DESC, log_id DESC LIMIT 200")
@@ -2076,7 +2080,7 @@ def _visitor_days():
         return 30
 
 @app.route("/api/admin/visitor-logs", methods=["GET"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def get_visitor_logs():
     """訪客登記紀錄與統計 (來訪目的、感興趣科系、每日人數)，供招生與公關參考"""
     days = _visitor_days()
@@ -2100,7 +2104,7 @@ def get_visitor_logs():
     }), 200
 
 @app.route("/api/admin/visitor-logs/export.csv", methods=["GET"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def export_visitor_logs():
     days = _visitor_days()
     rows = load_visitor_logs(days)
@@ -2115,7 +2119,7 @@ def export_visitor_logs():
                     headers={"Content-Disposition": f"attachment; filename=visitor_logs_{datetime.now():%Y%m%d}.csv"})
 
 @app.route("/api/admin/search-feedback/stats", methods=["GET"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def get_search_feedback_stats():
     """後台搜尋滿意度統計 (功能 4)"""
     feedbacks = fetch_db_rows("SELECT * FROM search_feedback")
@@ -2648,7 +2652,7 @@ def _get_class_student_ids(class_name):
     return [s["student_id"] for s in DEMO_STUDENTS if s["class_name"] == class_name]
 
 @app.route("/api/teacher/class-summary", methods=["GET"])
-@role_required("老師", "教職員", "管理員")
+@role_required("老師", "行政人員", "管理員")
 def teacher_class_summary():
     """導師班級總表：老師只能看自己帶的班，教職員/管理員可用 ?class_name= 指定班級"""
     class_name = request.args.get("class_name") or session.get("advised_class")
@@ -2682,7 +2686,7 @@ def _list_class_names():
     return sorted({s["class_name"] for s in DEMO_STUDENTS if s.get("class_name")})
 
 @app.route("/api/teacher/class-attendance", methods=["GET"])
-@role_required("老師", "教職員", "管理員")
+@role_required("老師", "行政人員", "管理員")
 def teacher_class_attendance():
     """班級出缺勤一覽 (T13)：班導只能看自己的導師班；教職員/管理員可用 ?class_name= 指定班級
     每位學生：曠課 / 遲到 / 病假次數、扣考風險 (ok / warning / banned)、快扣考的科目、近 7 天曠課、最近一次紀錄"""
@@ -2740,7 +2744,7 @@ def teacher_class_attendance():
     }), 200
 
 @app.route("/api/teacher/class-overview", methods=["GET"])
-@role_required("老師", "教職員", "管理員")
+@role_required("老師", "行政人員", "管理員")
 def teacher_class_overview():
     """我的導師班總覽 (T16)：每位學生的出缺勤、學業預警、導生關懷一次看完
     班導只能看自己的導師班；教職員/管理員可用 ?class_name= 切換
@@ -2809,7 +2813,7 @@ def _student_parent_phone(student_id):
     return (stu or {}).get("parent_phone") or ""
 
 @app.route("/api/teacher/student-profile", methods=["GET"])
-@role_required("老師", "教職員", "管理員")
+@role_required("老師", "行政人員", "管理員")
 def teacher_student_profile():
     """學生個人總覽 (T17)：班導找學生談話前一頁看完一位學生的
     基本資料、出缺勤、學業預警、畢業門檻、請假紀錄、證照與競賽、獎懲與幹部、導生關懷紀錄
@@ -3242,7 +3246,7 @@ def get_categories():
     return jsonify({"status": "success", "data": DEMO_CATEGORIES}), 200
 
 @app.route("/api/checklists", methods=["GET", "POST"])
-@write_roles_required("管理員", "教職員")
+@write_roles_required("管理員", "行政人員")
 def manage_checklists():
     if request.method == "GET":
         return jsonify({"status": "success", "data": load_checklists()}), 200
@@ -3295,7 +3299,7 @@ def manage_checklists():
 
 
 @app.route("/api/checklists/<int:item_id>", methods=["PUT", "DELETE"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def update_or_delete_checklist(item_id):
     global DEMO_CHECKLISTS
     rows = fetch_db_rows("SELECT * FROM checklist_items WHERE item_id = %s", (item_id,))
@@ -3391,7 +3395,7 @@ def add_synonym(user_keyword, official_term, category_id):
     return item
 
 @app.route("/api/synonyms", methods=["GET", "POST"])
-@write_roles_required("管理員", "教職員")
+@write_roles_required("管理員", "行政人員")
 def manage_synonyms():
     if request.method == "GET":
         return jsonify({"status": "success", "data": load_synonyms()}), 200
@@ -3414,7 +3418,7 @@ def manage_synonyms():
     return jsonify({"status": "success", "message": "同義詞新增成功！", "id": item["synonym_id"]}), 201
 
 @app.route("/api/synonyms/<int:synonym_id>", methods=["DELETE"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def delete_synonym(synonym_id):
     global DEMO_SYNONYMS
     target = next((s for s in load_synonyms() if s["synonym_id"] == synonym_id), None)
@@ -3469,7 +3473,7 @@ def parse_rule_payload(data, current=None):
 RULE_DB_COLUMNS = ("category_id", "subcategory", "keyword", "official_term", "content", "doc_name", "page", "url")
 
 @app.route("/api/rules", methods=["GET", "POST"])
-@write_roles_required("管理員", "教職員")
+@write_roles_required("管理員", "行政人員")
 def manage_rules():
     if request.method == "GET":
         return jsonify({"status": "success", "data": load_rules()}), 200
@@ -3496,7 +3500,7 @@ def manage_rules():
     return jsonify({"status": "success", "message": "校規條文新增成功！", "data": item}), 201
 
 @app.route("/api/rules/<int:rule_id>", methods=["PUT", "DELETE"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def update_or_delete_rule(rule_id):
     global DEMO_KNOWLEDGE_BASE
     target = next((r for r in load_rules() if r["id"] == rule_id), None)
@@ -3574,7 +3578,7 @@ def parse_link_payload(data, categories):
     }, None
 
 @app.route("/api/links", methods=["GET", "POST"])
-@write_roles_required("管理員", "教職員")
+@write_roles_required("管理員", "行政人員")
 def manage_quick_links():
     if request.method == "GET":
         data = load_quick_links()
@@ -3591,7 +3595,7 @@ def manage_quick_links():
     return jsonify({"status": "success", "message": "連結新增成功！", "data": item}), 201
 
 @app.route("/api/links/<int:link_id>", methods=["PUT", "DELETE"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def update_or_delete_quick_link(link_id):
     with links_lock:
         data = load_quick_links()
@@ -3902,7 +3906,7 @@ def _notify_once(mailer, sid, addr, all_ref_keys, notify_type, recipient_role, s
     return 1
 
 @app.route("/api/admin/notify/scholarship-warning", methods=["POST"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def notify_scholarship_and_warning():
     """一鍵比對全校學生目前『符合資格的獎助學金』與『學業預警』，寄信給學生本人；
     家長只有在該學生開啟「家長預警授權」時才會一併收到，且信件內容不含成績等個資，只請登入查看。"""
@@ -4353,7 +4357,7 @@ def get_school_calendar():
     }), 200
 
 @app.route("/api/admin/school-calendar/sync", methods=["POST"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def sync_school_calendar():
     """重新從教務處網站抓取最新學年度行事曆 PDF"""
     try:
@@ -4451,7 +4455,7 @@ def get_my_attendance():
     }), 200
 
 @app.route("/api/admin/attendance", methods=["GET", "POST"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def manage_attendance_records():
     source = get_attendance_source()
     if request.method == "GET":
@@ -4523,7 +4527,7 @@ def notify_new_absence(source, record):
         return False
 
 @app.route("/api/admin/attendance/notify", methods=["POST"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def notify_attendance_now():
     """立即寄出所有未通知紀錄的通知信 (未設定 SMTP 時印在終端機)"""
     result = send_pending_notifications(get_attendance_source())
@@ -4854,7 +4858,7 @@ def review_leave_request(leave_id):
 # ==========================================
 
 @app.route("/api/staff/alerts", methods=["GET"])
-@role_required("老師", "教職員", "管理員")
+@role_required("老師", "行政人員", "管理員")
 def staff_alerts():
     from campus import admin_cases, certificates, facilities, services
     role, advised = session.get("role"), session.get("advised_class")

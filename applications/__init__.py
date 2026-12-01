@@ -62,14 +62,14 @@ ROUTE_OPTIONS = [
     {"key": "advisor", "name": "導師簽章", "icon": "🧑‍🏫", "role": "老師"},
     {"key": "teacher", "name": "任課教師簽章", "icon": "👨‍🏫", "role": "老師"},
     {"key": "chair", "name": "科主任簽章", "icon": "🏫", "role": "老師"},
-    {"key": "academic", "name": "教務處課務組", "icon": "🏢", "role": "教職員"},
-    {"key": "registry", "name": "教務處註冊組", "icon": "🏢", "role": "教職員"},
-    {"key": "student_affairs", "name": "學務處生輔組", "icon": "🏢", "role": "教職員"},
-    {"key": "activities", "name": "學務處課外活動組", "icon": "🏢", "role": "教職員"},
-    {"key": "general_affairs", "name": "總務處", "icon": "🏢", "role": "教職員"},
-    {"key": "research", "name": "研究發展處", "icon": "🏢", "role": "教職員"},
-    {"key": "general_edu", "name": "通識教育中心", "icon": "🏢", "role": "教職員"},
-    {"key": "cashier", "name": "出納組", "icon": "💰", "role": "教職員"},
+    {"key": "academic", "name": "教務處課務組", "icon": "🏢", "role": "行政人員"},
+    {"key": "registry", "name": "教務處註冊組", "icon": "🏢", "role": "行政人員"},
+    {"key": "student_affairs", "name": "學務處生輔組", "icon": "🏢", "role": "行政人員"},
+    {"key": "activities", "name": "學務處課外活動組", "icon": "🏢", "role": "行政人員"},
+    {"key": "general_affairs", "name": "總務處", "icon": "🏢", "role": "行政人員"},
+    {"key": "research", "name": "研究發展處", "icon": "🏢", "role": "行政人員"},
+    {"key": "general_edu", "name": "通識教育中心", "icon": "🏢", "role": "行政人員"},
+    {"key": "cashier", "name": "出納組", "icon": "💰", "role": "行政人員"},
 ]
 ROUTE_BY_KEY = {o["key"]: o for o in ROUTE_OPTIONS}
 # 學生只要選「要申請什麼」，簽章關卡由系統依申請種類排好，不用自己挑
@@ -274,7 +274,7 @@ def save_transition(app, stage, status, history, expect_stage):
 
 def reviewer_label(stage):
     """這一關由誰審 (給「送交下一關」與「等待誰」的提示用)"""
-    return {"老師": "導師班老師", "教職員": "處室承辦人"}.get(stage.get("role"), "承辦人")
+    return {"老師": "導師班老師", "教職員": "處室承辦人", "行政人員": "處室承辦人"}.get(stage.get("role"), "承辦人")
 
 
 def stamp_code(app, stage_index, signer, at, seal=None):

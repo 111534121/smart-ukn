@@ -125,7 +125,7 @@ def guess_category(title):
 
 
 @bp.route("/api/campus/calendar/sync", methods=["POST"])
-@require("管理員", "教職員")
+@require("管理員", "行政人員")
 def sync_ukn_calendar():
     try:
         with urllib.request.urlopen(UKN_ICS_URL, timeout=20) as resp:

@@ -294,7 +294,7 @@ async function loadUsers() {
                 ? '系統管理員'
                 : (isDormAccount
                     ? '宿舍行政人員'
-                    : (['行政人員', '內容管理人員'].includes(u.role) ? '行政人員' : (rawRole === '教職員' ? '處室承辦' : rawRole)));
+                    : (['行政人員', '內容管理人員'].includes(u.role) ? '行政人員' : (rawRole === '教職員' ? '行政人員' : rawRole)));
             const roleColors = {
                 '系統管理員': 'bg-rose-100 text-rose-800 border-rose-300',
                 '行政人員': 'bg-emerald-100 text-emerald-800 border-emerald-300',
@@ -534,7 +534,7 @@ function openUserModal(mode, id = null) {
         let roleVal = u.role;
         if (u.role === '管理員' || u.role === '系統管理員') {
             roleVal = '系統管理員';
-        } else if (u.role === '住宿管理員' || (u.role === '教職員' && Boolean(u.can_manage_dorm))) {
+        } else if (u.role === '住宿管理員' || (['教職員', '行政人員'].includes(u.role) && Boolean(u.can_manage_dorm))) {
             roleVal = '住宿管理員';
         } else if (['行政人員', '內容管理人員', '處室承辦', '科助', '教職員'].includes(u.role)) {
             roleVal = '行政人員';
@@ -575,7 +575,7 @@ async function saveUser(e) {
     const studentId = document.getElementById('mStudentId').value.trim().toUpperCase() || null;
     const password = document.getElementById('mPassword').value.trim();
 
-    const validRoles = ['系統管理員', '行政人員', '住宿管理員', '老師', '學生', '家長', '內容管理人員', '處室承辦', '科助', '教職員'];
+    const validRoles = ['系統管理員', '行政人員', '住宿管理員', '老師', '學生', '家長', '內容管理人員', '處室承辦', '科助'];
     if (!role || !validRoles.includes(role)) {
         showAdminToast('防呆攔截：請選擇合法的身分角色（不可為空白或非法角色）', 'error');
         return;

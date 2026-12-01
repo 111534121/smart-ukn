@@ -676,7 +676,7 @@ def advisor_messages_route():
 
 
 @bp.route("/api/campus/advisor-messages/<int:msg_id>/reply", methods=["POST"])
-@require("老師", "教職員", "管理員")
+@require("老師", "行政人員", "管理員")
 def reply_advisor_message(msg_id):
     u = current_user()
     data = request.get_json(silent=True) or {}

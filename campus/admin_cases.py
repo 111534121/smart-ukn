@@ -74,7 +74,7 @@ def can_manage(item, user=None):
 
 def is_dorm_staff(user=None):
     u = user or current_user()
-    return (u['role'] == '教職員' and bool(u.get('can_manage_dorm'))
+    return (u['role'] in ('教職員', '行政人員') and bool(u.get('can_manage_dorm'))
             and catalog.canonical(assignments().get(u['username'])) == '學生事務處／住宿管理')
 
 

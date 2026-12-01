@@ -77,7 +77,7 @@ def _reviewer_meta():
 
 
 @bp.route("/api/admin/teachers", methods=["GET"])
-@require("管理員", "教職員")
+@require("管理員", "行政人員")
 def list_teachers():
     items = db.all_teachers(TEACHER_OFFICES)
     listed = {t["name"] for t in items}
@@ -88,7 +88,7 @@ def list_teachers():
 
 
 @bp.route("/api/admin/teachers", methods=["POST"])
-@require("管理員", "教職員")
+@require("管理員", "行政人員")
 def create_teacher():
     fields, problem = _parse(request.get_json(silent=True) or {})
     if problem:
@@ -109,7 +109,7 @@ def create_teacher():
 
 # 【功能：老師辦公室審核】教職員修改已上線的資料 → 存進 pending_data 等審核，學生仍看到舊資料
 @bp.route("/api/admin/teachers/<int:teacher_id>", methods=["PUT"])
-@require("管理員", "系統管理員", "教職員")
+@require("管理員", "系統管理員", "行政人員")
 def update_teacher(teacher_id):
     before = _find(teacher_id)
     if not before:
@@ -139,7 +139,7 @@ def update_teacher(teacher_id):
 
 
 @bp.route("/api/admin/teachers/<int:teacher_id>", methods=["DELETE"])
-@require("管理員", "系統管理員", "教職員")
+@require("管理員", "系統管理員", "行政人員")
 def delete_teacher(teacher_id):
     before = _find(teacher_id)
     if not before:
@@ -193,7 +193,7 @@ def review_teacher(teacher_id):
 
 
 @bp.route("/api/admin/teachers/photo", methods=["POST"])
-@require("管理員", "教職員")
+@require("管理員", "行政人員")
 def upload_photo():
     file_obj = request.files.get("photo")
     if not file_obj or not file_obj.filename:

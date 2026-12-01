@@ -36,7 +36,7 @@ FORMS = {
             {"name": "任課教師簽核", "icon": "👨‍🏫", "role": "老師"},
             {"name": "導師簽核", "icon": "🧑‍🏫", "role": "老師"},
             {"name": "科主任簽核", "icon": "🏫", "role": "老師"},
-            {"name": "課務組核備", "icon": "🏢", "role": "教職員"},
+            {"name": "課務組核備", "icon": "🏢", "role": "行政人員"},
         ],
         "attachments": ["歷年成績單正本 1 份"],
         "notes": ["停修科目成績欄註記「停修」，不列入學期成績計算。", "已停修之科目不得申請撤回停修。"],
@@ -54,7 +54,7 @@ FORMS = {
         ],
         "signers": [
             {"name": "導師簽核", "icon": "🧑‍🏫", "role": "老師"},
-            {"name": "生輔組登錄", "icon": "🏢", "role": "教職員"},
+            {"name": "生輔組登錄", "icon": "🏢", "role": "行政人員"},
         ],
         "attachments": ["健保特約就醫證明或就診收據影本"],
         "notes": ["逾期未請假者以曠課論。", "也可直接在首頁「線上請假」送出假單。"],
@@ -70,8 +70,8 @@ FORMS = {
             {"key": "course_name", "label": "申請抵免科目", "example": "英文 (一)  EN101  2 學分"},
         ],
         "signers": [
-            {"name": "通識中心查驗", "icon": "🏫", "role": "教職員"},
-            {"name": "課務組複審", "icon": "🏢", "role": "教職員"},
+            {"name": "通識中心查驗", "icon": "🏫", "role": "行政人員"},
+            {"name": "課務組複審", "icon": "🏢", "role": "行政人員"},
         ],
         "attachments": ["檢定成績單正本 (查驗後歸還)", "檢定成績單影本 1 份"],
         "notes": ["檢定成績須為 2 年內有效。", "同一張成績單僅能抵免一次。"],
@@ -91,7 +91,7 @@ FORMS = {
         "signers": [
             {"name": "導師初審", "icon": "🧑‍🏫", "role": "老師"},
             {"name": "科主任簽核", "icon": "🏫", "role": "老師"},
-            {"name": "註冊組決審", "icon": "🏢", "role": "教職員"},
+            {"name": "註冊組決審", "icon": "🏢", "role": "行政人員"},
         ],
         "attachments": ["歷年成績單正本", "外語檢定通過證明影本"],
         "notes": ["學分不足者請於下學期補修，預審結果不代表已准予畢業。"],
@@ -110,8 +110,8 @@ FORMS = {
         ],
         "signers": [
             {"name": "導師確認", "icon": "🧑‍🏫", "role": "老師"},
-            {"name": "研發處審核", "icon": "🏢", "role": "教職員"},
-            {"name": "出納撥款", "icon": "💰", "role": "教職員"},
+            {"name": "研發處審核", "icon": "🏢", "role": "行政人員"},
+            {"name": "出納撥款", "icon": "💰", "role": "行政人員"},
         ],
         "attachments": ["證書正反面影本", "郵局存摺封面影本", "印領清冊 (親筆簽名)"],
         "notes": ["獎勵金額依「學生取得專業證照獎勵辦法」核定。"],
@@ -126,7 +126,7 @@ FORMS = {
             {"key": "description", "label": "申請說明", "example": "已填妥申請表件並檢附相關佐證，敬請惠予審核。", "long": True, "optional": True},
         ],
         "signers": [
-            {"name": "承辦審核", "icon": "🏢", "role": "教職員"},
+            {"name": "承辦審核", "icon": "🏢", "role": "行政人員"},
         ],
         "attachments": ["自行上傳之申請表及相關附件"],
         "notes": ["請確認上傳之 PDF 或圖檔清晰且簽章齊備。"],
@@ -161,7 +161,7 @@ def template_for_item(item):
         "office": office,
         "intro": "",
         "fields": GENERIC_FIELDS,
-        "signers": [{"name": f"{office}審核", "icon": "🏢", "role": "教職員"}],
+        "signers": [{"name": f"{office}審核", "icon": "🏢", "role": "行政人員"}],
         "attachments": [],
         "notes": [],
     }

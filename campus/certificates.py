@@ -310,7 +310,7 @@ def save_board():
 
 
 @bp.route("/api/campus/certs/review", methods=["GET"])
-@require("老師", "教職員", "管理員")
+@require("老師", "行政人員", "管理員")
 def review_list():
     u = current_user()
     from .admin_cases import is_dorm_staff
@@ -323,7 +323,7 @@ def review_list():
 
 
 @bp.route("/api/campus/certs/<int:item_id>/review", methods=["POST"])
-@require("老師", "教職員", "管理員")
+@require("老師", "行政人員", "管理員")
 def review(item_id):
     u = current_user()
     from .admin_cases import is_dorm_staff

@@ -140,4 +140,4 @@ def demo_accounts():
             {'username':'demo_assistant_'+code.lower(),'full_name':name+'科助','office':name+'／科辦公室',
              'role':'科助','type':'assistant','dept_id':code}
             for code,name in DEPARTMENTS] + [
-            {'username':'dorm_demo','full_name':'宿舍管理示範員','office':'學生事務處／住宿管理','role':'教職員','type':'dorm'}]
+            {'username':'dorm_demo','full_name':'宿舍管理示範員','office':'學生事務處／住宿管理','role':'行政人員','type':'dorm'}]

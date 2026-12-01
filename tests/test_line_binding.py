@@ -42,7 +42,7 @@ def test_liff_menu_and_favorites_mark_teacher_only_items(client):
         html = client.get(path).data.decode("utf-8")
         assert "staffOnly: true" in html
         assert "key: 'my-schedule', name: '🗓️ 我的課表（老師）', staffOnly: true" in html
-        assert "key: 'my-class', name: '🏫 我的導師班（老師／教職員）', staffOnly: true" in html
+        assert "key: 'my-class', name: '🏫 我的導師班（老師／行政人員）', staffOnly: true" in html
 
 
 def test_liff_menu_shows_pin_limit(client):
@@ -364,7 +364,7 @@ def test_staff_todo_uses_school_wide_scope(client, login, monkeypatch):
 
     _bind(client, login, monkeypatch, "staff1", "U" + "f" * 32)
     data = client.get("/api/line/todo", headers={"X-Line-Id-Token": "good-token"}).get_json()["data"]
-    assert data["role"] == "教職員"
+    assert data["role"] == "行政人員"
     assert {i["key"] for i in data["items"]} == web_keys
     assert "today_classes" not in data
 

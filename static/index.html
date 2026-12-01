@@ -2886,7 +2886,7 @@
                         window.location.replace('/admin');
                         return;
                     }
-                    const isDormOnlyStaff = currentUser.role === '住宿管理員' || (currentUser.role === '教職員' && Boolean(currentUser.can_manage_dorm));
+                    const isDormOnlyStaff = currentUser.role === '住宿管理員' || (['教職員', '行政人員'].includes(currentUser.role) && Boolean(currentUser.can_manage_dorm));
                     if (['行政人員', '內容管理人員', '處室承辦', '科助'].includes(currentUser.role) && !isDormOnlyStaff) {
                         window.location.replace('/staff-admin');
                         return;
@@ -4705,7 +4705,7 @@
         }
         showFontSize();
 
-        // 系統名稱：老師、教職員、管理員看到「教職員校務服務系統」，學生、家長、訪客看到「學生學習與校務服務系統」
+        // 系統名稱：老師、行政人員、管理員看到「教職員校務服務系統」，學生、家長、訪客看到「學生學習與校務服務系統」
         function siteName() {
             return ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'].includes(currentUser && currentUser.role) ? '教職員校務服務系統' : '學生學習與校務服務系統';
         }

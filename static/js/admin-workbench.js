@@ -115,7 +115,7 @@
         config = await api('/api/campus/admin-cases/config');
         const student = user.role === '學生';
         const isAdmin = ['管理員', '系統管理員'].includes(user.role);
-        const dormStaff = (user.role === '住宿管理員' || (user.role === '教職員' && user.can_manage_dorm)) && config.office === '學生事務處／住宿管理';
+        const dormStaff = (user.role === '住宿管理員' || (['教職員', '行政人員'].includes(user.role) && user.can_manage_dorm)) && config.office === '學生事務處／住宿管理';
         $('identity').textContent = `${user.full_name} · ${user.role}`;
         $('heading').textContent = student ? '我的行政申請' : isAdmin ? '全校處室工作台' : config.office ? config.office + '工作台' : '行政人員工作台';
         $('intro').textContent = student ? '送出申請、追蹤進度，補齊資料後直接重新送審。' : '先處理待辦，再把每一件申請穩穩往前推進。';
@@ -223,7 +223,7 @@
             const office = $('editOffice').value;
             await updateConfig({workflow_name:$('workflowName').value.trim(), workflow:{office, fields:lines($('workflowFields').value),
                 documents:lines($('workflowDocuments').value), days:Number($('workflowDays').value), steps:readStepsEditor(),
-                roles:role === 'all' ? ['學生','教職員','行政人員','管理員','系統管理員'] : role === 'student' ? ['學生'] : ['教職員','行政人員','管理員','系統管理員']}});
+                roles:role === 'all' ? ['學生','行政人員','管理員','系統管理員'] : role === 'student' ? ['學生'] : ['行政人員','管理員','系統管理員']}});
             $('editOffice').value = office; renderWorkflowChoices(); message('此處室流程已儲存；已送件案件保留原有步驟');
         });
     });

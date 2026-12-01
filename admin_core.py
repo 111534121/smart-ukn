@@ -47,9 +47,9 @@ def _display_role(u):
     r = u.get("role")
     if r in SYS_ADMIN_ROLES:
         return "系統管理員"
-    if r in DORM_ONLY_ROLES or (r == "教職員" and int(u.get("can_manage_dorm") or 0) == 1):
+    if r in DORM_ONLY_ROLES or (r in ("教職員", "行政人員") and int(u.get("can_manage_dorm") or 0) == 1):
         return "宿舍行政人員"
-    if r in ("行政人員", "內容管理人員"):
+    if r in ("行政人員", "內容管理人員", "教職員"):
         return "行政人員"
     return r
 
@@ -318,7 +318,7 @@ def list_users():
         if role_filter in SYS_ADMIN_ROLES:
             sql += " AND u.role IN ('系統管理員', '管理員')"
         elif role_filter == "住宿管理員":
-            sql += " AND (u.role = '住宿管理員' OR (u.role = '教職員' AND COALESCE(u.can_manage_dorm, 0) = 1))"
+            sql += " AND (u.role = '住宿管理員' OR (u.role IN ('教職員', '行政人員') AND COALESCE(u.can_manage_dorm, 0) = 1))"
         elif role_filter == "行政人員":
             sql += " AND u.role IN ('行政人員', '內容管理人員', '處室承辦', '科助', '教職員') AND COALESCE(u.can_manage_dorm, 0) = 0"
         elif role_filter == "教職員":
@@ -627,7 +627,7 @@ def query_user_credentials():
         if role_filter in SYS_ADMIN_ROLES:
             sql += " AND u.role IN ('系統管理員', '管理員')"
         elif role_filter == "住宿管理員":
-            sql += " AND (u.role = '住宿管理員' OR (u.role = '教職員' AND COALESCE(u.can_manage_dorm, 0) = 1))"
+            sql += " AND (u.role = '住宿管理員' OR (u.role IN ('教職員', '行政人員') AND COALESCE(u.can_manage_dorm, 0) = 1))"
         elif role_filter == "行政人員":
             sql += " AND u.role IN ('行政人員', '內容管理人員', '處室承辦', '科助', '教職員') AND COALESCE(u.can_manage_dorm, 0) = 0"
         elif role_filter == "教職員":
