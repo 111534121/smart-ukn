@@ -581,7 +581,7 @@
         }
     </style>
     <link rel="stylesheet" href="/css/home-portal.css?v=50">
-    <link rel="stylesheet" href="/css/campus-access.css?v=47">
+    <link rel="stylesheet" href="/css/campus-access.css?v=48">
 </head>
 
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-ukn-700 selection:text-white">
@@ -601,15 +601,13 @@
                     <button type="button" id="tourReplayBtn" onclick="startSiteTour()"
                         class="inline-flex items-center gap-1 opacity-80 hover:opacity-100 hover:underline whitespace-nowrap"
                         title="重新觀看網站導覽" aria-label="重新觀看網站導覽">🧭<span>導覽</span></button>
-                    <button type="button" onclick="openFormsFinder()"
-                        class="inline-flex items-center gap-1 hover:underline whitespace-nowrap" title="查詢與下載申請表單"
-                        aria-label="查詢與下載申請表單">📄<span>表單</span></button>
                     <button type="button" onclick="switchTab('tab-map')"
                         class="topbar-quick hidden md:inline hover:underline">校園地圖</button>
                     <button type="button" onclick="switchTab('tab-traffic')"
                         class="topbar-quick hidden md:inline hover:underline">交通資訊</button>
-                    <button type="button" onclick="switchTab('tab-links')"
-                        class="topbar-quick hidden md:inline hover:underline">常用系統</button>
+                    <button type="button" id="campusAccessFab" hidden
+                        class="inline-flex items-center gap-1 hover:underline whitespace-nowrap" title="分享與加入手機主畫面"
+                        aria-label="展開分享與加入主畫面">📲<span>加入主畫面</span></button>
                     <button type="button" id="fontSizeBtn" onclick="cycleFontSize()"
                         class="hover:underline whitespace-nowrap" title="調整字體大小">字級：<span
                             id="fontSizeText">標準</span></button>
@@ -920,7 +918,6 @@
                         type="button">加入手機主畫面</button><a id="campusLineOa" class="campus-line" hidden target="_blank"
                         rel="noopener noreferrer">加 LINE 好友 ↗</a></div>
             </section>
-            <button id="campusAccessFab" type="button" hidden aria-label="展開分享與加入主畫面">📲</button>
 
             <!-- 主視覺輪播 (老師、教職員不顯示) -->
             <section id="heroSection" class="hero -mx-4 sm:-mx-6 lg:-mx-8 -mt-6 relative overflow-hidden"
