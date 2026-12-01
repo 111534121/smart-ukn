@@ -75,7 +75,7 @@ def seed_data():
             (1, 'student1', student_pw, '學生', 'S112001', '王小明', None),
             (2, 'student2', student_pw, '學生', 'S112002', '李美華', None),
             (3, 'parent1', student_pw, '家長', 'S112001', '王大明 (小明家長)', None),
-            (4, 'staff1', student_pw, '教職員', None, '周立威 (教務處職員)', None),
+            (4, 'staff1', student_pw, '行政人員', None, '周立威 (教務處職員)', None),
             (5, 'admin', admin_pw, '管理員', None, '系統超級管理員', None),
             (6, 'teacher1', student_pw, '老師', None, '彭賓鈺 老師', '資管五忠'),
             (7, 'S112004', student_pw, '學生', 'S112004', '陳冠宇', None),

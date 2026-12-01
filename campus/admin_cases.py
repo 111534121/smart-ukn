@@ -29,7 +29,7 @@ def stamp():
 
 
 def accounts():
-    rows = deps.fetch_db_rows("SELECT username, full_name, role FROM users WHERE role IN ('教職員','內容管理人員','管理員','系統管理員','處室承辦','科助','住宿管理員')")
+    rows = deps.fetch_db_rows("SELECT username, full_name, role FROM users WHERE role IN ('教職員','行政人員','內容管理人員','管理員','系統管理員','處室承辦','科助','住宿管理員')")
     source = rows if rows is not None else deps.users
     return [{k: u.get(k, '') for k in ('username', 'full_name', 'role')}
             for u in source if u['role'] in WORK_ROLES]
@@ -74,7 +74,7 @@ def can_manage(item, user=None):
 
 def is_dorm_staff(user=None):
     u = user or current_user()
-    return (u['role'] == '教職員' and bool(u.get('can_manage_dorm'))
+    return (u['role'] in ('教職員', '行政人員') and bool(u.get('can_manage_dorm'))
             and catalog.canonical(assignments().get(u['username'])) == '學生事務處／住宿管理')
 
 

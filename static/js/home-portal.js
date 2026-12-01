@@ -2,7 +2,7 @@
 const PORTAL_AUDIENCES = [
     {id:'student', name:'在校學生', icon:'01', hint:'上課、申辦與學習進度，快速抵達。', keys:['course-plan','calendar','scholarship','assistant','meetings','map','links']},
     {id:'parent', name:'家長', icon:'02', hint:'掌握校園消息與學習資訊；個人資料需登入已綁定的家長帳號。', keys:['calendar','graduation','warning','assistant','traffic','map']},
-    {id:'staff', name:'教職員', icon:'03', hint:'教學、班級與行政服務；可用功能依實際登入權限提供。', keys:['my-schedule','my-class','notices','meetings','calendar','rent','reports']},
+    {id:'staff', name:'老師／行政人員', icon:'03', hint:'教學、班級與行政服務；可用功能依實際登入權限提供。', keys:['my-schedule','my-class','notices','meetings','calendar','rent','reports']},
     {id:'freshman', name:'準新生', icon:'04', hint:'從認識科系到規劃到校路線，為下一步做好準備。', keys:['map','scholarship','traffic'], official:true},
     {id:'visitor', name:'訪客', icon:'05', hint:'認識校園、尋找地點，輕鬆安排來訪。', keys:['map','traffic','calendar'], official:true}
 ];
@@ -107,9 +107,10 @@ function initHomePortal() {
     const audiences = document.querySelector('.portal-audiences');
     if (audiences) audiences.hidden = isLoggedIn();
     const loginLink = document.querySelector('.portal-login');
-    if (isLoggedIn()) loginLink.textContent = '切換登入帳號 ↗';
+    if (loginLink && isLoggedIn()) loginLink.textContent = '切換登入帳號 ↗';
     selectPortalAudience(currentUser.role === '家長' ? 'parent' : isStaff() ? 'staff' : currentUser.role === '訪客' ? 'visitor' : 'student');
-    document.getElementById('portalSearchForm').addEventListener('submit', searchPortal);
+    // 訪客首頁的藍色搜尋區塊已拿掉 (改用「校務 → 智慧搜尋」)；元素不在時略過
+    document.getElementById('portalSearchForm')?.addEventListener('submit', searchPortal);
     document.getElementById('tab-home').addEventListener('click', event => {
         const btn = event.target.closest('button');
         if (!btn) return;
@@ -123,9 +124,9 @@ function initHomePortal() {
             renderHomeNews();
             document.querySelector(`[data-category="${portalCategory}"]`)?.focus({preventScroll:true});
         }
-        if (btn.dataset.query) { document.getElementById('portalQuery').value = btn.dataset.query; searchPortal(); }
+        if (btn.dataset.query && document.getElementById('portalQuery')) { document.getElementById('portalQuery').value = btn.dataset.query; searchPortal(); }
     });
-    document.getElementById('portalSearchClose').addEventListener('click', () => {
+    document.getElementById('portalSearchClose')?.addEventListener('click', () => {
         ++portalSearchSequence;
         document.getElementById('portalResults').hidden = true;
         document.getElementById('portalQuery').focus();

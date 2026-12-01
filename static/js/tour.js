@@ -15,7 +15,7 @@ const TOUR_STEPS = [
           ? '今天的課、待繳作業、未讀公告、請假與缺曠都在這裡；「學習」選單裡還有重補修推薦和畢業門檻。'
           : '用學號登入後，可以看到自己的課表、成績預警、請假進度，還能線上申請、上傳證照。' },
     { target: ['#annivBar'], title: '校慶跑馬燈', text: '校慶期間最上方會出現跑馬燈，可以切換中文 / English / 日本語，也能留下匿名祝福。' },
-    { target: ['#siteNameText', '#headerActions'], title: '導覽結束 🎉', text: '有問題時，可以到「校務 → 智慧搜尋」用自己的話問。' },
+    { target: ['#tourReplayBtn', '#siteNameText'], title: '導覽結束 🎉', text: () => isTourLoggedIn() ? '想再看一次，點上方這個「🧭 導覽」就可以了；有問題也可以到「校務 → 智慧搜尋」用自己的話問。' : '有問題時，可以到「校務 → 智慧搜尋」用自己的話問。' },
 ];
 
 window.siteTourActive = false;

@@ -77,19 +77,21 @@ def test_admin_and_staff_pages_cleanly_separated_and_handlers_valid(client):
         assert f'id="{pid}"' in staff_html, f"/staff-admin 缺少 {pid}"
         assert f'id="{pid}"' not in admin_html, f"/admin 不應再殘留行政分頁 {pid}"
 
-    # 系統管理員頁應保留 10 個核心治理分頁（含帳號、科系、AI、會議、稽核、唯讀歷史、系統檢測）
+    # 系統管理員頁應保留 9 個核心治理分頁（含帳號、科系、會議、稽核、唯讀歷史、系統檢測）
     for pid in (
-        "panel-users", "panel-departments", "panel-smartinsights", "panel-meetings",
+        "panel-users", "panel-departments", "panel-meetings",
         "panel-audit", "panel-searchlogs", "panel-credits", "panel-attendance_audit",
         "panel-records", "panel-selfcheck",
     ):
         assert f'id="{pid}"' in admin_html, f"/admin 缺少核心分頁 {pid}"
         assert f'id="{pid}"' not in staff_html, f"/staff-admin 不應含系統管理員分頁 {pid}"
+    assert "panel-smartinsights" not in admin_html and "tabBtn-smartinsights" not in admin_html
 
     # 驗證兩頁所有 onclick / onsubmit 呼叫的自訂函式皆有定義
     core_js = pathlib.Path("static/js/admin-core.js").read_text(encoding="utf-8")
+    hub_js = pathlib.Path("static/js/staff-hub.js").read_text(encoding="utf-8")
     for label, html in (("staff-admin.html", staff_html), ("admin.html", admin_html)):
-        combined_js = html + "\n" + core_js
+        combined_js = html + "\n" + core_js + ("\n" + hub_js if label == "staff-admin.html" else "")
         defined = set(re.findall(r'(?:async\s+)?function\s+([A-Za-z0-9_]+)\s*\(', combined_js))
         called = set()
         for attr in re.findall(r'(?:onclick|onsubmit|onchange|oninput|onkeyup)="([^"]+)"', html):
@@ -101,6 +103,7 @@ def test_admin_and_staff_pages_cleanly_separated_and_handlers_valid(client):
 
 
 @pytest.mark.parametrize("staff_role,username", [
+    ("行政人員", "admin_staff_demo"),
     ("教職員", "staff1"),
     ("處室承辦", "office_staff_demo"),
     ("科助", "demo_assistant_cs"),
@@ -159,7 +162,6 @@ def test_staff_roles_full_crud_db_persistence_and_sysadmin_isolation(client, sta
     if staff_role != "內容管理人員":
         assert client.post("/api/admin/departments", json={"dept_id": "ZZ", "dept_name": "越權系", "college_name": "測試院"}).status_code == 403
         assert client.get("/api/admin/core/audit-logs").status_code == 403
-        assert client.get("/api/admin/smart-insights").status_code == 403
         assert client.get("/api/admin/meetings").status_code == 403
 
     # 6. 確認上述操作已寫入 audit_logs
@@ -187,12 +189,12 @@ def test_sysadmin_core_functions_and_db_persistence(client):
     assert admin_db.query_one("SELECT dept_name FROM departments WHERE dept_id = 'TDEPT'")["dept_name"] == "測試科"
     assert client.delete("/api/admin/departments/TDEPT").status_code == 200
 
-    # 3. 系統稽核、AI 決策洞察、會議中控台、唯讀歷史審查皆正常 200
+    # 3. 系統稽核、會議中控台、唯讀歷史審查皆正常 200
     for ep in (
         "/api/admin/core/audit-logs", "/api/admin/search-logs",
         "/api/admin/student-credits", "/api/admin/attendance-records",
         "/api/admin/student-records", "/api/admin/meetings",
-        "/api/admin/records/overview", "/api/admin/smart-insights",
+        "/api/admin/records/overview",
     ):
         assert client.get(ep).status_code == 200, f"系統管理員呼叫 {ep} 失敗"
 
@@ -243,3 +245,145 @@ def test_staff_admin_account_direct_backend_and_dorm_staff_separation(client):
     dorm_filtered = client.get("/api/admin/users?role=住宿管理員").get_json()["data"]
     assert any(x["username"] == "dorm_demo" for x in dorm_filtered)
     assert all(x["username"] != "staff_admin" for x in dorm_filtered)
+
+
+def test_add_user_modal_roles_and_new_administrative_staff_end_to_end(client):
+    """驗證「新增使用者帳號」角色已移除內容管理人員/處室承辦/科助、新增「行政人員」，且新建立的行政人員完整匹配所有行政頁面與功能"""
+    # 1. 檢查 admin.html 與 admin-core.html 的「新增使用者帳號」角色下拉選單
+    for page_path in ("static/admin.html", "static/admin-core.html"):
+        html = pathlib.Path(page_path).read_text(encoding="utf-8")
+        m_role = re.search(r'<select[^>]*id="mRole"[^>]*>(.*?)</select>', html, re.S)
+        assert m_role, f"{page_path} 找不到 #mRole"
+        role_options = re.findall(r'<option\s+value="([^"]+)"', m_role.group(1))
+        assert "行政人員" in role_options, f"{page_path} 的 #mRole 應包含「行政人員」"
+        for removed in ("內容管理人員", "處室承辦", "科助"):
+            assert removed not in role_options, f"{page_path} 的 #mRole 不應再包含「{removed}」"
+        assert role_options == ["系統管理員", "行政人員", "住宿管理員", "老師", "學生", "家長"]
+
+    # 2. 系統管理員新增一位「行政人員」帳號（指定教務處）
+    _login_session(client, "系統管理員", "admin", "系統管理員")
+    r_create = client.post("/api/admin/users", json={
+        "username": "new_staff_e2e",
+        "full_name": "陳行政",
+        "role": "行政人員",
+        "office": "教務處",
+        "password": "StaffPassword123",
+        "permissions": "查看,建立,修改,帳號管理,權限設定",
+        "is_active": 1,
+    })
+    assert r_create.status_code == 201, r_create.get_json()
+    created = r_create.get_json()["data"]
+    assert created["role"] == "行政人員"
+    assert "帳號管理" not in created["permissions"]
+    assert "權限設定" not in created["permissions"]
+    assert created["can_manage_dorm"] == 0
+
+    # 確認帳號清單與帳密查詢都能用 ?role=行政人員 篩選到，且 role_display 為「行政人員」
+    u_filtered = client.get("/api/admin/users?role=行政人員").get_json()["data"]
+    hit_u = next((x for x in u_filtered if x["username"] == "new_staff_e2e"), None)
+    assert hit_u is not None and hit_u["role_display"] == "行政人員"
+
+    c_filtered = client.get("/api/admin/credentials/query?role=行政人員").get_json()["data"]
+    hit_c = next((x for x in c_filtered if x["username"] == "new_staff_e2e"), None)
+    assert hit_c is not None and hit_c["role_display"] == "行政人員"
+
+    # 3. 登出並以新建立的「行政人員」登入，驗證直達 /staff-admin 並可進入各行政頁面
+    client.post("/api/auth/logout")
+    r_login = client.post("/api/auth/login", json={"username": "new_staff_e2e", "password": "StaffPassword123"})
+    assert r_login.status_code == 200, r_login.get_json()
+    u = r_login.get_json()["user"]
+    assert u["role"] == "行政人員"
+    assert u["workbench_url"] == "/staff-admin"
+    assert u["can_manage_dorm"] is False
+
+    r_home = client.get("/", follow_redirects=False)
+    assert r_home.status_code in (301, 302)
+    assert r_home.headers["Location"].endswith("/staff-admin")
+    assert client.get("/staff-admin").status_code == 200
+    assert client.get("/admin-workbench").status_code == 200
+    assert client.get("/admin/events").status_code == 200
+
+    # 4. 驗證 /staff-admin 全套行政功能 API 皆正常運作 (200 / 201)
+    for ep in (
+        "/api/admin/db-status",
+        "/api/admin/departments",
+        "/api/admin/course-map",
+        "/api/admin/graduation-requirements",
+        "/api/admin/knowledge-categories",
+        "/api/admin/synonyms",
+        "/api/admin/unmatched-queries",
+        "/api/admin/missed-queries",
+        "/api/admin/search-feedback/stats",
+        "/api/admin/search-stats",
+        "/api/admin/core/visitor-logs",
+        "/api/admin/visitor-logs",
+        "/api/admin/faculty",
+        "/api/admin/conduct-settings",
+        "/api/admin/anniversary",
+        "/api/admin/attendance",
+        "/api/campus/rooms/bookings?scope=all",
+        "/api/campus/lockers/admin",
+        "/api/campus/visits",
+        "/api/campus/events",
+        "/api/staff/alerts",
+        "/api/applications/review",
+        "/api/admin/scholarship-applications",
+        "/api/leave-requests/review",
+        "/api/campus/certs/review",
+    ):
+        resp = client.get(ep)
+        assert resp.status_code == 200, f"行政人員呼叫 GET {ep} 失敗: {resp.status_code} {resp.get_data(as_text=True)}"
+
+    # 寫入功能：校規條文、申辦資訊、重要期限、同義詞、重補修推播預覽
+    r_rule = client.post("/api/rules", json={
+        "category_id": 1, "subcategory": "測試分類", "keyword": "行政測試關鍵字",
+        "official_term": "行政測試辦法", "content": "行政人員可正常新增校規條文"
+    })
+    assert r_rule.status_code == 201, r_rule.get_json()
+    rule_id = r_rule.get_json()["data"]["id"]
+    assert client.delete(f"/api/rules/{rule_id}").status_code == 200
+
+    r_chk = client.post("/api/checklists", json={
+        "category_id": 1, "category_name": "教務處", "business_name": "行政測試申辦項目",
+        "steps_json": ["步驟一"]
+    })
+    assert r_chk.status_code == 201, r_chk.get_json()
+
+    r_dl = client.post("/api/deadlines", json={
+        "title": "行政測試期限", "start_date": "2026-12-01", "end_date": "2026-12-31", "semester_week": 12
+    })
+    assert r_dl.status_code == 201, r_dl.get_json()
+
+    r_syn = client.post("/api/synonyms", json={
+        "user_keyword": "行政俗稱測試", "official_term": "正式名稱測試", "category_id": 1
+    })
+    assert r_syn.status_code == 201, r_syn.get_json()
+    assert client.delete(f"/api/synonyms/{r_syn.get_json()['id']}").status_code == 200
+
+    r_retake = client.post("/api/admin/notify/retake", json={"dry_run": True})
+    assert r_retake.status_code == 200, r_retake.get_json()
+
+    # 5. 驗證行政案件工作台 (/admin-workbench) 已自動匹配「教務處」
+    r_wb_cfg = client.get("/api/campus/admin-cases/config")
+    assert r_wb_cfg.status_code == 200, r_wb_cfg.get_json()
+    wb_cfg = r_wb_cfg.get_json()
+    assert wb_cfg["office"] == "教務處"
+    assert client.get("/api/campus/admin-cases").status_code == 200
+
+    # 6. 嚴格隔離：不可存取系統管理員專屬功能與宿舍專責功能 (403)
+    for forbidden_ep in (
+        "/api/admin/users",
+        "/api/admin/credentials/query",
+        "/api/admin/core/audit-logs",
+        "/api/admin/meetings",
+        "/api/campus/dorm/applications",
+    ):
+        assert client.get(forbidden_ep).status_code == 403, f"行政人員不應存取 {forbidden_ep}"
+    assert client.post("/api/admin/users/1/reset-password", json={"mode": "default"}).status_code == 403
+    assert client.post("/api/admin/departments", json={"dept_id": "ZZ", "dept_name": "越權系", "college_name": "測試院"}).status_code == 403
+
+    # 7. 確認已移除管理員端「智慧校園 AI 決策洞察」分頁與端點
+    for page_path in ("static/admin.html", "static/admin-core.html"):
+        html = pathlib.Path(page_path).read_text(encoding="utf-8")
+        assert "tabBtn-smartinsights" not in html and "panel-smartinsights" not in html
+    assert client.get("/api/admin/smart-insights").status_code == 404

@@ -191,11 +191,12 @@ function renderScholarships() {
                 </div>
             </div>
             <div class="space-y-1.5">${s.criteria.map((c, ci) => `
-                <label class="flex items-start gap-2 text-sm cursor-pointer">
-                    <input type="checkbox" data-crit="${ci}" onchange="updateScholarship('${s.id}')" ${c.auto_value ? 'checked' : ''} class="mt-1 h-4 w-4">
+                <label class="flex items-start gap-2 text-sm ${s.can_check ? 'cursor-pointer' : 'cursor-not-allowed text-slate-500'}">
+                    <input type="checkbox" data-crit="${ci}" onchange="updateScholarship('${s.id}', true)" ${c.checked ? 'checked' : ''} ${s.can_check ? '' : 'disabled'} class="mt-1 h-4 w-4">
                     <span>${esc(c.text)}${c.auto_value != null ? `<span class="text-[10px] ${c.auto_value ? 'text-emerald-700' : 'text-rose-700'} ml-1">（系統判斷：${c.auto_value ? '符合' : '不符合'}）</span>` : ''}</span>
                 </label>`).join('')}</div>
             <div data-sch-result class="text-sm font-semibold"></div>
+            ${s.can_check ? '' : `<div class="text-[11px] text-slate-500">🔒 ${s.expired ? '已截止，條件不能再勾選' : (isLoggedIn() ? '只有學生本人可以勾選條件' : '登入學生帳號才能勾選條件，勾過的會幫你保存')}</div>`}
             ${(s.prepare || []).length ? `<div class="text-xs text-slate-600"><span class="font-semibold text-slate-700">📋 要準備：</span>${s.prepare.map(esc).join('、')}</div>` : ''}
             ${!s.expired && applyLink && applyLink.url !== '#' ? `<a href="${esc(applyLink.url)}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs bg-ukn-800 text-white rounded px-3 py-1.5">前往線上申請 ↗</a>` : ''}
         </div>`).join('') +
@@ -230,13 +231,20 @@ async function toggleScholarshipFav(id, on) {
     if (typeof loadScholarshipFavsForHome === 'function') loadScholarshipFavsForHome();
 }
 
-function updateScholarship(id) {
+function updateScholarship(id, save) {
     const card = document.querySelector(`[data-sch="${id}"]`);
     const boxes = [...card.querySelectorAll('[data-crit]')];
     const miss = boxes.filter(b => !b.checked).length;
     const el = card.querySelector('[data-sch-result]');
-    el.className = `text-sm font-semibold ${miss ? 'text-amber-800' : 'text-emerald-700'}`;
-    el.textContent = miss ? `還有 ${miss} 項條件不符合或還沒確認` : '✓ 條件都符合，可以申請！';
+    const s = scholarshipData.find(x => String(x.id) === String(id));
+    el.className = `text-sm font-semibold ${s && s.expired ? 'text-slate-500' : miss ? 'text-amber-800' : 'text-emerald-700'}`;
+    el.textContent = s && s.expired ? (miss ? `已截止（當時還有 ${miss} 項沒勾）` : '已截止') : miss ? `還有 ${miss} 項條件不符合或還沒確認` : '✓ 條件都符合，可以申請！';
+    if (!save || !s || !s.can_check) return;
+    // 保存勾選：重新整理或重新登入後還在
+    const checks = boxes.map(b => b.checked);
+    s.criteria.forEach((c, i) => { c.checked = checks[i]; });
+    api(`/api/campus/scholarships/${encodeURIComponent(id)}/checks`, { method: 'PUT', json: { checks } })
+        .catch(e => toast(e.message, 'error'));
 }
 
 // =====================================================================
@@ -247,7 +255,7 @@ async function loadDorm() {
     const body = document.getElementById('dormBody');
     if (!isLoggedIn()) { body.innerHTML = loginPrompt('登入學生帳號即可線上申請宿舍床位。'); return; }
     if (isStaff()) {
-        if (currentUser.role === '管理員' || (currentUser.role === '教職員' && currentUser.can_manage_dorm)) loadDormAdmin();
+        if (currentUser.role === '管理員' || (['教職員', '行政人員'].includes(currentUser.role) && currentUser.can_manage_dorm)) loadDormAdmin();
         else body.innerHTML = '<div class="text-sm text-slate-500">宿舍管理僅限行政人員與管理員。</div>';
         return;
     }
@@ -309,7 +317,7 @@ async function loadDormAdmin() {
         const r = await api('/api/campus/dorm/applications');
         dormApps = r.data; dormStages = r.stages;
         dormOpenId = null; dormOpenKind = null; dormSelectedBed = '';
-        const canEdit = currentUser.role === '管理員' || (currentUser.role === '教職員' && currentUser.can_manage_dorm);
+        const canEdit = currentUser.role === '管理員' || (['教職員', '行政人員'].includes(currentUser.role) && currentUser.can_manage_dorm);
         body.innerHTML = r.data.length ? `<div class="overflow-x-auto"><table class="w-full text-sm text-left">
             <thead><tr class="text-xs text-slate-500 bg-slate-50"><th class="p-2">學生</th><th class="p-2">學期 / 房型</th><th class="p-2">通勤</th><th class="p-2">目前進度</th><th class="p-2"></th></tr></thead>
             <tbody class="divide-y divide-slate-100">${r.data.map(a => `<tr>
@@ -573,7 +581,7 @@ async function submitBookRoom(event, roomId) {
 async function loadMyBookings() {
     const box = document.getElementById('myBookingsBody');
     if (!isLoggedIn()) { box.innerHTML = ''; return; }
-    const admin = ['管理員', '教職員'].includes(currentUser.role);
+    const admin = ['管理員', '系統管理員', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助'].includes(currentUser.role);
     try {
         const items = (await api(`/api/campus/rooms/bookings${admin ? '?scope=all' : ''}`)).data;
         const tone = { '審核中': 'amber', '已核准': 'green', '未核准': 'red', '已取消': 'gray' };
@@ -1175,7 +1183,7 @@ async function loadEvents() {
     const params = new URLSearchParams();
     if (q) params.set('q', q);
     if (openOnly) params.set('open_only', '1');
-    document.getElementById('eventsCreateBtn').classList.toggle('hidden', !['管理員', '教職員', '老師'].includes(currentUser.role));
+    document.getElementById('eventsCreateBtn').classList.toggle('hidden', !['管理員', '系統管理員', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '老師'].includes(currentUser.role));
     try {
         const listRes = await api(`/api/campus/events?${params.toString()}`);
         eventsList = listRes.data;
@@ -1430,7 +1438,7 @@ function renderEventsList() {
 
 function eventCardHtml(e) {
     const myReg = myEventsList.find(r => r.event_id === e.id && r.status !== '已取消');
-    const isStaff = ['管理員', '教職員', '老師'].includes(currentUser.role);
+    const isStaff = ['管理員', '系統管理員', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '老師'].includes(currentUser.role);
     let actionHtml;
     if (e.cancelled) actionHtml = statusBadge('活動已取消', 'red');
     else if (myReg) actionHtml = statusBadge(myReg.status === '候補中' ? '已候補' : '已報名', myReg.status === '候補中' ? 'amber' : 'green');

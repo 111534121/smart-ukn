@@ -67,8 +67,8 @@ def notify_retake():
     """
     if "username" not in session:
         return _error("請先登入", 401)
-    if session.get("role") not in ("管理員", "教職員"):
-        return _error("僅限管理員或教職員操作", 403)
+    if session.get("role") not in ("管理員", "系統管理員", "教職員", "行政人員", "內容管理人員", "處室承辦", "科助"):
+        return _error("僅限管理員或行政人員操作", 403)
     dry_run = bool((request.get_json(silent=True) or {}).get("dry_run"))
     mailer = deps.get_mailer()
     students, failed, sent = [], [], 0

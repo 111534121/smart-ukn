@@ -176,7 +176,7 @@ def is_no_class_day(date_str):
 
 
 @bp.route("/api/campus/calendar/sync", methods=["POST"])
-@require("管理員", "教職員")
+@require("管理員", "行政人員")
 def sync_ukn_calendar():
     try:
         events = _fetch_and_store_ukn_calendar()

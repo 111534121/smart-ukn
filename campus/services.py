@@ -260,10 +260,10 @@ def can_manage_dorm(user):
     if user.get("role") == "住宿管理員":
         rows = deps.fetch_db_rows("SELECT role FROM users WHERE username=%s", (user.get("username"),))
         return rows[0]["role"] == "住宿管理員" if rows else True
-    if user.get("role") != "教職員": return False
+    if user.get("role") not in ("教職員", "行政人員"): return False
     rows = deps.fetch_db_rows("SELECT role, can_manage_dorm FROM users WHERE username=%s", (user.get("username"),))
     if rows:
-        return bool(rows[0].get("role") == "教職員" and rows[0].get("can_manage_dorm"))
+        return bool(rows[0].get("role") in ("教職員", "行政人員") and rows[0].get("can_manage_dorm"))
     return bool(user.get("can_manage_dorm"))
 
 
@@ -307,7 +307,7 @@ def dorm_bed_catalog():
 
 
 @bp.route("/api/campus/dorm/beds", methods=["GET"])
-@require("管理員", "教職員", "住宿管理員")
+@require("管理員", "行政人員", "住宿管理員")
 @dorm_manager_required
 def dorm_beds():
     return ok(data=dorm_bed_catalog())
@@ -359,14 +359,14 @@ def dorm_apply():
 
 
 @bp.route("/api/campus/dorm/applications", methods=["GET"])
-@require("管理員", "教職員", "住宿管理員")
+@require("管理員", "行政人員", "住宿管理員")
 @dorm_manager_required
 def dorm_all():
     return ok(data=sorted(dorm_apps(), key=lambda a: (-a["commute_minutes"], a["created_at"])), stages=DORM_STAGES)
 
 
 @bp.route("/api/campus/dorm/applications/<int:app_id>", methods=["POST"])
-@require("管理員", "教職員", "住宿管理員")
+@require("管理員", "行政人員", "住宿管理員")
 @dorm_manager_required
 def dorm_update(app_id):
     data = request.get_json(silent=True) or {}
@@ -589,20 +589,27 @@ def favorite_scholarships(student_id):
     return [i for i in favs if i in SCHOLARSHIP_BY_ID]
 
 
+# 學生自己勾的條件也要保存 (重新整理、重新登入後還在)：scholarship_checks = {學號: {獎學金 id: [true, false, ...]}}
+def scholarship_checks(student_id):
+    return dict(store.section("scholarship_checks", dict).get(student_id) or {})
+
+
 def scholarship_items(student_id=None, with_favs=False):
-    """前台用的獎學金清單：帶系統判斷、是否截止、剩幾天、是否收藏 (只有學生本人有收藏)"""
+    """前台用的獎學金清單：帶系統判斷、是否截止、剩幾天、是否收藏、學生自己勾過的條件 (只有學生本人有收藏/勾選)"""
     auto = auto_answers(student_id) if student_id else None
     favs = set(favorite_scholarships(student_id)) if student_id and with_favs else set()
+    checks = scholarship_checks(student_id) if student_id and with_favs else {}
     today = date.today()
     items = []
     for s in SCHOLARSHIPS:
         crit = []
-        for c in s["criteria"]:
+        saved = checks.get(s["id"]) or []
+        for i, c in enumerate(s["criteria"]):
             val = auto.get(c["auto"]) if auto and c.get("auto") else None
-            crit.append({**c, "auto_value": val})
+            crit.append({**c, "auto_value": val, "checked": bool(saved[i]) if i < len(saved) else bool(val)})
         days_left = (date.fromisoformat(s["deadline"]) - today).days
         items.append({**s, "criteria": crit, "expired": days_left < 0, "days_left": days_left,
-                      "favorited": s["id"] in favs})
+                      "favorited": s["id"] in favs, "can_check": bool(with_favs) and days_left >= 0})
     return items, auto
 
 
@@ -611,6 +618,26 @@ def scholarships():
     u = current_user()
     items, auto = scholarship_items(u.get("student_id") if u else None, with_favs=bool(u) and u.get("role") == "學生")
     return ok(data=items, auto=auto, is_demo=True)
+
+
+@bp.route("/api/campus/scholarships/<sch_id>/checks", methods=["PUT"])
+@require("學生")
+def save_scholarship_checks(sch_id):
+    """body {"checks": [true, false, ...]}：保存學生自己勾的條件；已截止的不能再改"""
+    s = SCHOLARSHIP_BY_ID.get(sch_id)
+    if not s:
+        return error("找不到這項獎學金", 404)
+    if s["deadline"] < date.today().isoformat():
+        return error("這項獎學金已經截止，不能再勾選")
+    checks = (request.get_json(silent=True) or {}).get("checks")
+    if not isinstance(checks, list) or len(checks) != len(s["criteria"]):
+        return error("勾選資料格式不正確")
+    sid = current_user()["student_id"]
+    with store.lock:
+        section = store.section("scholarship_checks", dict)
+        section[sid] = {**(section.get(sid) or {}), sch_id: [bool(c) for c in checks]}
+        store.save()
+    return ok(message="已保存勾選", checks=[bool(c) for c in checks])
 
 
 @bp.route("/api/campus/scholarships/<sch_id>/favorite", methods=["POST"])

@@ -34,7 +34,7 @@ async function loadAssistant() {
             <p class="text-[11px] text-slate-400">${mode === 'claude'
                 ? '回答由 Claude 根據學校資料庫整理，步驟與文件以下方列出的資料庫內容為準。'
                 : '目前以資料庫關鍵字比對回答 (未啟用 Claude)。'} 正式規定請以各處室公告為準。
-                搜尋內容由系統管理員、行政人員與教職員在後台「同義詞設定」「搜尋未命中問題」「校規條文」「申辦流程」補充。</p>
+                搜尋內容由系統管理員與行政人員在後台「同義詞設定」「搜尋未命中問題」「校規條文」「申辦流程」補充。</p>
         </form>
         <div id="assistantAnswers" class="space-y-4" aria-live="polite"></div>
         <details id="assistantBrowse" class="rounded border border-slate-200">

@@ -26,7 +26,7 @@ bp = Blueprint("scholarship_apply", __name__, template_folder="templates")
 deps = SimpleNamespace()
 
 RUNNING, APPROVED, REJECTED, WITHDRAWN = "審核中", "已核准", "已退回", "已撤回"
-STAFF = ("管理員", "教職員")
+STAFF = ("管理員", "系統管理員", "教職員", "行政人員", "內容管理人員", "處室承辦", "科助")
 STAMP_OFFICE = "學務處生活輔導組"
 
 MAX_FILE_MB = 5

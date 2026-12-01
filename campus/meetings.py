@@ -24,12 +24,12 @@ from flask import Blueprint, Response, current_app, request
 from public_portal import public_site_url
 
 from . import meetings_store as db
-from .common import deps, error, ok, require, current_user, user_key, now_str, all_students, STAFF_ROLES
+from .common import deps, error, ok, require, current_user, user_key, now_str, all_students, STAFF_ROLES, SCHOOL_STAFF_AND_ADMIN_ROLES
 from .messaging import _plain_name, load_schedule, find_class, member_ids, roster_ids
 
 bp = Blueprint("campus_meetings", __name__)
 
-CREATOR_ROLES = ("學生", "老師", "教職員", "管理員")
+CREATOR_ROLES = ("學生", "老師") + SCHOOL_STAFF_AND_ADMIN_ROLES
 CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # 去掉容易看錯的 0/O、1/I
 MAX_INVITEES = 300
 EARLY_JOIN_MINUTES = 15  # 開始前幾分鐘可以進會議室
@@ -61,7 +61,7 @@ def _people():
     """{成員代碼: {name, desc}}：學生用學號、其他身分用 user:帳號"""
     people = {s["student_id"]: {"name": s["full_name"], "desc": f"{s.get('class_name') or ''} {s['student_id']}".strip()}
               for s in all_students()}
-    rows = deps.fetch_db_rows("SELECT username, full_name, role FROM users WHERE role IN ('老師', '教職員', '管理員', '系統管理員')")
+    rows = deps.fetch_db_rows("SELECT username, full_name, role FROM users WHERE role IN ('老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員')")
     for u in rows if rows is not None else [u for u in deps.users if u["role"] in STAFF_ROLES]:
         people[f"user:{u['username']}"] = {"name": u["full_name"], "desc": u["role"]}
     return people
@@ -70,7 +70,7 @@ def _people():
 # 【功能：線上會議】誰可以邀請哪些班：老師 = 自己任教 + 導師班，教職員 / 管理員 = 全部，學生不能整班邀請
 def invitable_classes(u):
     """老師：課表上自己教的班 + 導師班；教職員、管理員：全部班級；學生：不能整班邀請"""
-    if u["role"] in ("教職員", "管理員", "系統管理員"):
+    if u["role"] in SCHOOL_STAFF_AND_ADMIN_ROLES:
         return sorted({s["class_name"] for s in all_students() if s.get("class_name")})
     if u["role"] == "老師":
         name = _plain_name(u["full_name"])
@@ -254,8 +254,10 @@ def invite_more(meeting_id):
 def join_by_code():
     code = re.sub(r"[\s-]", "", str((request.get_json(silent=True) or {}).get("code") or "")).upper()[:12]
     m = next((x for x in db.all_meetings() if x["invite_code"] == code), None) if code else None
-    if not m or m["status"] != "排定":
-        return error("邀請碼不正確，或會議已取消", 404)
+    if not m:
+        return error("找不到這個邀請碼：請確認有沒有打錯，以及會議是不是在同一個網站上建立的", 404)
+    if m["status"] != "排定":
+        return error(f"這場會議「{m['title']}」已經{m['status']}，不能再加入", 404)
     if not m["allow_code_join"]:
         return error("這場會議只限受邀的人參加，請主持人邀請你", 403)
     end = _parse_time(m["start_at"]) + timedelta(minutes=m["duration_min"])

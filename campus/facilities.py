@@ -13,7 +13,7 @@ from flask import Blueprint, request
 from dashboard.demo_data import PERIOD_TIMES
 from . import facilities_store as db
 from . import teachers_store
-from .common import deps, error, ok, require, store, now_str, current_user, user_key
+from .common import deps, error, ok, require, store, now_str, current_user, user_key, SCHOOL_STAFF_AND_ADMIN_ROLES
 
 bp = Blueprint("campus_facilities", __name__)
 
@@ -409,11 +409,10 @@ def book_room():
 @require()
 def my_bookings():
     u = current_user()
-    if request.args.get("scope") == "all" and u["role"] == "教職員":
+    if request.args.get("scope") == "all" and u["role"] in SCHOOL_STAFF_AND_ADMIN_ROLES:
         from .admin_cases import is_dorm_staff
         if is_dorm_staff(u):
             return error("住宿管理帳號不能查看全校教室借用", 403)
-    if request.args.get("scope") == "all" and u["role"] in ("管理員", "系統管理員", "教職員"):
         items = bookings()
     else:
         items = [b for b in bookings() if b["applicant_key"] == user_key()]
@@ -432,7 +431,7 @@ def update_booking(booking_id):
         before = {"room_name": bk.get("room_name"), "date": bk.get("date"), "applicant": bk.get("applicant"), "status": bk.get("status")}
         if action == "cancel" and bk["applicant_key"] == user_key():
             patch = {"status": "已取消"}
-        elif action in ("approve", "reject") and u["role"] in ("管理員", "系統管理員", "教職員"):
+        elif action in ("approve", "reject") and u["role"] in SCHOOL_STAFF_AND_ADMIN_ROLES:
             from .admin_cases import is_dorm_staff
             if is_dorm_staff(u):
                 return error("住宿管理帳號不能審核教室借用", 403)
@@ -516,7 +515,7 @@ def cancel_locker(locker_id):
 
 
 @bp.route("/api/campus/lockers/admin", methods=["GET"])
-@require("管理員", "教職員")
+@require("管理員", "行政人員")
 def lockers_admin():
     """保留中 (待繳費) 與租用中的櫃子，含保留人學號，供總務處現場收費時確認"""
     with store.lock:
@@ -535,7 +534,7 @@ def lockers_admin():
 
 
 @bp.route("/api/campus/lockers/<locker_id>/paid", methods=["POST"])
-@require("管理員", "教職員")
+@require("管理員", "行政人員")
 def locker_paid(locker_id):
     with store.lock:
         lk = next((x for x in lockers() if x["locker_id"] == locker_id), None)

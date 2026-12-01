@@ -38,12 +38,46 @@ bp = Blueprint("admin_core", __name__)
 SYS_ADMIN_ROLES = ("系統管理員", "管理員")
 CONTENT_MANAGER_ROLES = ("內容管理人員",)
 DORM_ONLY_ROLES = ("住宿管理員",)
-STAFF_ADMIN_ROLES = ("內容管理人員", "處室承辦", "科助", "教職員")
+STAFF_ADMIN_ROLES = ("行政人員", "內容管理人員", "處室承辦", "科助", "教職員")
 ALL_ADMIN_ROLES = SYS_ADMIN_ROLES + CONTENT_MANAGER_ROLES
 STAFF_AND_ADMIN_ROLES = SYS_ADMIN_ROLES + STAFF_ADMIN_ROLES
 VALID_USER_ROLES = (
-    "系統管理員", "管理員", "內容管理人員", "處室承辦", "科助", "住宿管理員", "教職員", "老師", "學生", "家長"
+    "系統管理員", "管理員", "行政人員", "內容管理人員", "處室承辦", "科助", "住宿管理員", "教職員", "老師", "學生", "家長"
 )
+
+
+def _display_role(u):
+    """統一對齊角色顯示名稱：明確區分系統管理員、行政人員與宿舍行政人員"""
+    r = u.get("role")
+    if r in SYS_ADMIN_ROLES:
+        return "系統管理員"
+    if r in DORM_ONLY_ROLES or (r in ("教職員", "行政人員") and int(u.get("can_manage_dorm") or 0) == 1):
+        return "宿舍行政人員"
+    if r in ("行政人員", "內容管理人員", "教職員"):
+        return "行政人員"
+    return r
+
+
+def _sync_admin_workbench_office(username, role, office, can_manage_dorm=0):
+    """將行政人員之所屬處室同步至行政案件工作台 (campus.admin_cases)，讓新建立之行政人員能立即受理所屬處室案件"""
+    try:
+        from campus import admin_cases, office_catalog as catalog
+        with admin_cases.store.lock:
+            members = admin_cases.assignments()
+            valid_offices = set(admin_cases.offices())
+            if role in DORM_ONLY_ROLES or (role in STAFF_ADMIN_ROLES and int(can_manage_dorm or 0) == 1):
+                members[username] = "學生事務處／住宿管理"
+                admin_cases.store.save()
+            elif role in STAFF_ADMIN_ROLES and office:
+                canon = catalog.canonical(office)
+                if canon in valid_offices:
+                    members[username] = canon
+                    admin_cases.store.save()
+            elif username in members and (role not in STAFF_ADMIN_ROLES or not office):
+                members.pop(username, None)
+                admin_cases.store.save()
+    except Exception as e:
+        current_app.logger.warning("同步行政案件工作台處室失敗：%s", e)
 
 
 def _default_permissions_for_role(role):
@@ -288,7 +322,9 @@ def list_users():
         if role_filter in SYS_ADMIN_ROLES:
             sql += " AND u.role IN ('系統管理員', '管理員')"
         elif role_filter == "住宿管理員":
-            sql += " AND (u.role = '住宿管理員' OR (u.role = '教職員' AND COALESCE(u.can_manage_dorm, 0) = 1))"
+            sql += " AND (u.role = '住宿管理員' OR (u.role IN ('教職員', '行政人員') AND COALESCE(u.can_manage_dorm, 0) = 1))"
+        elif role_filter == "行政人員":
+            sql += " AND u.role IN ('行政人員', '內容管理人員', '處室承辦', '科助', '教職員') AND COALESCE(u.can_manage_dorm, 0) = 0"
         elif role_filter == "教職員":
             sql += " AND u.role IN ('教職員', '處室承辦') AND COALESCE(u.can_manage_dorm, 0) = 0"
         else:
@@ -314,14 +350,7 @@ def list_users():
         u["is_default_password"] = _matches_password(pw_hash, sys_def)
         u["permissions"] = _sanitize_permissions(u.get("role"), u.get("permissions"))
         # 對齊角色顯示名稱：明確區分系統管理員、行政人員與宿舍行政人員
-        if u.get("role") in SYS_ADMIN_ROLES:
-            u["role_display"] = "系統管理員"
-        elif u.get("role") in DORM_ONLY_ROLES or (u.get("role") == "教職員" and int(u.get("can_manage_dorm") or 0) == 1):
-            u["role_display"] = "宿舍行政人員"
-        elif u.get("role") == "內容管理人員":
-            u["role_display"] = "行政人員"
-        else:
-            u["role_display"] = u.get("role")
+        u["role_display"] = _display_role(u)
     return jsonify({"status": "success", "data": users, "total": len(users)}), 200
 
 @bp.route("/api/admin/users", methods=["POST"])
@@ -348,7 +377,7 @@ def create_user():
     if role not in VALID_USER_ROLES:
         return jsonify({
             "status": "error",
-            "message": f"不支援或非法的身分角色類型：{role}。合法角色為：系統管理員、內容管理人員、處室承辦、科助、住宿管理員、教職員、老師、學生、家長"
+            "message": f"不支援或非法的身分角色類型：{role}。合法角色為：系統管理員、行政人員、住宿管理員、老師、學生、家長"
         }), 400
 
     office = (data.get("office") or "").strip()[:100]
@@ -414,6 +443,8 @@ def create_user():
     except Exception as e:
         current_app.logger.warning("新增使用者同步 DEMO_USERS 失敗（資料庫已寫入，不影響正式資料）：%s", e)
 
+    _sync_admin_workbench_office(username, role, office, can_manage_dorm)
+
     return jsonify({"status": "success", "message": f"已成功建立使用者「{username}」({full_name})", "user_id": new_id, "data": new_dict}), 201
 
 @bp.route("/api/admin/users/<int:user_id>", methods=["PUT"])
@@ -433,7 +464,7 @@ def update_user(user_id):
         if role_clean not in VALID_USER_ROLES:
             return jsonify({
                 "status": "error",
-                "message": f"不支援或非法的身分角色類型：{role_clean}。合法角色為：系統管理員、內容管理人員、處室承辦、科助、住宿管理員、教職員、老師、學生、家長"
+                "message": f"不支援或非法的身分角色類型：{role_clean}。合法角色為：系統管理員、行政人員、住宿管理員、老師、學生、家長"
             }), 400
         role = role_clean
     else:
@@ -537,6 +568,8 @@ def update_user(user_id):
     except Exception as e:
         current_app.logger.warning("更新使用者同步 DEMO_USERS 失敗（資料庫已寫入，不影響正式資料）：%s", e)
 
+    _sync_admin_workbench_office(before["username"], role, office, can_manage_dorm)
+
     return jsonify({"status": "success", "message": f"使用者「{before['username']}」資料已更新", "data": after}), 200
 
 @bp.route("/api/admin/users/<int:user_id>", methods=["DELETE"])
@@ -569,6 +602,8 @@ def delete_user(user_id):
     except Exception as e:
         current_app.logger.warning("刪除使用者同步 DEMO_USERS 失敗（資料庫已寫入，不影響正式資料）：%s", e)
 
+    _sync_admin_workbench_office(before["username"], "", "", 0)
+
     return jsonify({"status": "success", "message": f"使用者「{before['username']}」已成功刪除"}), 200
 
 # -------------------------------------------------------------------------
@@ -596,7 +631,9 @@ def query_user_credentials():
         if role_filter in SYS_ADMIN_ROLES:
             sql += " AND u.role IN ('系統管理員', '管理員')"
         elif role_filter == "住宿管理員":
-            sql += " AND (u.role = '住宿管理員' OR (u.role = '教職員' AND COALESCE(u.can_manage_dorm, 0) = 1))"
+            sql += " AND (u.role = '住宿管理員' OR (u.role IN ('教職員', '行政人員') AND COALESCE(u.can_manage_dorm, 0) = 1))"
+        elif role_filter == "行政人員":
+            sql += " AND u.role IN ('行政人員', '內容管理人員', '處室承辦', '科助', '教職員') AND COALESCE(u.can_manage_dorm, 0) = 0"
         elif role_filter == "教職員":
             sql += " AND u.role IN ('教職員', '處室承辦') AND COALESCE(u.can_manage_dorm, 0) = 0"
         else:
@@ -644,7 +681,7 @@ def query_user_credentials():
             is_default = False
             suggested_pwd = None
 
-        role_disp = "系統管理員" if u.get("role") in SYS_ADMIN_ROLES else u.get("role")
+        role_disp = _display_role(u)
         result.append({
             "user_id": u["user_id"],
             "username": u["username"],
@@ -767,7 +804,7 @@ def get_user_credential_info(user_id):
         is_default = False
         suggested_pwd = None
 
-    role_disp = "系統管理員" if u.get("role") in SYS_ADMIN_ROLES else u.get("role")
+    role_disp = _display_role(u)
     return jsonify({
         "status": "success",
         "data": {
@@ -2206,123 +2243,4 @@ def admin_records_overview():
             "visitor_count": visitor_count["c"] if visitor_count else 0,
             "attendance_count": attendance_count["c"] if attendance_count else 0
         }
-    }), 200
-
-
-# -------------------------------------------------------------------------
-# 18. smart_insights（智慧校園 AI 決策與異常預警中樞）
-# -------------------------------------------------------------------------
-@bp.route("/api/admin/smart-insights", methods=["GET"])
-@admin_required
-def admin_smart_insights():
-    """智慧校園決策建議與異常預警 AI 洞察引擎"""
-    insights = []
-
-    # 1. 學業擋修風險分析 (Prerequisite Block Risk)
-    failed_credits = admin_db.query_db("""
-        SELECT sc.student_id, sc.course_id, sc.score, c.course_name, c.dept_id, s.full_name, s.class_name
-        FROM student_credits sc
-        JOIN course_map c ON sc.course_id = c.course_id
-        JOIN students s ON sc.student_id = s.student_id
-        WHERE sc.score < 60
-    """)
-    if failed_credits:
-        blocked_pairs = []
-        for fc in failed_credits:
-            subsequent = admin_db.query_db("SELECT course_id, course_name FROM course_map WHERE prerequisite_id = %s", (fc["course_id"],))
-            for sub in subsequent:
-                blocked_pairs.append({
-                    "student_id": fc["student_id"],
-                    "student_name": fc["full_name"],
-                    "class_name": fc["class_name"],
-                    "failed_course": f"{fc['course_name']} ({fc['score']}分)",
-                    "blocked_course": sub["course_name"]
-                })
-        if blocked_pairs:
-            insights.append({
-                "category": "學業擋修風險預警",
-                "severity": "high",
-                "icon": "⚠️",
-                "title": f"偵測到 {len(blocked_pairs)} 人次先修科目未通過引發擋修",
-                "summary": "發現學生先修科目未達 60 分及格門檻，下學期將被電腦選課自動擋修，無法修習後續必修課程。",
-                "recommendation": "建議教務處課務組與導師主動啟動重補修輔導計畫，或安排暑期重修課程以利如期畢業。",
-                "affected_items": blocked_pairs[:5]
-            })
-
-    # 2. 缺曠出勤預警分析 (Attendance Risk)
-    absences = admin_db.query_db("""
-        SELECT a.student_id, s.full_name, s.class_name, COUNT(*) as absence_count
-        FROM attendance_records a
-        JOIN students s ON a.student_id = s.student_id
-        WHERE a.type IN ('曠課', '缺席')
-        GROUP BY a.student_id
-        HAVING COUNT(*) >= 1
-        ORDER BY absence_count DESC
-    """)
-    if absences:
-        insights.append({
-            "category": "出勤扣考警戒預警",
-            "severity": "medium",
-            "icon": "⏱️",
-            "title": f"偵測到 {len(absences)} 位學生曠缺課達警戒閾值",
-            "summary": "依據校規，學生某科目缺曠達授課時數 1/3 將面臨扣考處分。已有部分同學累積多次未到課。",
-            "recommendation": "建議學務處生輔組與各班導師發送關懷提醒信，並於學生儀表板顯示出勤警示通知。",
-            "affected_items": [{"student_id": a["student_id"], "name": a["full_name"], "class": a["class_name"], "count": f"缺課 {a['absence_count']} 次"} for a in absences[:5]]
-        })
-
-    # 3. 搜尋意圖聚類與同義詞智慧推薦 (Search Intent & Synonym Gap)
-    unmatched = admin_db.query_db("""
-        SELECT query_id, query_text, search_count
-        FROM unmatched_queries
-        WHERE status = '待處理'
-        ORDER BY search_count DESC LIMIT 10
-    """)
-    if unmatched:
-        synonym_suggestions = []
-        import campus.official_rules as cor
-        rules = getattr(cor, "OFFICIAL_RULES", [])
-        for u in unmatched:
-            q = u["query_text"]
-            best_rule = None
-            for r in rules:
-                if any(w in r.get("keyword", "") or w in r.get("official_term", "") or w in r.get("subcategory", "") for w in [q[:2], q[-2:], q]):
-                    best_rule = r
-                    break
-            suggested_term = best_rule["official_term"] if best_rule else "校務規章導覽"
-            synonym_suggestions.append({
-                "query_id": u["query_id"],
-                "user_query": q,
-                "search_count": u["search_count"],
-                "suggested_official_term": suggested_term,
-                "suggested_doc": best_rule["doc_name"] if best_rule else "康寧大學法規彙編"
-            })
-        insights.append({
-            "category": "AI 知識庫擴充推薦",
-            "severity": "info",
-            "icon": "💡",
-            "title": f"有 {len(unmatched)} 筆高頻搜尋詞未命中規章，已智慧產生推薦對應詞",
-            "summary": "學生在搜尋或 AI 小幫手提問時經常使用口語詞彙，系統已自動比對並推薦最佳對應正式條文。",
-            "recommendation": "管理員可點選一鍵採納，直接將口語詞轉入同義詞字典，提升全校搜尋命中率。",
-            "affected_items": synonym_suggestions[:5]
-        })
-
-    # 4. 會議時段負載與排程分析 (Meeting Resource Load)
-    import campus.meetings_store as cms
-    meetings = cms.all_meetings()
-    if meetings:
-        insights.append({
-            "category": "線上會議與數位資源負載",
-            "severity": "low",
-            "icon": "📊",
-            "title": f"全校已排定/進行 {len(meetings)} 場線上視訊會議",
-            "summary": "全校師生與行政團隊積極運用 Jitsi 視訊系統辦理會報與線上指導，各會議室連線狀態正常。",
-            "recommendation": "持續監控尖峰時段頻寬，並建議各單位會議排程錯開，以維持最佳視訊與通訊品質。",
-            "affected_items": [{"title": m["title"], "host": m["host_name"], "time": str(m["start_at"])[:16]} for m in meetings[:3]]
-        })
-
-    return jsonify({
-        "status": "success",
-        "insights": insights,
-        "data": insights,
-        "total": len(insights)
     }), 200

@@ -139,7 +139,7 @@ async function refreshDbStatus() {
 
 let currentAdminUser = null;
 const SYS_ADMIN_ROLES_JS = ['管理員', '系統管理員'];
-const STAFF_ADMIN_ROLES_JS = ['教職員', '內容管理人員', '處室承辦', '科助'];
+const STAFF_ADMIN_ROLES_JS = ['行政人員', '教職員', '內容管理人員', '處室承辦', '科助'];
 
 function isDormOnlyUser(u) {
     if (!u) return false;
@@ -168,7 +168,7 @@ function applyRolePermissionUI() {
             // 系統管理員代表全校系統總後台，不需多餘的處室或重複身分標籤 (移除多餘的「(管理員 · 圖書資訊中心)」)
             idBadge.textContent = currentAdminUser.full_name || '系統管理員';
         } else {
-            const roleLabel = currentAdminUser.role === '內容管理人員' ? '行政人員' : currentAdminUser.role;
+            const roleLabel = ['行政人員', '內容管理人員'].includes(currentAdminUser.role) ? '行政人員' : currentAdminUser.role;
             const officeText = currentAdminUser.office ? ` · ${currentAdminUser.office}` : '';
             idBadge.textContent = `${currentAdminUser.full_name} (${roleLabel}${officeText})`;
         }
@@ -230,7 +230,7 @@ async function submitAdminLoginModal(event) {
         }
         const allowed = mode === 'staff'
             ? [...SYS_ADMIN_ROLES_JS, ...STAFF_ADMIN_ROLES_JS]
-            : (mode === 'sysadmin' ? [...SYS_ADMIN_ROLES_JS, ...STAFF_ADMIN_ROLES_JS] : [...SYS_ADMIN_ROLES_JS, '內容管理人員']);
+            : (mode === 'sysadmin' ? [...SYS_ADMIN_ROLES_JS, ...STAFF_ADMIN_ROLES_JS] : [...SYS_ADMIN_ROLES_JS, '行政人員', '內容管理人員']);
         if (!allowed.includes(role)) {
             showAdminToast(mode === 'staff' ? '此帳號沒有行政人員管理後台權限' : '此帳號沒有管理後台權限', 'error');
             return;
@@ -294,7 +294,7 @@ async function loadUsers() {
                 ? '系統管理員'
                 : (isDormAccount
                     ? '宿舍行政人員'
-                    : (u.role === '內容管理人員' ? '行政人員' : (rawRole === '教職員' ? '處室承辦' : rawRole)));
+                    : (['行政人員', '內容管理人員'].includes(u.role) ? '行政人員' : (rawRole === '教職員' ? '行政人員' : rawRole)));
             const roleColors = {
                 '系統管理員': 'bg-rose-100 text-rose-800 border-rose-300',
                 '行政人員': 'bg-emerald-100 text-emerald-800 border-emerald-300',
@@ -435,7 +435,7 @@ function initUsersTableTopScroll() {
 
 function onUserRoleSelectChange(roleVal) {
     const isSys = roleVal === '系統管理員' || roleVal === '管理員';
-    const isContent = ['內容管理人員', '教職員', '處室承辦', '科助', '住宿管理員'].includes(roleVal);
+    const isContent = ['行政人員', '內容管理人員', '教職員', '處室承辦', '科助', '住宿管理員'].includes(roleVal);
     const sysCheckboxes = ['mPermAccount', 'mPermPermission', 'mPermSelfCheck'].map(id => document.getElementById(id)).filter(Boolean);
     sysCheckboxes.forEach(cb => {
         cb.disabled = !isSys;
@@ -448,6 +448,12 @@ function onUserRoleSelectChange(roleVal) {
     if (viewCb) viewCb.checked = true;
     if (createCb) createCb.checked = isSys || isContent;
     if (editCb) editCb.checked = isSys || isContent || roleVal === '老師';
+
+    const dormCb = document.getElementById('mCanManageDorm');
+    if (dormCb) {
+        if (roleVal === '住宿管理員') dormCb.checked = true;
+        else if (!document.getElementById('mUserId')?.value) dormCb.checked = false;
+    }
 
     // 防呆提示：當身分為學生或家長時，綁定學號為必填
     const studentIdInput = document.getElementById('mStudentId');
@@ -509,11 +515,11 @@ function openUserModal(mode, id = null) {
         document.getElementById('mUsername').readOnly = false;
         document.getElementById('mUsername').classList.remove('bg-slate-100');
         document.getElementById('mPasswordHint').textContent = '請設定至少 8 字元的密碼';
-        document.getElementById('mRole').value = '內容管理人員';
+        document.getElementById('mRole').value = '行政人員';
         if (document.getElementById('mOffice')) document.getElementById('mOffice').value = '';
         if (activeSelect) activeSelect.value = '1';
         if (resetBtn) resetBtn.classList.add('hidden');
-        onUserRoleSelectChange('內容管理人員');
+        onUserRoleSelectChange('行政人員');
     } else {
         const u = coreDataCache.users.find(x => x.user_id === id);
         if (!u) return;
@@ -525,8 +531,14 @@ function openUserModal(mode, id = null) {
         document.getElementById('mUsername').readOnly = true;
         document.getElementById('mUsername').classList.add('bg-slate-100');
         document.getElementById('mFullName').value = u.full_name;
-        const roleVal = (u.role === '管理員' || u.role === '系統管理員')
-            ? '系統管理員' : u.role;
+        let roleVal = u.role;
+        if (u.role === '管理員' || u.role === '系統管理員') {
+            roleVal = '系統管理員';
+        } else if (u.role === '住宿管理員' || (['教職員', '行政人員'].includes(u.role) && Boolean(u.can_manage_dorm))) {
+            roleVal = '住宿管理員';
+        } else if (['行政人員', '內容管理人員', '處室承辦', '科助', '教職員'].includes(u.role)) {
+            roleVal = '行政人員';
+        }
         document.getElementById('mRole').value = roleVal;
         if (document.getElementById('mOffice')) document.getElementById('mOffice').value = u.office || '';
         if (activeSelect) activeSelect.value = String((u.is_active === undefined || u.is_active === null) ? 1 : Number(u.is_active));
@@ -563,7 +575,7 @@ async function saveUser(e) {
     const studentId = document.getElementById('mStudentId').value.trim().toUpperCase() || null;
     const password = document.getElementById('mPassword').value.trim();
 
-    const validRoles = ['系統管理員', '內容管理人員', '處室承辦', '科助', '住宿管理員', '教職員', '老師', '學生', '家長'];
+    const validRoles = ['系統管理員', '行政人員', '住宿管理員', '老師', '學生', '家長', '內容管理人員', '處室承辦', '科助'];
     if (!role || !validRoles.includes(role)) {
         showAdminToast('防呆攔截：請選擇合法的身分角色（不可為空白或非法角色）', 'error');
         return;
@@ -731,6 +743,8 @@ async function searchCredentials() {
 
             const roleColors = {
                 '系統管理員': 'bg-rose-100 text-rose-800 border-rose-300',
+                '行政人員': 'bg-emerald-100 text-emerald-800 border-emerald-300',
+                '宿舍行政人員': 'bg-purple-100 text-purple-800 border-purple-300',
                 '處室承辦': 'bg-amber-100 text-amber-800 border-amber-300',
                 '科助': 'bg-amber-100 text-amber-800 border-amber-300',
                 '住宿管理員': 'bg-purple-100 text-purple-800 border-purple-300',
@@ -2044,203 +2058,6 @@ async function adminCancelMeeting(meetingId, title) {
 }
 
 // ==========================================
-// 14. 智慧校園 AI 決策與異常預警中樞 (smart_insights)
-// ==========================================
-async function loadSmartInsights() {
-    const overviewBar = document.getElementById('smartRecordsOverviewBar');
-    const container = document.getElementById('smartInsightsContainer');
-    if (!container) return;
-
-    container.innerHTML = '<div class="p-8 text-center text-slate-400">智慧分析引擎交叉比對全校各系統資料庫中...</div>';
-
-    // 1. 取得全校跨模組歷史紀錄總覽
-    try {
-        const overviewRes = await fetch('/api/admin/records/overview');
-        const overviewData = await overviewRes.json().catch(() => ({}));
-        if (overviewData.status === 'success' && overviewData.data && overviewBar) {
-            const counts = overviewData.data;
-            const items = [
-                { label: '全校會議紀錄', count: counts.meetings_count || 0, icon: '📅' },
-                { label: '學生缺曠登記', count: counts.attendance_count || 0, icon: '📋' },
-                { label: '安全稽核軌跡', count: counts.audit_count || 0, icon: '🛡️' },
-                { label: '系統重要通知', count: counts.notices_count || 0, icon: '📢' },
-                { label: '空間借用申請', count: counts.bookings_count || 0, icon: '🏫' },
-                { label: '宿舍進住申請', count: counts.dorm_apps_count || 0, icon: '🛏️' },
-                { label: '校外訪客登記', count: counts.visitor_count || 0, icon: '🚪' }
-            ];
-            overviewBar.innerHTML = items.map(it => `
-                <div class="bg-white border border-slate-200 p-3 rounded-lg shadow-xs flex items-center justify-between">
-                    <div>
-                        <div class="text-[11px] text-slate-500 font-medium">${it.label}</div>
-                        <div class="text-lg font-bold text-slate-900 mt-0.5">${it.count}</div>
-                    </div>
-                    <div class="text-2xl">${it.icon}</div>
-                </div>
-            `).join('');
-        }
-    } catch (e) {
-        console.error('Overview fetch failed:', e);
-    }
-
-    // 2. 取得智慧洞察卡片
-    try {
-        const res = await fetch('/api/admin/smart-insights');
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.status === 'error') {
-            throw new Error(data.message || '無法取得智慧洞察分析');
-        }
-
-        const insights = data.insights || data.data || [];
-        if (insights.length === 0) {
-            container.innerHTML = '<div class="p-8 text-center text-slate-400">目前校園各系統運作完全正常，暫無異常預警或優化建議。</div>';
-            return;
-        }
-
-        const severityStyles = {
-            'high': { border: 'border-rose-300', bg: 'bg-rose-50/50', badge: 'bg-rose-100 text-rose-800 border-rose-300', icon: '🚨 高度警戒' },
-            'medium': { border: 'border-amber-300', bg: 'bg-amber-50/50', badge: 'bg-amber-100 text-amber-800 border-amber-300', icon: '⚠️ 中度注意' },
-            'info': { border: 'border-sky-300', bg: 'bg-sky-50/50', badge: 'bg-sky-100 text-sky-800 border-sky-300', icon: '💡 智慧優化' },
-            'low': { border: 'border-slate-300', bg: 'bg-slate-50/50', badge: 'bg-slate-100 text-slate-700 border-slate-300', icon: 'ℹ️ 常規資訊' }
-        };
-
-        container.innerHTML = insights.map(ins => {
-            const sty = severityStyles[ins.severity] || severityStyles['info'];
-
-            let itemsHtml = '';
-            if (ins.category === 'AI 知識庫擴充推薦' && ins.affected_items && ins.affected_items.length > 0) {
-                itemsHtml = `
-                    <div class="mt-3 bg-white rounded border border-slate-200 divide-y divide-slate-100">
-                        ${ins.affected_items.map(item => `
-                            <div class="p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                                <div>
-                                    <span class="font-bold text-slate-900">「${escapeHtml(item.user_query)}」</span>
-                                    <span class="text-[11px] text-slate-500 font-mono ml-2">(被搜尋 ${item.search_count} 次)</span>
-                                    <div class="text-[11px] text-indigo-700 mt-0.5">
-                                        👉 建議映射標準詞：<span class="font-semibold underline">${escapeHtml(item.suggested_official_term)}</span>
-                                        <span class="text-slate-400">(${escapeHtml(item.suggested_doc || '')})</span>
-                                    </div>
-                                </div>
-                                <button onclick="adoptSynonymRecommendation(${item.query_id}, '${escapeHtml(item.user_query)}', '${escapeHtml(item.suggested_official_term)}')"
-                                    class="shrink-0 bg-sky-700 hover:bg-sky-800 text-white px-3 py-1.5 rounded font-semibold transition text-xs flex items-center gap-1 shadow-xs">
-                                    <span>✨ 一鍵採納為同義詞</span>
-                                </button>
-                            </div>
-                        `).join('')}
-                    </div>
-                `;
-            } else if (ins.category === '學業擋修風險預警' && ins.affected_items && ins.affected_items.length > 0) {
-                itemsHtml = `
-                    <div class="mt-3 overflow-x-auto rounded border border-slate-200 bg-white">
-                        <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-50 text-slate-600 border-b">
-                                <tr>
-                                    <th class="p-2">學號 / 姓名</th>
-                                    <th class="p-2">班級</th>
-                                    <th class="p-2 text-rose-700">不及格之先修科目</th>
-                                    <th class="p-2 text-slate-800">受阻擋無法修習科目</th>
-                                    <th class="p-2 text-right">處理</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100">
-                                ${ins.affected_items.map(item => `
-                                    <tr>
-                                        <td class="p-2 font-mono font-bold text-ukn-800">${escapeHtml(item.student_id)} <span class="font-normal text-slate-700">(${escapeHtml(item.student_name)})</span></td>
-                                        <td class="p-2 text-slate-600">${escapeHtml(item.class_name)}</td>
-                                        <td class="p-2 font-semibold text-rose-700">${escapeHtml(item.failed_course)}</td>
-                                        <td class="p-2 font-semibold text-slate-900">⛔ ${escapeHtml(item.blocked_course)}</td>
-                                        <td class="p-2 text-right">
-                                            <button onclick="switchAdminCoreTab('coursemap')" class="text-indigo-700 hover:underline">查閱擋修規則</button>
-                                        </td>
-                                    </tr>
-                                `).join('')}
-                            </tbody>
-                        </table>
-                    </div>
-                `;
-            } else if (ins.category === '出勤扣考警戒預警' && ins.affected_items && ins.affected_items.length > 0) {
-                itemsHtml = `
-                    <div class="mt-3 overflow-x-auto rounded border border-slate-200 bg-white">
-                        <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-50 text-slate-600 border-b">
-                                <tr>
-                                    <th class="p-2">學號 / 姓名</th>
-                                    <th class="p-2">班級</th>
-                                    <th class="p-2 text-rose-700">累計缺課節數</th>
-                                    <th class="p-2 text-right">操作</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100">
-                                ${ins.affected_items.map(item => `
-                                    <tr>
-                                        <td class="p-2 font-mono font-bold text-ukn-800">${escapeHtml(item.student_id)} <span class="font-normal text-slate-700">(${escapeHtml(item.name)})</span></td>
-                                        <td class="p-2 text-slate-600">${escapeHtml(item.class)}</td>
-                                        <td class="p-2 font-bold text-rose-700">${escapeHtml(item.count)}</td>
-                                        <td class="p-2 text-right">
-                                            <button onclick="switchAdminCoreTab('attendance')" class="bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 px-2 py-1 rounded font-semibold">缺曠預警處理</button>
-                                        </td>
-                                    </tr>
-                                `).join('')}
-                            </tbody>
-                        </table>
-                    </div>
-                `;
-            } else if (ins.affected_items && ins.affected_items.length > 0) {
-                itemsHtml = `
-                    <div class="mt-2 text-xs text-slate-600 space-y-1">
-                        ${ins.affected_items.map(it => `<div>· ${escapeHtml(it.title || '')} (${escapeHtml(it.host || '')} - ${escapeHtml(it.time || '')})</div>`).join('')}
-                    </div>
-                `;
-            }
-
-            return `
-                <div class="p-4 rounded-lg border ${sty.border} ${sty.bg} shadow-xs">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/60 pb-3">
-                        <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 rounded text-[11px] font-bold border ${sty.badge}">${sty.icon}</span>
-                            <h4 class="font-bold text-sm sm:text-base text-slate-900">${escapeHtml(ins.title)}</h4>
-                        </div>
-                        <span class="text-xs font-semibold text-slate-500">分類：${escapeHtml(ins.category)}</span>
-                    </div>
-                    <div class="text-xs text-slate-700 mt-2 leading-relaxed">
-                        ${escapeHtml(ins.summary || '')}
-                    </div>
-                    ${ins.recommendation ? `
-                        <div class="mt-2 text-xs font-semibold text-indigo-900 bg-white/80 p-2.5 rounded border border-indigo-100 flex items-start gap-1.5">
-                            <span class="shrink-0 text-base leading-none">🎯</span>
-                            <span>智慧決策建議：${escapeHtml(ins.recommendation)}</span>
-                        </div>
-                    ` : ''}
-                    ${itemsHtml}
-                </div>
-            `;
-        }).join('');
-
-    } catch (e) {
-        container.innerHTML = `<div class="p-6 text-center text-rose-600">載入失敗：${escapeHtml(e.message)}</div>`;
-    }
-}
-
-async function adoptSynonymRecommendation(queryId, keyword, officialTerm) {
-    if (!confirm(`確定要將學生常見搜尋詞「${keyword}」採納為官方同義詞「${officialTerm}」嗎？\n採納後該未命中問題將標記為已處理，且所有搜尋將立即生效。`)) return;
-    try {
-        await adminFetch('/api/admin/unmatched-queries/convert-synonym', {
-            method: 'POST',
-            body: JSON.stringify({
-                query_id: queryId,
-                user_keyword: keyword,
-                official_term: officialTerm,
-                category_id: 1
-            })
-        });
-
-        showAdminToast(`已成功採納！「${keyword}」已加入同義詞對照表`, 'success');
-        loadSmartInsights();
-    } catch (e) {
-        // error handled by adminFetch
-    }
-}
-
-// ==========================================
 // 全局側邊欄與分頁切換分派器
 // ==========================================
 function toggleSidebar() {
@@ -2288,11 +2105,11 @@ function switchAdminCoreTab(tabName) {
     }
 
     const allPanels = [
-        'dashboard',
+        'dashboard', 'approvals', 'comms', 'reports',
         'users', 'departments', 'coursemap', 'gradreqs', 'categories', 'synonyms', 'rules',
         'audit', 'searchlogs', 'unmatched', 'visitors', 'credits', 'attendance_audit', 'records',
         'missed', 'checklists', 'deadlines', 'feedback', 'links', 'calendar', 'attendance', 'scholarwarn', 'campus', 'faculty', 'conduct', 'anniversary', 'selfcheck',
-        'meetings', 'smartinsights'
+        'meetings'
     ];
 
     allPanels.forEach(p => {
@@ -2315,6 +2132,9 @@ function switchAdminCoreTab(tabName) {
 
     const breadcrumbs = {
         'dashboard': ['總覽中心', '系統數據總覽'],
+        'approvals': ['師生審核與互動', '審核簽核中心'],
+        'comms': ['師生審核與互動', '廣播、停調課與家長留言'],
+        'reports': ['總務與公開服務', '報表與文件庫'],
         // 一、校規與搜尋
         'rules': ['校規與搜尋', '校規法規條文'],
         'categories': ['校規與搜尋', '知識庫分類'],
@@ -2333,22 +2153,21 @@ function switchAdminCoreTab(tabName) {
         'departments': ['公開資訊', '科系與學院'],
         'coursemap': ['公開資訊', '全校課程與擋修'],
         'gradreqs': ['公開資訊', '各系畢業門檻'],
-        'faculty': ['公開資訊', '教師專長與課表'],
+        'faculty': ['公開資訊', '教師專長與辦公室名錄'],
         'campus': ['公開資訊', '空間借用與櫃子繳費'],
         'visitors': ['公開資訊', '校外訪客登記'],
-        'conduct': ['公開資訊', '操行計分規則'],
+        'conduct': ['公開資訊', '操行規則、獎懲與幹部'],
         'credits': ['公開資訊', '學生歷年成績'],
         'attendance_audit': ['公開資訊', '出缺勤紀錄查詢'],
         'attendance': ['公開資訊', '缺曠登記與通知'],
         'records': ['公開資訊', '學生獎懲與幹部'],
-        'scholarwarn': ['公開資訊', '學業與獎助預警推播'],
+        'scholarwarn': ['公開資訊', '學業、獎助與重補修推播'],
         // 四、系統管理
         'users': ['系統管理', '帳號與權限管理'],
         'audit': ['系統管理', '修改紀錄'],
         'selfcheck': ['系統管理', '系統檢測'],
-        // 五、會議與智慧分析
-        'meetings': ['校園與行政', '全校線上會議歷史紀錄'],
-        'smartinsights': ['智慧中樞', '智慧校園 AI 決策洞察']
+        // 五、會議中控
+        'meetings': ['校園與行政', '全校線上會議歷史紀錄']
     };
     if (breadcrumbs[tabName]) {
         const catEl = document.getElementById('breadcrumbCategory');
@@ -2368,7 +2187,14 @@ function switchAdminCoreTab(tabName) {
     }
 
     // 依所切換之分頁即時載入最新資料
-    if (tabName === 'dashboard') { refreshDbStatus(); }
+    if (tabName === 'dashboard') {
+        refreshDbStatus();
+        if (getAdminPageMode() === 'staff' && typeof refreshStaffPendingSummary === 'function') refreshStaffPendingSummary();
+        if (getAdminPageMode() === 'sysadmin') loadSysAdminTeacherReviews();
+    }
+    else if (tabName === 'approvals') { if (typeof loadStaffApprovals === 'function') loadStaffApprovals(); }
+    else if (tabName === 'comms') { if (typeof loadStaffComms === 'function') loadStaffComms(); }
+    else if (tabName === 'reports') { if (typeof loadStaffReports === 'function') loadStaffReports(); }
     else if (tabName === 'users') { loadUsers(); loadForgotPasswordRequests(); }
     else if (tabName === 'departments') loadDepartments();
     else if (tabName === 'coursemap') loadCourseMap();
@@ -2384,8 +2210,14 @@ function switchAdminCoreTab(tabName) {
     else if (tabName === 'records') loadStudentRecordsAudit();
     else if (tabName === 'rules') { if (typeof loadRules === 'function') loadRules(); }
     else if (tabName === 'anniversary') { if (typeof loadAnniversary === 'function') loadAnniversary(); }
-    else if (tabName === 'faculty') { if (typeof loadFacultyAdmin === 'function') loadFacultyAdmin(); }
-    else if (tabName === 'conduct') { if (typeof loadConductRules === 'function') loadConductRules(); }
+    else if (tabName === 'faculty') {
+        if (typeof loadFacultyAdmin === 'function') loadFacultyAdmin();
+        if (typeof loadTeacherDirectoryStaff === 'function') loadTeacherDirectoryStaff();
+    }
+    else if (tabName === 'conduct') {
+        if (typeof loadConductRules === 'function') loadConductRules();
+        if (typeof loadConductRecordsStaff === 'function') loadConductRecordsStaff();
+    }
     else if (tabName === 'campus') { if (typeof loadCampusAdmin === 'function') loadCampusAdmin(); }
     else if (tabName === 'checklists') { if (typeof loadChecklists === 'function') loadChecklists(); }
     else if (tabName === 'deadlines') { if (typeof loadDeadlines === 'function') loadDeadlines(); }
@@ -2396,7 +2228,82 @@ function switchAdminCoreTab(tabName) {
     }
     else if (tabName === 'feedback') { if (typeof loadFeedbackStats === 'function') loadFeedbackStats(); }
     else if (tabName === 'meetings') { loadAdminMeetings(); }
-    else if (tabName === 'smartinsights') { loadSmartInsights(); }
+}
+
+function applyStaffHashNavigation() {
+    if (getAdminPageMode() !== 'staff') return;
+    const raw = (window.location.hash || '').replace(/^#/, '').trim();
+    if (!raw) return;
+    const [tab, sub] = raw.split(':');
+    if (tab === 'approvals' && typeof openStaffApprovals === 'function') {
+        openStaffApprovals(sub || 'apps');
+    } else if (document.getElementById(`panel-${tab}`)) {
+        switchAdminCoreTab(tab);
+    }
+}
+
+async function loadSysAdminTeacherReviews() {
+    const box = document.getElementById('adminPendingTeachersList');
+    const badge = document.getElementById('adminPendingTeachersCount');
+    if (!box) return;
+    try {
+        const res = await fetch('/api/admin/teachers');
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.status !== 'success') return;
+        const pending = (data.data || []).filter(t => t.status === '待審核' && t.pending_action);
+        if (badge) {
+            badge.textContent = String(pending.length);
+            badge.classList.toggle('bg-rose-600', pending.length > 0);
+            badge.classList.toggle('text-white', pending.length > 0);
+            badge.classList.toggle('bg-slate-200', pending.length === 0);
+            badge.classList.toggle('text-slate-600', pending.length === 0);
+        }
+        if (!pending.length) {
+            box.innerHTML = '<div class="text-xs text-slate-500">目前沒有行政人員送審的老師辦公室異動申請。</div>';
+            return;
+        }
+        box.innerHTML = pending.map(t => {
+            const nextData = t.pending_action === '修改' && t.pending_data ? t.pending_data : t;
+            const detail = `${nextData.dept || nextData.unit || ''} · ${nextData.building || ''} ${nextData.office || ''} ${nextData.ext ? '分機 ' + nextData.ext : ''}`.trim();
+            return `
+                <div class="flex flex-wrap items-center justify-between gap-2 border border-amber-200 bg-amber-50/40 rounded-lg px-3 py-2.5 text-xs">
+                    <div class="space-y-0.5">
+                        <div class="flex items-center gap-2">
+                            <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">${escapeHtml(t.pending_action)}</span>
+                            <strong class="text-slate-900 text-sm">${escapeHtml(nextData.name || t.name)}</strong>
+                            <span class="text-slate-500">${escapeHtml(nextData.title || t.title || '')}</span>
+                        </div>
+                        <div class="text-slate-600">${escapeHtml(detail)} · 送審人：${escapeHtml(t.submitted_by || '行政人員')}</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="reviewSysAdminTeacher(${t.id}, '核准')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded font-bold transition">✅ 核准上架</button>
+                        <button type="button" onclick="reviewSysAdminTeacher(${t.id}, '退回')" class="border border-rose-300 text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded font-semibold transition">✕ 退回</button>
+                    </div>
+                </div>`;
+        }).join('');
+    } catch (e) {
+        box.innerHTML = `<div class="text-xs text-rose-600">載入失敗：${escapeHtml(e.message)}</div>`;
+    }
+}
+
+async function reviewSysAdminTeacher(teacherId, decision) {
+    let note = '';
+    if (decision === '退回') {
+        const input = prompt('請填寫退回原因（將回饋給送審的行政人員）：');
+        if (input === null) return;
+        note = input.trim();
+        if (!note) { showAdminToast('退回請填寫原因', 'error'); return; }
+    }
+    try {
+        const res = await adminFetch(`/api/admin/teachers/${teacherId}/review`, {
+            method: 'POST',
+            body: JSON.stringify({ decision, note })
+        });
+        showAdminToast(res.message || `已${decision}`);
+        await loadSysAdminTeacherReviews();
+    } catch (e) {
+        // adminFetch already displays toast
+    }
 }
 
 async function loadPageInitialData() {
@@ -2412,13 +2319,17 @@ async function loadPageInitialData() {
         if (typeof loadAllData === 'function') {
             loadAllData();
         }
+        if (typeof refreshStaffPendingSummary === 'function') {
+            refreshStaffPendingSummary();
+        }
+        applyStaffHashNavigation();
     } else if (mode === 'sysadmin') {
-        // 系統管理員後台：專注於帳號治理、科系主檔、稽核日誌、會議中控與 AI 決策洞察
+        // 系統管理員後台：專注於帳號治理、科系主檔、稽核日誌、全校會議紀錄與老師辦公室異動審核
         loadUsers();
         loadDepartments();
         loadAuditLogs();
         loadAdminMeetings();
-        loadSmartInsights();
+        loadSysAdminTeacherReviews();
     } else {
         // 既有 admin-core.html 相容模式
         if (isCurrentSysAdmin()) {
@@ -2433,12 +2344,14 @@ async function loadPageInitialData() {
     }
 }
 
+window.addEventListener('hashchange', applyStaffHashNavigation);
+
 // 啟動時自動載入核心資料與狀態
 async function loadAllCoreAdminData() {
     const mode = getAdminPageMode();
     const allowedRoles = mode === 'staff'
         ? [...SYS_ADMIN_ROLES_JS, ...STAFF_ADMIN_ROLES_JS]
-        : (mode === 'sysadmin' ? SYS_ADMIN_ROLES_JS : [...SYS_ADMIN_ROLES_JS, '內容管理人員']);
+        : (mode === 'sysadmin' ? SYS_ADMIN_ROLES_JS : [...SYS_ADMIN_ROLES_JS, '行政人員', '內容管理人員']);
     try {
         const meRes = await fetch('/api/auth/me');
         const meData = await meRes.json().catch(() => ({}));

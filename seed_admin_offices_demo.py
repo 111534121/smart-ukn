@@ -20,13 +20,13 @@ def main():
         for person in demo_people:
             existing = app.fetch_db_rows('SELECT username, role, full_name FROM users WHERE username=%s', (person['username'],))
             if existing:
-                if existing[0]['role'] != '教職員' or existing[0]['full_name'] != person['full_name']:
+                if existing[0]['role'] != '行政人員' or existing[0]['full_name'] != person['full_name']:
                     raise RuntimeError('示範帳號名稱與既有使用者衝突：' + person['username'])
                 if person['username'] == 'dorm_demo':
                     app.db_execute('UPDATE users SET can_manage_dorm=1 WHERE username=%s', ('dorm_demo',))
                 continue
             app.db_execute('INSERT INTO users (username,password_hash,role,full_name,can_manage_dorm) VALUES (%s,%s,%s,%s,%s)',
-                           (person['username'], app._DEMO_PW_123456, '教職員', person['full_name'],
+                           (person['username'], app._DEMO_PW_123456, '行政人員', person['full_name'],
                             1 if person['username'] == 'dorm_demo' else 0))
 
     clients = {}

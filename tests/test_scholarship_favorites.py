@@ -73,3 +73,34 @@ def test_board_keeps_positions_of_favorited_scholarships(client, login):
     fav(client, "SCH03")
     res = client.put("/api/campus/certs/board", json={"positions": {"sch-SCH03": {"x": 0.5, "y": 0.5, "z": 1}}})
     assert res.get_json()["layout"] == {"sch-SCH03": {"x": 0.5, "y": 0.5, "z": 1}}
+
+
+def checks(client, sid, values):
+    return client.put(f"/api/campus/scholarships/{sid}/checks", json={"checks": values})
+
+
+def test_scholarship_checks_are_saved_for_the_student(login):
+    c = login("student1")
+    n = len(sch(c, "SCH01")["criteria"])
+    values = [i % 2 == 0 for i in range(n)]
+    assert checks(c, "SCH01", values).status_code == 200
+    # 重新登入後還在
+    c = login("student1")
+    item = sch(c, "SCH01")
+    assert item["can_check"] is True
+    assert [x["checked"] for x in item["criteria"]] == values
+
+
+def test_expired_scholarship_cannot_be_checked(login):
+    c = login("student1")
+    item = sch(c, "SCH08")
+    assert item["expired"] and item["can_check"] is False
+    assert checks(c, "SCH08", [True] * len(item["criteria"])).status_code == 400
+
+
+def test_guest_and_staff_cannot_check_scholarship(client, login):
+    assert all(s["can_check"] is False for s in client.get("/api/campus/scholarships").get_json()["data"])
+    assert checks(client, "SCH01", [True]).status_code == 401
+    t = login("teacher1")
+    assert all(s["can_check"] is False for s in t.get("/api/campus/scholarships").get_json()["data"])
+    assert checks(t, "SCH01", [True]).status_code == 403

@@ -1,6 +1,6 @@
 """官網行政單位名稱；以下申辦流程為可編修的操作示範，非正式規章。"""
 SOURCE = 'https://web.ukn.edu.tw/m/412-1000-377.php'
-WORK_ROLES = ('教職員', '內容管理人員', '處室承辦', '科助', '住宿管理員', '管理員', '系統管理員')
+WORK_ROLES = ('行政人員', '教職員', '內容管理人員', '處室承辦', '科助', '住宿管理員', '管理員', '系統管理員')
 DEPARTMENTS = [('LTC','長期照護學系'),('ECE','嬰幼兒保育學系'),('NUR','護理科（五專）'),('OPT','視光科（五專）'),
                ('BA','企業管理學系（科）'),('CS','資訊管理科（五專）'),('ANI','數位影視動畫科（五專）'),('ENG','應用外語科（五專）')]
 GROUPS = [
@@ -43,7 +43,7 @@ UNITS = [
 ]
 OFFICES = [u[1] for u in UNITS] + [parent+'／'+group for _,parent,group,_ in GROUPS] + [name+'／科辦公室' for _,name in DEPARTMENTS] + ['學生事務處／住宿管理']
 # 舊版本的處室與申請名稱繼續接受，但畫面統一使用官網全名。
-ALIASES = {'學務處': '學生事務處', '研發處': '研究發展處'}
+ALIASES = {'學務處': '學生事務處', '研發處': '研究發展處', '圖書資訊中心': '資訊暨圖書中心'}
 LEGACY_KINDS = {'學籍與成績': '教務處', '獎助與學生事務': '學生事務處',
                 '報帳與設備': '總務處', '實習與就業': '研究發展處', '其他諮詢': '秘書室'}
 
@@ -140,4 +140,4 @@ def demo_accounts():
             {'username':'demo_assistant_'+code.lower(),'full_name':name+'科助','office':name+'／科辦公室',
              'role':'科助','type':'assistant','dept_id':code}
             for code,name in DEPARTMENTS] + [
-            {'username':'dorm_demo','full_name':'宿舍管理示範員','office':'學生事務處／住宿管理','role':'教職員','type':'dorm'}]
+            {'username':'dorm_demo','full_name':'宿舍管理示範員','office':'學生事務處／住宿管理','role':'行政人員','type':'dorm'}]
