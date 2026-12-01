@@ -1774,7 +1774,9 @@ def convert_unmatched_to_synonym():
 def update_unmatched_status(query_id):
     data = request.get_json() or {}
     new_status = data.get("status", "待處理").strip()
-    allowed_statuses = {"待處理", "已轉同義詞", "已新增法規", "已忽略"}
+    if new_status == "已新增法規":
+        new_status = "已建條文"
+    allowed_statuses = {"待處理", "已轉同義詞", "已建條文", "已忽略"}
     if new_status not in allowed_statuses:
         return jsonify({"status": "error", "message": f"不合法的處理狀態：{new_status}"}), 400
     before = admin_db.query_one("SELECT * FROM unmatched_queries WHERE query_id = %s", (query_id,))

@@ -853,6 +853,35 @@ def my_seal():
                     "max_kb": SEAL_MAX_KB}), 200
 
 
+def _sync_user_seal_db(username, stored_filename, original_filename="", file_size=0, mime_type="image/png"):
+    """將印章／手寫簽名同步至 MySQL user_seals 資料表（離線或無此表時靜默略過）"""
+    if not getattr(deps, "db_execute", None):
+        return
+    try:
+        deps.db_execute(
+            "INSERT INTO user_seals (username, seal_filename, original_filename, file_size, mime_type, is_active) "
+            "VALUES (%s, %s, %s, %s, %s, 1) "
+            "ON DUPLICATE KEY UPDATE seal_filename = VALUES(seal_filename), original_filename = VALUES(original_filename), "
+            "file_size = VALUES(file_size), mime_type = VALUES(mime_type), is_active = 1, updated_at = CURRENT_TIMESTAMP",
+            (username, stored_filename, original_filename, int(file_size or 0), mime_type)
+        )
+    except Exception:
+        pass
+
+
+def _deactivate_user_seal_db(username):
+    """恢復姓名刻章時停用 user_seals 中該帳號的圖片印章紀錄"""
+    if not getattr(deps, "db_execute", None):
+        return
+    try:
+        deps.db_execute(
+            "UPDATE user_seals SET is_active = 0, updated_at = CURRENT_TIMESTAMP WHERE username = %s",
+            (username,)
+        )
+    except Exception:
+        pass
+
+
 @bp.route("/api/seals/mine", methods=["POST"])
 def upload_my_seal():
     denied = _seal_auth()
@@ -861,9 +890,15 @@ def upload_my_seal():
     f = request.files.get("seal")
     if not f or not f.filename:
         return _error("請選擇印章圖檔")
-    message, _ = seal_store().save(session["username"], os.path.basename(f.filename), f.read())
+    raw_name = os.path.basename(f.filename)
+    raw_bytes = f.read()
+    message, stored = seal_store().save(session["username"], raw_name, raw_bytes)
     if message:
         return _error(message)
+    ext = raw_name.rsplit(".", 1)[-1].lower() if "." in raw_name else "png"
+    mime_type = "image/png" if ext == "png" else "image/jpeg"
+    _sync_user_seal_db(session["username"], stored, raw_name, len(raw_bytes), mime_type)
+    deps.write_audit_log("user_seals", session["username"], "修改", after={"seal_filename": stored, "original_filename": raw_name})
     return jsonify({"status": "success", "message": "已換成你上傳的印章，之後核准都蓋這顆（之前蓋過的不受影響）"}), 200
 
 
@@ -873,6 +908,8 @@ def reset_my_seal():
     if denied:
         return denied
     seal_store().reset(session["username"])
+    _deactivate_user_seal_db(session["username"])
+    deps.write_audit_log("user_seals", session["username"], "刪除", after={"is_active": 0})
     return jsonify({"status": "success", "message": "已改回系統依姓名刻的章"}), 200
 
 
@@ -967,9 +1004,11 @@ def submit_signature(token):
     f = request.files.get("signature")
     if not f:
         return _error("沒有收到簽名")
-    message, _ = store.save(info["username"], "signature.png", f.read(), prefix="sig")
+    raw_bytes = f.read()
+    message, stored = store.save(info["username"], "signature.png", raw_bytes, prefix="sig")
     if message:
         return _error(message)
+    _sync_user_seal_db(info["username"], stored, "signature.png", len(raw_bytes), "image/png")
     store.use_sign_token(token)
     return jsonify({"status": "success", "message": "簽名已儲存，之後核准時就蓋這個簽名"}), 200
 
