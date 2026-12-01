@@ -303,17 +303,6 @@
             display: none;
         }
 
-        .ukn-topbar {
-            background: #00295f;
-            color: #e1e8f3;
-            border-bottom: 3px solid #ff5511;
-        }
-
-        .ukn-topbar a,
-        .ukn-topbar button {
-            color: #fff;
-        }
-
         .mega-btn {
             color: #333;
             padding: 12px 18px;
@@ -588,42 +577,6 @@
 
     <!-- 頁首 (版型參考臺大官網：上方工具列 + 校徽 + 分組大選單) -->
     <header class="ukn-header sticky top-0 z-40">
-        <!-- 上方工具列：日期週次、天氣、快速連結、帳號 -->
-        <div class="ukn-topbar text-[12px]">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 h-9">
-                <div class="flex items-center gap-3 min-w-0 overflow-hidden">
-                    <span id="radarWeekText" class="whitespace-nowrap">本學期</span>
-                    <button type="button" onclick="switchTab('tab-traffic')" id="topbarWeather"
-                        class="hidden sm:inline-flex items-center gap-1 hover:underline whitespace-nowrap"
-                        title="查看天氣與交通"></button>
-                </div>
-                <div class="flex items-center gap-3 sm:gap-4 shrink-0">
-                    <button type="button" id="tourReplayBtn" onclick="startSiteTour()"
-                        class="inline-flex items-center gap-1 opacity-80 hover:opacity-100 hover:underline whitespace-nowrap"
-                        title="重新觀看網站導覽" aria-label="重新觀看網站導覽">🧭<span>導覽</span></button>
-                    <button type="button" onclick="openFormsFinder()"
-                        class="inline-flex items-center gap-1 hover:underline whitespace-nowrap" title="查詢與下載申請表單"
-                        aria-label="查詢與下載申請表單">📄<span>表單</span></button>
-                    <button type="button" onclick="switchTab('tab-map')"
-                        class="topbar-quick hidden md:inline hover:underline">校園地圖</button>
-                    <button type="button" onclick="switchTab('tab-traffic')"
-                        class="topbar-quick hidden md:inline hover:underline">交通資訊</button>
-                    <button type="button" onclick="switchTab('tab-links')"
-                        class="topbar-quick hidden md:inline hover:underline">常用系統</button>
-                    <button type="button" id="fontSizeBtn" onclick="cycleFontSize()"
-                        class="hover:underline whitespace-nowrap" title="調整字體大小">字級：<span
-                            id="fontSizeText">標準</span></button>
-                    <button type="button" id="notifyBellBtn" onclick="switchTab('tab-notices')"
-                        class="hidden relative hover:underline" title="班級通知">
-                        🔔<span id="notifyBellCount"
-                            class="hidden absolute -top-1.5 -right-2.5 bg-accent-500 text-white text-[10px] font-bold rounded-full min-w-4 h-4 px-1 leading-4 text-center"></span>
-                    </button>
-                    <a href="/admin" target="_blank" id="adminEntryLink" class="hidden hover:underline">校務管理後台 ↗</a>
-                    <a href="/login" id="loginLink" class="font-bold hover:underline">登入</a>
-                </div>
-            </div>
-        </div>
-
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center gap-4 py-3">
                 <a href="#home" onclick="switchTab('tab-home'); return false;" class="flex items-center gap-3 min-w-0">
@@ -635,6 +588,14 @@
                 </a>
 
                 <div id="headerActions" class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                    <!-- 老師、行政人員的待辦通知鈴鐺 (原本在上方工具列) -->
+                    <button type="button" id="notifyBellBtn" onclick="switchTab('tab-notices')"
+                        class="hidden relative p-2 rounded-full text-slate-600 hover:text-ukn-800 hover:bg-slate-100" title="待辦通知">
+                        🔔<span id="notifyBellCount"
+                            class="hidden absolute -top-0.5 -right-0.5 bg-accent-500 text-white text-[10px] font-bold rounded-full min-w-4 h-4 px-1 leading-4 text-center"></span>
+                    </button>
+                    <a href="/admin" target="_blank" id="adminEntryLink"
+                        class="hidden text-xs border border-ukn-200 text-ukn-800 hover:bg-ukn-50 px-3 py-1.5 rounded whitespace-nowrap">校務管理後台 ↗</a>
                     <!-- 通知鈴鐺按鈕 (Notification Bell) -->
                     <div class="relative" id="notificationDropdownContainer">
                         <button id="notificationBellBtn" onclick="toggleNotificationMenu(event)"
@@ -698,6 +659,8 @@
                         </div>
                         <div class="text-[11px] text-slate-500 hidden md:block" id="userSubInfo"></div>
                     </div>
+                    <a href="/login" id="loginLink"
+                        class="text-xs font-bold border border-ukn-700 text-ukn-800 hover:bg-ukn-50 px-3 py-1.5 rounded whitespace-nowrap">登入</a>
                     <button type="button" id="logoutBtn" onclick="logoutUser()"
                         class="hidden text-xs border border-slate-300 text-slate-600 hover:border-ukn-700 hover:text-ukn-800 px-3 py-1.5 rounded transition whitespace-nowrap">登出</button>
                     <button type="button" id="mobileMenuBtn" onclick="toggleMobileMenu()"
@@ -889,23 +852,6 @@
                     <p id="portalSearchStatus" role="status" aria-live="polite"></p>
                     <div id="portalResultList"></div>
                 </section>
-            </section>
-            <section class="portal-audiences" aria-labelledby="portalAudienceTitle">
-                <div class="portal-section-heading">
-                    <div>
-                        <p class="portal-eyebrow">YOUR CAMPUS, YOUR WAY</p>
-                        <h2 id="portalAudienceTitle">從你的身分開始</h2>
-                    </div>
-                    <p>選擇入口，快速找到需要的服務</p>
-                </div>
-                <div id="portalAudienceButtons" class="portal-audience-buttons" role="group" aria-label="選擇服務身分"></div>
-                <div class="portal-audience-detail">
-                    <div>
-                        <h3 id="portalAudienceName"></h3>
-                        <p id="portalAudienceHint"></p>
-                    </div>
-                    <div id="portalAudienceLinks" class="portal-audience-links"></div>
-                </div>
             </section>
 
             <section id="campusAccessSection" class="campus-access" aria-labelledby="campusAccessHeading">
@@ -2967,7 +2913,8 @@
                 const res = await fetch('/api/calendar/current-week');
                 const data = await res.json();
                 if (data.status === 'success') {
-                    document.getElementById('radarWeekText').textContent = `${data.semester_name} 第 ${data.current_week} 週`;
+                    const weekEl = document.getElementById('radarWeekText');
+                    if (weekEl) weekEl.textContent = `${data.semester_name} 第 ${data.current_week} 週`;
                     document.getElementById('calendarYearText').textContent = `${data.academic_year} 學年度`;
                     renderRadarPills(data.active_highlights);
                 }
@@ -4591,8 +4538,8 @@
         // 分頁切換 switchTab()：見 campus-shell.js (同步網址 #hash、選單反白、分頁第一次打開時才載入資料)
     </script>
     <script src="/js/field-validate.js"></script>
-    <script src="/js/campus-shell.js?v=20261201-merge"></script>
-    <script src="/js/home-portal.js?v=52"></script>
+    <script src="/js/campus-shell.js?v=20261201-no-topbar"></script>
+    <script src="/js/home-portal.js?v=53"></script>
     <script src="/js/campus-access.js?v=50"></script>
     <script src="/js/campus-features.js?v=20261130-cert-select"></script>
     <script src="/js/campus-life.js?v=20261128-merge"></script>
@@ -4603,8 +4550,8 @@
     <script src="/js/retake.js?v=20261109"></script>
     <script src="/js/forms-finder.js?v=20261029"></script>
     <script src="/js/meetings.js?v=20261029b"></script>
-    <script src="/js/assistant.js?v=20261130-smart-search"></script>
-    <script src="/js/tour.js?v=20261130-smart-search"></script>
+    <script src="/js/assistant.js?v=20261201-map2"></script>
+    <script src="/js/tour.js?v=20261201-no-topbar"></script>
     <script src="/js/anniversary.js"></script>
     <script>
         // PWA：註冊 Service Worker (需 https 或 localhost 才會生效)

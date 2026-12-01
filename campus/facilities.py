@@ -5,6 +5,7 @@
 教室租借與櫃子租借的預約紀錄交給 campus/facilities_store.py：有 MySQL 表時走資料庫，
 連不上或還沒建表則退回 data/campus_store.json。
 """
+import re
 from datetime import datetime, date, timedelta
 
 from flask import Blueprint, request
@@ -224,6 +225,61 @@ def find_place():
         # 沒登錄的教室代碼，以『A402 = A 棟 4 樓』規則推算
         results.append({"type": "教室", "name": q, "where": f"{b[q[0]]['name']} {q[1]} 樓 (依教室代碼推算)", "building": q[0]})
     return ok(data=results)
+
+
+# 處室常見簡稱 → OFFICES 的名稱
+OFFICE_ALIASES = {"課務組": "教務處課程與教學組 (課務組)", "註冊組": "教務處註冊組", "教務處": "教務處註冊組",
+                  "生輔組": "學務處生活輔導組", "學務處": "學務處生活輔導組", "生活輔導組": "學務處生活輔導組",
+                  "學輔中心": "學生輔導中心", "輔導中心": "學生輔導中心", "諮商": "學生輔導中心", "舍監": "宿舍 (生輔組舍監)"}
+PLACE_CUES = ("在哪", "哪裡", "哪棟", "幾樓", "位置", "怎麼去", "怎麼走", "辦公室", "研究室", "教室", "地圖", "找老師")
+
+
+def search_places(text, cue_required=True):
+    """智慧搜尋用：從一句話找出提到的地點 (大樓、教室、處室、老師)，回傳所有可能的結果。
+    cue_required=True 時，問題裡要有「在哪、幾樓、辦公室…」這類問位置的詞，或直接是教室代碼 / 老師全名，才回傳"""
+    q = str(text or "").strip()
+    qu = q.upper()
+    has_cue = any(c in q for c in PLACE_CUES)
+    b = {x["code"]: x for x in CAMPUS_BUILDINGS}
+    found = []
+
+    def add(kind, name, where, building, query):
+        if building in b and not any(f["name"] == name for f in found):
+            found.append({"type": kind, "name": name, "where": where, "building": building,
+                          "building_name": b[building]["name"], "query": query})
+
+    for code in re.findall(r"\b([A-Z])(\d)(\d{2})\b", qu):
+        room_id = "".join(code)
+        r = next((r for r in ROOMS if r["room_id"] == room_id), None)
+        if r:
+            add("教室", r["name"], f"{b[r['building']]['name']} {r['floor']} 樓", r["building"], room_id)
+        elif code[0] in b and 1 <= int(code[1]) <= b[code[0]]["floors"]:
+            add("教室", room_id, f"{b[code[0]]['name']} {code[1]} 樓 (依教室代碼推算)", code[0], room_id)
+    teachers = [t for t in published_teachers() if t.get("building") in b]
+    for t in teachers:
+        if t["name"] in q:
+            add("老師", f"{t['name']} 老師", f"{b[t['building']]['name']} {t['floor']} 樓 {t['office']}", t["building"], t["name"])
+    if not (has_cue or found) and cue_required:
+        return []
+    for x in CAMPUS_BUILDINGS:
+        if x["name"] in q:
+            add("建築物", x["name"], x["desc"], x["code"], x["name"])
+    for alias, full in OFFICE_ALIASES.items():
+        o = next((o for o in OFFICES if o["name"] == full), None)
+        if o and (alias in q or o["name"] in q):
+            add("處室", o["name"], f"{o['location']} · {o['phone']}", o["building"], o["name"])
+    for o in OFFICES:
+        if o["name"].split(" ")[0] in q:
+            add("處室", o["name"], f"{o['location']} · {o['phone']}", o["building"], o["name"])
+    for r in ROOMS:
+        if r["room_id"] in qu or r["name"].split(" ", 1)[-1] in q:
+            add("教室", r["name"], f"{b[r['building']]['name']} {r['floor']} 樓", r["building"], r["room_id"])
+    # 「彭老師在哪」：只有姓氏時，列出所有同姓的老師
+    for surname in re.findall(r"(.)老師", q):
+        for t in teachers:
+            if t["name"].startswith(surname):
+                add("老師", f"{t['name']} 老師", f"{b[t['building']]['name']} {t['floor']} 樓 {t['office']}", t["building"], t["name"])
+    return found
 
 
 # ---------- 老師辦公室與目前狀態 ----------
