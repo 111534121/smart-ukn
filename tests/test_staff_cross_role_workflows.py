@@ -427,3 +427,196 @@ def test_staff_admin_and_workbench_static_integrity(client):
             if not ok_route:
                 unmatched.append((label, u))
     assert not unmatched, f"發現無對應後端路由的前端 API 呼叫：{unmatched}"
+
+    # 7. 前端表單欄位與後端 ENUM / 資料表欄位完全一致
+    assert '<option value="警告">警告</option>' in staff_html
+    assert '<option value="申誡">' not in staff_html
+    assert '<th class="p-3">所屬分類</th>' in staff_html
+    assert 'accept="image/png,image/jpeg" class="hidden" onchange="uploadStaffSeal(this)"' in staff_html
+    assert "'課程小老師'" in hub_js
+    assert "'小老師'" not in hub_js
+    assert "sId === 'mSynCategory'" in core_js
+
+
+def test_scholarship_ensure_table_auto_creates_when_mysql_online(monkeypatch):
+    """MySQL 連線正常但尚未建表時，scholarship_apply._ensure_table() 應自動建立資料表；離線時不誤設旗標"""
+    executed = []
+    monkeypatch.setattr(sch_module, "_table_ready", False)
+    monkeypatch.setattr(sch_module.deps, "fetch_db_rows", lambda sql, params=(): None)
+    monkeypatch.setattr(sch_module.deps, "db_execute", lambda sql, params=(): executed.append(sql) or {"rowcount": 0})
+    # MySQL 離線：不應執行建表也不應標記 ready
+    assert sch_module._ensure_table() is False
+    assert sch_module._table_ready is False
+    assert not executed
+
+    # 模擬 MySQL 連線正常 (SELECT 1 成功) 但表尚不存在
+    def fake_fetch(sql, params=()):
+        if "FROM scholarship_applications" in sql:
+            return None
+        if sql.strip() == "SELECT 1":
+            return [{"1": 1}]
+        return []
+
+    monkeypatch.setattr(sch_module.deps, "fetch_db_rows", fake_fetch)
+    assert sch_module._ensure_table() is True
+    assert sch_module._table_ready is True
+    assert any("CREATE TABLE IF NOT EXISTS `scholarship_applications`" in s for s in executed)
+
+
+def test_admin_cases_mysql_persistence_and_office_aliases(monkeypatch):
+    """確認 admin_cases 在 MySQL 連線狀態下完整走 INSERT / UPDATE / SELECT 與樂觀鎖，並涵蓋常用處室別名"""
+    from campus import admin_cases as ac
+    from campus import office_catalog as catalog
+
+    # 常用處室簡稱別名須能正規化到正式承辦處室
+    assert catalog.canonical("實習就業輔導處") == "研究發展處"
+    assert catalog.canonical("資訊管理科") == "資訊管理科（五專）／科辦公室"
+    assert catalog.canonical("護理科") == "護理科（五專）／科辦公室"
+
+    # 模擬 MySQL admin_cases 資料表儲存
+    db_rows = {}
+    seq = {"n": 0}
+
+    def fake_fetch(sql, params=()):
+        if "SELECT COUNT(*) AS n FROM admin_cases" in sql:
+            return [{"n": len(db_rows)}]
+        if "FROM admin_cases WHERE id = %s" in sql:
+            row = db_rows.get(int(params[0]))
+            return [dict(row)] if row else []
+        if "FROM admin_cases ORDER BY id ASC" in sql:
+            return [dict(db_rows[k]) for k in sorted(db_rows)]
+        return None
+
+    def fake_exec(sql, params=()):
+        if sql.startswith("INSERT INTO admin_cases"):
+            seq["n"] += 1
+            cid = seq["n"]
+            rev, office, applicant, status, payload = params
+            db_rows[cid] = {
+                "id": cid, "revision": rev, "office": office,
+                "applicant_username": applicant, "status": status, "payload_json": payload,
+            }
+            return {"lastrowid": cid, "rowcount": 1}
+        if sql.startswith("UPDATE admin_cases SET payload_json = %s WHERE id = %s"):
+            payload, cid = params
+            db_rows[int(cid)]["payload_json"] = payload
+            return {"rowcount": 1}
+        if sql.startswith("UPDATE admin_cases SET revision = %s"):
+            rev, office, applicant, status, payload, cid, expected_rev = params
+            row = db_rows.get(int(cid))
+            if not row or int(row["revision"]) != int(expected_rev):
+                return {"rowcount": 0}
+            row.update({
+                "revision": rev, "office": office, "applicant_username": applicant,
+                "status": status, "payload_json": payload,
+            })
+            return {"rowcount": 1}
+        return None
+
+    monkeypatch.setattr(ac.deps, "fetch_db_rows", fake_fetch)
+    monkeypatch.setattr(ac.deps, "db_execute", fake_exec)
+
+    assert ac.use_db() is True
+    inserted = ac.insert_case({
+        "revision": 1, "office": "教務處", "applicant_username": "student1",
+        "status": "待受理", "title": "測試案件", "history": [], "files": [],
+    })
+    assert inserted["id"] == 1
+    fetched = ac.get_case(1)
+    assert fetched["title"] == "測試案件" and fetched["office"] == "教務處"
+
+    # 樂觀鎖版本衝突必須拒絕，正確版本號才寫入
+    fetched["revision"] = 2
+    fetched["status"] = "處理中"
+    assert ac.save_case(fetched, expected_revision=99) is False
+    assert ac.save_case(fetched, expected_revision=1) is True
+    assert ac.get_case(1)["status"] == "處理中"
+    assert len(ac.cases()) == 1
+
+
+def test_user_seals_sync_to_database_on_upload_and_delete(client, login, staff_account, isolated_uploads, monkeypatch):
+    """確認行政人員上傳／移除電子印章時會同步寫入 user_seals 資料表"""
+    sql_log = []
+
+    def spy_exec(sql, params=()):
+        sql_log.append((sql, params))
+        return {"rowcount": 1, "lastrowid": 1}
+
+    monkeypatch.setattr(apps_module.deps, "db_execute", spy_exec)
+    login(*staff_account)
+
+    # 最小合法 PNG 檔（1x1 RGBA）
+    import base64
+    png_bytes = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    )
+    r_up = client.post(
+        "/api/seals/mine",
+        data={"seal": (io.BytesIO(png_bytes), "staff_seal.png")},
+        content_type="multipart/form-data",
+    )
+    assert r_up.status_code == 200, r_up.get_json()
+    assert any("INSERT INTO user_seals" in s for s, _ in sql_log)
+
+    r_del = client.delete("/api/seals/mine")
+    assert r_del.status_code == 200, r_del.get_json()
+    assert any("UPDATE user_seals SET is_active = 0" in s for s, _ in sql_log)
+
+
+def test_rules_accept_dynamic_knowledge_categories_and_unmatched_status_alias(client, login, staff_account, monkeypatch):
+    """確認 /api/rules 讀取動態知識分類，且未匹配詞彙狀態同時相容「已新增法規」與「已建條文」"""
+    import admin_core
+
+    login(*staff_account)
+
+    # 模擬資料庫已新增編號 99 的知識分類
+    monkeypatch.setattr(
+        app_module,
+        "load_knowledge_categories",
+        lambda: list(app_module.DEMO_CATEGORIES) + [{"category_id": 99, "category_name": "測試新分類", "description": ""}],
+    )
+    payload, err = app_module.parse_rule_payload({
+        "category_id": 99,
+        "subcategory": "測試分類",
+        "keyword": "測試關鍵字",
+        "content": "條文內容",
+    })
+    assert err is None and payload["category_id"] == 99
+
+    # 測試未匹配詞彙狀態相容「已新增法規」自動正規化為「已建條文」
+    captured = []
+
+    def fake_query_one(sql, params=()):
+        if "FROM users" in sql:
+            return {"permissions": "查看,建立,修改,刪除", "role": "行政人員", "is_active": 1}
+        return {"query_id": 77, "query_text": "測試未匹配詞", "status": "待處理"}
+
+    monkeypatch.setattr(admin_core.admin_db, "query_one", fake_query_one)
+    monkeypatch.setattr(
+        admin_core.admin_db,
+        "execute_db",
+        lambda sql, params=(): captured.append((sql, params)) or 1,
+    )
+    monkeypatch.setattr(admin_core.admin_db, "log_audit_trail", lambda *a, **kw: None)
+
+    r_st = client.put("/api/admin/unmatched-queries/77/status", json={"status": "已新增法規"})
+    assert r_st.status_code == 200, r_st.get_json()
+    assert any(params == ("已建條文", 77) for _, params in captured)
+
+
+def test_can_manage_dorm_supports_staff_role_flag_strictly(monkeypatch):
+    """行政人員僅在 can_manage_dorm=1 時具備宿舍管理權限，一般行政人員 (0) 嚴格隔離"""
+    from campus import services as svc
+
+    monkeypatch.setattr(svc.deps, "fetch_db_rows", lambda sql, params=(): None)
+    assert svc.can_manage_dorm({"username": "a1", "role": "行政人員", "can_manage_dorm": 1}) is True
+    assert svc.can_manage_dorm({"username": "a2", "role": "行政人員", "can_manage_dorm": 0}) is False
+
+    # DB 有查到紀錄時須依資料庫 can_manage_dorm 判定
+    monkeypatch.setattr(
+        svc.deps,
+        "fetch_db_rows",
+        lambda sql, params=(): [{"role": "行政人員", "can_manage_dorm": 1 if params == ("a1",) else 0}],
+    )
+    assert svc.can_manage_dorm({"username": "a1", "role": "行政人員", "can_manage_dorm": 0}) is True
+    assert svc.can_manage_dorm({"username": "a2", "role": "行政人員", "can_manage_dorm": 1}) is False

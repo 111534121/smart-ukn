@@ -1414,14 +1414,18 @@ function updateCategoryDropdowns(cats) {
         const el = document.getElementById(sId);
         if (!el) return;
         const currentVal = el.value;
-        el.innerHTML = '<option value="">(未分類)</option>';
+        el.innerHTML = sId === 'mSynCategory' ? '<option value="">(全站通用 / 未分類)</option>' : '';
         cats.forEach(c => {
             const opt = document.createElement('option');
             opt.value = c.category_id;
             opt.textContent = `${c.icon || '📖'} ${c.category_name}`;
             el.appendChild(opt);
         });
-        if (currentVal) el.value = currentVal;
+        if (currentVal && [...el.options].some(o => o.value === currentVal)) {
+            el.value = currentVal;
+        } else if (sId !== 'mSynCategory' && cats.length > 0) {
+            el.value = String(cats[0].category_id);
+        }
     });
 }
 

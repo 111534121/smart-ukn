@@ -38,6 +38,42 @@ FILE_SIGNATURES = {"pdf": (b"%PDF",), "png": (b"\x89PNG",), "jpg": (b"\xff\xd8\x
 
 DEMO_APPLICATIONS = []  # MySQL 離線時暫存在記憶體
 
+TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS `scholarship_applications` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `student_id` varchar(20) NOT NULL,
+  `scholarship_id` int(11) NOT NULL,
+  `scholarship_name` varchar(100) NOT NULL,
+  `status` varchar(10) NOT NULL DEFAULT '審核中' COMMENT '審核中/已核准/已退回/已撤回',
+  `files_json` text NOT NULL COMMENT '上傳文件：原始檔名、存放檔名、大小、SHA-256',
+  `note` varchar(300) DEFAULT NULL COMMENT '學生備註',
+  `review_note` varchar(200) DEFAULT NULL,
+  `reviewer` varchar(50) DEFAULT NULL,
+  `reviewed_at` datetime DEFAULT NULL,
+  `stamp_json` text DEFAULT NULL COMMENT '電子章：核定字號、承辦、時間、驗證碼',
+  `submitted_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_sch_app_student` (`student_id`),
+  KEY `idx_sch_app_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='獎助學金線上申請與審核紀錄'
+"""
+_table_ready = False
+
+
+def _ensure_table():
+    """MySQL 連線正常但尚未建立 scholarship_applications 表時自動建立（離線展示或單元測試時略過）"""
+    global _table_ready
+    if _table_ready:
+        return True
+    if deps.fetch_db_rows("SELECT 1 FROM scholarship_applications LIMIT 1") is not None:
+        _table_ready = True
+        return True
+    if deps.fetch_db_rows("SELECT 1") is not None:
+        if deps.db_execute(TABLE_SQL) is not None:
+            _table_ready = True
+            return True
+    return False
+
 
 def init_app(app, app_deps):
     deps.__dict__.update(app_deps.__dict__)
@@ -81,6 +117,7 @@ def _row(r):
 
 
 def load_applications(student_id=None):
+    _ensure_table()
     sql, params = "SELECT * FROM scholarship_applications", ()
     if student_id:
         sql, params = sql + " WHERE student_id = %s", (student_id,)
@@ -92,6 +129,7 @@ def load_applications(student_id=None):
 
 
 def get_application(app_id):
+    _ensure_table()
     rows = deps.fetch_db_rows("SELECT * FROM scholarship_applications WHERE id = %s", (app_id,))
     if rows is None:
         rows = [a for a in DEMO_APPLICATIONS if a["id"] == app_id]
@@ -100,6 +138,7 @@ def get_application(app_id):
 
 def save_status(app, status, expect, **fields):
     """只在狀態仍是 expect 時更新 (兩位承辦同時按核准只會成功一次)"""
+    _ensure_table()
     result = deps.db_execute(
         "UPDATE scholarship_applications SET status=%s, review_note=%s, reviewer=%s, reviewed_at=%s, stamp_json=%s "
         "WHERE id=%s AND status=%s",

@@ -2008,7 +2008,8 @@ def convert_unmatched_to_synonym():
     official_term = str(data.get("official_term", "")).strip()
     try:
         query_id = int(data.get("query_id")) if data.get("query_id") not in (None, "") else None
-        category_id = int(data.get("category_id", 1))
+        raw_cat = data.get("category_id")
+        category_id = int(raw_cat) if raw_cat not in (None, "") else 1
     except (TypeError, ValueError):
         return jsonify({"status": "error", "message": "query_id 與分類必須是數字"}), 400
 
@@ -3253,9 +3254,14 @@ def get_student_early_warning():
 # 11. 同義詞與行政申辦流程 API (功能 7)
 # ==========================================
 
+def load_knowledge_categories():
+    """知識庫主分類：有連 MySQL 時讀 knowledge_categories，離線時回退 DEMO_CATEGORIES"""
+    rows = fetch_db_rows("SELECT * FROM knowledge_categories ORDER BY sort_order ASC, category_id ASC")
+    return rows if rows is not None else DEMO_CATEGORIES
+
 @app.route("/api/categories", methods=["GET"])
 def get_categories():
-    return jsonify({"status": "success", "data": DEMO_CATEGORIES}), 200
+    return jsonify({"status": "success", "data": load_knowledge_categories()}), 200
 
 @app.route("/api/checklists", methods=["GET", "POST"])
 @write_roles_required("管理員", "行政人員")
@@ -3464,7 +3470,7 @@ def parse_rule_payload(data, current=None):
         page = int(data.get("page", current.get("page", 1)) or 1)
     except (TypeError, ValueError):
         return None, "分類與頁碼必須是數字"
-    category = next((c for c in DEMO_CATEGORIES if c["category_id"] == category_id), None)
+    category = next((c for c in load_knowledge_categories() if c["category_id"] == category_id), None)
     if not category:
         return None, "分類不存在"
     item = {
