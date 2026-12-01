@@ -190,11 +190,11 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 2714
+          "line": 2712
         },
         {
           "file": "static/index.html",
-          "line": 2876
+          "line": 2874
         },
         {
           "file": "static/login.html",
@@ -1343,7 +1343,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4595,
+          "line": 4597,
           "function": "submit_leave_request",
           "tables": [
             {
@@ -1575,7 +1575,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4595,
+              "line": 4597,
               "function": "submit_leave_request"
             },
             {
@@ -1627,7 +1627,7 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "app.py",
-          "line": 4650,
+          "line": 4661,
           "function": "cancel_leave_request",
           "tables": [
             {
@@ -1859,7 +1859,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4650,
+              "line": 4661,
               "function": "cancel_leave_request"
             },
             {
@@ -1901,7 +1901,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4657,
+          "line": 4668,
           "function": "list_leave_requests_for_review",
           "tables": [
             {
@@ -2163,7 +2163,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4657,
+              "line": 4668,
               "function": "list_leave_requests_for_review"
             },
             {
@@ -2230,7 +2230,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4676,
+          "line": 4687,
           "function": "review_leave_request",
           "tables": [
             {
@@ -2515,7 +2515,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4676,
+              "line": 4687,
               "function": "review_leave_request"
             },
             {
@@ -2614,31 +2614,31 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 2577
+          "line": 2575
         },
         {
           "file": "static/index.html",
-          "line": 2595
+          "line": 2593
         },
         {
           "file": "static/index.html",
-          "line": 2658
+          "line": 2656
         },
         {
           "file": "static/index.html",
-          "line": 2710
+          "line": 2708
         },
         {
           "file": "static/index.html",
-          "line": 2736
+          "line": 2734
         },
         {
           "file": "static/index.html",
-          "line": 2747
+          "line": 2745
         },
         {
           "file": "static/index.html",
-          "line": 2783
+          "line": 2781
         }
       ]
     },
@@ -2852,15 +2852,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 2953
+          "line": 2951
         },
         {
           "file": "static/index.html",
-          "line": 2954
+          "line": 2952
         },
         {
           "file": "static/index.html",
-          "line": 3827
+          "line": 3825
         },
         {
           "file": "static/js/campus-features.js",
@@ -4466,27 +4466,27 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 1148
+          "line": 1146
         },
         {
           "file": "static/index.html",
-          "line": 3756
+          "line": 3754
         },
         {
           "file": "static/index.html",
-          "line": 4087
+          "line": 4085
         },
         {
           "file": "static/index.html",
-          "line": 4115
+          "line": 4113
         },
         {
           "file": "static/index.html",
-          "line": 4289
+          "line": 4287
         },
         {
           "file": "static/index.html",
-          "line": 4385
+          "line": 4383
         }
       ]
     },
@@ -5579,11 +5579,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 1515
+          "line": 1513
         },
         {
           "file": "static/index.html",
-          "line": 2822
+          "line": 2820
         },
         {
           "file": "static/staff-admin.html",
@@ -7354,15 +7354,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 4334
+          "line": 4332
         },
         {
           "file": "static/index.html",
-          "line": 4358
+          "line": 4356
         },
         {
           "file": "static/index.html",
-          "line": 4363
+          "line": 4361
         }
       ]
     },
@@ -10763,11 +10763,15 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 1092
+          "line": 1090
         },
         {
           "file": "static/index.html",
-          "line": 3879
+          "line": 3877
+        },
+        {
+          "file": "static/index.html",
+          "line": 3881
         },
         {
           "file": "static/index.html",
@@ -10775,15 +10779,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 3885
+          "line": 3983
         },
         {
           "file": "static/index.html",
-          "line": 3985
-        },
-        {
-          "file": "static/index.html",
-          "line": 4023
+          "line": 4021
         },
         {
           "file": "static/staff-admin.html",
@@ -11449,14 +11449,19 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/calendar_ext.py",
-          "line": 129,
+          "line": 180,
           "function": "sync_ukn_calendar",
           "tables": [],
           "files": [
             {
               "file": "campus/calendar_ext.py",
-              "line": 129,
+              "line": 180,
               "function": "sync_ukn_calendar"
+            },
+            {
+              "file": "campus/calendar_ext.py",
+              "line": 127,
+              "function": "_fetch_and_store_ukn_calendar"
             },
             {
               "file": "campus/calendar_ext.py",
@@ -11477,7 +11482,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/calendar_ext.py",
-          "line": 375,
+          "line": 421,
           "function": "calendar_month",
           "tables": [
             {
@@ -11708,7 +11713,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "academic_calendar",
               "file": "campus/calendar_ext.py",
-              "line": 244,
+              "line": 290,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11723,7 +11728,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "academic_calendar",
               "file": "campus/calendar_ext.py",
-              "line": 218,
+              "line": 264,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11738,7 +11743,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "academic_calendar",
               "file": "campus/calendar_ext.py",
-              "line": 233,
+              "line": 279,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11753,7 +11758,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "deadlines",
               "file": "campus/calendar_ext.py",
-              "line": 205,
+              "line": 251,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11798,7 +11803,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "checklist_items",
               "file": "campus/calendar_ext.py",
-              "line": 146,
+              "line": 192,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11814,22 +11819,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/calendar_ext.py",
-              "line": 375,
+              "line": 421,
               "function": "calendar_month"
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 168,
+              "line": 214,
               "function": "match_checklist"
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 160,
+              "line": 206,
               "function": "_core_words"
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 179,
+              "line": 225,
               "function": "checklist_detail"
             },
             {
@@ -11844,12 +11849,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 198,
+              "line": 244,
               "function": "_to_date"
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 279,
+              "line": 325,
               "function": "_role_allowed"
             },
             {
@@ -11859,17 +11864,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 349,
+              "line": 395,
               "function": "notice_events"
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 320,
+              "line": 366,
               "function": "meeting_events"
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 290,
+              "line": 336,
               "function": "staff_events"
             },
             {
@@ -11894,7 +11899,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 239,
+              "line": 285,
               "function": "list_my_events"
             },
             {
@@ -11909,12 +11914,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 217,
+              "line": 263,
               "function": "_events_db"
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 231,
+              "line": 277,
               "function": "_insert_event"
             },
             {
@@ -11924,7 +11929,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 204,
+              "line": 250,
               "function": "load_deadlines"
             },
             {
@@ -11939,7 +11944,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 145,
+              "line": 191,
               "function": "load_checklists"
             }
           ],
@@ -11951,13 +11956,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/calendar_ext.py",
-          "line": 463,
+          "line": 509,
           "function": "add_my_event",
           "tables": [
             {
               "name": "academic_calendar",
               "file": "campus/calendar_ext.py",
-              "line": 244,
+              "line": 290,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11972,7 +11977,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "academic_calendar",
               "file": "campus/calendar_ext.py",
-              "line": 218,
+              "line": 264,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11987,7 +11992,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "academic_calendar",
               "file": "campus/calendar_ext.py",
-              "line": 233,
+              "line": 279,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -12003,12 +12008,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/calendar_ext.py",
-              "line": 463,
+              "line": 509,
               "function": "add_my_event"
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 239,
+              "line": 285,
               "function": "list_my_events"
             },
             {
@@ -12023,12 +12028,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 217,
+              "line": 263,
               "function": "_events_db"
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 231,
+              "line": 277,
               "function": "_insert_event"
             },
             {
@@ -12038,17 +12043,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 198,
+              "line": 244,
               "function": "_to_date"
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 251,
+              "line": 297,
               "function": "add_event"
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 209,
+              "line": 255,
               "function": "my_events_bucket"
             }
           ],
@@ -12062,13 +12067,13 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "campus/calendar_ext.py",
-          "line": 486,
+          "line": 532,
           "function": "delete_my_event",
           "tables": [
             {
               "name": "academic_calendar",
               "file": "campus/calendar_ext.py",
-              "line": 267,
+              "line": 313,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -12083,7 +12088,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "academic_calendar",
               "file": "campus/calendar_ext.py",
-              "line": 265,
+              "line": 311,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -12098,7 +12103,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "academic_calendar",
               "file": "campus/calendar_ext.py",
-              "line": 218,
+              "line": 264,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -12113,7 +12118,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "academic_calendar",
               "file": "campus/calendar_ext.py",
-              "line": 233,
+              "line": 279,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -12129,12 +12134,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/calendar_ext.py",
-              "line": 486,
+              "line": 532,
               "function": "delete_my_event"
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 262,
+              "line": 308,
               "function": "remove_event"
             },
             {
@@ -12149,7 +12154,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 209,
+              "line": 255,
               "function": "my_events_bucket"
             },
             {
@@ -12159,12 +12164,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 217,
+              "line": 263,
               "function": "_events_db"
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 231,
+              "line": 277,
               "function": "_insert_event"
             }
           ],
@@ -12240,31 +12245,31 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 1069
+          "line": 1067
         },
         {
           "file": "static/index.html",
-          "line": 1656
+          "line": 1654
         },
         {
           "file": "static/index.html",
-          "line": 2402
+          "line": 2400
         },
         {
           "file": "static/index.html",
-          "line": 2931
+          "line": 2929
         },
         {
           "file": "static/index.html",
-          "line": 3164
+          "line": 3162
         },
         {
           "file": "static/index.html",
-          "line": 3201
+          "line": 3199
         },
         {
           "file": "static/index.html",
-          "line": 4481
+          "line": 4479
         },
         {
           "file": "static/staff-admin.html",
@@ -13400,7 +13405,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4885,
+              "line": 4896,
               "function": "notify_student"
             },
             {
@@ -13508,7 +13513,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 1799
+          "line": 1797
         },
         {
           "file": "static/staff-admin.html",
@@ -15224,11 +15229,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 1954
+          "line": 1952
         },
         {
           "file": "static/index.html",
-          "line": 2325
+          "line": 2323
         },
         {
           "file": "static/staff-admin.html",
@@ -18020,15 +18025,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 4436
+          "line": 4434
         },
         {
           "file": "static/index.html",
-          "line": 4445
+          "line": 4443
         },
         {
           "file": "static/index.html",
-          "line": 4460
+          "line": 4458
         },
         {
           "file": "static/js/campus-shell.js",
@@ -19082,7 +19087,7 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 3730
+          "line": 3728
         },
         {
           "file": "static/js/campus-features.js",
@@ -19122,13 +19127,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/calendar_ext.py",
-          "line": 513,
+          "line": 559,
           "function": "list_announcements",
           "tables": [
             {
               "name": "academic_calendar",
               "file": "campus/calendar_ext.py",
-              "line": 244,
+              "line": 290,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -19143,7 +19148,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "academic_calendar",
               "file": "campus/calendar_ext.py",
-              "line": 218,
+              "line": 264,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -19158,7 +19163,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "academic_calendar",
               "file": "campus/calendar_ext.py",
-              "line": 233,
+              "line": 279,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -19399,12 +19404,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/calendar_ext.py",
-              "line": 513,
+              "line": 559,
               "function": "list_announcements"
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 239,
+              "line": 285,
               "function": "list_my_events"
             },
             {
@@ -19419,12 +19424,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 217,
+              "line": 263,
               "function": "_events_db"
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 231,
+              "line": 277,
               "function": "_insert_event"
             },
             {
@@ -19454,12 +19459,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 497,
+              "line": 543,
               "function": "guess_announcement_date"
             },
             {
               "file": "campus/calendar_ext.py",
-              "line": 198,
+              "line": 244,
               "function": "_to_date"
             }
           ],
@@ -27424,7 +27429,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4712,
+          "line": 4723,
           "function": "staff_alerts",
           "tables": [
             {
@@ -27716,7 +27721,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4712,
+              "line": 4723,
               "function": "staff_alerts"
             },
             {
@@ -27964,7 +27969,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4910,
+              "line": 4921,
               "function": "term_of"
             },
             {
@@ -28211,7 +28216,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4910,
+              "line": 4921,
               "function": "term_of"
             },
             {
@@ -28472,11 +28477,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 3108
+          "line": 3106
         },
         {
           "file": "static/index.html",
-          "line": 3133
+          "line": 3131
         },
         {
           "file": "static/staff-admin.html",
@@ -30665,7 +30670,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4885,
+              "line": 4896,
               "function": "notify_student"
             },
             {
@@ -32692,7 +32697,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4910,
+              "line": 4921,
               "function": "term_of"
             },
             {
@@ -32885,7 +32890,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4910,
+              "line": 4921,
               "function": "term_of"
             },
             {
@@ -33072,7 +33077,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4910,
+              "line": 4921,
               "function": "term_of"
             },
             {
@@ -33289,7 +33294,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4910,
+              "line": 4921,
               "function": "term_of"
             },
             {
@@ -33491,7 +33496,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4910,
+              "line": 4921,
               "function": "term_of"
             },
             {

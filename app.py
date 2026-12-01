@@ -4581,11 +4581,13 @@ def leave_request_day_schedule():
              "start_time": dashboard_demo.PERIOD_TIMES.get(p, ("", ""))[0],
              "end_time": dashboard_demo.PERIOD_TIMES.get(p, ("", ""))[1]}
             for p in range(1, max_period + 1)]
-    # 連上行事曆：這天如果是國定假日/補假，提醒學生 (課表仍依平常星期幾顯示，沒有對應補課調整)
+    # 連上行事曆：這天如果是國定假日/補假，或落在寒暑假等放假區間，提醒學生
+    # (課表仍依平常星期幾顯示，沒有對應補課調整)
     holiday_info = None
     try:
-        from campus.calendar_ext import load_holidays
-        holiday_info = load_holidays(d.year).get(date_str)
+        from campus.calendar_ext import ensure_ukn_calendar_fresh, describe_day
+        ensure_ukn_calendar_fresh()
+        holiday_info = describe_day(date_str)
     except Exception:
         pass
     return jsonify({"status": "success", "data": data, "holiday_info": holiday_info}), 200
@@ -4617,6 +4619,15 @@ def submit_leave_request():
         return jsonify({"status": "error", "message": "結束日期不可早於開始日期"}), 400
     if (end - start).days > 30:
         return jsonify({"status": "error", "message": "單次請假不可超過 30 天，長期請假請洽生輔組"}), 400
+    # 開始日期落在行事曆的放假區間 (國定假日、寒暑假等) 就沒有課可以請假，直接擋掉
+    try:
+        from campus.calendar_ext import ensure_ukn_calendar_fresh, is_no_class_day
+        ensure_ukn_calendar_fresh()
+        no_class, no_class_name = is_no_class_day(start_date)
+    except Exception:
+        no_class, no_class_name = False, None
+    if no_class:
+        return jsonify({"status": "error", "message": f"行事曆顯示 {start_date} 是「{no_class_name}」，這段期間學校沒有課，不需要申請請假"}), 400
     if periods:
         m = re.fullmatch(r"([1-9])(?:-([1-9]))?", periods)
         if not m or (m.group(2) and int(m.group(2)) < int(m.group(1))):
