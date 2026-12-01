@@ -646,9 +646,17 @@ async function cancelLocker(id) {
 let mapData = null, mapHighlight = null;
 
 async function loadMap() {
-    if (mapData) { renderMap(); return; }
-    try { mapData = await api('/api/campus/map'); renderMap(); }
-    catch (e) { document.getElementById('mapBody').innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`; }
+    try {
+        mapData = await api('/api/campus/map');
+        if (mapHighlight && mapData.buildings.some(b => b.code === mapHighlight)) {
+            selectBuilding(mapHighlight);
+        } else {
+            mapHighlight = null;
+            renderMap();
+        }
+    } catch (e) {
+        document.getElementById('mapBody').innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`;
+    }
 }
 
 function renderMap(infoHtml) {
@@ -662,7 +670,7 @@ function renderMap(infoHtml) {
                 ${b.map(x => {
                     const on = mapHighlight === x.code;
                     const sub = x.floors >= 2 ? `${x.code} 棟 · ${x.floors}F` : '戶外空間';
-                    return `<g role="button" tabindex="0" onclick="selectBuilding('${x.code}')" onkeydown="if(event.key==='Enter')selectBuilding('${x.code}')" style="cursor:pointer">
+                    return `<g role="button" tabindex="0" onclick="selectBuilding('${esc(x.code)}')" onkeydown="if(event.key==='Enter')selectBuilding('${esc(x.code)}')" style="cursor:pointer">
                         <rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" rx="1.2" fill="${on ? '#ff5511' : '#003c9d'}" fill-opacity="${on ? 0.9 : 0.14}" stroke="${on ? '#c2410c' : '#003c9d'}" stroke-width="${on ? 0.6 : 0.3}"/>
                         <text x="${x.x + x.w / 2}" y="${x.y + x.h / 2 - 0.5}" text-anchor="middle" font-size="2.3" font-weight="700" fill="${on ? '#fff' : '#00295f'}">${esc(x.name)}</text>
                         <text x="${x.x + x.w / 2}" y="${x.y + x.h / 2 + 2.6}" text-anchor="middle" font-size="1.9" fill="${on ? '#fff' : '#475569'}">${sub}</text>
@@ -671,23 +679,38 @@ function renderMap(infoHtml) {
                 }).join('')}
                 <circle cx="${mapData.gate.x}" cy="${mapData.gate.y}" r="1.5" fill="#ff5511"/><text x="${mapData.gate.x + 2.5}" y="${mapData.gate.y + 0.8}" font-size="2.3" fill="#9a3412">${esc(mapData.gate.name.split('(')[0].trim())}</text>
             </svg>
-            <p class="text-[11px] text-slate-400 mt-1">校園配置示意圖（非實際比例），點建築物可查看裡面有什麼。</p>
+            <div class="flex items-center justify-between mt-1">
+                <p class="text-[11px] text-slate-400">校園配置示意圖（由後台動態維護），點建築物可查看教室、處室與老師資料。</p>
+                <button type="button" onclick="loadMap()" class="text-[11px] text-ukn-700 hover:underline font-semibold">↻ 重新整理地圖</button>
+            </div>
         </div>
-        <div id="mapInfo" class="space-y-3">${infoHtml || `<div class="text-sm text-slate-500">點地圖上的建築物，或在上方搜尋教室代碼、處室、老師。</div>
+        <div id="mapInfo" class="space-y-3">${infoHtml || `<div class="text-sm text-slate-500">點地圖上的建築物，或在上方搜尋教室代碼、班級、處室、老師。</div>
             <div class="text-xs text-slate-600 space-y-1"><div class="font-bold">教室代碼怎麼看？</div><div>第一個字母是大樓，第一個數字是樓層：A402 = 第一教學大樓 (A) 4 樓。</div></div>`}</div>`;
 }
 
 function selectBuilding(code) {
     mapHighlight = code;
     const x = mapData.buildings.find(b => b.code === code);
+    if (!x) return;
     const rooms = mapData.rooms.filter(r => r.building === code);
     const offices = mapData.offices.filter(o => o.building === code);
     const teachers = mapData.teachers.filter(t => t.building === code);
     renderMap(`
-        <div class="rounded border border-accent-500/40 bg-accent-50 p-3"><div class="font-bold text-slate-900">${esc(x.name)}（${x.code} 棟，${x.floors} 層）</div><div class="text-xs text-slate-600 mt-1">${esc(x.desc)}</div></div>
-        ${offices.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">處室</div>${offices.map(o => `<div class="text-sm">${esc(o.name)}<span class="text-xs text-slate-500"> · ${esc(o.location)} · ${esc(o.phone)}</span></div>`).join('')}</div>` : ''}
-        ${rooms.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">教室</div>${rooms.map(r => `<div class="text-sm">${esc(r.name)}<span class="text-xs text-slate-500"> · ${r.floor}F${r.desc ? ` · ${esc(r.desc)}` : ''}</span></div>`).join('')}</div>` : ''}
-        ${teachers.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">老師研究室</div>${teachers.map(t => `<div class="text-sm">${esc(t.name)} 老師<span class="text-xs text-slate-500"> · ${esc(t.office)}</span></div>`).join('')}</div>` : ''}`);
+        <div class="rounded border border-accent-500/40 bg-accent-50 p-3"><div class="font-bold text-slate-900">${esc(x.name)}（${esc(x.code)} 棟，${x.floors} 層）</div><div class="text-xs text-slate-600 mt-1">${esc(x.desc)}</div></div>
+        ${offices.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">處室</div>${offices.map(o => `<div class="text-sm">${esc(o.name)}<span class="text-xs text-slate-500"> · ${esc(o.location)}${o.phone ? ` · ${esc(o.phone)}` : ''}</span></div>`).join('')}</div>` : ''}
+        ${rooms.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">教室（${rooms.length}）</div>${rooms.map(r => `<div class="text-sm">${esc(r.name)}<span class="text-xs text-slate-500"> · ${r.floor}F · ${r.capacity || 0}人${r.desc ? ` · ${esc(r.desc)}` : ''}</span></div>`).join('')}</div>` : ''}
+        ${teachers.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">老師研究室（${teachers.length}）</div><div class="space-y-1.5 max-h-64 overflow-y-auto pr-1">${teachers.map(t => {
+            const safeName = JSON.stringify(t.name).replace(/"/g, '&quot;');
+            const clsInfo = (t.classes && t.classes.length) ? `<span class="text-[11px] bg-ukn-50 text-ukn-800 px-1.5 py-0.5 rounded">班級：${esc(t.classes.join('、'))}</span>` : '';
+            const roomInfo = (t.classrooms && t.classrooms.length) ? `<span class="text-[11px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">教室：${esc(t.classrooms.join('、'))}</span>` : '';
+            return `<div class="text-sm border-b border-slate-100 pb-1 last:border-0">
+                <div class="flex items-center justify-between gap-2">
+                    <div><span class="font-semibold text-slate-900">${esc(t.name)} 老師</span><span class="text-xs text-slate-500"> · ${esc(t.office)}${t.ext ? ` · ${esc(t.ext)}` : ''}</span></div>
+                    <button type="button" onclick="showTeacherTimetable(${safeName})" class="text-[11px] text-ukn-700 hover:underline shrink-0">課表</button>
+                </div>
+                ${(clsInfo || roomInfo) ? `<div class="flex flex-wrap gap-1 mt-0.5">${clsInfo}${roomInfo}</div>` : ''}
+            </div>`;
+        }).join('')}</div></div>` : ''}`);
 }
 
 async function findOnMap(text) {
@@ -747,7 +770,7 @@ function showTeacherTimetable(name) {
     const cell = (wd, p) => {
         const c = t.timetable.find(s => s.weekday === wd && s.period_start <= p && s.period_end >= p);
         const oh = t.office_hours.find(o => o.weekday === wd && o.start <= periods[p][0] && o.end >= periods[p][1]);
-        return c ? `<td class="border border-slate-100 bg-ukn-100 text-ukn-900 text-[10px] leading-tight p-0.5">${esc(c.course_name)}<div class="text-slate-500">${esc(c.classroom)}</div></td>`
+        return c ? `<td class="border border-slate-100 bg-ukn-100 text-ukn-900 text-[10px] leading-tight p-0.5"><div class="font-semibold">${esc(c.course_name)}</div>${c.class_name ? `<div class="text-ukn-700">${esc(c.class_name)}</div>` : ''}<div class="text-slate-500">${esc(c.classroom)}</div></td>`
             : oh ? '<td class="border border-slate-100 bg-emerald-50 text-emerald-700 text-[10px]">可找</td>' : '<td class="border border-slate-100"></td>';
     };
     openModal(`${t.name} 老師的課表`, `
@@ -755,7 +778,7 @@ function showTeacherTimetable(name) {
             <thead><tr class="text-slate-500"><th></th>${[1, 2, 3, 4, 5].map(d => `<th class="py-1">週${WEEKDAY_TEXT[d]}</th>`).join('')}</tr></thead>
             <tbody>${Object.keys(periods).map(p => `<tr><td class="text-[10px] text-slate-400 w-12">${p}<div>${periods[p][0]}</div></td>${[1, 2, 3, 4, 5].map(d => cell(d, Number(p))).join('')}</tr>`).join('')}</tbody>
         </table></div>
-        <p class="text-xs text-slate-500">藍色是上課時段，綠色是可以找老師的時間，空白代表沒有排課（可能在${t.office ? `辦公室 ${esc(t.office)}` : '辦公室'}）。</p>`);
+        <p class="text-xs text-slate-500">藍色是上課時段（顯示課程、授課班級與教室），綠色是可以找老師的時間，空白代表沒有排課（可能在${t.office ? `辦公室 ${esc(t.office)}` : '辦公室'}）。</p>`);
 }
 
 // =====================================================================

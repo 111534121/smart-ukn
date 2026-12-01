@@ -28,7 +28,7 @@ def main():
             cur.execute('INSERT IGNORE INTO course_map (course_id,course_name,credits,prerequisite_id,is_required,dept_id,semester_suggest,description,semester_hours) VALUES (%s,%s,3,NULL,0,%s,%s,%s,54)',(cid,name,'CS','示範','【示範】假設全學期54小時，僅供扣考門檻展示。'))
         conn.commit()
     finally: conn.close()
-    login('admin','admin123')
+    login('admin','123456')
     for cid,name,hours,kind in cases:
         rows=deps.fetch_db_rows('SELECT id FROM attendance_records WHERE student_id=%s AND course_name=%s',('S112001',name))
         if not rows:

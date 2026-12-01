@@ -65,7 +65,7 @@ def test_merged_teacher_and_faculty_apis_for_all_roles(client, login):
         ("teacher1", "123456"),
         ("parent1", "123456"),
         ("staff1", "123456"),
-        ("admin", "admin123"),
+        ("admin", "123456"),
     ]
     for cred in roles:
         client.post("/api/auth/logout")

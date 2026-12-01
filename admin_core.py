@@ -85,8 +85,8 @@ def _default_permissions_for_role(role):
 
 
 def _system_default_password(role):
-    """依身分角色回傳系統預設密碼（系統管理員 admin123，其餘師生家長 123456）"""
-    return "admin123" if role in SYS_ADMIN_ROLES else "123456"
+    """全校統一 6 位數預設密碼（123456）"""
+    return "123456"
 
 
 def _matches_password(pw_hash, plain):
@@ -393,8 +393,8 @@ def create_user():
     advised_class = (str(data.get("advised_class")).strip() or None) if data.get("advised_class") is not None and role == "老師" else None
     can_manage_dorm = 1 if (data.get("can_manage_dorm") or role == "住宿管理員") else 0
 
-    if not password or len(password) < 8 or len(password) > 100:
-        return jsonify({"status": "error", "message": "密碼為必填欄位，長度須為 8～100 字元"}), 400
+    if not password or len(password) < 6 or len(password) > 100:
+        return jsonify({"status": "error", "message": "密碼為必填欄位，長度須為 6～100 字元"}), 400
 
     # 檢查帳號重疊 (大小寫不敏感)
     existing = admin_db.query_one("SELECT user_id FROM users WHERE LOWER(username) = LOWER(%s)", (username,))
@@ -523,8 +523,8 @@ def update_user(user_id):
     password = data.get("password")
     if password and str(password).strip():
         pw_clean = str(password).strip()
-        if len(pw_clean) < 8 or len(pw_clean) > 100:
-            return jsonify({"status": "error", "message": "新密碼長度須介於 8～100 字元之間"}), 400
+        if len(pw_clean) < 6 or len(pw_clean) > 100:
+            return jsonify({"status": "error", "message": "新密碼長度須介於 6～100 字元之間"}), 400
         pw_hash = generate_password_hash(pw_clean)
         admin_db.execute_db("""
             UPDATE users SET role = %s, full_name = %s, student_id = %s, advised_class = %s,
@@ -702,7 +702,7 @@ def query_user_credentials():
 @bp.route("/api/admin/users/<int:user_id>/reset-password", methods=["POST"])
 @sys_admin_required
 def reset_user_password(user_id):
-    """管理員重設使用者密碼：可選擇一鍵恢復系統預設密碼 (123456 / admin123) 或指定新密碼。"""
+    """管理員重設使用者密碼：可選擇一鍵恢復系統預設密碼 (123456) 或指定新密碼（6～100 字元）。"""
     data = request.get_json(silent=True) or {}
     custom_pwd = (data.get("new_password") or "").strip()
     mode = data.get("mode", "custom" if custom_pwd else "default")
@@ -714,8 +714,8 @@ def reset_user_password(user_id):
     if mode == "custom":
         if not custom_pwd:
             return jsonify({"status": "error", "message": "請輸入欲設定的新密碼"}), 400
-        if len(custom_pwd) < 8 or len(custom_pwd) > 100:
-            return jsonify({"status": "error", "message": "新密碼長度須介於 8～100 字元之間"}), 400
+        if len(custom_pwd) < 6 or len(custom_pwd) > 100:
+            return jsonify({"status": "error", "message": "新密碼長度須介於 6～100 字元之間"}), 400
         new_pwd = custom_pwd
     else:
         new_pwd = _system_default_password(target["role"])

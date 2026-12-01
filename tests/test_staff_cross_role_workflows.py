@@ -58,7 +58,7 @@ def isolated_uploads(monkeypatch, tmp_path):
 @pytest.fixture
 def staff_account(client, login):
     """由系統管理員建立全新的『行政人員』正式帳號"""
-    login("admin", "admin123")
+    login("admin", "123456")
     res = client.post("/api/admin/users", json={
         "username": "staff_cross_test",
         "password": "StaffPass123",
@@ -344,7 +344,7 @@ def test_parent_messages_broadcast_course_change_conduct_cadres_reports_and_teac
     assert not any(t["name"] == "陳跨角色測試教授" for t in client.get("/api/campus/teachers").get_json()["data"])
 
     # 系統管理員核准老師辦公室送審 -> 學生端立即可見
-    login("admin", "admin123")
+    login("admin", "123456")
     r_t_rev = client.post(f"/api/admin/teachers/{teacher_id}/review", json={"decision": "核准", "note": "核准上架"})
     assert r_t_rev.status_code == 200, r_t_rev.get_json()
 

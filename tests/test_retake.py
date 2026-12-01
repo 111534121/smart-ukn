@@ -284,7 +284,7 @@ def test_push_requires_staff(client, login):
 
 
 def test_push_dry_run_then_send_once(client, login, retake_push):
-    login("admin", "admin123")
+    login("admin", "123456")
     preview = client.post("/api/admin/notify/retake", json={"dry_run": True}).get_json()
     assert preview["dry_run"] and preview["sent"] == 0 and retake_push.sent == []
     assert preview["students"][0]["new"] == 1 and preview["students"][0]["items"][0]["status"] == "available"

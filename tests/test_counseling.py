@@ -43,7 +43,7 @@ def test_only_author_can_edit(client, login):
     data = client.get("/api/campus/counseling?class_name=資管五忠").get_json()
     assert next(r for r in data["data"] if r["id"] == rid)["can_edit"] is False
     assert client.put(f"/api/campus/counseling/{rid}", json={"content": "改掉"}).status_code == 403
-    login("admin", "admin123")
+    login("admin", "123456")
     assert client.put(f"/api/campus/counseling/{rid}", json={"content": "管理員可以改"}).status_code == 200
 
 

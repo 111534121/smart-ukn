@@ -9,7 +9,7 @@ BASE = '/api/campus/admin-cases'
 
 
 def configuration(client, login):
-    login('admin','admin123')
+    login('admin','123456')
     result = client.get(BASE+'/config').get_json()
     members = {'staff1':'教務處','dorm_demo':'學生事務處／住宿管理'}
     members.update({a['username']:a['office'] for a in catalog.demo_accounts()})
@@ -103,7 +103,7 @@ def test_cross_office_step_routes_and_snapshot(client,login):
     workflow['steps'][1]['office'] = '會計室'
     assert client.put(BASE+'/config',json={'workflow_name':'跨處室測試','workflow':workflow}).status_code == 200
     item = create(client,login,'跨處室測試')
-    login('admin','admin123')
+    login('admin','123456')
     changed = deepcopy(workflow)
     changed['steps'][1]['office'] = '人事室'
     assert client.put(BASE+'/config',json={'workflow_name':'跨處室測試','workflow':changed}).status_code == 200

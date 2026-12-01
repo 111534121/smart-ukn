@@ -447,7 +447,7 @@ DEMO_STUDENTS = [
 ]
 
 _DEMO_PW_123456 = "123456"
-_DEMO_PW_ADMIN123 = "12345678"
+_DEMO_PW_ADMIN123 = "123456"
 
 DEMO_USERS = [
     {"user_id": 20, "username": "dorm_demo", "password_hash": _DEMO_PW_123456, "role": "教職員", "student_id": None, "full_name": "宿舍管理示範員", "office": "學生事務處／住宿管理", "can_manage_dorm": True},
@@ -1020,7 +1020,7 @@ def auth_login():
             return False
         if str(stored_val) == str(input_val):
             return True
-        if str(stored_val) in ("12345678", "admin123") and str(input_val) in ("12345678", "admin123"):
+        if str(stored_val) in ("12345678", "admin123") and str(input_val) in ("123456", "12345678", "admin123"):
             return True
         try:
             if str(stored_val).startswith(("scrypt:", "pbkdf2:")):

@@ -80,7 +80,7 @@ def test_staff_changes_need_admin_review(client, login, monkeypatch):
     assert listed()["林業師"]["registered"] is False  # 核准前學生看不到
     assert client.post(f"/api/admin/teachers/{new_id}/review", json={"decision": "核准"}).status_code == 403
 
-    login("admin", "admin123")
+    login("admin", "123456")
     assert client.post(f"/api/admin/teachers/{new_id}/review", json={"decision": "退回"}).status_code == 400  # 退回要寫原因
     assert client.post(f"/api/admin/teachers/{new_id}/review", json={"decision": "核准"}).status_code == 200
     assert listed()["林業師"]["office"] == "A415"
@@ -88,7 +88,7 @@ def test_staff_changes_need_admin_review(client, login, monkeypatch):
     login("staff1")
     client.put(f"/api/admin/teachers/{new_id}", json={**body, "ext": "分機 999"})
     assert listed()["林業師"]["ext"] == ""  # 修改審核中，學生仍看到原本的資料
-    login("admin", "admin123")
+    login("admin", "123456")
     client.post(f"/api/admin/teachers/{new_id}/review", json={"decision": "核准"})
     assert listed()["林業師"]["ext"] == "分機 999"
 

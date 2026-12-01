@@ -5,6 +5,8 @@
 教室租借與櫃子租借的預約紀錄交給 campus/facilities_store.py：有 MySQL 表時走資料庫，
 連不上或還沒建表則退回 data/campus_store.json。
 """
+import copy
+import re
 from datetime import datetime, date, timedelta
 
 from flask import Blueprint, request
@@ -149,9 +151,56 @@ def parse_now():
     return datetime.now()
 
 
+def _default_map_config():
+    return {
+        "buildings": copy.deepcopy(CAMPUS_BUILDINGS),
+        "gate": copy.deepcopy(GATE),
+        "rooms": copy.deepcopy(ROOMS),
+        "offices": copy.deepcopy(OFFICES),
+    }
+
+
+def _map_config():
+    cfg = store.section("campus_map_config", _default_map_config)
+    for key, factory in (("buildings", lambda: copy.deepcopy(CAMPUS_BUILDINGS)),
+                         ("gate", lambda: copy.deepcopy(GATE)),
+                         ("rooms", lambda: copy.deepcopy(ROOMS)),
+                         ("offices", lambda: copy.deepcopy(OFFICES))):
+        if key not in cfg or cfg[key] is None:
+            cfg[key] = factory()
+    return cfg
+
+
+def load_buildings():
+    return _map_config()["buildings"]
+
+
+def load_rooms():
+    return _map_config()["rooms"]
+
+
+def load_offices():
+    return _map_config()["offices"]
+
+
+def load_gate():
+    return _map_config()["gate"]
+
+
+def _default_schedule():
+    rows = []
+    for idx, s in enumerate(getattr(deps, "class_schedule", []) or [], start=1):
+        item = dict(s)
+        item.setdefault("id", idx)
+        rows.append(item)
+    return rows
+
+
 def load_schedule():
-    rows = deps.fetch_db_rows("SELECT * FROM class_schedule")
-    return rows if rows else deps.class_schedule
+    rows = deps.fetch_db_rows("SELECT * FROM class_schedule ORDER BY weekday, period_start, id")
+    if rows is not None:
+        return rows
+    return store.section("class_schedule", _default_schedule)
 
 
 def period_at(t):
@@ -198,31 +247,79 @@ def published_teachers(schedule=None):
 
 @bp.route("/api/campus/map", methods=["GET"])
 def campus_map():
-    return ok(buildings=CAMPUS_BUILDINGS, gate=GATE, rooms=ROOMS, offices=OFFICES,
-              teachers=[{k: t[k] for k in ("name", "office", "building", "floor", "dept", "unit")}
-                        for t in published_teachers() if t["building"]])
+    buildings = load_buildings()
+    rooms = load_rooms()
+    offices = load_offices()
+    gate = load_gate()
+    schedule = load_schedule()
+    map_teachers = []
+    for t in published_teachers(schedule):
+        if not t["building"]:
+            continue
+        tkey = _norm_teacher_name(t["name"])
+        t_sched = [s for s in schedule if _norm_teacher_name(s.get("teacher")) == tkey]
+        map_teachers.append({
+            "name": t["name"],
+            "title": t.get("title") or "",
+            "office": t.get("office") or "",
+            "building": t["building"],
+            "floor": t.get("floor"),
+            "dept": t.get("dept") or "",
+            "unit": t.get("unit") or "",
+            "ext": t.get("ext") or "",
+            "email": t.get("email") or "",
+            "classes": sorted({s["class_name"] for s in t_sched if s.get("class_name")}),
+            "classrooms": sorted({s["classroom"] for s in t_sched if s.get("classroom")}),
+            "courses": sorted({s["course_name"] for s in t_sched if s.get("course_name")}),
+        })
+    return ok(buildings=buildings, gate=gate, rooms=rooms, offices=offices, teachers=map_teachers)
 
 
 @bp.route("/api/campus/map/find", methods=["GET"])
 def find_place():
-    """輸入教室代碼 (A301)、處室或老師名字，回傳在哪棟幾樓"""
+    """輸入教室代碼 (A301)、處室、班級或老師名字，回傳在哪棟幾樓"""
     q = request.args.get("q", "").strip().upper()
     if not q:
         return error("請輸入教室、處室或老師")
-    b = {x["code"]: x for x in CAMPUS_BUILDINGS}
+    buildings = load_buildings()
+    rooms = load_rooms()
+    offices = load_offices()
+    schedule = load_schedule()
+    b = {x["code"]: x for x in buildings}
     results = []
-    for r in ROOMS:
+    seen_keys = set()
+
+    def _add(item):
+        key = (item["type"], item["name"], item["building"])
+        if key not in seen_keys:
+            seen_keys.add(key)
+            results.append(item)
+
+    for r in rooms:
         if q in r["room_id"].upper() or q in r["name"].upper():
-            results.append({"type": "教室", "name": r["name"], "where": f"{b[r['building']]['name']} {r['floor']} 樓", "building": r["building"]})
-    for o in OFFICES:
-        if q in o["name"].upper():
-            results.append({"type": "處室", "name": o["name"], "where": o["location"], "building": o["building"]})
-    for t in published_teachers():
-        if q in t["name"].upper() and t["building"] in b:
-            results.append({"type": "老師", "name": f"{t['name']} 老師", "where": f"{b[t['building']]['name']} {t['office']}", "building": t["building"]})
+            bname = b[r["building"]]["name"] if r["building"] in b else r["building"]
+            _add({"type": "教室", "name": r["name"], "where": f"{bname} {r['floor']} 樓", "building": r["building"]})
+    for o in offices:
+        if q in o["name"].upper() or q in str(o.get("location") or "").upper():
+            _add({"type": "處室", "name": o["name"], "where": o["location"], "building": o["building"]})
+    for t in published_teachers(schedule):
+        if t["building"] in b and (q in t["name"].upper() or q in str(t.get("office") or "").upper()):
+            _add({"type": "老師", "name": f"{t['name']} 老師", "where": f"{b[t['building']]['name']} {t['office']}", "building": t["building"]})
+    for s in schedule:
+        cname = str(s.get("class_name") or "").upper()
+        course = str(s.get("course_name") or "").upper()
+        croom = str(s.get("classroom") or "").upper()
+        if q in cname or q in course:
+            rc = room_code(croom)
+            matched_room = next((r for r in rooms if r["room_id"].upper() == rc), None)
+            bcode = matched_room["building"] if matched_room else (rc[0] if rc and rc[0] in b else "")
+            if bcode in b:
+                where = f"{b[bcode]['name']} {matched_room['floor']} 樓 {rc}" if matched_room else f"{b[bcode]['name']} {croom}"
+                label = f"{s.get('class_name') or ''} {s.get('course_name') or ''}（{s.get('teacher') or ''}）".strip()
+                _add({"type": "上課教室", "name": label, "where": where, "building": bcode})
     if not results and len(q) >= 2 and q[0] in b and q[1:].isdigit():
         # 沒登錄的教室代碼，以『A402 = A 棟 4 樓』規則推算
-        results.append({"type": "教室", "name": q, "where": f"{b[q[0]]['name']} {q[1]} 樓 (依教室代碼推算)", "building": q[0]})
+        _add({"type": "教室", "name": q, "where": f"{b[q[0]]['name']} {q[1]} 樓 (依教室代碼推算)", "building": q[0]})
     return ok(data=results)
 
 
@@ -232,21 +329,24 @@ def find_place():
 def teacher_status(t, schedule, now):
     wd = now.isoweekday()
     p = period_at(now)
-    classes = sorted([s for s in schedule if s["teacher"] == t["name"] and s["weekday"] == wd],
+    tkey = _norm_teacher_name(t["name"])
+    classes = sorted([s for s in schedule if _norm_teacher_name(s.get("teacher")) == tkey and s["weekday"] == wd],
                      key=lambda s: s["period_start"])
     hm = now.strftime("%H:%M")
     if p:
         cur = next((s for s in classes if s["period_start"] <= p <= s["period_end"]), None)
         if cur:
-            return {"state": "上課中", "detail": f"{cur['course_name']} @ {cur['classroom']}，{PERIODS[cur['period_end']][1]} 下課"}
-    for oh in t["office_hours"]:
+            cls_tag = f"（{cur['class_name']}）" if cur.get("class_name") else ""
+            return {"state": "上課中", "detail": f"{cur['course_name']}{cls_tag} @ {cur['classroom']}，{PERIODS[cur['period_end']][1]} 下課"}
+    for oh in t.get("office_hours") or []:
         if oh["weekday"] == wd and oh["start"] <= hm <= oh["end"]:
             return {"state": "可以找老師", "detail": f"在 {t['office'] or '辦公室'}，到 {oh['end']}"}
     nxt = next((s for s in classes if PERIODS[s["period_start"]][0] > hm), None)
     if wd > 5 or hm > "18:00" or hm < "08:00":
         return {"state": "非上班時間", "detail": "可以先寄信預約"}
     if nxt:
-        return {"state": "沒有課", "detail": f"下一堂 {PERIODS[nxt['period_start']][0]} {nxt['course_name']} @ {nxt['classroom']}"}
+        cls_tag = f"（{nxt['class_name']}）" if nxt.get("class_name") else ""
+        return {"state": "沒有課", "detail": f"下一堂 {PERIODS[nxt['period_start']][0]} {nxt['course_name']}{cls_tag} @ {nxt['classroom']}"}
     return {"state": "沒有課", "detail": "今天已沒有課，可能在辦公室"}
 
 
@@ -254,16 +354,20 @@ def teacher_status(t, schedule, now):
 def teachers():
     now = parse_now()
     schedule = load_schedule()
-    b = {x["code"]: x["name"] for x in CAMPUS_BUILDINGS}
+    b = {x["code"]: x["name"] for x in load_buildings()}
     result = []
     for t in published_teachers(schedule):
+        tkey = _norm_teacher_name(t["name"])
+        t_sched = [s for s in schedule if _norm_teacher_name(s.get("teacher")) == tkey]
         timetable = sorted(({"weekday": s["weekday"], "period_start": s["period_start"], "period_end": s["period_end"],
                              "course_name": s["course_name"], "classroom": s["classroom"],
                              "class_name": s.get("class_name") or "重補修"}
-                            for s in schedule if s["teacher"] == t["name"]),
+                            for s in t_sched),
                            key=lambda s: (s["weekday"], s["period_start"]))
+        classes_list = sorted({s["class_name"] for s in t_sched if s.get("class_name")})
+        classrooms_list = sorted({s["classroom"] for s in t_sched if s.get("classroom")})
         result.append({**t, "building_name": b.get(t["building"], ""), "status": teacher_status(t, schedule, now),
-                       "timetable": timetable})
+                       "timetable": timetable, "classes": classes_list, "classrooms": classrooms_list})
     result.sort(key=lambda t: (not t["registered"], t["unit"] or t["dept"], t["name"]))
     return ok(now=now.strftime("%Y-%m-%d %H:%M"), data=result, periods=PERIODS,
               units=sorted({t["unit"] for t in result if t["unit"]}), depts=sorted({t["dept"] for t in result if t["dept"]}))
@@ -285,7 +389,7 @@ def rooms_availability():
     schedule = load_schedule()
     wd = day.isoweekday()
     result = []
-    for r in ROOMS:
+    for r in load_rooms():
         slots = {}
         for p in PERIODS:
             slots[p] = {"state": "free"}
@@ -308,7 +412,7 @@ def rooms_availability():
 def book_room():
     u = current_user()
     data = request.get_json(silent=True) or {}
-    room = next((r for r in ROOMS if r["room_id"] == data.get("room_id")), None)
+    room = next((r for r in load_rooms() if r["room_id"] == data.get("room_id")), None)
     if not room:
         return error("找不到教室", 404)
     if not room["rentable"]:
@@ -488,4 +592,312 @@ def locker_paid(locker_id):
         db.update_locker(locker_id, {"status": "已租用", "reserved_at": None})
     deps.write_audit_log("lockers", locker_id, "修改", before=before, after={**before, "status": "已租用"})
     return ok(message=f"{locker_id} 已完成繳費")
+
+
+# ---------- 後台動態維護：校園地圖大樓、教室與行政處室 ----------
+
+def _deny_dorm_only_map():
+    from .admin_cases import is_dorm_staff
+    if is_dorm_staff(current_user()):
+        return error("住宿管理帳號無法修改全校校園地圖配置", 403)
+    return None
+
+
+def _parse_int(val, default, lo, hi, label):
+    if val in (None, ""):
+        return default, None
+    try:
+        num = int(val)
+    except (TypeError, ValueError):
+        return None, f"{label}請填寫整數"
+    if not (lo <= num <= hi):
+        return None, f"{label}須介於 {lo}～{hi}"
+    return num, None
+
+
+@bp.route("/api/admin/campus-map", methods=["GET"])
+@require("管理員", "教職員")
+def admin_get_campus_map():
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    return ok(buildings=load_buildings(), rooms=load_rooms(), offices=load_offices(), gate=load_gate())
+
+
+@bp.route("/api/admin/campus-map/buildings", methods=["POST"])
+@require("管理員", "教職員")
+def admin_create_building():
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    code = str(data.get("code") or "").strip().upper()[:10]
+    name = str(data.get("name") or "").strip()[:50]
+    desc = str(data.get("desc") or "").strip()[:200]
+    if not code or not re.fullmatch(r"[A-Z0-9_-]{1,10}", code):
+        return error("大樓代碼僅限 1～10 碼英文字母或數字（例如 A、B、G、LIB）")
+    if not name:
+        return error("請填寫大樓名稱")
+    floors, err = _parse_int(data.get("floors"), 1, 1, 30, "樓層數")
+    if err:
+        return error(err)
+    x, err = _parse_int(data.get("x"), 10, 0, 95, "地圖 X 座標")
+    if err:
+        return error(err)
+    y, err = _parse_int(data.get("y"), 10, 0, 62, "地圖 Y 座標")
+    if err:
+        return error(err)
+    w, err = _parse_int(data.get("w"), 12, 4, 40, "寬度")
+    if err:
+        return error(err)
+    h, err = _parse_int(data.get("h"), 12, 4, 35, "高度")
+    if err:
+        return error(err)
+    item = {"code": code, "name": name, "floors": floors, "desc": desc, "x": x, "y": y, "w": w, "h": h}
+    with store.lock:
+        buildings = load_buildings()
+        if any(b["code"].upper() == code for b in buildings):
+            return error(f"大樓代碼「{code}」已存在", 409)
+        buildings.append(item)
+        store.save()
+    deps.write_audit_log("campus_map_buildings", code, "新增", after=item)
+    return ok(message=f"已新增大樓「{name} ({code})」", data=item)
+
+
+@bp.route("/api/admin/campus-map/buildings/<code>", methods=["PUT"])
+@require("管理員", "教職員")
+def admin_update_building(code):
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    code_up = str(code or "").strip().upper()
+    data = request.get_json(silent=True) or {}
+    with store.lock:
+        buildings = load_buildings()
+        target = next((b for b in buildings if b["code"].upper() == code_up), None)
+        if not target:
+            return error("找不到該大樓", 404)
+        before = dict(target)
+        name = str(data.get("name", target["name"]) or "").strip()[:50]
+        if not name:
+            return error("大樓名稱不可為空")
+        desc = str(data.get("desc", target.get("desc", "")) or "").strip()[:200]
+        floors, err = _parse_int(data.get("floors", target["floors"]), target["floors"], 1, 30, "樓層數")
+        if err:
+            return error(err)
+        x, err = _parse_int(data.get("x", target["x"]), target["x"], 0, 95, "地圖 X 座標")
+        if err:
+            return error(err)
+        y, err = _parse_int(data.get("y", target["y"]), target["y"], 0, 62, "地圖 Y 座標")
+        if err:
+            return error(err)
+        w, err = _parse_int(data.get("w", target["w"]), target["w"], 4, 40, "寬度")
+        if err:
+            return error(err)
+        h, err = _parse_int(data.get("h", target["h"]), target["h"], 4, 35, "高度")
+        if err:
+            return error(err)
+        target.update(name=name, desc=desc, floors=floors, x=x, y=y, w=w, h=h)
+        after = dict(target)
+        store.save()
+    deps.write_audit_log("campus_map_buildings", code_up, "修改", before=before, after=after)
+    return ok(message=f"已更新大樓「{name}」資訊，校園地圖已同步", data=after)
+
+
+@bp.route("/api/admin/campus-map/buildings/<code>", methods=["DELETE"])
+@require("管理員", "教職員")
+def admin_delete_building(code):
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    code_up = str(code or "").strip().upper()
+    with store.lock:
+        buildings = load_buildings()
+        target = next((b for b in buildings if b["code"].upper() == code_up), None)
+        if not target:
+            return error("找不到該大樓", 404)
+        if any(r["building"].upper() == code_up for r in load_rooms()):
+            return error("此大樓底下尚有登錄教室，請先移除或改派教室所在大樓", 409)
+        if any(o["building"].upper() == code_up for o in load_offices()):
+            return error("此大樓底下尚有登錄處室，請先移除或改派處室所在大樓", 409)
+        before = dict(target)
+        buildings[:] = [b for b in buildings if b["code"].upper() != code_up]
+        store.save()
+    deps.write_audit_log("campus_map_buildings", code_up, "刪除", before=before)
+    return ok(message=f"已刪除大樓「{before['name']}」")
+
+
+def _parse_room_payload(data, building_codes, existing_room_id=None):
+    room_id = str(data.get("room_id", existing_room_id or "") or "").strip().upper()[:20]
+    if not room_id or not re.fullmatch(r"[A-Z0-9_-]{2,20}", room_id):
+        return None, "教室代碼須為 2～20 碼英數字（例如 A301、D201）"
+    building = str(data.get("building") or "").strip().upper()[:10]
+    if building not in building_codes:
+        return None, "請選擇有效的所在大樓"
+    name = str(data.get("name") or "").strip()[:60]
+    if not name:
+        return None, "請填寫教室名稱"
+    floor, err = _parse_int(data.get("floor"), 1, -3, 30, "樓層")
+    if err:
+        return None, err
+    capacity, err = _parse_int(data.get("capacity"), 40, 1, 1000, "容納人數")
+    if err:
+        return None, err
+    eq_raw = data.get("equipment")
+    if isinstance(eq_raw, list):
+        equipment = [str(x).strip()[:40] for x in eq_raw if str(x).strip()][:12]
+    else:
+        equipment = [x.strip()[:40] for x in re.split(r"[,，、;；]+", str(eq_raw or "")) if x.strip()][:12]
+    rentable = data.get("rentable", True) in (True, 1, "1", "true", "True", "yes")
+    return {
+        "room_id": room_id,
+        "building": building,
+        "floor": floor,
+        "name": name,
+        "capacity": capacity,
+        "equipment": equipment,
+        "managed_by": str(data.get("managed_by") or "").strip()[:60] or "教務處課務組",
+        "apply_at": str(data.get("apply_at") or "").strip()[:100] or "行政大樓 2 樓",
+        "rentable": rentable,
+        "desc": str(data.get("desc") or "").strip()[:200],
+    }, None
+
+
+@bp.route("/api/admin/campus-map/rooms", methods=["POST"])
+@require("管理員", "教職員")
+def admin_create_room():
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    with store.lock:
+        bcodes = {b["code"].upper() for b in load_buildings()}
+        item, err = _parse_room_payload(data, bcodes)
+        if err:
+            return error(err)
+        rooms = load_rooms()
+        if any(r["room_id"].upper() == item["room_id"] for r in rooms):
+            return error(f"教室代碼「{item['room_id']}」已存在", 409)
+        rooms.append(item)
+        store.save()
+    deps.write_audit_log("campus_map_rooms", item["room_id"], "新增", after=item)
+    return ok(message=f"已新增教室「{item['name']}」，校園地圖與教室借用已同步", data=item)
+
+
+@bp.route("/api/admin/campus-map/rooms/<room_id>", methods=["PUT"])
+@require("管理員", "教職員")
+def admin_update_room(room_id):
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    rid = str(room_id or "").strip().upper()
+    data = request.get_json(silent=True) or {}
+    with store.lock:
+        rooms = load_rooms()
+        target = next((r for r in rooms if r["room_id"].upper() == rid), None)
+        if not target:
+            return error("找不到該教室", 404)
+        bcodes = {b["code"].upper() for b in load_buildings()}
+        merged = {**target, **data}
+        item, err = _parse_room_payload(merged, bcodes, existing_room_id=target["room_id"])
+        if err:
+            return error(err)
+        if item["room_id"] != rid and any(r["room_id"].upper() == item["room_id"] for r in rooms):
+            return error(f"教室代碼「{item['room_id']}」已存在", 409)
+        before = dict(target)
+        target.clear()
+        target.update(item)
+        store.save()
+    deps.write_audit_log("campus_map_rooms", item["room_id"], "修改", before=before, after=item)
+    return ok(message=f"已更新教室「{item['name']}」，校園地圖已同步", data=item)
+
+
+@bp.route("/api/admin/campus-map/rooms/<room_id>", methods=["DELETE"])
+@require("管理員", "教職員")
+def admin_delete_room(room_id):
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    rid = str(room_id or "").strip().upper()
+    with store.lock:
+        rooms = load_rooms()
+        target = next((r for r in rooms if r["room_id"].upper() == rid), None)
+        if not target:
+            return error("找不到該教室", 404)
+        before = dict(target)
+        rooms[:] = [r for r in rooms if r["room_id"].upper() != rid]
+        store.save()
+    deps.write_audit_log("campus_map_rooms", rid, "刪除", before=before)
+    return ok(message=f"已刪除教室「{before['name']}」")
+
+
+@bp.route("/api/admin/campus-map/offices", methods=["POST"])
+@require("管理員", "教職員")
+def admin_create_office():
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    name = str(data.get("name") or "").strip()[:80]
+    building = str(data.get("building") or "").strip().upper()[:10]
+    location = str(data.get("location") or "").strip()[:100]
+    phone = str(data.get("phone") or "").strip()[:60]
+    if not name:
+        return error("請填寫處室名稱")
+    with store.lock:
+        bcodes = {b["code"].upper() for b in load_buildings()}
+        if building not in bcodes:
+            return error("請選擇有效的所在大樓")
+        offices = load_offices()
+        item = {"name": name, "building": building, "location": location or f"{building} 棟", "phone": phone}
+        offices.append(item)
+        idx = len(offices) - 1
+        store.save()
+    deps.write_audit_log("campus_map_offices", str(idx), "新增", after=item)
+    return ok(message=f"已新增地圖處室「{name}」", data=item, index=idx)
+
+
+@bp.route("/api/admin/campus-map/offices/<int:idx>", methods=["PUT"])
+@require("管理員", "教職員")
+def admin_update_office(idx):
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    with store.lock:
+        offices = load_offices()
+        if not (0 <= idx < len(offices)):
+            return error("找不到該筆處室資料", 404)
+        bcodes = {b["code"].upper() for b in load_buildings()}
+        target = offices[idx]
+        before = dict(target)
+        name = str(data.get("name", target["name"]) or "").strip()[:80]
+        building = str(data.get("building", target["building"]) or "").strip().upper()[:10]
+        location = str(data.get("location", target["location"]) or "").strip()[:100]
+        phone = str(data.get("phone", target["phone"]) or "").strip()[:60]
+        if not name:
+            return error("處室名稱不可為空")
+        if building not in bcodes:
+            return error("請選擇有效的所在大樓")
+        target.update(name=name, building=building, location=location, phone=phone)
+        after = dict(target)
+        store.save()
+    deps.write_audit_log("campus_map_offices", str(idx), "修改", before=before, after=after)
+    return ok(message=f"已更新地圖處室「{name}」", data=after)
+
+
+@bp.route("/api/admin/campus-map/offices/<int:idx>", methods=["DELETE"])
+@require("管理員", "教職員")
+def admin_delete_office(idx):
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    with store.lock:
+        offices = load_offices()
+        if not (0 <= idx < len(offices)):
+            return error("找不到該筆處室資料", 404)
+        before = offices.pop(idx)
+        store.save()
+    deps.write_audit_log("campus_map_offices", str(idx), "刪除", before=before)
+    return ok(message=f"已刪除地圖處室「{before['name']}」")
 

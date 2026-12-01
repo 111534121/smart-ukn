@@ -64,10 +64,10 @@ def seed_data():
             ON DUPLICATE KEY UPDATE `dept_id` = VALUES(`dept_id`), `class_name` = VALUES(`class_name`)
         """)
 
-        # 3. 寫入使用者帳號 (示範用：密碼皆為 123456 / admin 為 admin123)
+        # 3. 寫入使用者帳號 (示範用：密碼皆統一為 123456)
         #    學生可用帳號或學號登入；S112004、S112005 為示範學號登入帳號
         student_pw = generate_password_hash("123456")
-        admin_pw = generate_password_hash("admin123")
+        admin_pw = generate_password_hash("123456")
         cursor.executemany("""
             INSERT IGNORE INTO `users` (`user_id`, `username`, `password_hash`, `role`, `student_id`, `full_name`, `advised_class`)
             VALUES (%s, %s, %s, %s, %s, %s, %s)

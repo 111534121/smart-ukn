@@ -88,7 +88,7 @@ def test_staff_and_admin_manage_whole_school(client, login):
     assert {"資管五忠", "資管四孝"} <= class_names(client)
     assert send(client, "資管四孝").status_code == 200
     assert client.post("/api/campus/classes/password", json={"class_name": "資管四孝", "password": "newpass1"}).status_code == 200
-    login("admin", "admin123")
+    login("admin", "123456")
     assert send(client, "資管五忠").status_code == 200
 
 

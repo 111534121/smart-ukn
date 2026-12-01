@@ -206,15 +206,15 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 182
+          "line": 194
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 215
+          "line": 227
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2322
+          "line": 2474
         },
         {
           "file": "static/js/admin-workbench.js",
@@ -3092,11 +3092,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/admin.html",
-          "line": 1397
+          "line": 1509
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2385
+          "line": 2538
         },
         {
           "file": "static/js/retake.js",
@@ -5579,15 +5579,15 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/admin.html",
-          "line": 4354
+          "line": 4771
         },
         {
           "file": "static/admin.html",
-          "line": 4397
+          "line": 4814
         },
         {
           "file": "static/admin.html",
-          "line": 4423
+          "line": 4840
         },
         {
           "file": "static/index.html",
@@ -5599,19 +5599,19 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3684
+          "line": 4072
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3727
+          "line": 4115
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3753
+          "line": 4141
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1829
+          "line": 1841
         },
         {
           "file": "static/js/campus-features.js",
@@ -8903,7 +8903,7 @@ window.FEATURE_GUIDE = {
       "id": "faculty",
       "name": "教師專長與我的課表",
       "group": "學習",
-      "summary": "查詢教師專長、課表與辦公室資料，提供個人或管理端維護；教職員送出的老師名錄異動由管理員審核。",
+      "summary": "查詢教師專長、課表與辦公室資料，提供個人或管理端維護（含改班級、改教室即時同步）；教職員送出的老師名錄異動由管理員審核。",
       "routes": [
         {
           "url": "/api/campus/teachers",
@@ -8911,13 +8911,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/facilities.py",
-          "line": 254,
+          "line": 354,
           "function": "teachers",
           "tables": [
             {
               "name": "class_schedule",
               "file": "campus/facilities.py",
-              "line": 153,
+              "line": 200,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -8933,27 +8933,42 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 254,
+              "line": 354,
               "function": "teachers"
             },
             {
               "file": "campus/facilities.py",
-              "line": 232,
+              "line": 219,
+              "function": "_norm_teacher_name"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 329,
               "function": "teacher_status"
             },
             {
               "file": "campus/facilities.py",
-              "line": 157,
+              "line": 206,
               "function": "period_at"
             },
             {
               "file": "campus/facilities.py",
-              "line": 175,
+              "line": 174,
+              "function": "load_buildings"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 163,
+              "function": "_map_config"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 224,
               "function": "published_teachers"
             },
             {
               "file": "campus/facilities.py",
-              "line": 152,
+              "line": 199,
               "function": "load_schedule"
             },
             {
@@ -8968,16 +8983,14 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 170,
-              "function": "_norm_teacher_name"
-            },
-            {
-              "file": "campus/facilities.py",
-              "line": 143,
+              "line": 145,
               "function": "parse_now"
             }
           ],
-          "storage": []
+          "storage": [
+            "data/campus_store.json → campus_map_config",
+            "data/campus_store.json → class_schedule"
+          ]
         },
         {
           "url": "/api/admin/teachers",
@@ -9359,12 +9372,447 @@ window.FEATURE_GUIDE = {
           "storage": []
         },
         {
+          "url": "/api/admin/schedules",
+          "methods": [
+            "GET"
+          ],
+          "file": "campus/teacher_admin.py",
+          "line": 274,
+          "function": "admin_list_schedules",
+          "tables": [],
+          "files": [
+            {
+              "file": "campus/teacher_admin.py",
+              "line": 274,
+              "function": "admin_list_schedules"
+            },
+            {
+              "file": "campus/teacher_admin.py",
+              "line": 224,
+              "function": "_deny_dorm_only_schedule"
+            }
+          ],
+          "storage": []
+        },
+        {
+          "url": "/api/admin/schedules",
+          "methods": [
+            "POST"
+          ],
+          "file": "campus/teacher_admin.py",
+          "line": 306,
+          "function": "admin_create_schedule",
+          "tables": [
+            {
+              "name": "class_schedule",
+              "file": "campus/teacher_admin.py",
+              "line": 316,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1188
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 454
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 345,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 350,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            },
+            {
+              "name": "class_schedule",
+              "file": "campus/teacher_admin.py",
+              "line": 269,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1188
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 454
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/teacher_admin.py",
+              "line": 306,
+              "function": "admin_create_schedule"
+            },
+            {
+              "file": "app.py",
+              "line": 1718,
+              "function": "db_execute"
+            },
+            {
+              "file": "app.py",
+              "line": 220,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "app.py",
+              "line": 327,
+              "function": "write_audit_log"
+            },
+            {
+              "file": "app.py",
+              "line": 320,
+              "function": "client_ip"
+            },
+            {
+              "file": "campus/teacher_admin.py",
+              "line": 268,
+              "function": "_schedule_using_db"
+            },
+            {
+              "file": "app.py",
+              "line": 1702,
+              "function": "fetch_db_rows"
+            },
+            {
+              "file": "campus/teacher_admin.py",
+              "line": 231,
+              "function": "_parse_schedule_payload"
+            },
+            {
+              "file": "campus/teacher_admin.py",
+              "line": 224,
+              "function": "_deny_dorm_only_schedule"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → class_schedule"
+          ]
+        },
+        {
+          "url": "/api/admin/schedules/<int:schedule_id>",
+          "methods": [
+            "PUT"
+          ],
+          "file": "campus/teacher_admin.py",
+          "line": 337,
+          "function": "admin_update_schedule",
+          "tables": [
+            {
+              "name": "class_schedule",
+              "file": "campus/teacher_admin.py",
+              "line": 353,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1188
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 454
+                }
+              ]
+            },
+            {
+              "name": "class_schedule",
+              "file": "campus/teacher_admin.py",
+              "line": 344,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1188
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 454
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 345,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 350,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            },
+            {
+              "name": "class_schedule",
+              "file": "campus/teacher_admin.py",
+              "line": 269,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1188
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 454
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/teacher_admin.py",
+              "line": 337,
+              "function": "admin_update_schedule"
+            },
+            {
+              "file": "campus/teacher_admin.py",
+              "line": 231,
+              "function": "_parse_schedule_payload"
+            },
+            {
+              "file": "app.py",
+              "line": 1702,
+              "function": "fetch_db_rows"
+            },
+            {
+              "file": "app.py",
+              "line": 220,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "app.py",
+              "line": 1718,
+              "function": "db_execute"
+            },
+            {
+              "file": "app.py",
+              "line": 327,
+              "function": "write_audit_log"
+            },
+            {
+              "file": "app.py",
+              "line": 320,
+              "function": "client_ip"
+            },
+            {
+              "file": "campus/teacher_admin.py",
+              "line": 268,
+              "function": "_schedule_using_db"
+            },
+            {
+              "file": "campus/teacher_admin.py",
+              "line": 224,
+              "function": "_deny_dorm_only_schedule"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → class_schedule"
+          ]
+        },
+        {
+          "url": "/api/admin/schedules/<int:schedule_id>",
+          "methods": [
+            "DELETE"
+          ],
+          "file": "campus/teacher_admin.py",
+          "line": 383,
+          "function": "admin_delete_schedule",
+          "tables": [
+            {
+              "name": "class_schedule",
+              "file": "campus/teacher_admin.py",
+              "line": 389,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1188
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 454
+                }
+              ]
+            },
+            {
+              "name": "class_schedule",
+              "file": "campus/teacher_admin.py",
+              "line": 393,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1188
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 454
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 345,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 350,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            },
+            {
+              "name": "class_schedule",
+              "file": "campus/teacher_admin.py",
+              "line": 269,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1188
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 454
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/teacher_admin.py",
+              "line": 383,
+              "function": "admin_delete_schedule"
+            },
+            {
+              "file": "app.py",
+              "line": 1718,
+              "function": "db_execute"
+            },
+            {
+              "file": "app.py",
+              "line": 220,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "app.py",
+              "line": 1702,
+              "function": "fetch_db_rows"
+            },
+            {
+              "file": "app.py",
+              "line": 327,
+              "function": "write_audit_log"
+            },
+            {
+              "file": "app.py",
+              "line": 320,
+              "function": "client_ip"
+            },
+            {
+              "file": "campus/teacher_admin.py",
+              "line": 268,
+              "function": "_schedule_using_db"
+            },
+            {
+              "file": "campus/teacher_admin.py",
+              "line": 224,
+              "function": "_deny_dorm_only_schedule"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → class_schedule"
+          ]
+        },
+        {
           "url": "/api/faculty",
           "methods": [
             "GET"
           ],
           "file": "faculty/__init__.py",
-          "line": 228,
+          "line": 231,
           "function": "search_faculty",
           "tables": [
             {
@@ -9385,7 +9833,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "campus/facilities.py",
-              "line": 153,
+              "line": 200,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -9401,12 +9849,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "faculty/__init__.py",
-              "line": 228,
+              "line": 231,
               "function": "search_faculty"
             },
             {
               "file": "faculty/__init__.py",
-              "line": 221,
+              "line": 224,
               "function": "_teacher_name"
             },
             {
@@ -9421,12 +9869,27 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 232,
+              "line": 174,
+              "function": "load_buildings"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 163,
+              "function": "_map_config"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 329,
               "function": "teacher_status"
             },
             {
               "file": "campus/facilities.py",
-              "line": 157,
+              "line": 219,
+              "function": "_norm_teacher_name"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 206,
               "function": "period_at"
             },
             {
@@ -9446,21 +9909,19 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 175,
+              "line": 224,
               "function": "published_teachers"
             },
             {
               "file": "campus/facilities.py",
-              "line": 152,
+              "line": 199,
               "function": "load_schedule"
-            },
-            {
-              "file": "campus/facilities.py",
-              "line": 170,
-              "function": "_norm_teacher_name"
             }
           ],
-          "storage": []
+          "storage": [
+            "data/campus_store.json → campus_map_config",
+            "data/campus_store.json → class_schedule"
+          ]
         },
         {
           "url": "/api/faculty/me",
@@ -9469,7 +9930,7 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "faculty/__init__.py",
-          "line": 331,
+          "line": 334,
           "function": "my_profile",
           "tables": [
             {
@@ -9490,7 +9951,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "faculty_profiles",
               "file": "faculty/__init__.py",
-              "line": 324,
+              "line": 327,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -9544,7 +10005,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "faculty/__init__.py",
-              "line": 331,
+              "line": 334,
               "function": "my_profile"
             },
             {
@@ -9569,7 +10030,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "faculty/__init__.py",
-              "line": 322,
+              "line": 325,
               "function": "_save"
             },
             {
@@ -9589,12 +10050,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "faculty/__init__.py",
-              "line": 284,
+              "line": 287,
               "function": "_parse_profile"
             },
             {
               "file": "faculty/__init__.py",
-              "line": 221,
+              "line": 224,
               "function": "_teacher_name"
             }
           ],
@@ -9607,13 +10068,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "faculty/__init__.py",
-          "line": 360,
+          "line": 363,
           "function": "admin_faculty",
           "tables": [
             {
               "name": "faculty_profiles",
               "file": "faculty/__init__.py",
-              "line": 375,
+              "line": 378,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -9628,7 +10089,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "class_schedule",
               "file": "campus/facilities.py",
-              "line": 153,
+              "line": 200,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -9697,17 +10158,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "faculty/__init__.py",
-              "line": 360,
+              "line": 363,
               "function": "admin_faculty"
             },
             {
               "file": "campus/facilities.py",
-              "line": 175,
+              "line": 224,
               "function": "published_teachers"
             },
             {
               "file": "campus/facilities.py",
-              "line": 152,
+              "line": 199,
               "function": "load_schedule"
             },
             {
@@ -9722,7 +10183,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 170,
+              "line": 219,
               "function": "_norm_teacher_name"
             },
             {
@@ -9747,7 +10208,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "faculty/__init__.py",
-              "line": 284,
+              "line": 287,
               "function": "_parse_profile"
             },
             {
@@ -9757,11 +10218,13 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "faculty/__init__.py",
-              "line": 351,
+              "line": 354,
               "function": "_require_admin"
             }
           ],
-          "storage": []
+          "storage": [
+            "data/campus_store.json → class_schedule"
+          ]
         },
         {
           "url": "/api/admin/faculty/<int:profile_id>",
@@ -9770,13 +10233,13 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "faculty/__init__.py",
-          "line": 387,
+          "line": 390,
           "function": "admin_faculty_item",
           "tables": [
             {
               "name": "faculty_profiles",
               "file": "faculty/__init__.py",
-              "line": 397,
+              "line": 400,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -9829,7 +10292,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "faculty_profiles",
               "file": "faculty/__init__.py",
-              "line": 324,
+              "line": 327,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -9860,7 +10323,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "faculty/__init__.py",
-              "line": 387,
+              "line": 390,
               "function": "admin_faculty_item"
             },
             {
@@ -9890,12 +10353,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "faculty/__init__.py",
-              "line": 322,
+              "line": 325,
               "function": "_save"
             },
             {
               "file": "faculty/__init__.py",
-              "line": 284,
+              "line": 287,
               "function": "_parse_profile"
             },
             {
@@ -9910,7 +10373,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "faculty/__init__.py",
-              "line": 351,
+              "line": 354,
               "function": "_require_admin"
             }
           ],
@@ -9932,35 +10395,59 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/admin.html",
+          "line": 3845
+        },
+        {
+          "file": "static/admin.html",
+          "line": 3911
+        },
+        {
+          "file": "static/admin.html",
+          "line": 3922
+        },
+        {
+          "file": "static/staff-admin.html",
+          "line": 3362
+        },
+        {
+          "file": "static/staff-admin.html",
           "line": 3428
         },
         {
-          "file": "static/admin.html",
-          "line": 3494
-        },
-        {
-          "file": "static/admin.html",
-          "line": 3505
-        },
-        {
           "file": "static/staff-admin.html",
-          "line": 2974
-        },
-        {
-          "file": "static/staff-admin.html",
-          "line": 3040
-        },
-        {
-          "file": "static/staff-admin.html",
-          "line": 3051
+          "line": 3439
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2216
+          "line": 2368
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2264
+          "line": 2416
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2602
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2713
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2728
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2747
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2849
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2863
         },
         {
           "file": "static/js/campus-features.js",
@@ -9976,11 +10463,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 727
+          "line": 750
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 732
+          "line": 755
         },
         {
           "file": "static/js/faculty.js",
@@ -9992,11 +10479,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/faculty.js",
-          "line": 238
+          "line": 241
         },
         {
           "file": "static/js/faculty.js",
-          "line": 262
+          "line": 265
         },
         {
           "file": "static/js/staff-hub.js",
@@ -10928,15 +11415,15 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/admin.html",
-          "line": 3093
+          "line": 3510
         },
         {
           "file": "static/admin.html",
-          "line": 3177
+          "line": 3594
         },
         {
           "file": "static/admin.html",
-          "line": 3190
+          "line": 3607
         },
         {
           "file": "static/index.html",
@@ -10964,15 +11451,15 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2639
+          "line": 3027
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2723
+          "line": 3111
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2736
+          "line": 3124
         },
         {
           "file": "static/js/campus-features.js",
@@ -12529,39 +13016,39 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/admin.html",
-          "line": 2867
+          "line": 3284
         },
         {
           "file": "static/admin.html",
-          "line": 3200
+          "line": 3617
         },
         {
           "file": "static/admin.html",
-          "line": 3261
+          "line": 3678
         },
         {
           "file": "static/admin.html",
-          "line": 3273
+          "line": 3690
         },
         {
           "file": "static/admin.html",
-          "line": 4172
+          "line": 4589
         },
         {
           "file": "static/admin.html",
-          "line": 4188
+          "line": 4605
         },
         {
           "file": "static/admin.html",
-          "line": 4202
+          "line": 4619
         },
         {
           "file": "static/admin.html",
-          "line": 4268
+          "line": 4685
         },
         {
           "file": "static/admin.html",
-          "line": 4288
+          "line": 4705
         },
         {
           "file": "static/index.html",
@@ -12593,39 +13080,39 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2403
+          "line": 2791
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2746
+          "line": 3134
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2807
+          "line": 3195
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2819
+          "line": 3207
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3502
+          "line": 3890
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3518
+          "line": 3906
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3532
+          "line": 3920
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3598
+          "line": 3986
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3618
+          "line": 4006
         },
         {
           "file": "static/js/campus-features.js",
@@ -13961,7 +14448,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/admin.html",
-          "line": 4443
+          "line": 4860
         },
         {
           "file": "static/index.html",
@@ -13969,7 +14456,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3773
+          "line": 4161
         },
         {
           "file": "static/js/campus-life.js",
@@ -14825,13 +15312,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/facilities.py",
-          "line": 279,
+          "line": 383,
           "function": "rooms_availability",
           "tables": [
             {
               "name": "class_schedule",
               "file": "campus/facilities.py",
-              "line": 153,
+              "line": 200,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -14847,22 +15334,32 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 279,
+              "line": 383,
               "function": "rooms_availability"
             },
             {
               "file": "campus/facilities.py",
-              "line": 165,
+              "line": 214,
               "function": "room_code"
             },
             {
               "file": "campus/facilities.py",
-              "line": 274,
+              "line": 378,
               "function": "bookings"
             },
             {
               "file": "campus/facilities.py",
-              "line": 152,
+              "line": 178,
+              "function": "load_rooms"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 163,
+              "function": "_map_config"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 199,
               "function": "load_schedule"
             },
             {
@@ -14876,7 +15373,10 @@ window.FEATURE_GUIDE = {
               "function": "get_db_connection"
             }
           ],
-          "storage": []
+          "storage": [
+            "data/campus_store.json → campus_map_config",
+            "data/campus_store.json → class_schedule"
+          ]
         },
         {
           "url": "/api/campus/rooms/book",
@@ -14884,13 +15384,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/facilities.py",
-          "line": 308,
+          "line": 412,
           "function": "book_room",
           "tables": [
             {
               "name": "class_schedule",
               "file": "campus/facilities.py",
-              "line": 153,
+              "line": 200,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -14906,22 +15406,32 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 308,
+              "line": 412,
               "function": "book_room"
             },
             {
               "file": "campus/facilities.py",
-              "line": 165,
+              "line": 214,
               "function": "room_code"
             },
             {
               "file": "campus/facilities.py",
-              "line": 274,
+              "line": 178,
+              "function": "load_rooms"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 163,
+              "function": "_map_config"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 378,
               "function": "bookings"
             },
             {
               "file": "campus/facilities.py",
-              "line": 152,
+              "line": 199,
               "function": "load_schedule"
             },
             {
@@ -14935,7 +15445,10 @@ window.FEATURE_GUIDE = {
               "function": "get_db_connection"
             }
           ],
-          "storage": []
+          "storage": [
+            "data/campus_store.json → campus_map_config",
+            "data/campus_store.json → class_schedule"
+          ]
         },
         {
           "url": "/api/campus/rooms/bookings",
@@ -14943,18 +15456,18 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/facilities.py",
-          "line": 354,
+          "line": 458,
           "function": "my_bookings",
           "tables": [],
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 354,
+              "line": 458,
               "function": "my_bookings"
             },
             {
               "file": "campus/facilities.py",
-              "line": 274,
+              "line": 378,
               "function": "bookings"
             }
           ],
@@ -14966,7 +15479,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/facilities.py",
-          "line": 368,
+          "line": 472,
           "function": "update_booking",
           "tables": [
             {
@@ -15011,12 +15524,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 368,
+              "line": 472,
               "function": "update_booking"
             },
             {
               "file": "campus/facilities.py",
-              "line": 274,
+              "line": 378,
               "function": "bookings"
             },
             {
@@ -15043,23 +15556,23 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/facilities.py",
-          "line": 411,
+          "line": 515,
           "function": "list_lockers",
           "tables": [],
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 411,
+              "line": 515,
               "function": "list_lockers"
             },
             {
               "file": "campus/facilities.py",
-              "line": 398,
+              "line": 502,
               "function": "expire_holds"
             },
             {
               "file": "campus/facilities.py",
-              "line": 394,
+              "line": 498,
               "function": "lockers"
             }
           ],
@@ -15071,23 +15584,23 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/facilities.py",
-          "line": 431,
+          "line": 535,
           "function": "reserve_locker",
           "tables": [],
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 431,
+              "line": 535,
               "function": "reserve_locker"
             },
             {
               "file": "campus/facilities.py",
-              "line": 398,
+              "line": 502,
               "function": "expire_holds"
             },
             {
               "file": "campus/facilities.py",
-              "line": 394,
+              "line": 498,
               "function": "lockers"
             }
           ],
@@ -15099,18 +15612,18 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/facilities.py",
-          "line": 449,
+          "line": 553,
           "function": "cancel_locker",
           "tables": [],
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 449,
+              "line": 553,
               "function": "cancel_locker"
             },
             {
               "file": "campus/facilities.py",
-              "line": 394,
+              "line": 498,
               "function": "lockers"
             }
           ],
@@ -15122,23 +15635,23 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/facilities.py",
-          "line": 463,
+          "line": 567,
           "function": "lockers_admin",
           "tables": [],
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 463,
+              "line": 567,
               "function": "lockers_admin"
             },
             {
               "file": "campus/facilities.py",
-              "line": 398,
+              "line": 502,
               "function": "expire_holds"
             },
             {
               "file": "campus/facilities.py",
-              "line": 394,
+              "line": 498,
               "function": "lockers"
             }
           ],
@@ -15150,7 +15663,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/facilities.py",
-          "line": 482,
+          "line": 586,
           "function": "locker_paid",
           "tables": [
             {
@@ -15195,12 +15708,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 482,
+              "line": 586,
               "function": "locker_paid"
             },
             {
               "file": "campus/facilities.py",
-              "line": 394,
+              "line": 498,
               "function": "lockers"
             },
             {
@@ -15241,35 +15754,35 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/admin.html",
-          "line": 2878
+          "line": 3295
         },
         {
           "file": "static/admin.html",
-          "line": 2895
+          "line": 3312
         },
         {
           "file": "static/admin.html",
-          "line": 2926
+          "line": 3343
         },
         {
           "file": "static/admin.html",
-          "line": 2941
+          "line": 3358
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2414
+          "line": 2802
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2431
+          "line": 2819
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2462
+          "line": 2850
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2477
+          "line": 2865
         },
         {
           "file": "static/js/campus-life.js",
@@ -15309,7 +15822,7 @@ window.FEATURE_GUIDE = {
       "id": "map",
       "name": "地圖、辦公室與交通",
       "group": "校園生活",
-      "summary": "讀取校園地點或外部資訊，整理成地圖與生活資訊。",
+      "summary": "讀取並由後台動態維護校園大樓、教室、處室地圖與生活交通資訊。",
       "routes": [
         {
           "url": "/api/campus/map",
@@ -15317,13 +15830,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/facilities.py",
-          "line": 200,
+          "line": 249,
           "function": "campus_map",
           "tables": [
             {
               "name": "class_schedule",
               "file": "campus/facilities.py",
-              "line": 153,
+              "line": 200,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -15339,17 +15852,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 200,
+              "line": 249,
               "function": "campus_map"
             },
             {
               "file": "campus/facilities.py",
-              "line": 175,
+              "line": 219,
+              "function": "_norm_teacher_name"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 224,
               "function": "published_teachers"
             },
             {
               "file": "campus/facilities.py",
-              "line": 152,
+              "line": 199,
               "function": "load_schedule"
             },
             {
@@ -15364,11 +15882,34 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 170,
-              "function": "_norm_teacher_name"
+              "line": 186,
+              "function": "load_gate"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 163,
+              "function": "_map_config"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 182,
+              "function": "load_offices"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 178,
+              "function": "load_rooms"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 174,
+              "function": "load_buildings"
             }
           ],
-          "storage": []
+          "storage": [
+            "data/campus_store.json → campus_map_config",
+            "data/campus_store.json → class_schedule"
+          ]
         },
         {
           "url": "/api/campus/map/find",
@@ -15376,13 +15917,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/facilities.py",
-          "line": 207,
+          "line": 279,
           "function": "find_place",
           "tables": [
             {
               "name": "class_schedule",
               "file": "campus/facilities.py",
-              "line": 153,
+              "line": 200,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -15398,17 +15939,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 207,
+              "line": 279,
               "function": "find_place"
             },
             {
               "file": "campus/facilities.py",
-              "line": 175,
+              "line": 214,
+              "function": "room_code"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 224,
               "function": "published_teachers"
             },
             {
               "file": "campus/facilities.py",
-              "line": 152,
+              "line": 199,
               "function": "load_schedule"
             },
             {
@@ -15423,11 +15969,945 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 170,
+              "line": 219,
               "function": "_norm_teacher_name"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 182,
+              "function": "load_offices"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 163,
+              "function": "_map_config"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 178,
+              "function": "load_rooms"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 174,
+              "function": "load_buildings"
             }
           ],
-          "storage": []
+          "storage": [
+            "data/campus_store.json → campus_map_config",
+            "data/campus_store.json → class_schedule"
+          ]
+        },
+        {
+          "url": "/api/admin/campus-map",
+          "methods": [
+            "GET"
+          ],
+          "file": "campus/facilities.py",
+          "line": 620,
+          "function": "admin_get_campus_map",
+          "tables": [],
+          "files": [
+            {
+              "file": "campus/facilities.py",
+              "line": 620,
+              "function": "admin_get_campus_map"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 186,
+              "function": "load_gate"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 163,
+              "function": "_map_config"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 182,
+              "function": "load_offices"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 178,
+              "function": "load_rooms"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 174,
+              "function": "load_buildings"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 599,
+              "function": "_deny_dorm_only_map"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → campus_map_config"
+          ]
+        },
+        {
+          "url": "/api/admin/campus-map/buildings",
+          "methods": [
+            "POST"
+          ],
+          "file": "campus/facilities.py",
+          "line": 629,
+          "function": "admin_create_building",
+          "tables": [
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 345,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 350,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/facilities.py",
+              "line": 629,
+              "function": "admin_create_building"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 174,
+              "function": "load_buildings"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 163,
+              "function": "_map_config"
+            },
+            {
+              "file": "app.py",
+              "line": 327,
+              "function": "write_audit_log"
+            },
+            {
+              "file": "app.py",
+              "line": 220,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "app.py",
+              "line": 320,
+              "function": "client_ip"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 606,
+              "function": "_parse_int"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 599,
+              "function": "_deny_dorm_only_map"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → campus_map_config"
+          ]
+        },
+        {
+          "url": "/api/admin/campus-map/buildings/<code>",
+          "methods": [
+            "PUT"
+          ],
+          "file": "campus/facilities.py",
+          "line": 669,
+          "function": "admin_update_building",
+          "tables": [
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 345,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 350,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/facilities.py",
+              "line": 669,
+              "function": "admin_update_building"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 606,
+              "function": "_parse_int"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 174,
+              "function": "load_buildings"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 163,
+              "function": "_map_config"
+            },
+            {
+              "file": "app.py",
+              "line": 327,
+              "function": "write_audit_log"
+            },
+            {
+              "file": "app.py",
+              "line": 220,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "app.py",
+              "line": 320,
+              "function": "client_ip"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 599,
+              "function": "_deny_dorm_only_map"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → campus_map_config"
+          ]
+        },
+        {
+          "url": "/api/admin/campus-map/buildings/<code>",
+          "methods": [
+            "DELETE"
+          ],
+          "file": "campus/facilities.py",
+          "line": 709,
+          "function": "admin_delete_building",
+          "tables": [
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 345,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 350,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/facilities.py",
+              "line": 709,
+              "function": "admin_delete_building"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 182,
+              "function": "load_offices"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 163,
+              "function": "_map_config"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 178,
+              "function": "load_rooms"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 174,
+              "function": "load_buildings"
+            },
+            {
+              "file": "app.py",
+              "line": 327,
+              "function": "write_audit_log"
+            },
+            {
+              "file": "app.py",
+              "line": 220,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "app.py",
+              "line": 320,
+              "function": "client_ip"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 599,
+              "function": "_deny_dorm_only_map"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → campus_map_config"
+          ]
+        },
+        {
+          "url": "/api/admin/campus-map/rooms",
+          "methods": [
+            "POST"
+          ],
+          "file": "campus/facilities.py",
+          "line": 768,
+          "function": "admin_create_room",
+          "tables": [
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 345,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 350,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/facilities.py",
+              "line": 768,
+              "function": "admin_create_room"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 174,
+              "function": "load_buildings"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 163,
+              "function": "_map_config"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 178,
+              "function": "load_rooms"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 730,
+              "function": "_parse_room_payload"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 606,
+              "function": "_parse_int"
+            },
+            {
+              "file": "app.py",
+              "line": 327,
+              "function": "write_audit_log"
+            },
+            {
+              "file": "app.py",
+              "line": 220,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "app.py",
+              "line": 320,
+              "function": "client_ip"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 599,
+              "function": "_deny_dorm_only_map"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → campus_map_config"
+          ]
+        },
+        {
+          "url": "/api/admin/campus-map/rooms/<room_id>",
+          "methods": [
+            "PUT"
+          ],
+          "file": "campus/facilities.py",
+          "line": 789,
+          "function": "admin_update_room",
+          "tables": [
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 345,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 350,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/facilities.py",
+              "line": 789,
+              "function": "admin_update_room"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 174,
+              "function": "load_buildings"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 163,
+              "function": "_map_config"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 730,
+              "function": "_parse_room_payload"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 606,
+              "function": "_parse_int"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 178,
+              "function": "load_rooms"
+            },
+            {
+              "file": "app.py",
+              "line": 327,
+              "function": "write_audit_log"
+            },
+            {
+              "file": "app.py",
+              "line": 220,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "app.py",
+              "line": 320,
+              "function": "client_ip"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 599,
+              "function": "_deny_dorm_only_map"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → campus_map_config"
+          ]
+        },
+        {
+          "url": "/api/admin/campus-map/rooms/<room_id>",
+          "methods": [
+            "DELETE"
+          ],
+          "file": "campus/facilities.py",
+          "line": 817,
+          "function": "admin_delete_room",
+          "tables": [
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 345,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 350,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/facilities.py",
+              "line": 817,
+              "function": "admin_delete_room"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 178,
+              "function": "load_rooms"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 163,
+              "function": "_map_config"
+            },
+            {
+              "file": "app.py",
+              "line": 327,
+              "function": "write_audit_log"
+            },
+            {
+              "file": "app.py",
+              "line": 220,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "app.py",
+              "line": 320,
+              "function": "client_ip"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 599,
+              "function": "_deny_dorm_only_map"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → campus_map_config"
+          ]
+        },
+        {
+          "url": "/api/admin/campus-map/offices",
+          "methods": [
+            "POST"
+          ],
+          "file": "campus/facilities.py",
+          "line": 836,
+          "function": "admin_create_office",
+          "tables": [
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 345,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 350,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/facilities.py",
+              "line": 836,
+              "function": "admin_create_office"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 174,
+              "function": "load_buildings"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 163,
+              "function": "_map_config"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 182,
+              "function": "load_offices"
+            },
+            {
+              "file": "app.py",
+              "line": 327,
+              "function": "write_audit_log"
+            },
+            {
+              "file": "app.py",
+              "line": 220,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "app.py",
+              "line": 320,
+              "function": "client_ip"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 599,
+              "function": "_deny_dorm_only_map"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → campus_map_config"
+          ]
+        },
+        {
+          "url": "/api/admin/campus-map/offices/<int:idx>",
+          "methods": [
+            "PUT"
+          ],
+          "file": "campus/facilities.py",
+          "line": 862,
+          "function": "admin_update_office",
+          "tables": [
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 345,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 350,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/facilities.py",
+              "line": 862,
+              "function": "admin_update_office"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 174,
+              "function": "load_buildings"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 163,
+              "function": "_map_config"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 182,
+              "function": "load_offices"
+            },
+            {
+              "file": "app.py",
+              "line": 327,
+              "function": "write_audit_log"
+            },
+            {
+              "file": "app.py",
+              "line": 220,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "app.py",
+              "line": 320,
+              "function": "client_ip"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 599,
+              "function": "_deny_dorm_only_map"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → campus_map_config"
+          ]
+        },
+        {
+          "url": "/api/admin/campus-map/offices/<int:idx>",
+          "methods": [
+            "DELETE"
+          ],
+          "file": "campus/facilities.py",
+          "line": 891,
+          "function": "admin_delete_office",
+          "tables": [
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 345,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 350,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 218
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 362
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/facilities.py",
+              "line": 891,
+              "function": "admin_delete_office"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 182,
+              "function": "load_offices"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 163,
+              "function": "_map_config"
+            },
+            {
+              "file": "app.py",
+              "line": 327,
+              "function": "write_audit_log"
+            },
+            {
+              "file": "app.py",
+              "line": 220,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "app.py",
+              "line": 320,
+              "function": "client_ip"
+            },
+            {
+              "file": "campus/facilities.py",
+              "line": 599,
+              "function": "_deny_dorm_only_map"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → campus_map_config"
+          ]
         },
         {
           "url": "/api/campus/weather",
@@ -15470,16 +16950,44 @@ window.FEATURE_GUIDE = {
       ],
       "frontend": [
         {
+          "file": "static/js/admin-core.js",
+          "line": 2887
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2979
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2992
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 3060
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 3073
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 3128
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 3142
+        },
+        {
           "file": "static/js/campus-life.js",
           "line": 650
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 698
+          "line": 721
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 768
+          "line": 791
         },
         {
           "file": "static/js/campus-shell.js",
@@ -15705,15 +17213,15 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/admin.html",
-          "line": 4059
+          "line": 4476
         },
         {
           "file": "static/admin.html",
-          "line": 4136
+          "line": 4553
         },
         {
           "file": "static/admin.html",
-          "line": 4157
+          "line": 4574
         },
         {
           "file": "static/index.html",
@@ -15725,15 +17233,15 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3389
+          "line": 3777
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3466
+          "line": 3854
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3487
+          "line": 3875
         },
         {
           "file": "static/js/home-portal.js",
@@ -18088,47 +19596,47 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 833
+          "line": 856
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 834
+          "line": 857
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 863
+          "line": 886
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 864
+          "line": 887
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 962
+          "line": 985
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 971
+          "line": 994
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 995
+          "line": 1018
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1056
+          "line": 1079
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1619
+          "line": 1642
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1667
+          "line": 1690
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1675
+          "line": 1698
         },
         {
           "file": "static/js/campus-shell.js",
@@ -19238,35 +20746,35 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/admin.html",
-          "line": 3525
+          "line": 3942
         },
         {
           "file": "static/admin.html",
-          "line": 3597
+          "line": 4014
         },
         {
           "file": "static/admin.html",
-          "line": 3610
+          "line": 4027
         },
         {
           "file": "static/admin.html",
-          "line": 3644
+          "line": 4061
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3071
+          "line": 3459
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3143
+          "line": 3531
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3156
+          "line": 3544
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3190
+          "line": 3578
         },
         {
           "file": "static/js/anniversary.js",
@@ -19374,19 +20882,19 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/admin.html",
-          "line": 2902
+          "line": 3319
         },
         {
           "file": "static/admin.html",
-          "line": 2919
+          "line": 3336
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2438
+          "line": 2826
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2455
+          "line": 2843
         },
         {
           "file": "static/js/campus-shell.js",
@@ -22916,43 +24424,43 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 833
+          "line": 856
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 863
+          "line": 886
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 984
+          "line": 1007
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1000
+          "line": 1023
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1006
+          "line": 1029
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1056
+          "line": 1079
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1607
+          "line": 1630
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1628
+          "line": 1651
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1634
+          "line": 1657
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1639
+          "line": 1662
         },
         {
           "file": "static/js/campus-shell.js",
@@ -23235,7 +24743,7 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/js/campus-life.js",
-          "line": 793
+          "line": 816
         },
         {
           "file": "static/js/campus-shell.js",
@@ -28840,115 +30348,115 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/admin.html",
-          "line": 1397
+          "line": 1509
         },
         {
           "file": "static/admin.html",
-          "line": 2947
+          "line": 3364
         },
         {
           "file": "static/admin.html",
-          "line": 3010
+          "line": 3427
         },
         {
           "file": "static/admin.html",
-          "line": 3030
+          "line": 3447
         },
         {
           "file": "static/admin.html",
-          "line": 3312
+          "line": 3729
         },
         {
           "file": "static/admin.html",
-          "line": 3400
+          "line": 3817
         },
         {
           "file": "static/admin.html",
-          "line": 3406
+          "line": 3823
         },
         {
           "file": "static/admin.html",
-          "line": 3415
+          "line": 3832
         },
         {
           "file": "static/admin.html",
-          "line": 3428
+          "line": 3845
         },
         {
           "file": "static/admin.html",
-          "line": 3494
+          "line": 3911
         },
         {
           "file": "static/admin.html",
-          "line": 3505
+          "line": 3922
         },
         {
           "file": "static/admin.html",
-          "line": 3525
+          "line": 3942
         },
         {
           "file": "static/admin.html",
-          "line": 3597
+          "line": 4014
         },
         {
           "file": "static/admin.html",
-          "line": 3610
+          "line": 4027
         },
         {
           "file": "static/admin.html",
-          "line": 3644
+          "line": 4061
         },
         {
           "file": "static/admin.html",
-          "line": 3656
+          "line": 4073
         },
         {
           "file": "static/admin.html",
-          "line": 3688
+          "line": 4105
         },
         {
           "file": "static/admin.html",
-          "line": 3748
+          "line": 4165
         },
         {
           "file": "static/admin.html",
-          "line": 3780
+          "line": 4197
         },
         {
           "file": "static/admin.html",
-          "line": 4030
+          "line": 4447
         },
         {
           "file": "static/admin.html",
-          "line": 4032
+          "line": 4449
         },
         {
           "file": "static/admin.html",
-          "line": 4188
+          "line": 4605
         },
         {
           "file": "static/admin.html",
-          "line": 4298
+          "line": 4715
         },
         {
           "file": "static/admin.html",
-          "line": 4312
+          "line": 4729
         },
         {
           "file": "static/admin.html",
-          "line": 4354
+          "line": 4771
         },
         {
           "file": "static/admin.html",
-          "line": 4397
+          "line": 4814
         },
         {
           "file": "static/admin.html",
-          "line": 4423
+          "line": 4840
         },
         {
           "file": "static/admin.html",
-          "line": 4443
+          "line": 4860
         },
         {
           "file": "static/index.html",
@@ -28960,71 +30468,31 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2483
+          "line": 2871
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2556
+          "line": 2944
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2576
+          "line": 2964
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2858
+          "line": 3246
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2946
+          "line": 3334
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2952
+          "line": 3340
         },
         {
           "file": "static/staff-admin.html",
-          "line": 2961
-        },
-        {
-          "file": "static/staff-admin.html",
-          "line": 2974
-        },
-        {
-          "file": "static/staff-admin.html",
-          "line": 3040
-        },
-        {
-          "file": "static/staff-admin.html",
-          "line": 3051
-        },
-        {
-          "file": "static/staff-admin.html",
-          "line": 3071
-        },
-        {
-          "file": "static/staff-admin.html",
-          "line": 3143
-        },
-        {
-          "file": "static/staff-admin.html",
-          "line": 3156
-        },
-        {
-          "file": "static/staff-admin.html",
-          "line": 3190
-        },
-        {
-          "file": "static/staff-admin.html",
-          "line": 3202
-        },
-        {
-          "file": "static/staff-admin.html",
-          "line": 3234
-        },
-        {
-          "file": "static/staff-admin.html",
-          "line": 3360
+          "line": 3349
         },
         {
           "file": "static/staff-admin.html",
@@ -29032,31 +30500,71 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3518
+          "line": 3428
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3628
+          "line": 3439
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3642
+          "line": 3459
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3684
+          "line": 3531
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3727
+          "line": 3544
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3753
+          "line": 3578
         },
         {
           "file": "static/staff-admin.html",
-          "line": 3773
+          "line": 3590
+        },
+        {
+          "file": "static/staff-admin.html",
+          "line": 3622
+        },
+        {
+          "file": "static/staff-admin.html",
+          "line": 3748
+        },
+        {
+          "file": "static/staff-admin.html",
+          "line": 3750
+        },
+        {
+          "file": "static/staff-admin.html",
+          "line": 3906
+        },
+        {
+          "file": "static/staff-admin.html",
+          "line": 4016
+        },
+        {
+          "file": "static/staff-admin.html",
+          "line": 4030
+        },
+        {
+          "file": "static/staff-admin.html",
+          "line": 4072
+        },
+        {
+          "file": "static/staff-admin.html",
+          "line": 4115
+        },
+        {
+          "file": "static/staff-admin.html",
+          "line": 4141
+        },
+        {
+          "file": "static/staff-admin.html",
+          "line": 4161
         },
         {
           "file": "static/js/admin-core.js",
@@ -29064,79 +30572,75 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 280
+          "line": 292
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 621
+          "line": 633
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 624
+          "line": 636
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 647
+          "line": 659
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 668
+          "line": 680
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 726
+          "line": 738
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 794
+          "line": 806
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 836
+          "line": 848
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 855
+          "line": 867
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 968
+          "line": 980
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 971
+          "line": 983
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 988
+          "line": 1000
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1027
+          "line": 1039
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1171
+          "line": 1183
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1174
+          "line": 1186
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1192
+          "line": 1204
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1207
+          "line": 1219
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1309
-        },
-        {
-          "file": "static/js/admin-core.js",
-          "line": 1312
+          "line": 1321
         },
         {
           "file": "static/js/admin-core.js",
@@ -29144,31 +30648,31 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1339
+          "line": 1336
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1443
+          "line": 1351
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1446
+          "line": 1455
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1463
+          "line": 1458
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1483
+          "line": 1475
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1565
+          "line": 1495
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1568
+          "line": 1577
         },
         {
           "file": "static/js/admin-core.js",
@@ -29176,43 +30680,99 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1604
+          "line": 1592
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1715
+          "line": 1616
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1774
+          "line": 1727
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1829
+          "line": 1786
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1876
+          "line": 1841
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1927
+          "line": 1888
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2016
+          "line": 1939
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2216
+          "line": 2028
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2264
+          "line": 2368
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2385
+          "line": 2416
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2538
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2602
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2713
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2728
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2747
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2849
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2863
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2887
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2979
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 2992
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 3060
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 3073
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 3128
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 3142
         },
         {
           "file": "static/js/campus-features.js",
@@ -34241,7 +35801,7 @@ window.FEATURE_GUIDE = {
       "frontend": []
     }
   ],
-  "routeCount": 310,
+  "routeCount": 324,
   "schemaCount": 64,
   "schema": {
     "academic_calendar": [

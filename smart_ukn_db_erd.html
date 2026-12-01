@@ -1,0 +1,2967 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart UKN 資料庫欄位關聯圖 ＆ 使用者案例圖</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    .er-card { cursor: pointer; transition: opacity 0.16s ease; }
+    .er-card.dimmed { opacity: 0.24; }
+    .er-card:hover { opacity: 1 !important; }
+    .er-card rect.card-frame { transition: stroke-width 0.14s ease, filter 0.14s ease; }
+    .er-card:hover rect.card-frame { stroke-width: 2.2px; filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.14)); }
+    .er-card.selected rect.card-frame { stroke-width: 2.6px; filter: drop-shadow(0 6px 16px rgba(15, 23, 42, 0.20)); }
+    .er-edge { cursor: pointer; transition: opacity 0.16s ease, stroke-width 0.16s ease; }
+    .ov-node { cursor: pointer; transition: opacity 0.16s ease; }
+    .ov-node.dimmed { opacity: 0.24; }
+    .ov-node:hover { opacity: 1 !important; }
+    .ov-node rect.ov-bg { transition: stroke-width 0.14s ease, filter 0.14s ease; }
+    .ov-node:hover rect.ov-bg { stroke-width: 2.2px; filter: drop-shadow(0 2px 8px rgba(15, 23, 42, 0.14)); }
+    .ov-node.selected rect.ov-bg { stroke-width: 2.6px; filter: drop-shadow(0 4px 12px rgba(15, 23, 42, 0.22)); }
+    .ov-edge { pointer-events: none; transition: opacity 0.16s ease; }
+    .uc-actor, .uc-case { cursor: pointer; transition: opacity 0.16s ease; }
+    .uc-actor.dimmed, .uc-case.dimmed { opacity: 0.2; }
+    .uc-actor:hover, .uc-case:hover { opacity: 1 !important; }
+    .uc-case ellipse.uc-oval { transition: stroke-width 0.14s ease, filter 0.14s ease; }
+    .uc-case:hover ellipse.uc-oval { stroke-width: 2.4px; filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.16)); }
+    .uc-case.selected ellipse.uc-oval { stroke-width: 2.8px; filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.22)); }
+    .uc-edge { pointer-events: none; transition: opacity 0.16s ease, stroke-width 0.16s ease; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    details summary { cursor: pointer; list-style: none; }
+    details summary::-webkit-details-marker { display: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-[1840px] mx-auto px-3 sm:px-5 py-3.5 space-y-3 min-w-0">
+
+    <!-- Compact Header + Main Tabs -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3 shadow-sm">
+      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 min-w-0">
+        <h1 class="text-lg font-bold tracking-tight text-[var(--foreground)]">Smart UKN 資料庫欄位關聯圖</h1>
+        <span id="headerSummary" class="text-xs text-[var(--muted-foreground)]">66 張表 · 46 條外鍵 · 14 條程式連動 · 直接看欄位怎麼連</span>
+      </div>
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0" role="tablist">
+        <button id="tabBtnDiagram" onclick="setView('diagram')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition bg-[var(--primary)] text-[var(--primary-foreground)]">
+          欄位關聯圖
+        </button>
+        <button id="tabBtnOverview" onclick="setView('overview')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--background)]">
+          66 表全景圖
+        </button>
+        <button id="tabBtnCatalog" onclick="setView('catalog')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--background)]">
+          全部 66 張表
+        </button>
+        <button id="tabBtnRoles" onclick="setView('roles')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--background)]">
+          誰會用到什麼
+        </button>
+        <button id="tabBtnUsecase" onclick="setView('usecase')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--background)]">
+          使用者案例圖
+        </button>
+      </div>
+    </header>
+
+    <!-- Topic Selector + Quick Search (Diagram View) -->
+    <section id="topicBar" class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-3.5 py-2.5 space-y-2.5 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div id="topicPills" class="flex flex-wrap items-center gap-1.5"></div>
+        <div class="flex items-center gap-2 shrink-0">
+          <input id="quickJump" type="search" list="tableList" placeholder="快速找一張表（輸入中文或英文）…" class="w-full sm:w-64 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          <datalist id="tableList"></datalist>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)] text-xs">
+        <div id="topicStory" class="text-[var(--foreground)] font-medium"></div>
+        <div class="flex flex-wrap items-center gap-3 text-[var(--muted-foreground)]">
+          <span class="inline-flex items-center gap-1.5"><span class="w-5 h-0.5 rounded inline-block" style="background:var(--primary)"></span>外鍵連動（實線）</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-5 h-0 inline-block" style="border-top:2px dashed var(--warning)"></span>程式比對連動（虛線）</span>
+          <span class="inline-flex items-center gap-1"><span class="px-1.5 py-0.5 rounded font-mono text-xs font-bold" style="background:var(--accent); color:var(--primary)">PK</span>主鍵</span>
+          <span class="inline-flex items-center gap-1"><span class="px-1.5 py-0.5 rounded font-mono text-xs font-bold border border-[var(--border)]">FK</span>外鍵</span>
+          <span class="inline-flex items-center gap-1"><span class="px-1.5 py-0.5 rounded font-mono text-xs font-bold" style="background:var(--primary); color:var(--primary-foreground)">PK·FK</span>複合主鍵兼外鍵</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: COLUMN-LEVEL ER DIAGRAM -->
+    <section id="viewDiagram" class="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
+      <!-- Left: Crisp ER Canvas -->
+      <div class="xl:col-span-8 2xl:col-span-9 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col shadow-sm">
+        <div class="px-3.5 py-2 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="modeBadge" class="font-semibold text-[var(--foreground)]"></span>
+            <button id="exitFocusBtn" onclick="exitSingleFocus()" class="hidden px-2.5 py-0.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">← 回到主題圖</button>
+            <button id="clearSelBtn" onclick="clearSelection()" class="hidden px-2.5 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]">取消選取</button>
+          </div>
+          <div class="flex items-center gap-1">
+            <span class="hidden sm:inline text-[var(--muted-foreground)] mr-1">點卡片或連線看欄位運用</span>
+            <button onclick="zoomBy(-0.1)" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" title="縮小">－</button>
+            <span id="zoomLabel" class="font-mono tabular-nums text-[var(--muted-foreground)] w-11 text-center">100%</span>
+            <button onclick="zoomBy(0.1)" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" title="放大">＋</button>
+            <button onclick="fitZoom()" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">適寬</button>
+          </div>
+        </div>
+
+        <div id="svgScroller" class="w-full overflow-auto p-3" style="max-height: 760px; background: var(--background);">
+          <div id="svgInner">
+            <svg id="erdSvg" class="block select-none" aria-label="Smart UKN 資料庫欄位關聯圖" onclick="if (event.target.id === 'erdSvg' || event.target.classList.contains('canvas-bg')) clearSelection()"></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Field Linkage & Usage Inspector -->
+      <aside id="inspectorDesktop" class="xl:col-span-4 2xl:col-span-3 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-sm"></aside>
+    </section>
+
+    <!-- VIEW 2: FULL 66-TABLE BIRD'S-EYE OVERVIEW -->
+    <section id="viewOverview" class="hidden space-y-3">
+      <!-- Overview Filter Bar -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+          <input id="ovSearchInput" type="search" placeholder="在全景圖搜尋表名、用途或功能…" class="w-full sm:w-56 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          <select id="ovDomainSelect" onchange="setOvDomain(this.value)" aria-label="全景圖領域篩選" class="rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+            <option value="all">全部 6 大區（66）</option>
+          </select>
+          <div id="ovRolePills" class="flex flex-wrap items-center gap-1"></div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <label class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer select-none">
+            <input id="ovChkLogic" type="checkbox" checked class="accent-[var(--warning)]" onchange="renderOverview()" />
+            <span>含程式連動</span>
+          </label>
+          <button onclick="resetOverview()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">重置</button>
+        </div>
+      </div>
+
+      <!-- Overview Split: Canvas + Inspector -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
+        <div class="xl:col-span-8 2xl:col-span-9 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col shadow-sm">
+          <div class="px-3.5 py-2 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[var(--muted-foreground)]">快速看：</span>
+              <button onclick="selectOvTable('students')" class="px-2.5 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-[var(--foreground)]">學生主檔</button>
+              <button onclick="selectOvTable('departments')" class="px-2.5 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-[var(--foreground)]">科系</button>
+              <button onclick="selectOvTable('teacher_directory')" class="px-2.5 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-[var(--foreground)]">老師辦公室</button>
+              <button onclick="selectOvTable('knowledge_categories')" class="px-2.5 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-[var(--foreground)]">AI 知識庫</button>
+              <button id="ovClearBtn" onclick="clearOvSelection()" class="hidden px-2.5 py-0.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">看全部</button>
+            </div>
+            <div class="flex items-center gap-1">
+              <span id="ovStatus" class="hidden sm:inline text-[var(--muted-foreground)] mr-2">點任一張表看全站連動</span>
+              <button onclick="ovZoomBy(-0.12)" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" title="縮小">－</button>
+              <span id="ovZoomLabel" class="font-mono tabular-nums text-[var(--muted-foreground)] w-11 text-center">100%</span>
+              <button onclick="ovZoomBy(0.12)" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" title="放大">＋</button>
+              <button onclick="fitOvZoom()" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">適寬</button>
+            </div>
+          </div>
+
+          <div id="ovScroller" class="w-full overflow-auto p-3" style="max-height: 760px; background: var(--background);">
+            <div id="ovInner" style="width: 1792px; height: 996px;">
+              <svg id="ovSvg" viewBox="0 0 1792 996" width="1792" height="996" class="block select-none" aria-label="Smart UKN 66 表全景鳥瞰圖" onclick="if (event.target.id === 'ovSvg' || event.target.classList.contains('canvas-bg')) clearOvSelection()"></svg>
+            </div>
+          </div>
+        </div>
+
+        <aside id="ovInspectorDesktop" class="xl:col-span-4 2xl:col-span-3 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-sm"></aside>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ALL 66 TABLES CATALOG -->
+    <section id="viewCatalog" class="hidden space-y-3.5"></section>
+
+    <!-- VIEW 4: BY USER ROLE -->
+    <section id="viewRoles" class="hidden space-y-3.5"></section>
+
+    <!-- VIEW 5: SIMPLE UML USE CASE DIAGRAM -->
+    <section id="viewUsecase" class="hidden space-y-3">
+      <!-- Filter & Toolbar -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shadow-sm">
+        <div id="ucActorPills" class="flex flex-wrap items-center gap-1.5"></div>
+        <div class="flex flex-wrap items-center gap-1.5 text-xs shrink-0">
+          <button onclick="ucToggleFlagship()" id="ucFlagshipBtn" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] font-semibold transition">⭐ 只看三大主推功能</button>
+          <button onclick="downloadUseCaseSvg()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] font-medium transition" title="匯出向量圖，可直接放進報告或簡報">⬇ 下載 SVG 圖檔</button>
+          <button onclick="resetUseCase()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">重置</button>
+        </div>
+      </div>
+
+      <!-- Canvas + Inspector -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
+        <div class="xl:col-span-8 2xl:col-span-9 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col shadow-sm">
+          <div class="px-3.5 py-2 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-3 text-[var(--muted-foreground)]">
+              <span class="font-semibold text-[var(--foreground)]">UML 使用者案例圖（6 種角色 × 12 項核心功能）</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 rounded inline-block" style="background:var(--primary)"></span>角色使用／審核關聯</span>
+              <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold" style="background:var(--accent); color:var(--primary)">⭐ 主推</span>三大主推功能</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <span class="hidden sm:inline text-[var(--muted-foreground)] mr-1">點火柴人或功能橢圓看說明</span>
+              <button onclick="ucZoomBy(-0.1)" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" title="縮小">－</button>
+              <span id="ucZoomLabel" class="font-mono tabular-nums text-[var(--muted-foreground)] w-11 text-center">100%</span>
+              <button onclick="ucZoomBy(0.1)" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" title="放大">＋</button>
+              <button onclick="fitUcZoom()" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">適寬</button>
+            </div>
+          </div>
+
+          <div id="ucScroller" class="w-full overflow-auto p-3" style="max-height: 760px; background: var(--background);">
+            <div id="ucInner" style="width: 1220px; height: 790px;">
+              <svg id="ucSvg" viewBox="0 0 1220 790" width="1220" height="790" class="block select-none" aria-label="Smart UKN 使用者案例圖（UML Use Case Diagram）" onclick="if (event.target.id === 'ucSvg' || event.target.classList.contains('canvas-bg')) clearUcSelection()"></svg>
+            </div>
+          </div>
+        </div>
+
+        <aside id="ucInspectorDesktop" class="xl:col-span-4 2xl:col-span-3 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-sm"></aside>
+      </div>
+    </section>
+
+    <!-- Collapsible Footnote -->
+    <details class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-xs text-[var(--muted-foreground)]">
+      <summary class="font-medium text-[var(--foreground)] flex items-center justify-between">
+        <span>＋ 資料表來源與補充說明（smart_ukn.sql ＋ 執行期自動建表 ＋ 本機儲存）</span>
+        <span class="text-[var(--muted-foreground)]">點我展開</span>
+      </summary>
+      <div class="pt-2 mt-2 border-t border-[var(--card-border)] leading-relaxed space-y-1.5">
+        <div>
+          <b>本圖完整收錄 66 張活躍資料表：</b>包含 <code class="text-[var(--code-foreground)]">smart_ukn.sql</code> 內 <b>62 張主資料表</b>（43 條外鍵），以及 <b>4 張由後端程式自動建立之功能資料表</b>：<code class="text-[var(--code-foreground)]">scholarship_applications</code>（獎助學金線上申請與電子核定章）、<code class="text-[var(--code-foreground)]">meeting_messages</code>、<code class="text-[var(--code-foreground)]">meeting_attendance</code>、<code class="text-[var(--code-foreground)]">meeting_records</code>（線上會議聊天、點名與紀錄，3 條外鍵皆連至 <code class="text-[var(--code-foreground)]">meetings.id</code>）。
+        </div>
+        <div>
+          <b>其他相容與本機儲存說明：</b><code class="text-[var(--code-foreground)]">init_db.py</code> 另保留舊版相容表 <code class="text-[var(--code-foreground)]">application_progress</code>（現行步驟進度由 <code class="text-[var(--code-foreground)]">checklist_progress</code> 負責）；<code class="text-[var(--code-foreground)]">app.py</code> 另可選讀取校方匯入快照表 <code class="text-[var(--code-foreground)]">external_leave_snapshots</code>；LINE 帳號綁定（<code class="text-[var(--code-foreground)]">line_bindings</code>）與個人行事曆事件（<code class="text-[var(--code-foreground)]">student_my_events</code>）則存於 <code class="text-[var(--code-foreground)]">data/campus_store.json</code>。
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- Mobile Detail Sheet (< xl) -->
+  <div id="mobileModal" class="fixed inset-0 z-50 hidden xl:hidden bg-black/50 p-3 flex items-end sm:items-center justify-center" onclick="if(event.target===this) closeMobileModal()">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-4 space-y-3 shadow-xl">
+      <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-2">
+        <span class="text-sm font-bold text-[var(--foreground)]">欄位連動說明</span>
+        <button onclick="closeMobileModal()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)]">關閉</button>
+      </div>
+      <div id="mobileModalBody"></div>
+    </div>
+  </div>
+
+<script>
+// ======================== SAFE THEME RESOLUTION (ANTIGRAVITY + STANDALONE BROWSER) ========================
+const STANDALONE_LIGHT = {
+  '--background': '#f1f5f9',
+  '--content': '#f8fafc',
+  '--card': '#ffffff',
+  '--sidebar': '#ffffff',
+  '--border': '#cbd5e1',
+  '--card-border': '#e2e8f0',
+  '--foreground': '#0f172a',
+  '--muted-foreground': '#475569',
+  '--placeholder': '#94a3b8',
+  '--code-foreground': '#0369a1',
+  '--primary': '#2563eb',
+  '--primary-foreground': '#ffffff',
+  '--secondary': '#e2e8f0',
+  '--secondary-foreground': '#1e293b',
+  '--accent': '#dbeafe',
+  '--link': '#2563eb',
+  '--success': '#059669',
+  '--warning': '#d97706',
+  '--error': '#dc2626',
+  '--chart-1': '#2563eb',
+  '--chart-2': '#0891b2',
+  '--chart-3': '#059669',
+  '--chart-4': '#d97706',
+  '--chart-5': '#7c3aed',
+  '--chart-6': '#e11d48',
+};
+
+const STANDALONE_DARK = {
+  '--background': '#0f172a',
+  '--content': '#111827',
+  '--card': '#1e293b',
+  '--sidebar': '#1e293b',
+  '--border': '#334155',
+  '--card-border': '#334155',
+  '--foreground': '#f8fafc',
+  '--muted-foreground': '#94a3b8',
+  '--placeholder': '#64748b',
+  '--code-foreground': '#38bdf8',
+  '--primary': '#3b82f6',
+  '--primary-foreground': '#ffffff',
+  '--secondary': '#334155',
+  '--secondary-foreground': '#f1f5f9',
+  '--accent': '#1e3a5f',
+  '--link': '#60a5fa',
+  '--success': '#10b981',
+  '--warning': '#f59e0b',
+  '--error': '#f87171',
+  '--chart-1': '#60a5fa',
+  '--chart-2': '#22d3ee',
+  '--chart-3': '#34d399',
+  '--chart-4': '#fbbf24',
+  '--chart-5': '#a78bfa',
+  '--chart-6': '#fb7185',
+};
+
+function ensureThemeTokens() {
+  const rootCard = getComputedStyle(document.documentElement).getPropertyValue('--card').trim();
+  if (!rootCard) {
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const palette = prefersDark ? STANDALONE_DARK : STANDALONE_LIGHT;
+    for (const [k, v] of Object.entries(palette)) {
+      document.body.style.setProperty(k, v);
+    }
+    document.documentElement.style.backgroundColor = palette['--background'];
+    document.body.style.fontFamily = "'Segoe UI', 'Microsoft JhengHei', 'PingFang TC', system-ui, sans-serif";
+  } else {
+    for (const k of Object.keys(STANDALONE_LIGHT)) {
+      document.body.style.removeProperty(k);
+    }
+    document.documentElement.style.removeProperty('background-color');
+  }
+}
+
+function readTheme() {
+  ensureThemeTokens();
+  const cs = getComputedStyle(document.body);
+  const pick = (name, fb) => cs.getPropertyValue(name).trim() || fb;
+  return {
+    bg: pick('--background', '#f1f5f9'),
+    card: pick('--card', '#ffffff'),
+    border: pick('--border', '#cbd5e1'),
+    cardBorder: pick('--card-border', '#e2e8f0'),
+    fg: pick('--foreground', '#0f172a'),
+    muted: pick('--muted-foreground', '#475569'),
+    accent: pick('--accent', '#dbeafe'),
+    primary: pick('--primary', '#2563eb'),
+    success: pick('--success', '#059669'),
+    warning: pick('--warning', '#d97706'),
+    charts: {
+      core: pick('--chart-1', '#2563eb'),
+      academic: pick('--chart-2', '#0891b2'),
+      advisor: pick('--chart-3', '#059669'),
+      admin: pick('--chart-4', '#d97706'),
+      campus: pick('--chart-5', '#7c3aed'),
+      knowledge: pick('--chart-6', '#e11d48'),
+    },
+  };
+}
+
+// ======================== DOMAINS & ROLES ========================
+const DOMAINS = [
+  { id: 'core',      name: '核心帳號與系科' },
+  { id: 'academic',  name: '課表、修課與出缺勤' },
+  { id: 'advisor',   name: '導師班、通知與操行' },
+  { id: 'admin',     name: '行政申辦、行事曆與宿舍' },
+  { id: 'campus',    name: '校園地圖、師資與活動' },
+  { id: 'knowledge', name: 'AI 知識庫、報表與稽核' },
+];
+
+const ROLES = [
+  { id: '學生',       icon: '🎓', desc: '看課表、成績、畢業門檻、請假、線上申辦與獎助學金、報名活動、查老師辦公室與問 AI。' },
+  { id: '家長',       icon: '👨‍👩‍👧', desc: '用綁定學號看子女缺曠、預警、停調課、申請／宿舍進度與操行，並留言給導師與學校。' },
+  { id: '老師',       icon: '🧑‍🏫', desc: '管導師班、審請假／證照／線上申請表、發停調課與通知、回覆家長留言、填關懷與操行。' },
+  { id: '行政人員',   icon: '🏢', desc: '各處室行政人員（/staff-admin）：審核簽核中心（電子蓋章／獎助／請假／證照）、廣播與家長留言、獎懲幹部、老師辦公室送審、報表文件庫、處室案件、空間與校務維護。' },
+  { id: '系統管理員', icon: '⚙️', desc: '系統最高治理（/admin）：帳號權限管理、科系主檔、全校會議中控、審核行政人員送審之老師辦公室異動、系統操作稽核與全站檢測。' },
+  { id: '訪客',       icon: '🧭', desc: '訪客登記、預約校園參訪、報名公開活動、看校園地圖與老師專長。' },
+];
+
+const DOMAIN_MAP = Object.fromEntries(DOMAINS.map(d => [d.id, d]));
+
+// ======================== 6 CLEAN TOPIC DIAGRAMS (COVER ALL 66 TABLES & 60 LINKS) ========================
+const TOPICS = [
+  {
+    id: 'core',
+    icon: '🎓',
+    label: '1. 核心帳號',
+    story: '登入後，系統如何透過「科系代碼、學號、帳號」串起身分權限（含行政人員／系統管理員分流）、個人設定與電子章。',
+    cols: [
+      ['departments'],
+      ['students', 'users', 'user_preferences'],
+      ['student_privacy_settings', 'user_seals'],
+    ],
+  },
+  {
+    id: 'academic',
+    icon: '📚',
+    label: '2. 課表與請假',
+    story: '用「科系代碼、課程代碼、學號」串起課程擋修、歷年成績、課表、停調課通知、作業與缺曠請假審核。',
+    cols: [
+      ['departments', 'course_map', 'graduation_requirements'],
+      ['students', 'student_credits', 'assignments', 'class_groups'],
+      ['class_schedule', 'attendance_records', 'leave_requests', 'certificates', 'moodle_links', 'assignment_submissions', 'course_changes'],
+    ],
+  },
+  {
+    id: 'advisor',
+    icon: '🧑‍🏫',
+    label: '3. 導師與操行',
+    story: '左邊發「班級群組／廣播通知／公告」，中間追蹤「成員、已讀回條、家長留言回覆」，右邊連到關懷、幹部與操行獎懲。',
+    cols: [
+      ['class_groups', 'class_notices', 'announcements', 'conduct_settings'],
+      ['class_group_members', 'class_notice_recipients', 'students', 'announcement_reads', 'advisor_messages'],
+      ['counseling_records', 'student_records', 'conduct_records', 'conduct_evaluations'],
+    ],
+  },
+  {
+    id: 'admin',
+    icon: '🏢',
+    label: '4. 行政與獎助',
+    story: '校曆與重要期限連到「申辦流程與科系」，線上申請表、獎助學金申請、宿舍與 31 個承辦單位案件依學號／帳號歸戶。',
+    cols: [
+      ['knowledge_categories', 'checklist_items', 'departments', 'scholarships'],
+      ['academic_calendar', 'checklist_progress', 'students', 'deadlines', 'users'],
+      ['online_applications', 'scholarship_applications', 'dorm_applications', 'self_reviews', 'admin_cases'],
+    ],
+  },
+  {
+    id: 'campus',
+    icon: '🏫',
+    label: '5. 校園與師資',
+    story: '校園地圖依「老師姓名」合併辦公室（行政送審→管理員核准）、專長與課表狀態；活動、線上會議（成員／聊天／點名／紀錄）與校慶各用 id 串連。',
+    cols: [
+      ['teacher_directory', 'events', 'meetings', 'anniversary_events'],
+      ['faculty_profiles', 'class_schedule', 'event_registrations', 'meeting_members', 'anniversary_wishes'],
+      ['meeting_messages', 'meeting_attendance', 'meeting_records', 'room_bookings', 'lockers', 'visit_bookings'],
+    ],
+  },
+  {
+    id: 'knowledge',
+    icon: '🤖',
+    label: '6. AI 與報表',
+    story: 'AI 知識庫靠「分類編號」串校規 FAQ 與同義詞；報表文件庫靠「file_id」串收藏、瀏覽與下載稽核。',
+    cols: [
+      ['knowledge_categories', 'report_files', 'students'],
+      ['knowledge_base', 'synonym_dictionary', 'report_favorites', 'report_view_logs', 'report_download_logs', 'notification_log'],
+      ['search_feedback', 'search_logs', 'unmatched_queries', 'audit_logs', 'visitor_logs'],
+    ],
+  },
+];
+
+// ======================== ALL 66 TABLES WITH EXPLICIT COLUMNS ========================
+// Each column: { n: column_name, zh: short Chinese label, k: 'PK' | 'FK' | 'PKFK' | 'LG' | '' }
+const TABLES = [
+  // ---- 1. Core (6) ----
+  { id: 'departments', zh: '科系主檔', domain: 'core',
+    purpose: '記錄全校 8 個科系與學院，是學生、課程地圖、畢業門檻與重要期限的源頭。',
+    roles: ['學生', '老師', '行政人員', '系統管理員', '訪客'],
+    features: ['個人科系設定', '畢業門檻', '課程地圖', '系統管理員科系維護'],
+    cols: [
+      { n: 'dept_id', zh: '科系代碼', k: 'PK' },
+      { n: 'dept_name', zh: '科系名稱', k: '' },
+      { n: 'college_name', zh: '所屬學院', k: '' },
+    ] },
+
+  { id: 'students', zh: '學生主檔 ★核心', domain: 'core',
+    purpose: '全站最核心資料！存每位學生的學號、姓名、班級與 GPA，被 24 張表連動（22 條外鍵 ＋ 2 條程式連動）。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員'],
+    features: ['學生首頁', '導師班總覽', '所有個人與審核紀錄'],
+    cols: [
+      { n: 'student_id', zh: '學號', k: 'PK' },
+      { n: 'dept_id', zh: '所屬科系', k: 'FK' },
+      { n: 'full_name', zh: '姓名', k: '' },
+      { n: 'class_name', zh: '班級', k: '' },
+      { n: 'gpa', zh: 'GPA／操行', k: '' },
+    ] },
+
+  { id: 'users', zh: '登入帳號與權限', domain: 'core',
+    purpose: '管所有人的登入帳密、身分別（學生／家長／老師／行政人員／宿舍行政人員／系統管理員）、所屬處室與操作權限。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員'],
+    features: ['系統登入', '角色分流 (/staff-admin、/admin)', '系統管理員帳號管理'],
+    cols: [
+      { n: 'user_id', zh: '帳號編號', k: 'PK' },
+      { n: 'username', zh: '登入帳號', k: 'LG' },
+      { n: 'student_id', zh: '綁定學號', k: 'FK' },
+      { n: 'role', zh: '身分角色', k: '' },
+      { n: 'office', zh: '所屬處室', k: '' },
+    ] },
+
+  { id: 'user_preferences', zh: '個人偏好設定', domain: 'core',
+    purpose: '記住你偏好的科系、首頁釘選功能與常用表單收藏。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員'],
+    features: ['首頁釘選', '常用表單收藏'],
+    cols: [
+      { n: 'username', zh: '登入帳號', k: 'PK' },
+      { n: 'dept_id', zh: '偏好科系', k: 'FK' },
+      { n: 'pinned_features', zh: '釘選功能', k: '' },
+    ] },
+
+  { id: 'student_privacy_settings', zh: '個資與緊急聯絡', domain: 'core',
+    purpose: '記錄學生是否授權家長／導師看成績預警，以及緊急聯絡人電話。',
+    roles: ['學生', '家長', '老師', '系統管理員'],
+    features: ['家長／導師查閱授權', '緊急聯絡人'],
+    cols: [
+      { n: 'setting_id', zh: '設定編號', k: 'PK' },
+      { n: 'student_id', zh: '學號', k: 'FK' },
+      { n: 'parent_alert_consent', zh: '家長授權', k: '' },
+    ] },
+
+  { id: 'user_seals', zh: '線上電子印章', domain: 'core',
+    purpose: '存老師與行政人員上傳的電子職章或手機手寫簽名，於線上審核申請表時自動蓋印。',
+    roles: ['老師', '行政人員', '系統管理員'],
+    features: ['審核簽核中心電子蓋章', '手機 QR 手寫簽名'],
+    cols: [
+      { n: 'id', zh: '章編號', k: 'PK' },
+      { n: 'username', zh: '所屬帳號', k: 'LG' },
+      { n: 'seal_filename', zh: '印章圖檔', k: '' },
+    ] },
+
+  // ---- 2. Academic (11) ----
+  { id: 'course_map', zh: '課程地圖與擋修', domain: 'academic',
+    purpose: '各科系的必選修科目、學分與先修擋修規則（自己連自己），由行政人員維護。',
+    roles: ['學生', '老師', '行政人員', '系統管理員'],
+    features: ['修業進度', '擋修檢查', '重補修推薦', '行政課程維護'],
+    cols: [
+      { n: 'course_id', zh: '課程代碼', k: 'PK' },
+      { n: 'dept_id', zh: '所屬科系', k: 'FK' },
+      { n: 'prerequisite_id', zh: '先修擋修課', k: 'FK' },
+      { n: 'course_name', zh: '科目／學分', k: '' },
+    ] },
+
+  { id: 'graduation_requirements', zh: '畢業學分門檻', domain: 'academic',
+    purpose: '各科系畢業要修滿幾學分、英語檢定與專題門檻，由行政人員維護。',
+    roles: ['學生', '老師', '行政人員', '系統管理員'],
+    features: ['畢業門檻進度', '導師畢業審核', '各系門檻維護'],
+    cols: [
+      { n: 'req_id', zh: '門檻編號', k: 'PK' },
+      { n: 'dept_id', zh: '所屬科系', k: 'FK' },
+      { n: 'total_credits_req', zh: '最低總學分', k: '' },
+    ] },
+
+  { id: 'student_credits', zh: '學生修課成績', domain: 'academic',
+    purpose: '每位學生修過哪些課、考幾分、有沒有及格，連動畢業進度、學業預警與重補修推播。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員'],
+    features: ['學業預警', '重補修推薦推播', '畢業進度'],
+    cols: [
+      { n: 'credit_id', zh: '紀錄編號', k: 'PK' },
+      { n: 'student_id', zh: '學號', k: 'FK' },
+      { n: 'course_id', zh: '課程代碼', k: 'FK' },
+      { n: 'score', zh: '成績／及格', k: '' },
+    ] },
+
+  { id: 'class_schedule', zh: '班級與個人課表', domain: 'academic',
+    purpose: '每週上課時間、教室與授課老師；也會用來算老師此刻有沒有上課。',
+    roles: ['學生', '老師', '行政人員', '系統管理員', '訪客'],
+    features: ['今日課表', '老師即時狀態', '教室衝堂比對'],
+    cols: [
+      { n: 'id', zh: '課表編號', k: 'PK' },
+      { n: 'student_id', zh: '個人重補修', k: 'FK' },
+      { n: 'teacher', zh: '授課老師', k: 'LG' },
+      { n: 'course_name', zh: '科目／教室', k: '' },
+    ] },
+
+  { id: 'course_changes', zh: '停課與調課通知', domain: 'academic',
+    purpose: '老師或行政人員發布的臨時停課、改時間或換教室通知，自動推播給該班並可加入學生行事曆。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員'],
+    features: ['導師／行政發布停調課', '學生一鍵加入行事曆'],
+    cols: [
+      { n: 'id', zh: '異動編號', k: 'PK' },
+      { n: 'class_name', zh: '受影響班級', k: 'LG' },
+      { n: 'course_name', zh: '停調課內容', k: '' },
+    ] },
+
+  { id: 'moodle_links', zh: 'Moodle 綁定', domain: 'academic',
+    purpose: '綁定校內 Moodle 帳號，把線上作業自動同步進學生儀表板。',
+    roles: ['學生'],
+    features: ['Moodle 作業同步'],
+    cols: [
+      { n: 'student_id', zh: '學號', k: 'PKFK' },
+      { n: 'moodle_username', zh: 'Moodle 帳號', k: '' },
+    ] },
+
+  { id: 'assignments', zh: '課程作業清單', domain: 'academic',
+    purpose: '記錄各科作業名稱與繳交期限，顯示在學生首頁提醒。',
+    roles: ['學生', '老師', '行政人員'],
+    features: ['首頁待交作業'],
+    cols: [
+      { n: 'id', zh: '作業編號', k: 'PK' },
+      { n: 'student_id', zh: '指派學號', k: 'FK' },
+      { n: 'title', zh: '作業／期限', k: '' },
+    ] },
+
+  { id: 'assignment_submissions', zh: '作業繳交狀態', domain: 'academic',
+    purpose: '標記學生哪些作業已經交了，避免首頁一直提醒並供導師查未交名單。',
+    roles: ['學生', '老師'],
+    features: ['作業完成勾選', '未交名單追蹤'],
+    cols: [
+      { n: 'student_id', zh: '學號', k: 'PKFK' },
+      { n: 'assignment_id', zh: '作業編號', k: 'PKFK' },
+      { n: 'submitted_at', zh: '繳交時間', k: '' },
+    ] },
+
+  { id: 'attendance_records', zh: '出缺勤與扣考', domain: 'academic',
+    purpose: '記錄曠課、遲到與請假節數，自動算距離扣考（1/3）差幾節，並供行政發缺曠 Email 通知。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員'],
+    features: ['缺曠統計與扣考預警', '行政缺曠登錄與通知', '家長查缺曠'],
+    cols: [
+      { n: 'id', zh: '紀錄編號', k: 'PK' },
+      { n: 'student_id', zh: '學號', k: 'FK' },
+      { n: 'type', zh: '假別／節數', k: '' },
+    ] },
+
+  { id: 'leave_requests', zh: '線上請假單', domain: 'academic',
+    purpose: '學生線上填的病假、事假、公假單與附加證明，供導師與行政人員審核並通知學生。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員'],
+    features: ['學生線上請假', '導師／行政審核簽核中心'],
+    cols: [
+      { n: 'id', zh: '假單編號', k: 'PK' },
+      { n: 'student_id', zh: '請假學號', k: 'FK' },
+      { n: 'status', zh: '審核狀態', k: '' },
+    ] },
+
+  { id: 'certificates', zh: '證照與競賽作品', domain: 'academic',
+    purpose: '學生上傳的專業證照、語檢與競賽檔案，導師或行政人員核准後自動認列至畢業門檻。',
+    roles: ['學生', '老師', '行政人員', '系統管理員'],
+    features: ['證照上傳與審核', '證照牆', '同步畢業門檻'],
+    cols: [
+      { n: 'cert_id', zh: '證照編號', k: 'PK' },
+      { n: 'student_id', zh: '學號', k: 'FK' },
+      { n: 'cert_name', zh: '證照／審核', k: '' },
+    ] },
+
+  // ---- 3. Advisor (12) ----
+  { id: 'class_groups', zh: '班級群組', domain: 'advisor',
+    purpose: '各班級群組與加入密碼，發班級通知與停調課時用來指定對象。',
+    roles: ['學生', '老師', '行政人員', '系統管理員'],
+    features: ['加入班級群組', '班級分眾通知'],
+    cols: [
+      { n: 'class_name', zh: '班級名稱', k: 'PK' },
+      { n: 'created_by', zh: '建立老師', k: '' },
+    ] },
+
+  { id: 'class_group_members', zh: '班級群組成員', domain: 'advisor',
+    purpose: '記錄哪些學生已經加入了哪個班級群組。',
+    roles: ['學生', '老師', '行政人員'],
+    features: ['班級名冊', '通知收件人'],
+    cols: [
+      { n: 'class_name', zh: '班級名稱', k: 'PKFK' },
+      { n: 'student_id', zh: '學號', k: 'PKFK' },
+    ] },
+
+  { id: 'class_notices', zh: '班級與廣播通知', domain: 'advisor',
+    purpose: '導師或行政人員發布的班級／課程／科系／年級／全校廣播通知，支援截止日與回條要求。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員'],
+    features: ['全校／分眾廣播', '導師班通知', '右上角通知鈴鐺'],
+    cols: [
+      { n: 'id', zh: '通知編號', k: 'PK' },
+      { n: 'class_name', zh: '對象班級', k: 'FK' },
+      { n: 'title', zh: '通知主旨', k: '' },
+    ] },
+
+  { id: 'class_notice_recipients', zh: '通知已讀與回條', domain: 'advisor',
+    purpose: '追蹤每則通知誰已讀、誰填了回條，供導師與行政人員一鍵催覆。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員'],
+    features: ['未讀紅點', '回條統計與未覆催讀'],
+    cols: [
+      { n: 'notice_id', zh: '通知編號', k: 'PKFK' },
+      { n: 'student_id', zh: '收件學號', k: 'PKFK' },
+      { n: 'read_at', zh: '已讀／回條', k: '' },
+    ] },
+
+  { id: 'announcements', zh: '校園公告', domain: 'advisor',
+    purpose: '各處室發布的全校性或指定班級重要公告。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員', '訪客'],
+    features: ['首頁公告區', '校園公告清單'],
+    cols: [
+      { n: 'id', zh: '公告編號', k: 'PK' },
+      { n: 'title', zh: '公告標題', k: '' },
+      { n: 'office', zh: '發布處室', k: '' },
+    ] },
+
+  { id: 'announcement_reads', zh: '公告已讀紀錄', domain: 'advisor',
+    purpose: '記住學生看過哪些公告，看過就消掉未讀提示。',
+    roles: ['學生'],
+    features: ['公告已讀標記'],
+    cols: [
+      { n: 'announcement_id', zh: '公告編號', k: 'PKFK' },
+      { n: 'student_id', zh: '已讀學號', k: 'PKFK' },
+    ] },
+
+  { id: 'advisor_messages', zh: '家長留言與回覆', domain: 'advisor',
+    purpose: '家長線上留給導師與學校的聯絡訊息，導師或行政人員回覆後家長端即時顯示。',
+    roles: ['家長', '老師', '行政人員', '系統管理員'],
+    features: ['家長聯繫導師／學校', '行政後台與導師回覆'],
+    cols: [
+      { n: 'id', zh: '留言編號', k: 'PK' },
+      { n: 'class_name', zh: '導師班級', k: 'LG' },
+      { n: 'student_id', zh: '子女學號', k: 'LG' },
+      { n: 'status', zh: '回覆狀態', k: '' },
+    ] },
+
+  { id: 'counseling_records', zh: '導生關懷紀錄', domain: 'advisor',
+    purpose: '導師與學生晤談關懷的摘要與後續追蹤日期，逾期自動跳待辦提醒。',
+    roles: ['老師', '行政人員', '系統管理員'],
+    features: ['導生關懷追蹤', '輔導紀錄匯出'],
+    cols: [
+      { n: 'id', zh: '晤談編號', k: 'PK' },
+      { n: 'student_id', zh: '關懷學號', k: 'FK' },
+      { n: 'tracking_status', zh: '追蹤狀態', k: '' },
+    ] },
+
+  { id: 'student_records', zh: '班級幹部與表現', domain: 'advisor',
+    purpose: '記錄學生擔任過的班級幹部、小老師與表現歷程，導師與行政人員可於後台指派維護。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員'],
+    features: ['班級幹部與小老師指派', '個人表現歷程'],
+    cols: [
+      { n: 'record_id', zh: '紀錄編號', k: 'PK' },
+      { n: 'student_id', zh: '學號', k: 'FK' },
+      { n: 'kind', zh: '幹部／類別', k: '' },
+    ] },
+
+  { id: 'conduct_records', zh: '學生獎懲紀錄', domain: 'advisor',
+    purpose: '生輔組（行政人員／系統管理員）登錄的嘉獎、小功、大功、申誡、小過、大過明細，即時重算學生操行分數。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員'],
+    features: ['生輔組獎懲登錄', '我的操行即時試算'],
+    cols: [
+      { n: 'id', zh: '明細編號', k: 'PK' },
+      { n: 'student_id', zh: '學號', k: 'FK' },
+      { n: 'type', zh: '獎懲類別', k: '' },
+    ] },
+
+  { id: 'conduct_evaluations', zh: '導師操行評分', domain: 'advisor',
+    purpose: '導師填寫的每學期操行加減分與評語，與基本分、獎懲及缺曠合計為學期操行成績。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員'],
+    features: ['導師操行加減分', '獎學金操行門檻比對'],
+    cols: [
+      { n: 'student_id', zh: '學號', k: 'PKFK' },
+      { n: 'semester', zh: '學期', k: 'PK' },
+      { n: 'advisor_adjust', zh: '導師加減分', k: '' },
+    ] },
+
+  { id: 'conduct_settings', zh: '操行計分規則', domain: 'advisor',
+    purpose: '設定全校操行基本分、等第門檻與每種獎懲缺曠加減分，修改前可一鍵預覽全校影響。',
+    roles: ['行政人員', '系統管理員'],
+    features: ['學務操行計分規則', '修改影響預覽'],
+    cols: [
+      { n: 'id', zh: '設定編號', k: 'PK' },
+      { n: 'settings_json', zh: '加減分權重', k: '' },
+    ] },
+
+  // ---- 4. Admin (10) ----
+  { id: 'checklist_items', zh: '行政辦理步驟庫', domain: 'admin',
+    purpose: '各種業務（停修、休學、申請證明）要帶什麼文件、找哪個窗口，由行政人員維護（CRUD）。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員', '訪客'],
+    features: ['申請流程檢核表', '表單下載', '行政申辦資訊管理'],
+    cols: [
+      { n: 'item_id', zh: '流程編號', k: 'PK' },
+      { n: 'category_id', zh: '所屬分類', k: 'FK' },
+      { n: 'business_name', zh: '業務名稱', k: '' },
+    ] },
+
+  { id: 'checklist_progress', zh: '申辦步驟勾選', domain: 'admin',
+    purpose: '記住學生辦到第幾個步驟了，換裝置登入也能接續看。',
+    roles: ['學生'],
+    features: ['個人申辦進度'],
+    cols: [
+      { n: 'item_id', zh: '流程編號', k: 'PKFK' },
+      { n: 'student_id', zh: '學號', k: 'PKFK' },
+      { n: 'step_index', zh: '完成步驟', k: 'PK' },
+    ] },
+
+  { id: 'academic_calendar', zh: '學校行事曆', domain: 'admin',
+    purpose: '加退選、繳費、獎學金等校曆日期，支援同步官網行事曆並連到對應辦事流程。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員', '訪客'],
+    features: ['校園行事曆', '官網行事曆同步', '期限提醒'],
+    cols: [
+      { n: 'id', zh: '事件編號', k: 'PK' },
+      { n: 'related_checklist_id', zh: '關聯流程', k: 'FK' },
+      { n: 'event_name', zh: '校曆事項', k: '' },
+    ] },
+
+  { id: 'deadlines', zh: '重要截止期限', domain: 'admin',
+    purpose: '全校或特定科系的各項申請截止日與狀態標籤，由行政人員維護（CRUD）並顯示倒數。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員'],
+    features: ['期限倒數提醒', '行政重要期限管理'],
+    cols: [
+      { n: 'deadline_id', zh: '期限編號', k: 'PK' },
+      { n: 'applies_to_dept', zh: '適用科系', k: 'FK' },
+      { n: 'end_date', zh: '截止日期', k: '' },
+    ] },
+
+  { id: 'online_applications', zh: '線上申請表簽核', domain: 'admin',
+    purpose: '學生線上送出的各類申請表與附件，支援導師與行政人員多關卡簽核並自動蓋上電子印章。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員'],
+    features: ['線上申辦與電子蓋章', '審核簽核中心', '可列印簽核表'],
+    cols: [
+      { n: 'id', zh: '申請單號', k: 'PK' },
+      { n: 'student_id', zh: '申請學號', k: 'FK' },
+      { n: 'item_id', zh: '申辦項目', k: 'LG' },
+      { n: 'status', zh: '辦理狀態', k: '' },
+    ] },
+
+  { id: 'admin_cases', zh: '處室簽核案件', domain: 'admin',
+    purpose: '15 個一級行政處室（含組別與系科共 31 個承辦單位）收件、分派承辦、要求補件與多步驟簽核用。',
+    roles: ['學生', '老師', '行政人員', '系統管理員'],
+    features: ['跨處室申辦補件', '行政案件工作台 (/admin-workbench)'],
+    cols: [
+      { n: 'id', zh: '案件編號', k: 'PK' },
+      { n: 'applicant_username', zh: '申請帳號', k: 'LG' },
+      { n: 'office', zh: '承辦處室', k: '' },
+    ] },
+
+  { id: 'dorm_applications', zh: '宿舍申請與床位', domain: 'admin',
+    purpose: '學生申請住宿、宿舍行政人員獨立審核排床，家長也能即時查進度。',
+    roles: ['學生', '家長', '行政人員', '系統管理員'],
+    features: ['線上申請宿舍', '宿舍專區排床審核', '家長查進度'],
+    cols: [
+      { n: 'id', zh: '申請編號', k: 'PK' },
+      { n: 'student_id', zh: '申請學號', k: 'FK' },
+      { n: 'bed', zh: '審核／床位', k: '' },
+    ] },
+
+  { id: 'scholarships', zh: '獎助學金條件庫', domain: 'admin',
+    purpose: '獎助學金金額與資格條件（GPA／操行／身分），自動比對學生是否符合資格並推播通知。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員', '訪客'],
+    features: ['獎學金資格比對', '獎助學金通知推播'],
+    cols: [
+      { n: 'id', zh: '獎學金編號', k: 'PK' },
+      { n: 'name', zh: '名稱／金額', k: '' },
+      { n: 'min_gpa', zh: 'GPA／操行門檻', k: '' },
+    ] },
+
+  { id: 'scholarship_applications', zh: '獎助學金線上申請', domain: 'admin',
+    purpose: '【程式自動建表】學生上傳證明文件申請獎助學金，生輔組行政人員於審核簽核中心核准並產生電子核定證明。',
+    roles: ['學生', '家長', '行政人員', '系統管理員'],
+    features: ['獎助學金線上申請', '審核簽核中心', '電子核定證明'],
+    cols: [
+      { n: 'id', zh: '申請編號', k: 'PK' },
+      { n: 'student_id', zh: '申請學號', k: 'LG' },
+      { n: 'scholarship_id', zh: '獎助項目', k: 'LG' },
+      { n: 'status', zh: '審核／核章', k: '' },
+    ] },
+
+  { id: 'self_reviews', zh: '學生學期自評', domain: 'admin',
+    purpose: '存學生期末填的學習自我評分與心得反思，供導師輔導參考。',
+    roles: ['學生', '老師'],
+    features: ['期末學習自評', '導師輔導參考'],
+    cols: [
+      { n: 'id', zh: '自評編號', k: 'PK' },
+      { n: 'student_id', zh: '學號', k: 'FK' },
+      { n: 'semester', zh: '學期／狀態', k: '' },
+    ] },
+
+  // ---- 5. Campus (14) ----
+  { id: 'teacher_directory', zh: '老師辦公室名錄', domain: 'campus',
+    purpose: '全校 46 位康寧真實老師（含資管科 20 位）的辦公室、分機與可找時間；行政人員送審異動，系統管理員核准後上架學生端。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員', '訪客'],
+    features: ['校園地圖與老師辦公室', '老師即時狀態', '行政送審↔管理員核准'],
+    cols: [
+      { n: 'id', zh: '老師編號', k: 'PK' },
+      { n: 'name', zh: '老師姓名', k: 'LG' },
+      { n: 'office', zh: '辦公室／分機', k: '' },
+      { n: 'status', zh: '審核上架狀態', k: '' },
+    ] },
+
+  { id: 'faculty_profiles', zh: '老師專長與研究', domain: 'campus',
+    purpose: '46 位真實老師的教學專長、學經歷與是否收專題生，跟辦公室名錄合併顯示。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員', '訪客'],
+    features: ['老師專長查詢', '老師自編／行政維護專長'],
+    cols: [
+      { n: 'id', zh: '專長編號', k: 'PK' },
+      { n: 'name', zh: '老師姓名', k: 'LG' },
+      { n: 'expertise', zh: '專長／專題', k: '' },
+    ] },
+
+  { id: 'room_bookings', zh: '教室借用預約', domain: 'campus',
+    purpose: '普通教室、電腦教室與討論室的預約申請與行政人員審核。',
+    roles: ['學生', '老師', '行政人員', '系統管理員'],
+    features: ['空教室借用', '行政空間審核'],
+    cols: [
+      { n: 'id', zh: '預約編號', k: 'PK' },
+      { n: 'room_name', zh: '教室／時段', k: '' },
+      { n: 'status', zh: '審核狀態', k: '' },
+    ] },
+
+  { id: 'events', zh: '校園活動主檔', domain: 'campus',
+    purpose: '演講、體驗營等校園活動的時間、地點、名額、參加資格與效益說明。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員', '訪客'],
+    features: ['校園活動總覽', '活動報名管理 (/admin/events)'],
+    cols: [
+      { n: 'id', zh: '活動編號', k: 'PK' },
+      { n: 'title', zh: '活動名稱', k: '' },
+      { n: 'capacity', zh: '日期／名額', k: '' },
+    ] },
+
+  { id: 'event_registrations', zh: '活動報名與簽到', domain: 'campus',
+    purpose: '誰報名了活動、來自哪所學校、候補遞補、QR 報到狀態與滿意度評分。',
+    roles: ['學生', '家長', '行政人員', '系統管理員', '訪客'],
+    features: ['線上報名', 'QR 簽到', '活動通知與生源統計'],
+    cols: [
+      { n: 'id', zh: '報名編號', k: 'PK' },
+      { n: 'event_id', zh: '活動編號', k: 'FK' },
+      { n: 'school_from', zh: '生源／簽到', k: '' },
+    ] },
+
+  { id: 'lockers', zh: '置物櫃租借', domain: 'campus',
+    purpose: '各區置物櫃位置、費用、目前空位、保留期限與總務處收款確認。',
+    roles: ['學生', '行政人員', '系統管理員'],
+    features: ['線上選櫃租借', '總務處繳費確認'],
+    cols: [
+      { n: 'locker_id', zh: '櫃位編號', k: 'PK' },
+      { n: 'area', zh: '區域／狀態', k: '' },
+    ] },
+
+  { id: 'meetings', zh: '線上視訊會議', domain: 'campus',
+    purpose: '線上會議的主持人、時間、Jitsi 會議室代碼與邀請碼，系統管理員可於中控台總覽與取消。',
+    roles: ['學生', '老師', '行政人員', '系統管理員'],
+    features: ['建立與加入線上會議', '全校會議中控台'],
+    cols: [
+      { n: 'id', zh: '會議編號', k: 'PK' },
+      { n: 'title', zh: '會議名稱', k: '' },
+      { n: 'invite_code', zh: '邀請碼', k: '' },
+    ] },
+
+  { id: 'meeting_members', zh: '線上會議名單', domain: 'campus',
+    purpose: '記錄每場線上會議邀請了哪些班級或成員參加與進場驗證。',
+    roles: ['學生', '老師', '行政人員', '系統管理員'],
+    features: ['會議邀請與進場驗證'],
+    cols: [
+      { n: 'id', zh: '名單編號', k: 'PK' },
+      { n: 'meeting_id', zh: '會議編號', k: 'FK' },
+      { n: 'display_name', zh: '受邀成員', k: '' },
+    ] },
+
+  { id: 'meeting_messages', zh: '線上會議聊天室', domain: 'campus',
+    purpose: '【程式自動建表】存線上會議進行期間的即時文字聊天訊息。',
+    roles: ['學生', '老師', '行政人員', '系統管理員'],
+    features: ['會議室內文字聊天'],
+    cols: [
+      { n: 'id', zh: '訊息編號', k: 'PK' },
+      { n: 'meeting_id', zh: '會議編號', k: 'FK' },
+      { n: 'content', zh: '聊天內容', k: '' },
+    ] },
+
+  { id: 'meeting_attendance', zh: '線上會議點名', domain: 'campus',
+    purpose: '【程式自動建表】自動記錄每位成員進入會議室的首次／最後時間與進入次數。',
+    roles: ['老師', '行政人員', '系統管理員'],
+    features: ['會議自動點名與出席統計'],
+    cols: [
+      { n: 'id', zh: '點名編號', k: 'PK' },
+      { n: 'meeting_id', zh: '會議編號', k: 'FK' },
+      { n: 'member_key', zh: '出席成員', k: '' },
+    ] },
+
+  { id: 'meeting_records', zh: '線上會議紀錄', domain: 'campus',
+    purpose: '【程式自動建表】每場會議的重點紀錄文字與保存月數（3／6／12 個月），支援下載匯出。',
+    roles: ['老師', '行政人員', '系統管理員'],
+    features: ['會議紀錄編輯與下載'],
+    cols: [
+      { n: 'meeting_id', zh: '會議編號', k: 'PKFK' },
+      { n: 'minutes', zh: '會議紀錄', k: '' },
+      { n: 'keep_months', zh: '保存月數', k: '' },
+    ] },
+
+  { id: 'visit_bookings', zh: '訪客參訪預約', domain: 'campus',
+    purpose: '外部高中職師生或家長預約來校參觀的日期與人數，由行政人員確認聯絡。',
+    roles: ['訪客', '行政人員', '系統管理員'],
+    features: ['預約校園參訪', '行政空間與參觀審核'],
+    cols: [
+      { n: 'id', zh: '預約編號', k: 'PK' },
+      { n: 'date', zh: '參訪日期', k: '' },
+      { n: 'party_size', zh: '人數／審核', k: '' },
+    ] },
+
+  { id: 'anniversary_events', zh: '校慶活動設定', domain: 'campus',
+    purpose: '控制校慶三語跑馬燈主題、提前顯示天數與匿名祝福審核開關。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員', '訪客'],
+    features: ['校慶跑馬燈', '行政校慶設定'],
+    cols: [
+      { n: 'id', zh: '校慶編號', k: 'PK' },
+      { n: 'name_zh', zh: '校慶主題', k: '' },
+    ] },
+
+  { id: 'anniversary_wishes', zh: '校慶祝福牆', domain: 'campus',
+    purpose: '師生與訪客留下的匿名校慶祝福與行政人員審核公開狀態。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員', '訪客'],
+    features: ['校慶留言牆', '行政祝福審核'],
+    cols: [
+      { n: 'id', zh: '留言編號', k: 'PK' },
+      { n: 'event_id', zh: '校慶編號', k: 'FK' },
+      { n: 'message', zh: '祝福留言', k: '' },
+    ] },
+
+  // ---- 6. Knowledge & Reports (13) ----
+  { id: 'knowledge_categories', zh: '知識庫分類', domain: 'knowledge',
+    purpose: '把校規條文、申辦流程與同義詞分成教務／學務／證照／總務等大類。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員', '訪客'],
+    features: ['AI 小幫手', '校規分類瀏覽', '行政規章分類維護'],
+    cols: [
+      { n: 'category_id', zh: '分類編號', k: 'PK' },
+      { n: 'category_name', zh: '分類名稱', k: '' },
+    ] },
+
+  { id: 'knowledge_base', zh: 'AI 知識庫與校規', domain: 'knowledge',
+    purpose: '放全校學則、校務問答與承辦窗口，智慧搜尋與 AI 小幫手主要從這裡檢索解答。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員', '訪客'],
+    features: ['智慧搜尋與常用系統', 'AI 申請小幫手', '行政校規維護'],
+    cols: [
+      { n: 'id', zh: '問答編號', k: 'PK' },
+      { n: 'category_id', zh: '所屬分類', k: 'FK' },
+      { n: 'official_term', zh: '問答詞條', k: '' },
+    ] },
+
+  { id: 'synonym_dictionary', zh: 'AI 搜尋同義詞', domain: 'knowledge',
+    purpose: '把學生口語轉成正式名詞（例如「退選」→「停修」），提升智慧搜尋命中率。',
+    roles: ['學生', '家長', '行政人員', '系統管理員', '訪客'],
+    features: ['智慧語意搜尋', '行政同義詞維護'],
+    cols: [
+      { n: 'synonym_id', zh: '詞條編號', k: 'PK' },
+      { n: 'category_id', zh: '所屬分類', k: 'FK' },
+      { n: 'official_term', zh: '正式詞條', k: '' },
+    ] },
+
+  { id: 'search_feedback', zh: '回答滿意度回饋', domain: 'knowledge',
+    purpose: '收集大家按「有幫助／沒解決」的評價與補充意見，供行政人員持續優化答案。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員', '訪客'],
+    features: ['搜尋滿意度回饋', '行政回饋檢視'],
+    cols: [
+      { n: 'feedback_id', zh: '回饋編號', k: 'PK' },
+      { n: 'kb_id', zh: '對應問答', k: 'FK' },
+      { n: 'is_helpful', zh: '有無幫助', k: '' },
+    ] },
+
+  { id: 'search_logs', zh: '全校搜尋紀錄', domain: 'knowledge',
+    purpose: '記錄全站搜尋關鍵字與命中結果，由系統管理員於稽核後台查閱分析。',
+    roles: ['系統管理員'],
+    features: ['系統管理員全校搜尋稽核'],
+    cols: [
+      { n: 'id', zh: '紀錄編號', k: 'PK' },
+      { n: 'query', zh: '搜尋詞／命中', k: '' },
+    ] },
+
+  { id: 'unmatched_queries', zh: '找不到的問題', domain: 'knowledge',
+    purpose: '蒐集搜尋查無結果的提問，讓行政人員一鍵轉為同義詞或補建新校規。',
+    roles: ['行政人員', '系統管理員'],
+    features: ['搜尋未命中問題維護', '一鍵轉同義詞／新條文'],
+    cols: [
+      { n: 'query_id', zh: '問題編號', k: 'PK' },
+      { n: 'query_text', zh: '未命中提問', k: '' },
+    ] },
+
+  { id: 'notification_log', zh: '系統提醒紀錄', domain: 'knowledge',
+    purpose: '記錄系統已發過的缺曠、重補修推薦與獎助學金／學業預警 Email，避免重複寄送。',
+    roles: ['學生', '老師', '行政人員', '系統管理員'],
+    features: ['自動提醒防重複', '學業／獎助／重補修推播'],
+    cols: [
+      { n: 'id', zh: '通知編號', k: 'PK' },
+      { n: 'student_id', zh: '通知學號', k: 'FK' },
+      { n: 'notify_type', zh: '提醒種類', k: '' },
+    ] },
+
+  { id: 'audit_logs', zh: '系統異動稽核', domain: 'knowledge',
+    purpose: '記下誰在什麼時間新增／修改／刪除過哪筆資料與前後差異，僅系統管理員可稽核查閱。',
+    roles: ['系統管理員'],
+    features: ['系統管理員操作稽核與差異比對'],
+    cols: [
+      { n: 'log_id', zh: '稽核編號', k: 'PK' },
+      { n: 'table_name', zh: '異動表／動作', k: '' },
+      { n: 'changed_by', zh: '操作者', k: '' },
+    ] },
+
+  { id: 'report_files', zh: '報表與文件庫', domain: 'knowledge',
+    purpose: '行政人員分權上傳各類報表、規章 PDF 與表單，控管可下載角色並自動通知同分類追蹤者。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員'],
+    features: ['報表與文件庫管理', '分權下載與訂閱通知'],
+    cols: [
+      { n: 'id', zh: '檔案編號', k: 'PK' },
+      { n: 'title', zh: '文件名稱', k: '' },
+      { n: 'allowed_roles', zh: '可下載角色', k: '' },
+    ] },
+
+  { id: 'report_favorites', zh: '報表檔案收藏', domain: 'knowledge',
+    purpose: '存個人收藏的常用報表與表單，同分類有新檔上架時自動通知。',
+    roles: ['學生', '家長', '老師', '行政人員', '系統管理員'],
+    features: ['常用文件收藏', '新檔上架通知'],
+    cols: [
+      { n: 'id', zh: '收藏編號', k: 'PK' },
+      { n: 'file_id', zh: '報表檔案', k: 'LG' },
+      { n: 'username', zh: '收藏帳號', k: '' },
+    ] },
+
+  { id: 'report_view_logs', zh: '報表瀏覽統計', domain: 'knowledge',
+    purpose: '匿名統計每份文件被哪些身分別看過幾次。',
+    roles: ['行政人員', '系統管理員'],
+    features: ['文件熱度統計'],
+    cols: [
+      { n: 'id', zh: '紀錄編號', k: 'PK' },
+      { n: 'file_id', zh: '報表檔案', k: 'LG' },
+      { n: 'role', zh: '瀏覽身分', k: '' },
+    ] },
+
+  { id: 'report_download_logs', zh: '報表下載紀錄', domain: 'knowledge',
+    purpose: '記錄誰下載過哪份報表、是否被權限擋下，供權限稽核。',
+    roles: ['行政人員', '系統管理員'],
+    features: ['下載稽核追蹤'],
+    cols: [
+      { n: 'id', zh: '紀錄編號', k: 'PK' },
+      { n: 'file_id', zh: '報表檔案', k: 'LG' },
+      { n: 'result', zh: '成功／攔截', k: '' },
+    ] },
+
+  { id: 'visitor_logs', zh: '訪客登記與生源', domain: 'knowledge',
+    purpose: '存訪客姓名、電話、來源學校與感興趣科系，供行政人員招生統計與匯出 CSV。',
+    roles: ['訪客', '行政人員', '系統管理員'],
+    features: ['訪客登記', '生源名單匯出'],
+    cols: [
+      { n: 'log_id', zh: '登記編號', k: 'PK' },
+      { n: 'school_from', zh: '來源學校', k: '' },
+      { n: 'target_dept', zh: '興趣科系', k: '' },
+    ] },
+];
+
+// ======================== ALL 46 PHYSICAL FKS (43 IN smart_ukn.sql + 3 IN meetings_store.py) ========================
+const FK_EDGES = [
+  { from: 'academic_calendar', fromCol: 'related_checklist_id', to: 'checklist_items', toCol: 'item_id', type: 'fk', tag: '對應流程',
+    usage: '點行事曆事件（如停修截止）直接跳出對應辦理步驟。' },
+  { from: 'anniversary_wishes', fromCol: 'event_id', to: 'anniversary_events', toCol: 'id', type: 'fk', tag: '校慶留言',
+    usage: '把每則匿名祝福留言歸屬到當屆校慶活動。' },
+  { from: 'announcement_reads', fromCol: 'announcement_id', to: 'announcements', toCol: 'id', type: 'fk', tag: '已讀公告',
+    usage: '標記學生讀過哪一則校園公告。' },
+  { from: 'announcement_reads', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '未讀紅點',
+    usage: '算出該學生還有幾則公告未讀，控制首頁未讀紅點。' },
+  { from: 'assignments', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '待交作業',
+    usage: '抓出指派給該學生的待交作業清單。' },
+  { from: 'assignment_submissions', fromCol: 'assignment_id', to: 'assignments', toCol: 'id', type: 'fk', tag: '對應作業',
+    usage: '對照是哪一份作業已經繳交。' },
+  { from: 'assignment_submissions', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '已交紀錄',
+    usage: '從學生首頁過濾掉「已交」的作業，並給導師看未交名單。' },
+  { from: 'attendance_records', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '缺曠扣考',
+    usage: '統計學生缺曠節數，自動算距離扣考（1/3）還差幾節並連動操行扣分。' },
+  { from: 'certificates', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '證照門檻',
+    usage: '把導師或行政人員審核通過的證照自動計入該學生的畢業門檻與證照牆。' },
+  { from: 'checklist_items', fromCol: 'category_id', to: 'knowledge_categories', toCol: 'category_id', type: 'fk', tag: '流程分類',
+    usage: '依教務／學務／證照／總務分類整理各項行政申辦流程。' },
+  { from: 'checklist_progress', fromCol: 'item_id', to: 'checklist_items', toCol: 'item_id', type: 'fk', tag: '辦理項目',
+    usage: '對應學生正在辦理哪一項行政流程。' },
+  { from: 'checklist_progress', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '步驟存檔',
+    usage: '跨裝置保存這位學生已經勾選完成的申辦步驟。' },
+  { from: 'class_group_members', fromCol: 'class_name', to: 'class_groups', toCol: 'class_name', type: 'fk', tag: '歸屬班級',
+    usage: '把學生歸入對應班級群組，方便導師與行政整班聯絡。' },
+  { from: 'class_group_members', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '班級成員',
+    usage: '查學生加入了哪些班級，推送該班的通知。' },
+  { from: 'class_notices', fromCol: 'class_name', to: 'class_groups', toCol: 'class_name', type: 'fk', tag: '發送班級',
+    usage: '決定這則班級通知要發給哪一個班的學生（全校／科系／年級廣播時此欄為 NULL）。' },
+  { from: 'class_notice_recipients', fromCol: 'notice_id', to: 'class_notices', toCol: 'id', type: 'fk', tag: '通知內容',
+    usage: '追蹤這則班級或廣播通知的個別送達、已讀與回條狀態。' },
+  { from: 'class_notice_recipients', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '已讀回條',
+    usage: '讓學生右上角顯示未讀數，並讓導師與行政人員查誰還沒看或未回覆。' },
+  { from: 'class_schedule', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '個人課表',
+    usage: '把學生個人重補修加選課表合併進他的今日課表。' },
+  { from: 'conduct_evaluations', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '導師操行',
+    usage: '取得導師評定的學期操行加減分，合併計算操行總分與獎學金資格。' },
+  { from: 'conduct_records', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '獎懲加減',
+    usage: '列出該學生的每筆嘉獎／小功／大功／申誡／過失獎懲明細。' },
+  { from: 'counseling_records', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '導生關懷',
+    usage: '將導師晤談與高關懷追蹤紀錄綁定到該位學生。' },
+  { from: 'course_map', fromCol: 'dept_id', to: 'departments', toCol: 'dept_id', type: 'fk', tag: '科系課程',
+    usage: '區分每個科系專屬的必修與選修課程地圖。' },
+  { from: 'course_map', fromCol: 'prerequisite_id', to: 'course_map', toCol: 'course_id', type: 'fk', tag: '擋修先修',
+    usage: '【擋修自關聯】檢查修這門課前，必須先過哪一門先修課。' },
+  { from: 'deadlines', fromCol: 'applies_to_dept', to: 'departments', toCol: 'dept_id', type: 'fk', tag: '科系期限',
+    usage: '只推播「全校」或「該科系專屬」的重要截止日倒數。' },
+  { from: 'dorm_applications', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '住宿申請',
+    usage: '串起學生住宿申請、宿管獨立排床與家長端進度查詢。' },
+  { from: 'event_registrations', fromCol: 'event_id', to: 'events', toCol: 'id', type: 'fk', tag: '活動報名',
+    usage: '統計每場活動報名人數、候補遞補與現場 QR 簽到。' },
+  { from: 'graduation_requirements', fromCol: 'dept_id', to: 'departments', toCol: 'dept_id', type: 'fk', tag: '畢業標準',
+    usage: '依學生所屬科系套用對應的畢業學分與證照門檻。' },
+  { from: 'knowledge_base', fromCol: 'category_id', to: 'knowledge_categories', toCol: 'category_id', type: 'fk', tag: 'FAQ分類',
+    usage: '讓智慧搜尋與 AI 小幫手依分類快速檢索校規問答。' },
+  { from: 'leave_requests', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '請假審核',
+    usage: '讓學生查假單進度，並讓導師或行政人員於審核簽核中心審核。' },
+  { from: 'meeting_members', fromCol: 'meeting_id', to: 'meetings', toCol: 'id', type: 'fk', tag: '會議成員',
+    usage: '驗證哪些受邀成員有權限進入該場線上視訊會議。' },
+  { from: 'meeting_messages', fromCol: 'meeting_id', to: 'meetings', toCol: 'id', type: 'fk', tag: '會議聊天',
+    usage: '將會議室內的聊天訊息歸屬於對應場次的線上會議。' },
+  { from: 'meeting_attendance', fromCol: 'meeting_id', to: 'meetings', toCol: 'id', type: 'fk', tag: '會議點名',
+    usage: '統計該場線上會議的實際進場人員、時間與次數。' },
+  { from: 'meeting_records', fromCol: 'meeting_id', to: 'meetings', toCol: 'id', type: 'fk', tag: '會議紀錄',
+    usage: '一對一保存該場會議的文字紀錄與到期自動清理月數。' },
+  { from: 'moodle_links', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '同步作業',
+    usage: '用這位學生綁定的 Moodle 權杖自動拉回線上作業。' },
+  { from: 'notification_log', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '提醒防重',
+    usage: '檢查是否已通知過這位學生，避免缺曠／重補修／獎助提醒重複寄送。' },
+  { from: 'online_applications', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '線上申請',
+    usage: '把線上申請單歸屬到申請學生，並同步給導師與行政人員審核蓋章。' },
+  { from: 'search_feedback', fromCol: 'kb_id', to: 'knowledge_base', toCol: 'id', type: 'fk', tag: '回答評價',
+    usage: '統計每一條 FAQ 回答的好評／差評，找出需要改寫的詞條。' },
+  { from: 'self_reviews', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '期末自評',
+    usage: '歸檔學生期末自評內容，讓導師輔導時可直接查閱。' },
+  { from: 'students', fromCol: 'dept_id', to: 'departments', toCol: 'dept_id', type: 'fk', tag: '所屬科系',
+    usage: '決定學生所屬科系，自動帶出該科系的課程地圖與畢業門檻。' },
+  { from: 'student_credits', fromCol: 'course_id', to: 'course_map', toCol: 'course_id', type: 'fk', tag: '算學分擋修',
+    usage: '對照這門課的學分數與必選修屬性，計算畢業學分與擋修。' },
+  { from: 'student_credits', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '修課成績',
+    usage: '累計學生的歷年成績、不及格科目與學業預警／重補修推薦。' },
+  { from: 'student_privacy_settings', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '查閱授權',
+    usage: '家長或導師看學生預警前，先檢查這位學生有沒有開啟授權。' },
+  { from: 'student_records', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '幹部表現',
+    usage: '彙整學生的班級幹部與小老師擔任歷程。' },
+  { from: 'synonym_dictionary', fromCol: 'category_id', to: 'knowledge_categories', toCol: 'category_id', type: 'fk', tag: '詞典分類',
+    usage: '將口語同義詞歸類，加速智慧搜尋比對正確領域的規章知識。' },
+  { from: 'users', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'fk', tag: '綁定學號',
+    usage: '登入時把學生或家長帳號對應到真實學籍，載入個人資料。' },
+  { from: 'user_preferences', fromCol: 'dept_id', to: 'departments', toCol: 'dept_id', type: 'fk', tag: '偏好科系',
+    usage: '記住使用者切換想瀏覽的科系（不限自己的主修科系）。' },
+];
+
+// ======================== 14 LOGICAL LINKS (WITH PLAIN USAGE EXPLANATION) ========================
+const LOGIC_EDGES = [
+  { from: 'faculty_profiles', fromCol: 'name', to: 'teacher_directory', toCol: 'name', type: 'logic', tag: '合併名片',
+    usage: '依老師姓名合併「辦公室位置／分機」與「專長簡介」，在校園地圖一次顯示。' },
+  { from: 'class_schedule', fromCol: 'teacher', to: 'teacher_directory', toCol: 'name', type: 'logic', tag: '算上課狀態',
+    usage: '比對現在星期與節次，自動算出老師此刻「上課中（哪間教室）」或「沒課」。' },
+  { from: 'report_favorites', fromCol: 'file_id', to: 'report_files', toCol: 'id', type: 'logic', tag: '收藏檔案',
+    usage: '把使用者收藏的常用表單連回報表檔案庫一鍵開啟，並觸發同分類新檔通知。' },
+  { from: 'report_view_logs', fromCol: 'file_id', to: 'report_files', toCol: 'id', type: 'logic', tag: '瀏覽統計',
+    usage: '累計每份報表文件被不同角色瀏覽的次數。' },
+  { from: 'report_download_logs', fromCol: 'file_id', to: 'report_files', toCol: 'id', type: 'logic', tag: '下載稽核',
+    usage: '記錄每份報表被誰下載或遭權限攔截，供後台稽核。' },
+  { from: 'advisor_messages', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'logic', tag: '詢問子女',
+    usage: '標明家長這則留言是在詢問哪一位子女的狀況。' },
+  { from: 'advisor_messages', fromCol: 'class_name', to: 'class_groups', toCol: 'class_name', type: 'logic', tag: '派送導師與行政',
+    usage: '把家長留言自動派送到該班導師工作台與行政人員後台「廣播與家長留言」。' },
+  { from: 'course_changes', fromCol: 'class_name', to: 'class_groups', toCol: 'class_name', type: 'logic', tag: '推播該班',
+    usage: '把老師或行政人員發布的停課／調課通知推播給該班所有學生與家長。' },
+  { from: 'admin_cases', fromCol: 'applicant_username', to: 'users', toCol: 'username', type: 'logic', tag: '補件通知',
+    usage: '綁定申辦人帳號，方便承辦處室要求補件並通知原申請人。' },
+  { from: 'online_applications', fromCol: 'item_id', to: 'checklist_items', toCol: 'item_id', type: 'logic', tag: '套用表單流程',
+    usage: '依申辦項目自動帶出對應的線上表單欄位與各級簽核關卡（item_id=0 為自行上傳表件）。' },
+  { from: 'scholarship_applications', fromCol: 'student_id', to: 'students', toCol: 'student_id', type: 'logic', tag: '獎助申請人',
+    usage: '將獎助學金線上申請單歸屬到學生本人，讓學生與家長追蹤審核結果與核定證明。' },
+  { from: 'scholarship_applications', fromCol: 'scholarship_id', to: 'scholarships', toCol: 'id', type: 'logic', tag: '對應獎助條件',
+    usage: '申請前即時核對該項獎助學金的截止日、GPA 與操行門檻資格。' },
+  { from: 'user_seals', fromCol: 'username', to: 'users', toCol: 'username', type: 'logic', tag: '線上核章',
+    usage: '載入該位老師或行政人員上傳的電子印章或手機手寫簽名進行線上核章。' },
+  { from: 'user_preferences', fromCol: 'username', to: 'users', toCol: 'username', type: 'logic', tag: '個人設定',
+    usage: '登入後依帳號載入個人釘選功能、收藏表單與新手導覽狀態。' },
+];
+
+const ALL_EDGES = [...FK_EDGES, ...LOGIC_EDGES];
+const TABLE_MAP = Object.fromEntries(TABLES.map(t => [t.id, t]));
+const TOPIC_MAP = Object.fromEntries(TOPICS.map(t => [t.id, t]));
+
+// ======================== LAYOUT CONSTANTS ========================
+const CARD_W = 284;
+const HEAD_H = 44;
+const ROW_H = 26;
+const PAD_BOTTOM = 8;
+const COL_GAP = 172;
+const ROW_GAP = 24;
+const PAD_X = 84;
+const PAD_Y = 30;
+
+function cardHeight(t) {
+  return HEAD_H + t.cols.length * ROW_H + PAD_BOTTOM;
+}
+
+function colPortY(t, cardY, colName) {
+  const idx = t.cols.findIndex(c => c.n === colName);
+  const safeIdx = idx >= 0 ? idx : 0;
+  return cardY + HEAD_H + safeIdx * ROW_H + ROW_H / 2;
+}
+
+// ======================== STATE ========================
+const state = {
+  view: 'diagram',
+  topic: 'core',
+  focusTable: null,    // If set, switches canvas into 3-column Single-Table Focus Mode
+  selectedTable: null, // Selected table card (highlights its edges + shows right panel)
+  selectedEdge: null,  // Index in ALL_EDGES if user clicked a specific edge
+  zoom: 1,
+  svgW: 1200,
+  svgH: 640,
+  activeRoleTab: '學生',
+  catalogFilter: 'all',
+  catalogQuery: '',
+};
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+// ======================== BUILD LAYOUT FOR CURRENT CANVAS ========================
+function computeCanvasLayout() {
+  let columns = [];
+  let visibleEdges = [];
+
+  if (state.focusTable) {
+    const fid = state.focusTable;
+    const relEdges = ALL_EDGES.map((e, i) => ({ ...e, idx: i })).filter(e => e.from === fid || e.to === fid);
+    const parentIds = [...new Set(relEdges.filter(e => e.from === fid && e.to !== fid).map(e => e.to))];
+    const childIds = [...new Set(relEdges.filter(e => e.to === fid && e.from !== fid).map(e => e.from))];
+
+    if (parentIds.length && childIds.length) {
+      columns = [parentIds, [fid], childIds];
+    } else if (parentIds.length) {
+      columns = [parentIds, [fid]];
+    } else if (childIds.length) {
+      columns = [[fid], childIds];
+    } else {
+      columns = [[fid]];
+    }
+    visibleEdges = relEdges;
+  } else {
+    const topic = TOPIC_MAP[state.topic] || TOPICS[0];
+    columns = topic.cols;
+    const inTopic = new Set(columns.flat());
+    visibleEdges = ALL_EDGES
+      .map((e, i) => ({ ...e, idx: i }))
+      .filter(e => inTopic.has(e.from) && inTopic.has(e.to));
+  }
+
+  // Compute total height per column so shorter columns center nicely vertically
+  const colHeights = columns.map(ids => {
+    if (!ids.length) return 0;
+    return ids.reduce((acc, id) => acc + cardHeight(TABLE_MAP[id]), 0) + (ids.length - 1) * ROW_GAP;
+  });
+  const maxColH = Math.max(...colHeights, 320);
+
+  const pos = {};
+  columns.forEach((ids, cIdx) => {
+    const x = PAD_X + cIdx * (CARD_W + COL_GAP);
+    let y = PAD_Y + Math.max(0, Math.round((maxColH - colHeights[cIdx]) / 2));
+    ids.forEach(id => {
+      const h = cardHeight(TABLE_MAP[id]);
+      pos[id] = { x, y, w: CARD_W, h, colIdx: cIdx };
+      y += h + ROW_GAP;
+    });
+  });
+
+  const width = PAD_X * 2 + columns.length * CARD_W + Math.max(0, columns.length - 1) * COL_GAP;
+  const height = PAD_Y * 2 + maxColH;
+  return { columns, pos, visibleEdges, width, height };
+}
+
+// ======================== ROUTE COLUMN-TO-COLUMN EDGES CLEANLY ========================
+function routeEdge(e, pos, sameColRank) {
+  const pa = pos[e.from], pb = pos[e.to];
+  const ta = TABLE_MAP[e.from], tb = TABLE_MAP[e.to];
+  const y1 = colPortY(ta, pa.y, e.fromCol);
+  const y2 = colPortY(tb, pb.y, e.toCol);
+
+  // 1. Self-loop (e.g. course_map.prerequisite_id -> course_map.course_id)
+  if (e.from === e.to) {
+    const sx = pa.x, tx = pa.x;
+    const loopX = sx - 32;
+    return {
+      sx, sy: y1, tx, ty: y2,
+      lx: loopX - 18, ly: (y1 + y2) / 2,
+      d: `M ${sx} ${y1} C ${loopX} ${y1}, ${loopX} ${y2}, ${tx} ${y2}`,
+    };
+  }
+
+  // 2. Same column: route smoothly into the outer/right gutter without crossing cards
+  if (pa.colIdx === pb.colIdx) {
+    const useLeft = pa.colIdx === 0;
+    const sx = useLeft ? pa.x : pa.x + pa.w;
+    const tx = useLeft ? pb.x : pb.x + pb.w;
+    const baseOff = useLeft ? 48 : 30;
+    const offset = (useLeft ? -1 : 1) * (baseOff + sameColRank * 16);
+    const mx = sx + offset * 0.75;
+    return {
+      sx, sy: y1, tx, ty: y2,
+      lx: mx, ly: (y1 + y2) / 2,
+      d: `M ${sx} ${y1} C ${sx + offset} ${y1}, ${tx + offset} ${y2}, ${tx} ${y2}`,
+    };
+  }
+
+  // 3. Adjacent or cross-column: attach left/right port dots cleanly
+  const goRight = pb.x > pa.x;
+  const sx = goRight ? pa.x + pa.w : pa.x;
+  const tx = goRight ? pb.x : pb.x + pb.w;
+
+  const colSpan = Math.abs(pb.colIdx - pa.colIdx);
+  if (colSpan > 1) {
+    const arcY = Math.min(pa.y, pb.y) - 22;
+    return {
+      sx, sy: y1, tx, ty: y2,
+      lx: (sx + tx) / 2, ly: arcY,
+      d: `M ${sx} ${y1} C ${sx + (goRight ? 60 : -60)} ${arcY}, ${tx + (goRight ? -60 : 60)} ${arcY}, ${tx} ${y2}`,
+    };
+  }
+
+  const bend = Math.min(Math.abs(tx - sx) * 0.48, 86);
+  const c1x = sx + (goRight ? bend : -bend);
+  const c2x = tx + (goRight ? -bend : bend);
+  return {
+    sx, sy: y1, tx, ty: y2,
+    lx: (sx + tx) / 2, ly: (y1 + y2) / 2,
+    d: `M ${sx} ${y1} C ${c1x} ${y1}, ${c2x} ${y2}, ${tx} ${y2}`,
+  };
+}
+
+// ======================== RENDER TOPIC PILLS & DATALIST ========================
+function renderTopicBar() {
+  const th = readTheme();
+  const tp = document.getElementById('topicPills');
+  tp.innerHTML = TOPICS.map(tpItem => {
+    const on = !state.focusTable && state.topic === tpItem.id;
+    const color = th.charts[tpItem.id];
+    return `<button onclick="setTopic('${tpItem.id}')" class="px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition ${on ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]'}">
+      <span class="w-2 h-2 rounded-full inline-block shrink-0" style="background:${on ? '#ffffff' : color}"></span>
+      ${tpItem.icon} ${tpItem.label}
+    </button>`;
+  }).join('');
+
+  const storyEl = document.getElementById('topicStory');
+  if (state.focusTable) {
+    const ft = TABLE_MAP[state.focusTable];
+    storyEl.textContent = `單表聚焦模式：一次看清「${ft.zh.replace(' ★核心','')}（${ft.id}）」的全部上游與下游欄位連動。`;
+  } else {
+    const cur = TOPIC_MAP[state.topic] || TOPICS[0];
+    storyEl.textContent = cur.story;
+  }
+}
+
+function initQuickJump() {
+  const dl = document.getElementById('tableList');
+  dl.innerHTML = TABLES.map(t => `<option value="${t.id}">${t.zh}（${t.id}）</option>`).join('');
+}
+
+// ======================== RENDER COLUMN-LEVEL SVG ER DIAGRAM ========================
+function renderDiagram() {
+  const th = readTheme();
+  const svg = document.getElementById('erdSvg');
+  const { pos, visibleEdges, width, height } = computeCanvasLayout();
+
+  state.svgW = width;
+  state.svgH = height;
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  applyZoomDimensions();
+
+  // Determine active selection (table or specific edge)
+  const selTable = state.selectedTable;
+  const selEdgeIdx = state.selectedEdge;
+  const activeTables = new Set();
+  const activeCols = new Set(); // "tableId.colName"
+  const activeEdgeSet = new Set();
+
+  if (selEdgeIdx !== null) {
+    const e = ALL_EDGES[selEdgeIdx];
+    if (e) {
+      activeEdgeSet.add(selEdgeIdx);
+      activeTables.add(e.from);
+      activeTables.add(e.to);
+      activeCols.add(`${e.from}.${e.fromCol}`);
+      activeCols.add(`${e.to}.${e.toCol}`);
+    }
+  } else if (selTable) {
+    activeTables.add(selTable);
+    for (const e of visibleEdges) {
+      if (e.from === selTable || e.to === selTable) {
+        activeEdgeSet.add(e.idx);
+        activeTables.add(e.from);
+        activeTables.add(e.to);
+        activeCols.add(`${e.from}.${e.fromCol}`);
+        activeCols.add(`${e.to}.${e.toCol}`);
+      }
+    }
+  }
+  const hasSelection = selEdgeIdx !== null || selTable !== null;
+
+  // Build SVG defs
+  let html = `<defs>
+    <marker id="arr-fk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="${th.primary}" />
+    </marker>
+    <marker id="arr-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="${th.success}" />
+    </marker>
+    <marker id="arr-lg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="${th.warning}" />
+    </marker>
+    <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="${th.muted}" />
+    </marker>
+  </defs>`;
+
+  // Track same-column offsets so parallel curves stay separated
+  const sameColCounter = {};
+  const passivePaths = [];
+  const activePaths = [];
+
+  for (const e of visibleEdges) {
+    const key = pos[e.from].colIdx === pos[e.to].colIdx ? `${pos[e.from].colIdx}` : null;
+    const rank = key ? (sameColCounter[key] = (sameColCounter[key] || 0) + 1) - 1 : 0;
+    const geom = routeEdge(e, pos, rank);
+    const isAct = activeEdgeSet.has(e.idx);
+    const item = { e, geom, isAct };
+    if (isAct) activePaths.push(item);
+    else passivePaths.push(item);
+  }
+
+  const pillSvg = (e, geom, color) => {
+    const lbl = e.tag || e.fromCol;
+    const lw = Math.max(lbl.length * 13 + 16, 56);
+    const lx = Math.max(lw / 2 + 6, Math.min(width - lw / 2 - 6, geom.lx));
+    return `<g onclick="event.stopPropagation(); selectEdge(${e.idx}, true)" style="cursor:pointer">
+      <rect x="${lx - lw / 2}" y="${geom.ly - 11}" width="${lw}" height="22" rx="11" fill="${th.card}" stroke="${color}" stroke-width="1.2" />
+      <text x="${lx}" y="${geom.ly + 4}" text-anchor="middle" font-size="12" font-weight="600" fill="${color}">${esc(lbl)}</text>
+    </g>`;
+  };
+
+  // 1. Passive edges behind cards
+  const showPassivePills = !hasSelection && visibleEdges.length <= 7;
+  let topPillsHtml = '';
+  for (const { e, geom } of passivePaths) {
+    const isLg = e.type === 'logic';
+    const stroke = isLg ? th.warning : th.primary;
+    const op = hasSelection ? 0.14 : (isLg ? 0.78 : 0.62);
+    const dash = isLg ? 'stroke-dasharray="6 4"' : '';
+    const marker = isLg ? 'url(#arr-lg)' : 'url(#arr-fk)';
+    html += `<g class="er-edge" onclick="event.stopPropagation(); selectEdge(${e.idx}, true)">
+      <path d="${geom.d}" fill="none" stroke="transparent" stroke-width="12" />
+      <path d="${geom.d}" fill="none" stroke="${stroke}" stroke-width="1.65" opacity="${op}" ${dash} marker-end="${marker}" />
+      <circle cx="${geom.sx}" cy="${geom.sy}" r="3.2" fill="${stroke}" opacity="${op}" />
+    </g>`;
+    if (showPassivePills) topPillsHtml += pillSvg(e, geom, stroke);
+  }
+
+  // 2. Table cards with visible columns
+  for (const [id, p] of Object.entries(pos)) {
+    const t = TABLE_MAP[id];
+    const dColor = th.charts[t.domain];
+    const isSel = selTable === id;
+    const dimmed = hasSelection && !activeTables.has(id);
+    const frameStroke = isSel ? dColor : (state.focusTable === id ? dColor : th.border);
+    const frameW = isSel || state.focusTable === id ? 2.4 : 1.25;
+
+    let rowsHtml = '';
+    t.cols.forEach((c, idx) => {
+      const ry = p.y + HEAD_H + idx * ROW_H;
+      const isColHot = activeCols.has(`${id}.${c.n}`);
+      const rowBg = isColHot ? th.accent : 'transparent';
+
+      // Key badge
+      let badgeText = '';
+      let badgeBg = 'transparent';
+      let badgeFg = th.muted;
+      let badgeStroke = 'none';
+      let badgeW = 32;
+      let badgeX = p.x + 10;
+      let badgeFs = 12;
+      if (c.k === 'PK') { badgeText = 'PK'; badgeBg = dColor; badgeFg = '#ffffff'; }
+      else if (c.k === 'PKFK') { badgeText = 'PK·FK'; badgeBg = dColor; badgeFg = '#ffffff'; badgeStroke = th.primary; badgeW = 35; badgeX = p.x + 8; badgeFs = 9.5; }
+      else if (c.k === 'FK') { badgeText = 'FK'; badgeBg = th.card; badgeFg = th.primary; badgeStroke = th.primary; }
+      else if (c.k === 'LG') { badgeText = '程式'; badgeBg = th.card; badgeFg = th.warning; badgeStroke = th.warning; }
+
+      const badgeSvg = badgeText
+        ? `<rect x="${badgeX}" y="${ry + 4}" width="${badgeW}" height="17" rx="4" fill="${badgeBg}" ${badgeStroke !== 'none' ? `stroke="${badgeStroke}" stroke-width="1"` : ''} />
+           <text x="${badgeX + badgeW / 2}" y="${ry + 16}" text-anchor="middle" font-size="${badgeFs}" font-weight="700" fill="${badgeFg}">${badgeText}</text>`
+        : `<circle cx="${p.x + 26}" cy="${ry + 13}" r="2.2" fill="${th.border}" />`;
+
+      rowsHtml += `
+        <rect x="${p.x + 1}" y="${ry}" width="${p.w - 2}" height="${ROW_H}" fill="${rowBg}" fill-opacity="${isColHot ? 0.65 : 0}" />
+        <line x1="${p.x + 1}" y1="${ry}" x2="${p.x + p.w - 1}" y2="${ry}" stroke="${th.cardBorder}" stroke-width="1" />
+        ${badgeSvg}
+        <text x="${p.x + 48}" y="${ry + 17}" font-size="12" font-weight="${isColHot ? 700 : 500}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="${isColHot ? th.fg : th.fg}">${esc(c.n)}</text>
+        <text x="${p.x + p.w - 10}" y="${ry + 17}" text-anchor="end" font-size="12" fill="${isColHot ? th.primary : th.muted}">${esc(c.zh)}</text>
+      `;
+    });
+
+    html += `<g class="er-card ${dimmed ? 'dimmed' : ''} ${isSel ? 'selected' : ''}" onclick="event.stopPropagation(); selectTable('${id}', true)">
+      <rect class="card-frame" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="10" fill="${th.card}" stroke="${frameStroke}" stroke-width="${frameW}" />
+      <path d="M ${p.x + 10} ${p.y} H ${p.x + p.w - 10} Q ${p.x + p.w} ${p.y} ${p.x + p.w} ${p.y + 10} V ${p.y + HEAD_H} H ${p.x} V ${p.y + 10} Q ${p.x} ${p.y} ${p.x + 10} ${p.y} Z" fill="${dColor}" fill-opacity="0.13" />
+      <rect x="${p.x}" y="${p.y}" width="6" height="${HEAD_H}" rx="3" fill="${dColor}" />
+      <text x="${p.x + 14}" y="${p.y + 20}" font-size="13" font-weight="700" fill="${th.fg}">${esc(t.zh)}</text>
+      <text x="${p.x + 14}" y="${p.y + 37}" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="${th.muted}">${esc(t.id)}</text>
+      ${rowsHtml}
+    </g>`;
+  }
+
+  // 3. Active highlighted edges ON TOP with bold endpoints & usage pill labels
+  const showActivePills = activePaths.length <= 6;
+  for (const { e, geom } of activePaths) {
+    const isLg = e.type === 'logic';
+    const isIncoming = selTable && e.to === selTable && e.from !== selTable;
+    const stroke = isLg ? th.warning : (isIncoming ? th.success : th.primary);
+    const marker = isLg ? 'url(#arr-lg)' : (isIncoming ? 'url(#arr-in)' : 'url(#arr-fk)');
+    const dash = isLg ? 'stroke-dasharray="6 4"' : '';
+    html += `<g class="er-edge" onclick="event.stopPropagation(); selectEdge(${e.idx}, true)">
+      <path d="${geom.d}" fill="none" stroke="transparent" stroke-width="14" />
+      <path d="${geom.d}" fill="none" stroke="${stroke}" stroke-width="2.6" opacity="1" ${dash} marker-end="${marker}" />
+      <circle cx="${geom.sx}" cy="${geom.sy}" r="4.5" fill="${stroke}" stroke="${th.card}" stroke-width="1.5" />
+      <circle cx="${geom.tx}" cy="${geom.ty}" r="3.5" fill="${stroke}" />
+    </g>`;
+    if (showActivePills) topPillsHtml += pillSvg(e, geom, stroke);
+  }
+
+  html += topPillsHtml;
+  svg.innerHTML = html;
+
+  // Update toolbar status
+  const badge = document.getElementById('modeBadge');
+  const exitBtn = document.getElementById('exitFocusBtn');
+  const clearBtn = document.getElementById('clearSelBtn');
+  if (state.focusTable) {
+    const ft = TABLE_MAP[state.focusTable];
+    badge.textContent = `🔍 單表聚焦：${ft.zh.replace(' ★核心','')}（${visibleEdges.length} 條連動）`;
+    exitBtn.classList.remove('hidden');
+  } else {
+    const cur = TOPIC_MAP[state.topic];
+    badge.textContent = `${cur.icon} ${cur.label}（${Object.keys(pos).length} 張表 · ${visibleEdges.length} 條欄位連線）`;
+    exitBtn.classList.add('hidden');
+  }
+  clearBtn.classList.toggle('hidden', !hasSelection);
+}
+
+// ======================== RIGHT PANEL: FIELD LINKAGE & USAGE ========================
+function buildInspectorHtml() {
+  const th = readTheme();
+
+  // Case A: User clicked a specific edge
+  if (state.selectedEdge !== null) {
+    const e = ALL_EDGES[state.selectedEdge];
+    const fromT = TABLE_MAP[e.from], toT = TABLE_MAP[e.to];
+    const isLg = e.type === 'logic';
+    const color = isLg ? th.warning : th.primary;
+    return `
+      <div class="space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2 py-0.5 rounded-full text-xs font-bold" style="border:1px solid ${color}; color:${color}">${isLg ? '程式比對連動（虛線）' : '資料庫外鍵連動（實線）'}</span>
+          <button onclick="clearSelection()" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">返回</button>
+        </div>
+
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-2 text-xs">
+          <div>
+            <div class="text-[var(--muted-foreground)]">來源資料表與欄位</div>
+            <button onclick="selectTable('${e.from}')" class="font-bold text-[var(--foreground)] hover:text-[var(--primary)] mt-0.5">${esc(fromT.zh.replace(' ★核心',''))}</button>
+            <div class="font-mono text-[var(--code-foreground)]">${esc(e.from)}.<b>${esc(e.fromCol)}</b></div>
+          </div>
+          <div class="text-center font-bold" style="color:${color}">↓ 對應到 ↓</div>
+          <div>
+            <div class="text-[var(--muted-foreground)]">目標資料表與欄位</div>
+            <button onclick="selectTable('${e.to}')" class="font-bold text-[var(--foreground)] hover:text-[var(--primary)] mt-0.5">${esc(toT.zh.replace(' ★核心',''))}</button>
+            <div class="font-mono text-[var(--code-foreground)]">${esc(e.to)}.<b>${esc(e.toCol)}</b></div>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 text-xs leading-relaxed">
+          <div class="font-bold text-[var(--foreground)] mb-1">💡 這個欄位連動用在什麼地方？</div>
+          <div class="text-[var(--foreground)]">${esc(e.usage)}</div>
+        </div>
+
+        <div class="space-y-1.5 text-xs">
+          <div class="font-semibold text-[var(--muted-foreground)]">影響的功能與使用者</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${fromT.roles.map(r => `<span class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)]">${esc(r)}</span>`).join('')}
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            ${fromT.features.map(f => `<span class="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--card-border)]">${esc(f)}</span>`).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // Case B: User selected a table
+  if (state.selectedTable) {
+    const id = state.selectedTable;
+    const t = TABLE_MAP[id];
+    const dColor = th.charts[t.domain];
+    const outs = ALL_EDGES.map((e, i) => ({ ...e, idx: i })).filter(e => e.from === id);
+    const ins = ALL_EDGES.map((e, i) => ({ ...e, idx: i })).filter(e => e.to === id && e.from !== id);
+    const totalLinks = outs.length + ins.length;
+
+    const edgeCard = (e, dir) => {
+      const otherId = dir === 'out' ? e.to : e.from;
+      const other = TABLE_MAP[otherId];
+      const isLg = e.type === 'logic';
+      const color = isLg ? th.warning : (dir === 'out' ? th.primary : th.success);
+      const fieldText = dir === 'out'
+        ? `${e.fromCol} → ${other.zh.replace(' ★核心','')}.${e.toCol}`
+        : `${other.zh.replace(' ★核心','')}.${e.fromCol} → ${e.toCol}`;
+      return `<div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-1 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="openTable('${otherId}')" class="font-mono font-semibold text-left truncate hover:underline" style="color:${color}">${esc(fieldText)}</button>
+          <span class="px-1.5 py-0.5 rounded text-xs font-semibold shrink-0" style="border:1px solid ${color}; color:${color}">${isLg ? '程式' : '外鍵'}</span>
+        </div>
+        <div class="text-[var(--foreground)] leading-relaxed">${esc(e.usage)}</div>
+      </div>`;
+    };
+
+    return `
+      <div class="space-y-3.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
+              <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${dColor}"></span>
+              ${esc(DOMAIN_MAP[t.domain].name)}
+            </div>
+            <h2 class="text-base font-bold text-[var(--foreground)] mt-0.5">${esc(t.zh)}</h2>
+            <div class="text-xs font-mono text-[var(--primary)]">${esc(t.id)}</div>
+          </div>
+          ${totalLinks > 0 && state.focusTable !== id
+            ? `<button onclick="enterSingleFocus('${id}')" class="shrink-0 px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">只看這張表 (${totalLinks})</button>`
+            : `<button onclick="clearSelection()" class="shrink-0 px-2 py-1 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)]">返回</button>`}
+        </div>
+
+        <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-2.5 text-xs leading-relaxed text-[var(--foreground)]">
+          ${esc(t.purpose)}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-[var(--muted-foreground)] font-semibold">給誰用：</span>
+          ${t.roles.map(r => `<span class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)]">${esc(r)}</span>`).join('')}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-[var(--muted-foreground)] font-semibold">功能：</span>
+          ${t.features.map(f => `<span class="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--card-border)]">${esc(f)}</span>`).join('')}
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-[var(--card-border)]">
+          <div class="text-xs font-bold text-[var(--foreground)]">🔗 往外連到誰的欄位（${outs.length}）</div>
+          ${outs.length
+            ? `<div class="space-y-1.5">${outs.map(e => edgeCard(e, 'out')).join('')}</div>`
+            : `<div class="text-xs text-[var(--muted-foreground)]">這張表是源頭主表，沒有往外連。</div>`}
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-[var(--card-border)]">
+          <div class="text-xs font-bold text-[var(--foreground)]">📥 被哪些表的欄位連過來（${ins.length}）</div>
+          ${ins.length
+            ? `<div class="space-y-1.5 max-h-64 overflow-y-auto pr-0.5">${ins.map(e => edgeCard(e, 'in')).join('')}</div>`
+            : `<div class="text-xs text-[var(--muted-foreground)]">目前沒有其他表連進這張表。</div>`}
+        </div>
+      </div>
+    `;
+  }
+
+  // Case C: Default topic guide showing key field linkages of THIS topic!
+  const { visibleEdges } = computeCanvasLayout();
+  const curTopic = TOPIC_MAP[state.topic];
+  return `
+    <div class="space-y-3.5">
+      <div>
+        <h2 class="text-base font-bold text-[var(--foreground)]">${curTopic.icon} 本區欄位怎麼連動？</h2>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed">每張卡片裡都列出了關鍵欄位，線段直接從「來源欄位」連到「目標欄位」。點任一條線或卡片都能看詳細用途。</p>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-xs font-semibold text-[var(--muted-foreground)]">本區重點欄位連動（${visibleEdges.length} 條）</div>
+        <div class="space-y-1.5 max-h-[540px] overflow-y-auto pr-0.5">
+          ${visibleEdges.map(e => {
+            const isLg = e.type === 'logic';
+            const color = isLg ? th.warning : th.primary;
+            const fromZh = TABLE_MAP[e.from].zh.replace(' ★核心','');
+            const toZh = TABLE_MAP[e.to].zh.replace(' ★核心','');
+            return `<button onclick="selectEdge(${e.idx}, true)" class="w-full text-left rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] p-2.5 space-y-1 transition">
+              <div class="flex items-center justify-between gap-1.5 text-xs">
+                <span class="font-semibold text-[var(--foreground)] truncate">${esc(fromZh)} → ${esc(toZh)}</span>
+                <span class="px-1.5 py-0.5 rounded text-xs font-semibold shrink-0" style="color:${color}; border:1px solid ${color}">${isLg ? '程式' : 'FK'}</span>
+              </div>
+              <div class="font-mono text-xs text-[var(--code-foreground)] truncate">${esc(e.fromCol)} → ${esc(e.toCol)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] leading-snug">${esc(e.usage)}</div>
+            </button>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderInspector() {
+  const html = buildInspectorHtml();
+  document.getElementById('inspectorDesktop').innerHTML = html;
+  const mb = document.getElementById('mobileModalBody');
+  if (mb) mb.innerHTML = html;
+}
+
+// ======================== VIEW 2: ALL 62 TABLES ========================
+function renderCatalog() {
+  const th = readTheme();
+  const el = document.getElementById('viewCatalog');
+  const q = state.catalogQuery.toLowerCase();
+  const filtered = TABLES.filter(t => {
+    if (state.catalogFilter !== 'all' && t.domain !== state.catalogFilter) return false;
+    if (q) {
+      const hay = [t.id, t.zh, t.purpose, ...t.roles, ...t.features, ...t.cols.map(c => c.n + c.zh)].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const controls = `
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center gap-2 shadow-sm">
+      <input type="search" value="${esc(state.catalogQuery)}" oninput="state.catalogQuery=this.value.trim(); renderCatalog();" placeholder="搜尋表名、欄位或功能…" class="w-full sm:w-64 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+      <div class="flex flex-wrap gap-1.5">
+        <button onclick="state.catalogFilter='all'; renderCatalog();" class="px-2.5 py-1 rounded-full text-xs font-medium ${state.catalogFilter==='all' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'}">全部（${TABLES.length}）</button>
+        ${DOMAINS.map(d => `<button onclick="state.catalogFilter='${d.id}'; renderCatalog();" class="px-2.5 py-1 rounded-full text-xs font-medium ${state.catalogFilter===d.id ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'}">${esc(d.name)}</button>`).join('')}
+      </div>
+    </div>
+  `;
+
+  const sections = DOMAINS.map(d => {
+    const items = filtered.filter(t => t.domain === d.id);
+    if (!items.length) return '';
+    return `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-sm">
+      <div class="px-4 py-2.5 border-b border-[var(--card-border)] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full" style="background:${th.charts[d.id]}"></span>
+          <h2 class="text-sm font-bold text-[var(--foreground)]">${esc(d.name)}</h2>
+        </div>
+        <span class="text-xs text-[var(--muted-foreground)]">${items.length} 張</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-[var(--card-border)] text-[var(--muted-foreground)] bg-[var(--background)]">
+              <th class="py-2 px-3.5 font-semibold whitespace-nowrap">資料表</th>
+              <th class="py-2 px-3.5 font-semibold min-w-[210px]">一句話用途</th>
+              <th class="py-2 px-3.5 font-semibold min-w-[200px]">關鍵連動欄位</th>
+              <th class="py-2 px-3.5 font-semibold whitespace-nowrap">誰用／功能</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--card-border)]">
+            ${items.map(t => {
+              const outs = ALL_EDGES.filter(e => e.from === t.id);
+              return `<tr class="hover:bg-[var(--background)] cursor-pointer transition" onclick="openTable('${t.id}')">
+                <td class="py-2.5 px-3.5 whitespace-nowrap align-top">
+                  <div class="font-bold text-[var(--foreground)]">${esc(t.zh)}</div>
+                  <div class="font-mono text-[var(--primary)] mt-0.5">${esc(t.id)}</div>
+                </td>
+                <td class="py-2.5 px-3.5 align-top text-[var(--foreground)]">${esc(t.purpose)}</td>
+                <td class="py-2.5 px-3.5 align-top">
+                  ${outs.length
+                    ? `<div class="space-y-1">${outs.map(e => `<div><code class="text-[var(--code-foreground)]">${esc(e.fromCol)}</code> → <b>${esc(TABLE_MAP[e.to].zh.replace(' ★核心',''))}</b></div>`).join('')}</div>`
+                    : `<span class="text-[var(--muted-foreground)]">主表（${esc(t.cols[0].n)}）</span>`}
+                </td>
+                <td class="py-2.5 px-3.5 align-top text-[var(--muted-foreground)]">
+                  <div>${t.roles.join('、')}</div>
+                  <div class="text-[var(--foreground)] mt-0.5">${t.features.join(' · ')}</div>
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  }).join('');
+
+  el.innerHTML = controls + (sections || `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-sm text-[var(--muted-foreground)]">找不到符合條件的資料表。</div>`);
+}
+
+// ======================== VIEW 3: BY USER ROLE ========================
+function renderRolesView() {
+  const th = readTheme();
+  const el = document.getElementById('viewRoles');
+  const active = ROLES.find(r => r.id === state.activeRoleTab) || ROLES[0];
+  const roleTables = TABLES.filter(t => t.roles.includes(active.id));
+  const byDomain = DOMAINS.map(d => ({ d, items: roleTables.filter(t => t.domain === d.id) })).filter(x => x.items.length);
+
+  el.innerHTML = `
+    <div class="flex flex-wrap gap-2">
+      ${ROLES.map(r => {
+        const cnt = TABLES.filter(t => t.roles.includes(r.id)).length;
+        const on = r.id === active.id;
+        return `<button onclick="state.activeRoleTab='${r.id}'; renderRolesView();" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${on ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]'}">
+          <span>${r.icon} ${esc(r.id)}</span>
+          <span class="opacity-75">${cnt}</span>
+        </button>`;
+      }).join('')}
+    </div>
+
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 shadow-sm">
+      <div class="text-sm font-bold text-[var(--foreground)]">${active.icon} ${esc(active.id)}（會用到 ${roleTables.length} 張表 · 點任一張直接看欄位連線）</div>
+      <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(active.desc)}</div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+      ${byDomain.map(({ d, items }) => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full" style="background:${th.charts[d.id]}"></span>
+              <h3 class="text-xs font-bold text-[var(--foreground)]">${esc(d.name)}</h3>
+            </div>
+            <span class="text-xs text-[var(--muted-foreground)]">${items.length} 張</span>
+          </div>
+          <div class="space-y-1.5">
+            ${items.map(t => `
+              <button onclick="openTable('${t.id}')" class="w-full text-left rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] px-2.5 py-2 transition">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-[var(--foreground)]">${esc(t.zh.replace(' ★核心',''))}</span>
+                  <span class="font-mono text-xs text-[var(--primary)]">${esc(t.id)}</span>
+                </div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(t.purpose)}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ======================== VIEW 2: FULL 66-TABLE OVERVIEW (BIRD'S-EYE DIAGRAM) ========================
+const OV_W = 1792, OV_H = 996;
+const OV_NODE_W = 224, OV_NODE_H = 56;
+const OVERVIEW_BOXES = {
+  core:      { x: 528,  y: 24,  w: 736, h: 188 },
+  academic:  { x: 20,   y: 24,  w: 492, h: 466 },
+  advisor:   { x: 1280, y: 24,  w: 492, h: 466 },
+  admin:     { x: 528,  y: 230, w: 736, h: 324 },
+  campus:    { x: 20,   y: 576, w: 740, h: 396 },
+  knowledge: { x: 786,  y: 576, w: 986, h: 396 },
+};
+const OVERVIEW_HUBS = new Set(['students', 'departments', 'teacher_directory', 'knowledge_categories']);
+const OVERVIEW_POS = {
+  // Core (6)
+  departments: { x: 544, y: 64 }, students: { x: 784, y: 64 }, users: { x: 1024, y: 64 },
+  user_preferences: { x: 544, y: 132 }, student_privacy_settings: { x: 784, y: 132 }, user_seals: { x: 1024, y: 132 },
+  // Academic (11)
+  course_map: { x: 36, y: 64 }, graduation_requirements: { x: 272, y: 64 },
+  student_credits: { x: 36, y: 132 }, class_schedule: { x: 272, y: 132 },
+  course_changes: { x: 36, y: 200 }, moodle_links: { x: 272, y: 200 },
+  assignments: { x: 36, y: 268 }, assignment_submissions: { x: 272, y: 268 },
+  attendance_records: { x: 36, y: 336 }, leave_requests: { x: 272, y: 336 },
+  certificates: { x: 36, y: 404 },
+  // Advisor (12)
+  class_groups: { x: 1296, y: 64 }, class_group_members: { x: 1532, y: 64 },
+  class_notices: { x: 1296, y: 132 }, class_notice_recipients: { x: 1532, y: 132 },
+  announcements: { x: 1296, y: 200 }, announcement_reads: { x: 1532, y: 200 },
+  advisor_messages: { x: 1296, y: 268 }, counseling_records: { x: 1532, y: 268 },
+  student_records: { x: 1296, y: 336 }, conduct_records: { x: 1532, y: 336 },
+  conduct_evaluations: { x: 1296, y: 404 }, conduct_settings: { x: 1532, y: 404 },
+  // Admin (10)
+  checklist_items: { x: 544, y: 270 }, checklist_progress: { x: 784, y: 270 }, academic_calendar: { x: 1024, y: 270 },
+  deadlines: { x: 544, y: 338 }, online_applications: { x: 784, y: 338 }, admin_cases: { x: 1024, y: 338 },
+  dorm_applications: { x: 544, y: 406 }, scholarships: { x: 784, y: 406 }, scholarship_applications: { x: 1024, y: 406 },
+  self_reviews: { x: 544, y: 474 },
+  // Campus (14)
+  teacher_directory: { x: 36, y: 616 }, faculty_profiles: { x: 276, y: 616 }, room_bookings: { x: 516, y: 616 },
+  events: { x: 36, y: 684 }, event_registrations: { x: 276, y: 684 }, lockers: { x: 516, y: 684 },
+  meetings: { x: 36, y: 752 }, meeting_members: { x: 276, y: 752 }, meeting_messages: { x: 516, y: 752 },
+  meeting_attendance: { x: 36, y: 820 }, meeting_records: { x: 276, y: 820 }, visit_bookings: { x: 516, y: 820 },
+  anniversary_events: { x: 36, y: 888 }, anniversary_wishes: { x: 276, y: 888 },
+  // Knowledge & Reports (13)
+  knowledge_categories: { x: 804, y: 616 }, knowledge_base: { x: 1042, y: 616 }, synonym_dictionary: { x: 1280, y: 616 }, search_feedback: { x: 1518, y: 616 },
+  search_logs: { x: 804, y: 684 }, unmatched_queries: { x: 1042, y: 684 }, notification_log: { x: 1280, y: 684 }, audit_logs: { x: 1518, y: 684 },
+  report_files: { x: 804, y: 752 }, report_favorites: { x: 1042, y: 752 }, report_view_logs: { x: 1280, y: 752 }, report_download_logs: { x: 1518, y: 752 },
+  visitor_logs: { x: 804, y: 820 },
+};
+
+const ovState = {
+  selected: null,
+  domain: 'all',
+  role: 'all',
+  query: '',
+  zoom: 0.72,
+};
+
+function initOvDomainSelect() {
+  const sel = document.getElementById('ovDomainSelect');
+  sel.innerHTML = `<option value="all">全部 6 大區（${TABLES.length}）</option>` + DOMAINS.map(d => {
+    const cnt = TABLES.filter(t => t.domain === d.id).length;
+    return `<option value="${d.id}">${d.name}（${cnt}）</option>`;
+  }).join('');
+}
+
+function renderOvRolePills() {
+  const rp = document.getElementById('ovRolePills');
+  const allBtn = `<button onclick="setOvRole('all')" class="px-2.5 py-1 rounded-full text-xs font-medium transition ${ovState.role==='all' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]'}">全部角色</button>`;
+  rp.innerHTML = allBtn + ROLES.map(r => {
+    const on = ovState.role === r.id;
+    return `<button onclick="setOvRole('${r.id}')" class="px-2.5 py-1 rounded-full text-xs font-medium transition ${on ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]'}">${r.icon} ${r.id}</button>`;
+  }).join('');
+}
+
+function ovMatchesFilter(t) {
+  if (ovState.domain !== 'all' && t.domain !== ovState.domain) return false;
+  if (ovState.role !== 'all' && !t.roles.includes(ovState.role)) return false;
+  if (ovState.query) {
+    const q = ovState.query.toLowerCase();
+    const hay = [t.id, t.zh, t.purpose, ...t.roles, ...t.features, ...t.cols.map(c => c.n + c.zh)].join(' ').toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  return true;
+}
+
+function ovEdgePath(e) {
+  const a = OVERVIEW_POS[e.from], b = OVERVIEW_POS[e.to];
+  if (e.from === e.to) {
+    const x1 = a.x + 28, y1 = a.y, x2 = a.x + 84, y2 = a.y;
+    return `M ${x1} ${y1} C ${x1 - 12} ${y1 - 34}, ${x2 + 12} ${y2 - 34}, ${x2} ${y2}`;
+  }
+  const ax = a.x + OV_NODE_W / 2, ay = a.y + OV_NODE_H / 2;
+  const bx = b.x + OV_NODE_W / 2, by = b.y + OV_NODE_H / 2;
+  const dx = bx - ax, dy = by - ay;
+  let sx, sy, tx, ty, c1x, c1y, c2x, c2y;
+  if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+    if (dx > 0) { sx = a.x + OV_NODE_W; sy = ay; tx = b.x; ty = by; }
+    else        { sx = a.x; sy = ay; tx = b.x + OV_NODE_W; ty = by; }
+    const bend = Math.min(Math.abs(tx - sx) * 0.42, 150);
+    c1x = sx + (dx > 0 ? bend : -bend); c1y = sy;
+    c2x = tx - (dx > 0 ? bend : -bend); c2y = ty;
+  } else {
+    if (dy > 0) { sx = ax; sy = a.y + OV_NODE_H; tx = bx; ty = b.y; }
+    else        { sx = ax; sy = a.y; tx = bx; ty = b.y + OV_NODE_H; }
+    const bend = Math.min(Math.abs(ty - sy) * 0.42, 130);
+    c1x = sx; c1y = sy + (dy > 0 ? bend : -bend);
+    c2x = tx; c2y = ty - (dy > 0 ? bend : -bend);
+  }
+  return `M ${sx} ${sy} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${tx} ${ty}`;
+}
+
+function renderOverview() {
+  const th = readTheme();
+  const svg = document.getElementById('ovSvg');
+  const showLogic = document.getElementById('ovChkLogic')?.checked ?? true;
+  const edges = ALL_EDGES.filter(e => e.type === 'fk' || showLogic);
+  const focusId = ovState.selected;
+  const filteredSet = new Set(TABLES.filter(ovMatchesFilter).map(t => t.id));
+  const hasFilter = ovState.domain !== 'all' || ovState.role !== 'all' || Boolean(ovState.query);
+
+  const connected = new Set();
+  if (focusId) {
+    connected.add(focusId);
+    for (const e of edges) {
+      if (e.from === focusId) connected.add(e.to);
+      if (e.to === focusId) connected.add(e.from);
+    }
+  }
+
+  const deg = {};
+  for (const t of TABLES) deg[t.id] = 0;
+  for (const e of edges) {
+    deg[e.from]++;
+    if (e.to !== e.from) deg[e.to]++;
+  }
+
+  let html = `<defs>
+    <marker id="ov-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="${th.muted}" />
+    </marker>
+    <marker id="ov-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="${th.primary}" />
+    </marker>
+    <marker id="ov-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="${th.success}" />
+    </marker>
+    <marker id="ov-lg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="${th.warning}" />
+    </marker>
+  </defs>`;
+
+  for (const d of DOMAINS) {
+    const b = OVERVIEW_BOXES[d.id];
+    const dColor = th.charts[d.id];
+    const count = TABLES.filter(t => t.domain === d.id).length;
+    const zoneDim = ovState.domain !== 'all' && ovState.domain !== d.id;
+    html += `<g opacity="${zoneDim ? 0.25 : 1}">
+      <rect class="canvas-bg" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="14" fill="${th.card}" fill-opacity="0.72" stroke="${dColor}" stroke-opacity="0.52" stroke-width="1.5" />
+      <rect class="canvas-bg" x="${b.x}" y="${b.y}" width="${b.w}" height="32" rx="14" fill="${dColor}" fill-opacity="0.10" />
+      <rect x="${b.x + 14}" y="${b.y + 11}" width="10" height="10" rx="3" fill="${dColor}" pointer-events="none" />
+      <text x="${b.x + 30}" y="${b.y + 21}" font-size="13" font-weight="700" fill="${th.fg}" pointer-events="none">${esc(d.name)}</text>
+      <text x="${b.x + b.w - 14}" y="${b.y + 21}" text-anchor="end" font-size="12" fill="${th.muted}" pointer-events="none">${count}</text>
+    </g>`;
+  }
+
+  const activeItems = [];
+  for (const e of edges) {
+    const d = ovEdgePath(e);
+    const isOut = focusId && e.from === focusId;
+    const isIn = focusId && e.to === focusId;
+    if (isOut || isIn) {
+      activeItems.push({ e, d, isOut });
+      continue;
+    }
+    const bothMatch = filteredSet.has(e.from) && filteredSet.has(e.to);
+    const dash = e.type === 'logic' ? 'stroke-dasharray="5 4"' : '';
+    const op = focusId ? 0.05 : (hasFilter ? (bothMatch ? 0.36 : 0.05) : 0.16);
+    html += `<path class="ov-edge" d="${d}" fill="none" stroke="${e.type === 'logic' ? th.warning : th.muted}" stroke-width="1.2" opacity="${op}" ${dash} marker-end="url(#ov-muted)" />`;
+  }
+
+  for (const t of TABLES) {
+    const p = OVERVIEW_POS[t.id];
+    const dColor = th.charts[t.domain];
+    const isSel = focusId === t.id;
+    const dimmed = focusId ? !connected.has(t.id) : (hasFilter ? !filteredSet.has(t.id) : false);
+    const strokeColor = isSel ? dColor : (OVERVIEW_HUBS.has(t.id) ? dColor : th.border);
+    const strokeW = isSel ? 2.6 : (OVERVIEW_HUBS.has(t.id) ? 1.8 : 1.1);
+    const badgeHtml = deg[t.id] > 0
+      ? `<rect x="${p.x + OV_NODE_W - 38}" y="${p.y + 8}" width="30" height="18" rx="9" fill="${dColor}" fill-opacity="0.14" stroke="${dColor}" stroke-opacity="0.40" stroke-width="0.9" />
+         <text x="${p.x + OV_NODE_W - 23}" y="${p.y + 21}" text-anchor="middle" font-size="12" font-weight="600" fill="${dColor}">${deg[t.id]}</text>`
+      : '';
+
+    html += `<g class="ov-node ${dimmed ? 'dimmed' : ''} ${isSel ? 'selected' : ''}" onclick="event.stopPropagation(); selectOvTable('${t.id}', true)">
+      <rect class="ov-bg" x="${p.x}" y="${p.y}" width="${OV_NODE_W}" height="${OV_NODE_H}" rx="9" fill="${th.card}" stroke="${strokeColor}" stroke-width="${strokeW}" />
+      <rect x="${p.x}" y="${p.y}" width="6" height="${OV_NODE_H}" rx="3" fill="${dColor}" />
+      <text x="${p.x + 14}" y="${p.y + 23}" font-size="13" font-weight="700" fill="${th.fg}">${esc(t.zh)}</text>
+      ${badgeHtml}
+      <text x="${p.x + 14}" y="${p.y + 44}" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="${th.muted}">${esc(t.id)}</text>
+    </g>`;
+  }
+
+  for (const { e, d, isOut } of activeItems) {
+    const isLg = e.type === 'logic';
+    const color = isLg ? th.warning : (isOut ? th.primary : th.success);
+    const marker = isLg ? 'url(#ov-lg)' : (isOut ? 'url(#ov-out)' : 'url(#ov-in)');
+    const dash = isLg ? 'stroke-dasharray="6 4"' : '';
+    html += `<path class="ov-edge" d="${d}" fill="none" stroke="${color}" stroke-width="2.2" opacity="0.95" ${dash} marker-end="${marker}" />`;
+  }
+
+  svg.innerHTML = html;
+
+  const statusEl = document.getElementById('ovStatus');
+  const clearBtn = document.getElementById('ovClearBtn');
+  if (focusId) {
+    const ft = TABLE_MAP[focusId];
+    statusEl.textContent = `${ft.zh.replace(' ★核心','')} · ${activeItems.length} 條連動`;
+    clearBtn.classList.remove('hidden');
+  } else {
+    statusEl.textContent = hasFilter ? `顯示 ${filteredSet.size} / ${TABLES.length} 張表` : '點任一張表看全站連動';
+    clearBtn.classList.add('hidden');
+  }
+}
+
+function buildOvInspectorHtml() {
+  const th = readTheme();
+  if (!ovState.selected) {
+    const stuLinkCount = new Set(ALL_EDGES.filter(e => e.to === 'students').map(e => e.from)).size;
+    return `
+      <div class="space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-[var(--foreground)]">${TABLES.length} 張表全景鳥瞰圖</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed">一次總覽整個系統的 6 大分區與全部 ${TABLES.length} 張表（含 62 張 SQL 主表 ＋ 4 張程式自動建表）。點任一張卡片即可追蹤它在全站的上下游連線。</p>
+        </div>
+        <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-2.5 space-y-2 text-xs">
+          <div class="flex items-center gap-2"><span class="w-6 h-0.5 rounded inline-block shrink-0" style="background:${th.primary}"></span><span><b class="text-[var(--foreground)]">藍線</b>：往外連向父表（外鍵）</span></div>
+          <div class="flex items-center gap-2"><span class="w-6 h-0.5 rounded inline-block shrink-0" style="background:${th.success}"></span><span><b class="text-[var(--foreground)]">綠線</b>：被其他表連動使用</span></div>
+          <div class="flex items-center gap-2"><span class="w-6 h-0 inline-block shrink-0" style="border-top:2px dashed ${th.warning}"></span><span><b class="text-[var(--foreground)]">橘虛線</b>：程式自動比對連動</span></div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)]">從核心樞紐開始追蹤</div>
+          ${[
+            ['students', '🎓 學生主檔', `全站中心，串起 ${stuLinkCount} 張資料表`],
+            ['departments', '🏫 科系主檔', '連動課程地圖、畢業門檻與期限'],
+            ['teacher_directory', '🗺️ 老師辦公室', '合併老師專長與即時上課課表'],
+            ['knowledge_categories', '🤖 AI 知識庫', '串起校規 FAQ、辦理流程與同義詞'],
+          ].map(([tid, title, sub]) => `
+            <button onclick="selectOvTable('${tid}')" class="w-full text-left rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] px-3 py-2 transition">
+              <div class="text-xs font-bold text-[var(--foreground)]">${title}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${sub}</div>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  const id = ovState.selected;
+  const t = TABLE_MAP[id];
+  const dColor = th.charts[t.domain];
+  const outs = ALL_EDGES.filter(e => e.from === id);
+  const ins = ALL_EDGES.filter(e => e.to === id && e.from !== id);
+
+  const linkCard = (e, dir) => {
+    const otherId = dir === 'out' ? e.to : e.from;
+    const other = TABLE_MAP[otherId];
+    const isLg = e.type === 'logic';
+    const color = isLg ? th.warning : (dir === 'out' ? th.primary : th.success);
+    const expr = dir === 'out'
+      ? `${e.fromCol} → ${other.zh.replace(' ★核心','')}.${e.toCol}`
+      : `${other.zh.replace(' ★核心','')}.${e.fromCol} → ${e.toCol}`;
+    return `<div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-1 text-xs">
+      <div class="flex items-center justify-between gap-2">
+        <button onclick="selectOvTable('${otherId}')" class="font-mono font-semibold text-left truncate hover:underline" style="color:${color}">${esc(expr)}</button>
+        <span class="px-1.5 py-0.5 rounded text-xs font-semibold shrink-0" style="border:1px solid ${color}; color:${color}">${isLg ? '程式' : '外鍵'}</span>
+      </div>
+      <div class="text-[var(--foreground)] leading-snug">${esc(e.usage)}</div>
+    </div>`;
+  };
+
+  return `
+    <div class="space-y-3">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
+            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${dColor}"></span>
+            ${esc(DOMAIN_MAP[t.domain].name)}
+          </div>
+          <h2 class="text-base font-bold text-[var(--foreground)] mt-0.5">${esc(t.zh)}</h2>
+          <div class="text-xs font-mono text-[var(--primary)]">${esc(t.id)}</div>
+        </div>
+        <button onclick="clearOvSelection()" class="shrink-0 px-2 py-1 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)]">返回</button>
+      </div>
+
+      <button onclick="openTable('${id}', true)" class="w-full px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">
+        🔍 切到「欄位關聯圖」看詳細欄位連線 →
+      </button>
+
+      <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-2.5 text-xs leading-relaxed text-[var(--foreground)]">
+        ${esc(t.purpose)}
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <span class="text-[var(--muted-foreground)] font-semibold">給誰用：</span>
+        ${t.roles.map(r => `<button onclick="setOvRole('${r}')" class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]">${esc(r)}</button>`).join('')}
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <span class="text-[var(--muted-foreground)] font-semibold">功能：</span>
+        ${t.features.map(f => `<span class="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--card-border)]">${esc(f)}</span>`).join('')}
+      </div>
+
+      <div class="space-y-1.5 pt-2 border-t border-[var(--card-border)]">
+        <div class="text-xs font-bold text-[var(--foreground)]">🔗 往外連到誰（${outs.length}）</div>
+        ${outs.length ? outs.map(e => linkCard(e, 'out')).join('') : '<div class="text-xs text-[var(--muted-foreground)]">獨立主表（無對外連線）</div>'}
+      </div>
+
+      <div class="space-y-1.5 pt-2 border-t border-[var(--card-border)]">
+        <div class="text-xs font-bold text-[var(--foreground)]">📥 被哪些表連動（${ins.length}）</div>
+        <div class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
+          ${ins.length ? ins.map(e => linkCard(e, 'in')).join('') : '<div class="text-xs text-[var(--muted-foreground)]">目前沒有其他表連過來</div>'}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderOvInspector() {
+  const html = buildOvInspectorHtml();
+  document.getElementById('ovInspectorDesktop').innerHTML = html;
+  if (state.view === 'overview') {
+    const mb = document.getElementById('mobileModalBody');
+    if (mb) mb.innerHTML = html;
+  }
+}
+
+function selectOvTable(id, openSheetOnMobile = false) {
+  ovState.selected = id;
+  renderOverview();
+  renderOvInspector();
+  if (openSheetOnMobile && window.innerWidth < 1280) {
+    document.getElementById('mobileModal').classList.remove('hidden');
+  }
+}
+
+function clearOvSelection() {
+  ovState.selected = null;
+  renderOverview();
+  renderOvInspector();
+}
+
+function setOvDomain(d) {
+  ovState.domain = d;
+  document.getElementById('ovDomainSelect').value = d;
+  if (d !== 'all' && ovState.selected && TABLE_MAP[ovState.selected].domain !== d) ovState.selected = null;
+  renderOverview();
+  renderOvInspector();
+}
+
+function setOvRole(r) {
+  ovState.role = r;
+  if (r !== 'all' && ovState.selected && !TABLE_MAP[ovState.selected].roles.includes(r)) ovState.selected = null;
+  renderOvRolePills();
+  renderOverview();
+  renderOvInspector();
+}
+
+function setOvZoom(z) {
+  ovState.zoom = Math.max(0.55, Math.min(1.4, Math.round(z * 100) / 100));
+  const w = Math.round(OV_W * ovState.zoom);
+  const h = Math.round(OV_H * ovState.zoom);
+  const svg = document.getElementById('ovSvg');
+  const inner = document.getElementById('ovInner');
+  svg.setAttribute('width', w);
+  svg.setAttribute('height', h);
+  inner.style.width = `${w}px`;
+  inner.style.height = `${h}px`;
+  document.getElementById('ovZoomLabel').textContent = `${Math.round(ovState.zoom * 100)}%`;
+}
+
+function fitOvZoom() {
+  const sc = document.getElementById('ovScroller');
+  if (sc && sc.clientWidth > 420) {
+    setOvZoom(Math.max(0.66, Math.min(1.0, (sc.clientWidth - 28) / OV_W)));
+  } else {
+    setOvZoom(0.8);
+  }
+}
+
+function ovZoomBy(delta) { setOvZoom(ovState.zoom + delta); }
+
+function resetOverview() {
+  ovState.selected = null;
+  ovState.domain = 'all';
+  ovState.role = 'all';
+  ovState.query = '';
+  document.getElementById('ovDomainSelect').value = 'all';
+  document.getElementById('ovSearchInput').value = '';
+  document.getElementById('ovChkLogic').checked = true;
+  renderOvRolePills();
+  fitOvZoom();
+  renderOverview();
+  renderOvInspector();
+}
+
+// ======================== VIEW 5: SIMPLE UML USE CASE DIAGRAM ========================
+const UC_W = 1220, UC_H = 790;
+const UC_ACTORS = [
+  { id: '學生',       side: 'left',  x: 82,   y: 185, colorKey: 'core',      icon: '🎓', short: '學生',       sub: '主要使用對象',     desc: '使用主站與 LINE 手機選單查課表、修業進度、智慧搜尋、請假、線上電子簽章申辦、獎助學金與校園租借。' },
+  { id: '家長',       side: 'left',  x: 82,   y: 410, colorKey: 'advisor',   icon: '👨‍👩‍👧', short: '家長',       sub: '綁定子女學號',     desc: '經學生授權後查看子女出缺勤、學業預警、停調課、申辦與宿舍進度，並透過親師留言與導師／學校聯繫。' },
+  { id: '訪客',       side: 'left',  x: 82,   y: 635, colorKey: 'campus',    icon: '🧭', short: '訪客',       sub: '免登入瀏覽參訪',   desc: '可快速訪客登記、預約校園參訪、報名公開校園活動，並瀏覽校園地圖、交通資訊與教師專長。' },
+  { id: '老師',       side: 'right', x: 1138, y: 185, colorKey: 'academic',  icon: '🧑‍🏫', short: '老師（導師）', sub: '導師班與第一關簽核', desc: '管理導師班學生預警與關懷晤談、點名與操行評分、發布班級通知與停調課，並審核假單、證照與申請表。' },
+  { id: '行政人員',   side: 'right', x: 1138, y: 410, colorKey: 'admin',     icon: '🏢', short: '行政人員',   sub: '/staff-admin 專區', desc: '統一承辦各處室校務：跨角色審核中心（電子蓋章／獎助／請假／證照）、處室案件、全校廣播、報表庫與知識庫維護。' },
+  { id: '系統管理員', side: 'right', x: 1138, y: 635, colorKey: 'knowledge', icon: '⚙️', short: '系統管理員', sub: '/admin 最高治理',   desc: '管理全校帳號權限（統一行政人員與系統管理員）、科系主檔、核准老師辦公室異動上架，並稽核全站操作日誌。' },
+];
+
+const UC_CASES = [
+  // Left Column: Student / Parent / Visitor Core Services (col=0 -> cx=415)
+  {
+    id: 'uc_line', col: 0, row: 0, flagship: true, badge: '主推 ①',
+    title: 'LINE 通知與手機選單', sub: '綁定 LINE 免登入看課表／公告／待辦',
+    actors: ['學生', '家長', '老師', '行政人員'],
+    summary: '透過 LINE 官方 ID Token 驗證與 6 碼綁定，直接在手機 LINE 選單查課表、班級公告、停調課與待審待辦，免每次重開網站輸入帳密。',
+    steps: ['登入網站取得 5 分鐘 6 碼綁定碼，於 LINE LIFF 頁面完成官方驗簽綁定', '學生／家長在手機 LINE 直接看課表、未讀公告與常用收藏', '老師／行政人員在 LINE「待辦通知」同步看今日授課與待審事項'],
+    tables: ['users', 'class_schedule', 'class_notices', 'course_changes', 'leave_requests', 'user_preferences'],
+  },
+  {
+    id: 'uc_search', col: 0, row: 1, flagship: true, badge: '主推 ②',
+    title: '智慧搜尋與校規指引', sub: '口語提問找流程、文件與站內功能',
+    actors: ['學生', '家長', '訪客', '行政人員'],
+    summary: '不知正式名稱也能查！例如問「我發燒不能來」，自動對應「病假／請假」、應備文件、承辦窗口與站內功能直達；查無答案記帳交由行政人員擴充同義詞。',
+    steps: ['輸入白話口語問題，自動修錯字並展開同義詞字典', '綜合評分回傳最相關的申辦步驟、法規條文或 19 項站內功能入口', '查不到答案時自動推薦承辦處室，並將詞彙列入未匹配清單待行政人員補充'],
+    tables: ['knowledge_categories', 'knowledge_base', 'synonym_dictionary', 'checklist_items', 'search_logs', 'unmatched_queries'],
+  },
+  {
+    id: 'uc_esign', col: 0, row: 2, flagship: true, badge: '主推 ③',
+    title: '線上電子簽章申辦', sub: '線上填表／上傳申請表・即時追進度',
+    actors: ['學生', '家長', '老師', '行政人員'],
+    summary: '不用印紙本跑處室！學生線上填表或上傳申請表 PDF，系統自動排定簽核關卡，每關核准蓋電子章並附 SHA-256 防偽驗證碼，完成後可直接列印。',
+    steps: ['學生線上填表或上傳紙本 PDF／證件照（後端檢驗真實檔頭防偽裝）', '導師與行政承辦人依序核准並蓋個人電子章（紅章／上傳章／手機 QR 手寫簽名）', '學生與家長隨時查看進度卡在哪一關，完成後列印含章申請表並可公開驗真偽'],
+    tables: ['online_applications', 'user_seals', 'checklist_items', 'audit_logs'],
+  },
+  {
+    id: 'uc_academic', col: 0, row: 3, flagship: false, badge: '學習管理',
+    title: '課表、修業、預警與操行', sub: '擋修、重補修、畢業門檻、缺曠扣考',
+    actors: ['學生', '家長', '老師'],
+    summary: '整合學生從入學到畢業的完整學籍進度：即時檢查先修擋修與重補修衝堂、試算畢業學分與證照門檻、1/3 扣考預警與學期操行成績。',
+    steps: ['對照課程地圖（course_map）與修課成績，標出已過／被擋修／待重修科目', '比對全學期課表自動排除衝堂班級，推薦可選重補修時段', '統計缺曠節數與獎懲明細，自動算出扣考風險與學期操行分數'],
+    tables: ['students', 'course_map', 'student_credits', 'graduation_requirements', 'attendance_records', 'conduct_records', 'student_privacy_settings'],
+  },
+  {
+    id: 'uc_leave_sch', col: 0, row: 4, flagship: false, badge: '學生送件',
+    title: '線上請假與證照／獎助申請', sub: '請假送審、證照上傳、獎學金比對',
+    actors: ['學生', '家長', '老師', '行政人員'],
+    summary: '學生線上挑選當日節次請假、上傳證照／競賽成果衝畢業門檻，並由系統自動依 GPA 與操行比對可申請之獎助學金，線上送件領電子核定證明。',
+    steps: ['學生填寫假單或上傳證照／獎學金證明文件（檔頭驗真）', '老師審核導師班假單與證照，行政人員統一審核並核發獎助學金電子核定章', '核准結果同步通知學生，過審證照自動計入畢業門檻與證照牆'],
+    tables: ['leave_requests', 'certificates', 'scholarships', 'scholarship_applications'],
+  },
+  {
+    id: 'uc_campus', col: 0, row: 5, flagship: false, badge: '校園生活',
+    title: '地圖、借用、活動與參訪', sub: '老師即時課態、教室／宿舍／活動報名',
+    actors: ['學生', '訪客', '行政人員'],
+    summary: '打開校園地圖即時看 46 位康寧老師「上課中／可找老師」，並整合教室借用、置物櫃租借、宿舍床位申請、活動 QR 簽到與校外訪客參訪預約。',
+    steps: ['查詢校園大樓、交通天氣與老師當下課表狀態', '線上預約空堂教室、置物櫃、宿舍床位或報名公開校園活動', '活動當日掃描 QR Code 簽到，訪客亦可預約校園參訪時段'],
+    tables: ['teacher_directory', 'faculty_profiles', 'room_bookings', 'lockers', 'dorm_applications', 'events', 'event_registrations', 'visit_bookings'],
+  },
+
+  // Right Column: Cross-Role Interaction, Review & Governance (col=1 -> cx=805)
+  {
+    id: 'uc_comms', col: 1, row: 0, flagship: false, badge: '即時通知',
+    title: '班級通知、停調課與親師留言', sub: '已讀回條追蹤、緊急停課、家長溝通',
+    actors: ['學生', '家長', '老師', '行政人員'],
+    summary: '導師與行政人員可發布全校／班級通知與臨時停調課並追蹤已讀回條；家長可直接留言給導師或學校，雙向回覆透明留存。',
+    steps: ['老師或行政人員發布班級通知（可設要求回條）或臨時停調課', '學生與家長於收件匣與 LINE 立即收到通知並回覆確認', '家長發起親師留言後，導師或行政人員於待辦中心回覆並消除紅點'],
+    tables: ['announcements', 'class_notices', 'class_notice_recipients', 'course_changes', 'advisor_messages'],
+  },
+  {
+    id: 'uc_review', col: 1, row: 1, flagship: false, badge: '跨角色簽核',
+    title: '跨角色審核與電子蓋章', sub: '假單／證照／申請表／獎助統一審核',
+    actors: ['老師', '行政人員'],
+    summary: '導師於主站工作台、行政人員於 /staff-admin 審核中心統一處理全校待辦，支援樂觀鎖防重複核准，並使用個人電子印章逐關核章。',
+    steps: ['查看待辦紅點清單（待審假單、證照、線上申請表、獎助學金）', '設定或更換個人電子印章（系統刻章／上傳印章／手機 QR 手寫簽名）', '核准蓋章自動推進下一關並寫入 audit_logs；退回時附補件說明通知學生'],
+    tables: ['online_applications', 'user_seals', 'leave_requests', 'certificates', 'scholarship_applications', 'audit_logs'],
+  },
+  {
+    id: 'uc_advisor', col: 1, row: 2, flagship: false, badge: '班級輔導',
+    title: '導師班關懷、點名與操行評分', sub: '導生晤談追蹤、獎懲登錄、幹部指派',
+    actors: ['老師', '行政人員'],
+    summary: '老師僅能檢視自己導師班學生（403 越權保護），記錄導生關懷追蹤日、登錄出缺勤與操行評分；行政人員協助登錄全校獎懲與班級幹部。',
+    steps: ['老師檢視導師班學業與缺曠預警名單，安排導生晤談並設追蹤日', '行政人員登錄學生嘉獎／警告／記過與班級幹部（課程小老師等）', '系統自動重算學生學期操行成績並即時呈現於學生端'],
+    tables: ['counseling_records', 'attendance_records', 'conduct_records', 'conduct_evaluations', 'student_records'],
+  },
+  {
+    id: 'uc_staff_ops', col: 1, row: 3, flagship: false, badge: '處室維護',
+    title: '處室案件、報表與校務資料維護', sub: '15 處室案件工作台、文件庫與知識庫',
+    actors: ['學生', '行政人員'],
+    summary: '15 個行政處室各自隔離處理學生送件與補件（直存 MySQL admin_cases 樂觀鎖），同時維護報表文件庫、校規同義詞、行事曆與校慶活動。',
+    steps: ['學生送出處室案件與附件，系統依處室分派至對應承辦行政人員', '行政人員接案、要求補件或結案，並上架報表檔案供全校下載', '持續維護行事曆期限、校規分類、同義詞字典與校慶祝福審核'],
+    tables: ['admin_cases', 'report_files', 'academic_calendar', 'deadlines', 'anniversary_events', 'anniversary_wishes'],
+  },
+  {
+    id: 'uc_teacher_dir', col: 1, row: 4, flagship: false, badge: '雙層把關',
+    title: '師資名錄與辦公室異動送審', sub: '行政人員送審 → 系統管理員核准上架',
+    actors: ['行政人員', '系統管理員'],
+    summary: '為確保全校 46 位老師辦公室與分機資訊正確，行政人員新增或修改名錄後先進入「待審核」，須經系統管理員於 /admin 核准才於校園地圖公開上架。',
+    steps: ['行政人員在 /staff-admin 新增或修改教師辦公室、分機與開放時間', '異動資料以「待審核」狀態送至系統管理員後台審核卡片', '系統管理員核准後即時公開於學生端「校園地圖與找老師」'],
+    tables: ['teacher_directory', 'faculty_profiles', 'audit_logs'],
+  },
+  {
+    id: 'uc_sysadmin', col: 1, row: 5, flagship: false, badge: '最高治理',
+    title: '帳號權限管理與系統稽核', sub: '統一角色權限、科系主檔、操作日誌',
+    actors: ['系統管理員'],
+    summary: '系統最高治理專區（/admin），嚴格與一般行政人員 403 隔離：管理全校帳號（統一「行政人員」與「系統管理員」）、科系與會議中控，並留存完整修改軌跡。',
+    steps: ['建立／停用帳號、重設密碼並指派處室與宿舍管理權限旗標', '維護科系主檔、全校線上會議管理與課程循環擋修防護', '透過 audit_logs 追蹤每一筆重要資料的「誰改的、IP、改前與改後內容」'],
+    tables: ['users', 'departments', 'meetings', 'meeting_records', 'audit_logs', 'visitor_logs'],
+  },
+];
+
+const UC_ACTOR_MAP = Object.fromEntries(UC_ACTORS.map(a => [a.id, a]));
+const UC_CASE_MAP = Object.fromEntries(UC_CASES.map(c => [c.id, c]));
+
+const ucState = {
+  selectedActor: null,
+  selectedCase: null,
+  onlyFlagship: false,
+  zoom: 1,
+};
+
+function ucCaseCenter(c) {
+  const cx = c.col === 0 ? 412 : 808;
+  const cy = 148 + c.row * 108;
+  return { cx, cy, rx: 162, ry: 40 };
+}
+
+function renderUcActorPills() {
+  const el = document.getElementById('ucActorPills');
+  if (!el) return;
+  const allOn = !ucState.selectedActor && !ucState.onlyFlagship;
+  el.innerHTML = [
+    `<button onclick="selectUcActor(null)" class="px-2.5 py-1 rounded-full text-xs font-semibold transition ${allOn ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]'}">全部角色（6）</button>`,
+    ...UC_ACTORS.map(a => {
+      const on = ucState.selectedActor === a.id;
+      return `<button onclick="selectUcActor('${a.id}')" class="px-2.5 py-1 rounded-full text-xs font-medium transition ${on ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]'}">${a.icon} ${esc(a.id)}</button>`;
+    }),
+  ].join('');
+
+  const fb = document.getElementById('ucFlagshipBtn');
+  if (fb) {
+    fb.className = ucState.onlyFlagship
+      ? 'px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold transition'
+      : 'px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] font-semibold transition';
+  }
+}
+
+function renderUseCase() {
+  const svg = document.getElementById('ucSvg');
+  if (!svg) return;
+  const th = readTheme();
+
+  const selA = ucState.selectedActor;
+  const selC = ucState.selectedCase;
+  const onlyF = ucState.onlyFlagship;
+
+  function isCaseActive(c) {
+    if (onlyF && !c.flagship) return false;
+    if (selC) return c.id === selC;
+    if (selA) return c.actors.includes(selA);
+    return true;
+  }
+
+  function isActorActive(a) {
+    if (selA) return a.id === selA;
+    if (selC) return UC_CASE_MAP[selC].actors.includes(a.id);
+    if (onlyF) return UC_CASES.some(c => c.flagship && c.actors.includes(a.id));
+    return true;
+  }
+
+  function isEdgeActive(a, c) {
+    if (onlyF && !c.flagship) return false;
+    if (selA) return a.id === selA;
+    if (selC) return c.id === selC;
+    return true;
+  }
+
+  // Build crisp UML SVG
+  let out = `<rect class="canvas-bg" x="0" y="0" width="${UC_W}" height="${UC_H}" rx="12" fill="${th.bg}" />`;
+
+  // System Boundary Box (UML Rectangle)
+  out += `
+    <g>
+      <rect x="208" y="20" width="804" height="750" rx="18" fill="${th.card}" stroke="${th.border}" stroke-width="2" />
+      <rect x="208" y="20" width="804" height="44" rx="18" fill="${th.accent}" />
+      <rect x="208" y="46" width="804" height="18" fill="${th.accent}" />
+      <line x1="208" y1="64" x2="1012" y2="64" stroke="${th.border}" stroke-width="1.2" />
+      <text x="610" y="48" text-anchor="middle" font-size="15" font-weight="800" fill="${th.primary}">Smart UKN 康寧大學智慧校園整合平台（系統邊界）</text>
+      <text x="412" y="84" text-anchor="middle" font-size="11.5" font-weight="700" fill="${th.muted}">前台查詢、智慧搜尋與線上申辦</text>
+      <text x="808" y="84" text-anchor="middle" font-size="11.5" font-weight="700" fill="${th.muted}">通知互動、跨角色審核與校務治理</text>
+      <line x1="610" y1="92" x2="610" y2="752" stroke="${th.cardBorder}" stroke-width="1" stroke-dasharray="4,5" />
+    </g>
+  `;
+
+  // Draw Association Lines (Actor <-> Use Case) behind ovals
+  const edges = [];
+  for (const c of UC_CASES) {
+    for (const actorId of c.actors) {
+      const a = UC_ACTOR_MAP[actorId];
+      if (!a) continue;
+      edges.push({ a, c, active: isEdgeActive(a, c) });
+    }
+  }
+  // Draw inactive edges first, then active edges on top
+  edges.sort((x, y) => Number(x.active) - Number(y.active));
+  for (const { a, c, active } of edges) {
+    const pos = ucCaseCenter(c);
+    const col = th.charts[a.colorKey] || th.primary;
+    const x1 = a.side === 'left' ? a.x + 30 : a.x - 30;
+    const y1 = a.y - 4;
+    const x2 = a.side === 'left' ? pos.cx - pos.rx : pos.cx + pos.rx;
+    const y2 = pos.cy;
+    const bend = a.side === 'left' ? (c.col === 0 ? 58 : 138) : (c.col === 1 ? -58 : -138);
+    // Avoid passing straight through the opposite column by curving slightly around top/bottom when cross-column
+    const crossOffset = (a.side === 'left' && c.col === 1) ? (c.row < 3 ? -26 : 26)
+                      : (a.side === 'right' && c.col === 0) ? (c.row < 3 ? -26 : 26) : 0;
+    const cx1 = x1 + bend;
+    const cy1 = y1 + crossOffset;
+    const cx2 = x2 - bend * 0.72;
+    const cy2 = y2 + crossOffset;
+    const isHighlight = active && (selA || selC || onlyF);
+    const opacity = active ? (isHighlight ? 0.92 : 0.42) : 0.08;
+    const sw = isHighlight ? 2.4 : 1.45;
+    const stroke = isHighlight ? col : th.muted;
+    out += `<path class="uc-edge" d="M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}" fill="none" stroke="${stroke}" stroke-width="${sw}" opacity="${opacity}" />`;
+  }
+
+  // Draw Use Case Ovals (12)
+  for (const c of UC_CASES) {
+    const pos = ucCaseCenter(c);
+    const active = isCaseActive(c);
+    const isSel = selC === c.id;
+    const accentColor = c.flagship ? th.primary : (c.col === 0 ? th.charts.academic : th.charts.admin);
+    const fill = isSel ? th.accent : (c.flagship ? th.card : th.card);
+    const stroke = isSel ? th.primary : (c.flagship ? th.primary : th.border);
+    const sw = isSel ? 2.8 : (c.flagship ? 2.1 : 1.4);
+    const cls = `uc-case${active ? '' : ' dimmed'}${isSel ? ' selected' : ''}`;
+
+    out += `
+      <g class="${cls}" onclick="event.stopPropagation(); selectUcCase('${c.id}', true)">
+        <ellipse class="uc-oval" cx="${pos.cx}" cy="${pos.cy}" rx="${pos.rx}" ry="${pos.ry}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />
+        ${c.flagship ? `<rect x="${pos.cx - 42}" y="${pos.cy - pos.ry - 10}" width="84" height="19" rx="9.5" fill="${th.primary}" /><text x="${pos.cx}" y="${pos.cy - pos.ry + 3}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffffff">⭐ ${esc(c.badge)}</text>` : ''}
+        <text x="${pos.cx}" y="${pos.cy - 3}" text-anchor="middle" font-size="13.5" font-weight="800" fill="${th.fg}">${esc(c.title)}</text>
+        <text x="${pos.cx}" y="${pos.cy + 16}" text-anchor="middle" font-size="10.8" fill="${th.muted}">${esc(c.sub)}</text>
+      </g>
+    `;
+  }
+
+  // Draw UML Stick-Figure Actors (6)
+  for (const a of UC_ACTORS) {
+    const active = isActorActive(a);
+    const isSel = selA === a.id;
+    const col = th.charts[a.colorKey] || th.primary;
+    const cls = `uc-actor${active ? '' : ' dimmed'}`;
+    const bx = a.x - 62;
+    const by = a.y - 60;
+    const bw = 124;
+    const bh = 126;
+
+    out += `
+      <g class="${cls}" onclick="event.stopPropagation(); selectUcActor('${a.id}', true)">
+        <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="14" fill="${isSel ? th.accent : th.card}" stroke="${isSel ? col : th.border}" stroke-width="${isSel ? 2.5 : 1.3}" />
+        <!-- UML Stick Figure -->
+        <circle cx="${a.x}" cy="${a.y - 34}" r="11" fill="${th.card}" stroke="${col}" stroke-width="2.4" />
+        <line x1="${a.x}" y1="${a.y - 23}" x2="${a.x}" y2="${a.y + 1}" stroke="${col}" stroke-width="2.4" stroke-linecap="round" />
+        <line x1="${a.x - 16}" y1="${a.y - 13}" x2="${a.x + 16}" y2="${a.y - 13}" stroke="${col}" stroke-width="2.4" stroke-linecap="round" />
+        <line x1="${a.x}" y1="${a.y + 1}" x2="${a.x - 13}" y2="${a.y + 20}" stroke="${col}" stroke-width="2.4" stroke-linecap="round" />
+        <line x1="${a.x}" y1="${a.y + 1}" x2="${a.x + 13}" y2="${a.y + 20}" stroke="${col}" stroke-width="2.4" stroke-linecap="round" />
+        <!-- Actor Label -->
+        <text x="${a.x}" y="${a.y + 41}" text-anchor="middle" font-size="13" font-weight="800" fill="${th.fg}">${esc(a.short)}</text>
+        <text x="${a.x}" y="${a.y + 56}" text-anchor="middle" font-size="10.2" fill="${th.muted}">${esc(a.sub)}</text>
+      </g>
+    `;
+  }
+
+  svg.innerHTML = out;
+}
+
+function buildUcInspectorHtml() {
+  const th = readTheme();
+  if (ucState.selectedCase) {
+    const c = UC_CASE_MAP[ucState.selectedCase];
+    return `
+      <div class="space-y-3.5 text-xs">
+        <div class="pb-2.5 border-b border-[var(--card-border)]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold" style="background:${c.flagship ? th.primary : th.accent}; color:${c.flagship ? '#fff' : th.primary}">${c.flagship ? '⭐ ' : ''}${esc(c.badge)}</span>
+            <button onclick="clearUcSelection()" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)]">返回總覽</button>
+          </div>
+          <h2 class="text-base font-bold text-[var(--foreground)] mt-1.5">${esc(c.title)}</h2>
+          <p class="text-[var(--muted-foreground)] mt-1 leading-relaxed">${esc(c.summary)}</p>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="font-bold text-[var(--foreground)]">👥 參與角色（點角色切換視角）</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${c.actors.map(aid => {
+              const a = UC_ACTOR_MAP[aid];
+              return `<button onclick="selectUcActor('${aid}')" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-semibold text-[var(--foreground)]">${a.icon} ${esc(aid)}</button>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-1.5">
+          <div class="font-bold text-[var(--foreground)]">🧭 使用情境流程</div>
+          <ol class="m-0 pl-4 list-decimal space-y-1 text-[var(--foreground)] leading-relaxed">
+            ${c.steps.map(s => `<li>${esc(s)}</li>`).join('')}
+          </ol>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="font-bold text-[var(--foreground)]">🗄️ 對應資料表（點一下直接看 ER 欄位連線）</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${c.tables.filter(tid => TABLE_MAP[tid]).map(tid => `
+              <button onclick="openTable('${tid}')" class="px-2 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] text-left transition">
+                <span class="font-bold text-[var(--foreground)]">${esc(TABLE_MAP[tid].zh.replace(' ★核心',''))}</span>
+                <code class="text-[var(--code-foreground)] ml-1">${esc(tid)}</code>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (ucState.selectedActor) {
+    const a = UC_ACTOR_MAP[ucState.selectedActor];
+    const myCases = UC_CASES.filter(c => c.actors.includes(a.id) && (!ucState.onlyFlagship || c.flagship));
+    return `
+      <div class="space-y-3.5 text-xs">
+        <div class="pb-2.5 border-b border-[var(--card-border)]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-[var(--primary)]">${a.icon} 角色視角</span>
+            <button onclick="clearUcSelection()" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)]">看全部角色</button>
+          </div>
+          <h2 class="text-base font-bold text-[var(--foreground)] mt-1">${esc(a.short)}</h2>
+          <p class="text-[var(--muted-foreground)] mt-1 leading-relaxed">${esc(a.desc)}</p>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="font-bold text-[var(--foreground)]">✅ 可使用的功能案例（共 ${myCases.length} 項，點項目看細節）</div>
+          <div class="space-y-1.5">
+            ${myCases.map(c => `
+              <button onclick="selectUcCase('${c.id}')" class="w-full text-left rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] px-3 py-2 transition">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-[var(--foreground)]">${c.flagship ? '⭐ ' : ''}${esc(c.title)}</span>
+                  <span class="text-[11px] text-[var(--primary)] shrink-0">${esc(c.badge)}</span>
+                </div>
+                <div class="text-[var(--muted-foreground)] mt-0.5">${esc(c.sub)}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="space-y-3.5 text-xs">
+      <div class="pb-2.5 border-b border-[var(--card-border)]">
+        <h2 class="text-base font-bold text-[var(--foreground)]">怎麼看這張使用者案例圖？</h2>
+        <p class="text-[var(--muted-foreground)] mt-1 leading-relaxed">
+          這是標準 <b>UML Use Case Diagram</b>：左右兩側是 <b>6 種使用者角色（火柴人）</b>，中間藍框是 <b>Smart UKN 系統邊界</b>，裡面的 <b>12 個橢圓</b>是整套系統的核心使用情境。
+        </p>
+      </div>
+
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-1.5">
+        <div class="font-bold text-[var(--foreground)]">💡 3 秒上手提示</div>
+        <ul class="m-0 pl-4 list-disc space-y-1 text-[var(--foreground)] leading-relaxed">
+          <li><b>點左／右側火柴人</b>：立刻高亮該角色能做的全部功能。</li>
+          <li><b>點中間功能橢圓</b>：看跨角色互動步驟，還能一鍵跳到 <b>ER 欄位關聯圖</b>。</li>
+          <li><b>點「⭐ 只看三大主推功能」</b>：聚焦呈現 <b>LINE 選單、智慧搜尋、線上電子簽章</b>。</li>
+          <li><b>點「⬇ 下載 SVG 圖檔」</b>：匯出高解析向量圖，直接放進簡報或報告書。</li>
+        </ul>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="font-bold text-[var(--foreground)]">⭐ 三大主推功能快速點看</div>
+        <div class="space-y-1.5">
+          ${UC_CASES.filter(c => c.flagship).map(c => `
+            <button onclick="selectUcCase('${c.id}')" class="w-full text-left rounded-lg border border-[var(--primary)] bg-[var(--accent)] px-3 py-2 transition hover:opacity-90">
+              <div class="font-bold text-[var(--primary)]">⭐ ${esc(c.badge)}：${esc(c.title)}</div>
+              <div class="text-[var(--foreground)] mt-0.5">${esc(c.sub)}</div>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderUcInspector() {
+  const html = buildUcInspectorHtml();
+  const desk = document.getElementById('ucInspectorDesktop');
+  if (desk) desk.innerHTML = html;
+  const mb = document.getElementById('mobileModalBody');
+  if (mb && state.view === 'usecase') mb.innerHTML = html;
+}
+
+function selectUcActor(aid, openSheetOnMobile = false) {
+  ucState.selectedActor = (ucState.selectedActor === aid && aid !== null) ? null : aid;
+  ucState.selectedCase = null;
+  renderUcActorPills();
+  renderUseCase();
+  renderUcInspector();
+  if (openSheetOnMobile && ucState.selectedActor && window.innerWidth < 1280) {
+    document.getElementById('mobileModal').classList.remove('hidden');
+  }
+}
+
+function selectUcCase(cid, openSheetOnMobile = false) {
+  ucState.selectedCase = (ucState.selectedCase === cid) ? null : cid;
+  ucState.selectedActor = null;
+  renderUcActorPills();
+  renderUseCase();
+  renderUcInspector();
+  if (openSheetOnMobile && ucState.selectedCase && window.innerWidth < 1280) {
+    document.getElementById('mobileModal').classList.remove('hidden');
+  }
+}
+
+function clearUcSelection() {
+  ucState.selectedActor = null;
+  ucState.selectedCase = null;
+  renderUcActorPills();
+  renderUseCase();
+  renderUcInspector();
+}
+
+function ucToggleFlagship() {
+  ucState.onlyFlagship = !ucState.onlyFlagship;
+  if (ucState.onlyFlagship && ucState.selectedCase && !UC_CASE_MAP[ucState.selectedCase].flagship) {
+    ucState.selectedCase = null;
+  }
+  renderUcActorPills();
+  renderUseCase();
+  renderUcInspector();
+}
+
+function resetUseCase() {
+  ucState.selectedActor = null;
+  ucState.selectedCase = null;
+  ucState.onlyFlagship = false;
+  renderUcActorPills();
+  fitUcZoom();
+  renderUseCase();
+  renderUcInspector();
+}
+
+function setUcZoom(z) {
+  ucState.zoom = Math.max(0.55, Math.min(1.4, Math.round(z * 100) / 100));
+  const w = Math.round(UC_W * ucState.zoom);
+  const h = Math.round(UC_H * ucState.zoom);
+  const svg = document.getElementById('ucSvg');
+  const inner = document.getElementById('ucInner');
+  if (svg && inner) {
+    svg.setAttribute('width', w);
+    svg.setAttribute('height', h);
+    inner.style.width = `${w}px`;
+    inner.style.height = `${h}px`;
+  }
+  const lbl = document.getElementById('ucZoomLabel');
+  if (lbl) lbl.textContent = `${Math.round(ucState.zoom * 100)}%`;
+}
+
+function fitUcZoom() {
+  const sc = document.getElementById('ucScroller');
+  if (sc && sc.clientWidth > 420) {
+    setUcZoom(Math.max(0.62, Math.min(1.0, (sc.clientWidth - 28) / UC_W)));
+  } else {
+    setUcZoom(0.85);
+  }
+}
+
+function ucZoomBy(delta) { setUcZoom(ucState.zoom + delta); }
+
+function downloadUseCaseSvg() {
+  const svg = document.getElementById('ucSvg');
+  if (!svg) return;
+  const clone = svg.cloneNode(true);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  clone.setAttribute('width', UC_W);
+  clone.setAttribute('height', UC_H);
+  clone.style.fontFamily = "'Segoe UI', 'Microsoft JhengHei', 'PingFang TC', sans-serif";
+  const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'smart_ukn_use_case_diagram.svg';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+// ======================== INTERACTIONS ========================
+function setView(v) {
+  state.view = v;
+  ['diagram', 'overview', 'catalog', 'roles', 'usecase'].forEach(k => {
+    document.getElementById('view' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hidden', k !== v);
+    const btn = document.getElementById('tabBtn' + k[0].toUpperCase() + k.slice(1));
+    btn.className = k === v
+      ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition bg-[var(--primary)] text-[var(--primary-foreground)]'
+      : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--background)]';
+  });
+  document.getElementById('topicBar').classList.toggle('hidden', v !== 'diagram');
+  renderAll();
+  if (v === 'diagram') fitZoom();
+  if (v === 'overview') fitOvZoom();
+  if (v === 'usecase') fitUcZoom();
+}
+
+function setTopic(tid) {
+  state.topic = tid;
+  state.focusTable = null;
+  state.selectedTable = null;
+  state.selectedEdge = null;
+  renderTopicBar();
+  renderDiagram();
+  renderInspector();
+  fitZoom();
+}
+
+function selectTable(id, openSheetOnMobile = false) {
+  state.selectedTable = id;
+  state.selectedEdge = null;
+  renderDiagram();
+  renderInspector();
+  if (openSheetOnMobile && window.innerWidth < 1280) {
+    document.getElementById('mobileModal').classList.remove('hidden');
+  }
+}
+
+function selectEdge(edgeIdx, openSheetOnMobile = false) {
+  state.selectedEdge = edgeIdx;
+  state.selectedTable = null;
+  renderDiagram();
+  renderInspector();
+  if (openSheetOnMobile && window.innerWidth < 1280) {
+    document.getElementById('mobileModal').classList.remove('hidden');
+  }
+}
+
+function openTable(id, singleFocus = false) {
+  const t = TABLE_MAP[id];
+  if (!t) return;
+  state.view = 'diagram';
+  state.topic = t.domain;
+  state.focusTable = singleFocus ? id : null;
+  state.selectedTable = id;
+  state.selectedEdge = null;
+  setView('diagram');
+}
+
+function enterSingleFocus(id) {
+  state.focusTable = id;
+  state.selectedTable = id;
+  state.selectedEdge = null;
+  renderTopicBar();
+  renderDiagram();
+  renderInspector();
+  fitZoom();
+}
+
+function exitSingleFocus() {
+  state.focusTable = null;
+  state.selectedEdge = null;
+  renderTopicBar();
+  renderDiagram();
+  renderInspector();
+  fitZoom();
+}
+
+function clearSelection() {
+  state.selectedTable = null;
+  state.selectedEdge = null;
+  renderDiagram();
+  renderInspector();
+}
+
+function closeMobileModal() {
+  document.getElementById('mobileModal').classList.add('hidden');
+}
+
+function applyZoomDimensions() {
+  const w = Math.round(state.svgW * state.zoom);
+  const h = Math.round(state.svgH * state.zoom);
+  const svg = document.getElementById('erdSvg');
+  const inner = document.getElementById('svgInner');
+  svg.setAttribute('width', w);
+  svg.setAttribute('height', h);
+  inner.style.width = `${w}px`;
+  inner.style.height = `${h}px`;
+  document.getElementById('zoomLabel').textContent = `${Math.round(state.zoom * 100)}%`;
+}
+
+function setZoom(z) {
+  state.zoom = Math.max(0.55, Math.min(1.4, Math.round(z * 100) / 100));
+  applyZoomDimensions();
+}
+
+function fitZoom() {
+  const sc = document.getElementById('svgScroller');
+  if (sc && sc.clientWidth > 420 && state.svgW > 0) {
+    setZoom(Math.max(0.65, Math.min(1.0, (sc.clientWidth - 28) / state.svgW)));
+  } else {
+    setZoom(0.9);
+  }
+}
+
+function zoomBy(delta) { setZoom(state.zoom + delta); }
+
+function renderAll() {
+  ensureThemeTokens();
+  renderTopicBar();
+  renderDiagram();
+  renderInspector();
+  if (state.view === 'overview') {
+    renderOvRolePills();
+    renderOverview();
+    renderOvInspector();
+  }
+  if (state.view === 'catalog') renderCatalog();
+  if (state.view === 'roles') renderRolesView();
+  if (state.view === 'usecase') {
+    renderUcActorPills();
+    renderUseCase();
+    renderUcInspector();
+  }
+}
+
+document.getElementById('quickJump').addEventListener('change', e => {
+  const val = e.target.value.trim();
+  if (!val) return;
+  const hit = TABLE_MAP[val] || TABLES.find(t => t.id.includes(val) || t.zh.includes(val));
+  if (hit) {
+    openTable(hit.id);
+    e.target.value = '';
+  }
+});
+
+document.getElementById('ovSearchInput').addEventListener('input', e => {
+  ovState.query = e.target.value.trim();
+  if (ovState.query) ovState.selected = null;
+  renderOverview();
+  renderOvInspector();
+});
+
+window.addEventListener('themechange', renderAll);
+if (window.matchMedia) {
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderAll);
+}
+
+function syncHeaderCounts() {
+  const hs = document.getElementById('headerSummary');
+  if (hs) hs.textContent = `${TABLES.length} 張表 · ${FK_EDGES.length} 條外鍵 · ${LOGIC_EDGES.length} 條程式連動 · 直接看欄位怎麼連`;
+  const ovBtn = document.getElementById('tabBtnOverview');
+  if (ovBtn) ovBtn.textContent = `${TABLES.length} 表全景圖`;
+  const catBtn = document.getElementById('tabBtnCatalog');
+  if (catBtn) catBtn.textContent = `全部 ${TABLES.length} 張表`;
+}
+
+ensureThemeTokens();
+window.addEventListener('DOMContentLoaded', () => {
+  ensureThemeTokens();
+  syncHeaderCounts();
+  initQuickJump();
+  initOvDomainSelect();
+  renderAll();
+  fitZoom();
+});
+</script>
+</body>
+</html>

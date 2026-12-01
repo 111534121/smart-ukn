@@ -67,7 +67,7 @@ def _build_clients():
     ns.parent = _login(app_module.app.test_client(), "parent1")
     ns.teacher = _login(app_module.app.test_client(), "teacher1")
     ns.staff = _login(app_module.app.test_client(), "staff1")
-    ns.admin = _login(app_module.app.test_client(), "admin", "admin123")
+    ns.admin = _login(app_module.app.test_client(), "admin", "123456")
     return ns
 
 

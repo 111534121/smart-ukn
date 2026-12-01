@@ -92,7 +92,7 @@ async function refreshDbStatus() {
         if (data.status === 'success') {
             const badge = document.getElementById('dbModeText');
             if (badge) {
-                badge.innerHTML = `<strong>${escapeHtml(data.engine)}</strong> <span class="text-[10px] text-slate-400">(${data.table_counts.users || 0}帳號 / ${data.table_counts.course_map || 0}課程 / ${data.table_counts.audit_logs || 0}日誌)</span>`;
+                badge.innerHTML = `<strong>${escapeHtml(data.engine)}</strong> <span class="text-[10px] opacity-75">(${data.table_counts.users || 0}帳號 / ${data.table_counts.course_map || 0}課程 / ${data.table_counts.audit_logs || 0}日誌)</span>`;
             }
             const statUsers = document.getElementById('statUsers');
             if (statUsers) statUsers.textContent = data.table_counts.users || 0;
@@ -161,18 +161,30 @@ function isCurrentStaffAdmin() {
 
 function applyRolePermissionUI() {
     const idBadge = document.getElementById('adminIdentityBadge');
+    const roleTag = document.getElementById('adminRoleTag');
+    const subInfo = document.getElementById('adminSubInfo');
     if (idBadge) {
         if (!currentAdminUser) {
             idBadge.textContent = getAdminPageMode() === 'staff' ? '尚未登入行政帳號' : '尚未登入管理帳號';
+            if (roleTag) roleTag.textContent = '未登入';
+            if (subInfo) subInfo.textContent = '';
         } else if (isCurrentSysAdmin()) {
             // 系統管理員代表全校系統總後台，不需多餘的處室或重複身分標籤 (移除多餘的「(管理員 · 圖書資訊中心)」)
             idBadge.textContent = currentAdminUser.full_name || '系統管理員';
+            if (roleTag) roleTag.textContent = '系統管理員';
+            if (subInfo) subInfo.textContent = currentAdminUser.username || '';
         } else {
             const roleLabel = ['行政人員', '內容管理人員'].includes(currentAdminUser.role) ? '行政人員' : currentAdminUser.role;
             const officeText = currentAdminUser.office ? ` · ${currentAdminUser.office}` : '';
-            idBadge.textContent = `${currentAdminUser.full_name} (${roleLabel}${officeText})`;
+            if (roleTag) {
+                idBadge.textContent = currentAdminUser.full_name || '行政人員';
+                roleTag.textContent = roleLabel;
+                if (subInfo) subInfo.textContent = currentAdminUser.office || currentAdminUser.username || '';
+            } else {
+                idBadge.textContent = `${currentAdminUser.full_name} (${roleLabel}${officeText})`;
+            }
         }
-        idBadge.className = getAdminPageMode() === 'staff' ? 'font-bold text-emerald-900' : 'font-bold text-ukn-900';
+        idBadge.className = 'font-bold text-slate-800 truncate max-w-[9rem] sm:max-w-none';
     }
 }
 
@@ -335,7 +347,7 @@ async function loadUsers() {
                 ? `<button disabled title="防呆保護：不可刪除主管理員或自己目前登入的帳號" class="border border-slate-200 text-slate-300 bg-slate-50 px-2 py-1 rounded text-xs font-semibold cursor-not-allowed">刪除</button>`
                 : `<button onclick="deleteUser(${u.user_id}, '${escapeHtml(u.username)}')" class="border border-rose-300 text-rose-700 hover:bg-rose-50 px-2 py-1 rounded text-xs font-semibold">刪除</button>`;
 
-            const sysDefPwd = u.system_default_password || ((u.role === '系統管理員' || u.role === '管理員') ? 'admin123' : '123456');
+            const sysDefPwd = u.system_default_password || '123456';
             const isAtDefault = (typeof u.is_default_password === 'boolean')
                 ? u.is_default_password
                 : (u.default_password === sysDefPwd);
@@ -514,7 +526,7 @@ function openUserModal(mode, id = null) {
         title.textContent = '新增使用者帳號';
         document.getElementById('mUsername').readOnly = false;
         document.getElementById('mUsername').classList.remove('bg-slate-100');
-        document.getElementById('mPasswordHint').textContent = '請設定至少 8 字元的密碼';
+        document.getElementById('mPasswordHint').textContent = '請設定至少 6 字元的密碼（預設 123456）';
         document.getElementById('mRole').value = '行政人員';
         if (document.getElementById('mOffice')) document.getElementById('mOffice').value = '';
         if (activeSelect) activeSelect.value = '1';
@@ -524,7 +536,7 @@ function openUserModal(mode, id = null) {
         const u = coreDataCache.users.find(x => x.user_id === id);
         if (!u) return;
         const isProtectedAdmin = u.username === 'admin' || (typeof currentAdminUser !== 'undefined' && currentAdminUser && u.username === currentAdminUser.username);
-        const sysDefPwd = u.system_default_password || ((u.role === '系統管理員' || u.role === '管理員') ? 'admin123' : '123456');
+        const sysDefPwd = u.system_default_password || '123456';
         title.textContent = `編輯帳號與權限：${u.username}${isProtectedAdmin ? ' (🛡️ 系統保護帳號)' : ''}`;
         document.getElementById('mUserId').value = u.user_id;
         document.getElementById('mUsername').value = u.username;
@@ -589,8 +601,8 @@ async function saveUser(e) {
         showAdminToast('防呆攔截：姓名不可為空且不可超過 50 個字元', 'error');
         return;
     }
-    if ((!id && !password) || (password && (password.length < 8 || password.length > 100))) {
-        showAdminToast('請設定 8 ~ 100 字元的密碼', 'error');
+    if ((!id && !password) || (password && (password.length < 6 || password.length > 100))) {
+        showAdminToast('請設定 6 ~ 100 字元的密碼', 'error');
         return;
     }
     if ((role === '學生' || role === '家長') && !studentId) {
@@ -768,8 +780,8 @@ async function searchCredentials() {
                     <td class="p-2.5">${pwdBadge}</td>
                     <td class="p-2.5 text-xs">${activeBadge}</td>
                     <td class="p-2.5 text-center space-x-1 whitespace-nowrap">
-                        <button type="button" onclick="quickResetDefaultPassword(${u.user_id}, '${escapeHtml(u.username)}', '${escapeHtml(u.system_default_password || ((u.role === '系統管理員' || u.role === '管理員') ? 'admin123' : '123456'))}')"
-                            class="bg-amber-600 hover:bg-amber-700 text-white px-2 py-1 rounded text-[11px] font-semibold transition" title="恢復為系統預設密碼 (123456 / admin123)">恢復預設密碼</button>
+                        <button type="button" onclick="quickResetDefaultPassword(${u.user_id}, '${escapeHtml(u.username)}', '${escapeHtml(u.system_default_password || '123456')}')"
+                            class="bg-amber-600 hover:bg-amber-700 text-white px-2 py-1 rounded text-[11px] font-semibold transition" title="恢復為系統預設密碼 (123456)">恢復預設密碼</button>
                         <button type="button" onclick="promptCustomPassword(${u.user_id}, '${escapeHtml(u.username)}')"
                             class="bg-indigo-700 hover:bg-indigo-800 text-white px-2 py-1 rounded text-[11px] font-semibold transition" title="管理者為該帳號指定新密碼">設新密碼</button>
                     </td>
@@ -788,7 +800,7 @@ async function quickResetDefaultPassword(userId, username, expectedDefaultPwd = 
     }
     const pwdHint = expectedDefaultPwd
         ? `（預設密碼：${expectedDefaultPwd}）`
-        : '（一般師生／家長為 123456；系統管理員為 admin123）';
+        : '（全校帳號統一預設密碼：123456）';
     if (!confirm(`確定要將使用者「${username}」的密碼恢復為系統預設密碼嗎？\n${pwdHint}\n\n恢復後該使用者即可使用預設密碼重新登入系統。`)) return null;
     try {
         const res = await adminFetch(`/api/admin/users/${userId}/reset-password`, {
@@ -814,7 +826,7 @@ async function resetEditingUserDefaultPassword() {
     if (!userId || !username) return;
     const roleVal = document.getElementById('mRole')?.value || '';
     const u = (coreDataCache.users || []).find(x => x.user_id === userId);
-    const expectedPwd = u?.system_default_password || ((roleVal === '系統管理員' || roleVal === '管理員') ? 'admin123' : '123456');
+    const expectedPwd = u?.system_default_password || '123456';
     const res = await quickResetDefaultPassword(userId, username, expectedPwd);
     if (res && res.status === 'success') {
         const pwInput = document.getElementById('mPassword');
@@ -825,11 +837,11 @@ async function resetEditingUserDefaultPassword() {
 }
 
 async function promptCustomPassword(userId, username) {
-    const newPwd = prompt(`請輸入為使用者「${username}」設定的新密碼（長度需 8～100 字元）：`);
+    const newPwd = prompt(`請輸入為使用者「${username}」設定的新密碼（長度需 6～100 字元）：`);
     if (newPwd === null) return;
     const cleanPwd = newPwd.trim();
-    if (!cleanPwd || cleanPwd.length < 8 || cleanPwd.length > 100) {
-        showAdminToast('防呆攔截：新密碼長度須為 8～100 個字元！', 'error');
+    if (!cleanPwd || cleanPwd.length < 6 || cleanPwd.length > 100) {
+        showAdminToast('防呆攔截：新密碼長度須為 6～100 個字元！', 'error');
         return;
     }
     try {
@@ -840,7 +852,7 @@ async function promptCustomPassword(userId, username) {
         showAdminToast(res.message || `使用者「${username}」新密碼已設定`, 'success');
         searchCredentials();
         loadUsers();
-    } catch (e) {}
+    } catch (e) { }
 }
 
 // ==========================================
@@ -2024,9 +2036,90 @@ async function adminCancelMeeting(meetingId, title) {
 }
 
 // ==========================================
-// 全局側邊欄與分頁切換分派器
+// 字級縮放（與主站 index.html 共用 localStorage ukn-font-size）
 // ==========================================
+const ADMIN_FONT_SIZES = [['normal', '標準'], ['large', '大'], ['xlarge', '特大']];
+function showFontSize() {
+    const cur = document.documentElement.dataset.font || 'normal';
+    const el = document.getElementById('fontSizeText');
+    if (el) el.textContent = (ADMIN_FONT_SIZES.find(f => f[0] === cur) || ADMIN_FONT_SIZES[0])[1];
+}
+function cycleFontSize() {
+    const cur = document.documentElement.dataset.font || 'normal';
+    const i = ADMIN_FONT_SIZES.findIndex(f => f[0] === cur);
+    const next = ADMIN_FONT_SIZES[(i + 1) % ADMIN_FONT_SIZES.length][0];
+    document.documentElement.dataset.font = next;
+    try { localStorage.setItem('ukn-font-size', next); } catch (e) { /* 無痕模式 */ }
+    showFontSize();
+}
+
+// ==========================================
+// 頂部分組大選單、手機選單與側邊欄相容控制
+// ==========================================
+function closeAllAdminDropdowns() {
+    document.querySelectorAll('.nav-dropdown-group.is-open').forEach(g => {
+        g.classList.remove('is-open');
+        const trigger = g.querySelector('.mega-btn');
+        if (trigger) {
+            trigger.classList.remove('open');
+            trigger.setAttribute('aria-expanded', 'false');
+        }
+    });
+}
+
+function toggleAdminMegaMenu(btn, event) {
+    if (event) event.stopPropagation();
+    const group = btn.closest('.nav-dropdown-group');
+    if (!group) return;
+    const wasOpen = group.classList.contains('is-open');
+    closeAllAdminDropdowns();
+    if (!wasOpen) {
+        group.classList.add('is-open');
+        btn.classList.add('open');
+        btn.setAttribute('aria-expanded', 'true');
+    }
+}
+
+function toggleMobileMenu(force) {
+    const menu = document.getElementById('mobileMenu');
+    if (!menu) return;
+    const open = force !== undefined ? force : menu.classList.contains('hidden');
+    menu.classList.toggle('hidden', !open);
+    const btn = document.getElementById('mobileMenuBtn');
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function toggleMobileGroup(groupKey) {
+    document.querySelectorAll('#mobileMenu .mobile-group-toggle').forEach(btn => {
+        const body = btn.nextElementSibling;
+        const isThis = btn.dataset.group === groupKey;
+        const willOpen = isThis && body && body.classList.contains('hidden');
+        if (body) body.classList.toggle('hidden', !willOpen);
+        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        const chev = btn.querySelector('.mobile-group-chevron');
+        if (chev) chev.style.transform = willOpen ? 'rotate(180deg)' : '';
+    });
+}
+
+document.addEventListener('click', e => {
+    if (!e.target.closest('.nav-dropdown-group')) closeAllAdminDropdowns();
+    const sr = document.getElementById('adminNavSearchResults');
+    if (sr && !e.target.closest('#adminNavSearchWrap')) sr.classList.add('hidden');
+});
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+        closeAllAdminDropdowns();
+        toggleMobileMenu(false);
+        const sr = document.getElementById('adminNavSearchResults');
+        if (sr) sr.classList.add('hidden');
+    }
+});
+
 function toggleSidebar() {
+    if (document.getElementById('mobileMenu')) {
+        toggleMobileMenu();
+        return;
+    }
     const sidebar = document.getElementById('adminSidebar');
     const backdrop = document.getElementById('sidebarBackdrop');
     if (!sidebar) return;
@@ -2042,6 +2135,31 @@ function toggleSidebar() {
 
 function filterNavItems(query) {
     const q = (query || '').trim().toLowerCase();
+    // 頂部大選單版面：顯示即時搜尋下拉結果列
+    const sr = document.getElementById('adminNavSearchResults');
+    if (sr) {
+        if (!q) {
+            sr.classList.add('hidden');
+            sr.innerHTML = '';
+            return;
+        }
+        const items = [];
+        document.querySelectorAll('#megaNav [data-tab]').forEach(btn => {
+            const tab = btn.dataset.tab;
+            const label = (btn.dataset.label || btn.textContent || '').trim();
+            const groupLabel = btn.dataset.groupLabel || '';
+            if (label.toLowerCase().includes(q) || groupLabel.toLowerCase().includes(q) || tab.toLowerCase().includes(q)) {
+                items.push({ tab, label, groupLabel });
+            }
+        });
+        sr.classList.remove('hidden');
+        sr.innerHTML = items.length
+            ? items.map(it => `<button type="button" onclick="switchAdminCoreTab('${it.tab}'); document.getElementById('adminNavSearch').value=''; document.getElementById('adminNavSearchResults').classList.add('hidden');" class="w-full text-left px-3 py-2 hover:bg-ukn-50 flex items-center justify-between gap-2 text-xs transition"><span class="font-semibold text-slate-800">${escapeHtml(it.label)}</span><span class="text-[11px] text-slate-400">${escapeHtml(it.groupLabel)}</span></button>`).join('')
+            : '<div class="px-3 py-2.5 text-xs text-slate-400">找不到符合的功能，請換個關鍵字。</div>';
+        return;
+    }
+
+    // 舊側邊欄版面相容 (admin-core.html)
     const groups = document.querySelectorAll('.nav-group');
     groups.forEach(group => {
         const buttons = group.querySelectorAll('.nav-btn');
@@ -2064,9 +2182,9 @@ function filterNavItems(query) {
 }
 
 function switchAdminCoreTab(tabName) {
-    // 權限攔截：內容管理人員不能管理帳號或修改權限，亦不可執行系統管理員專屬功能
+    // 權限攔截：一般行政人員不能管理帳號或修改權限，亦不可執行系統管理員專屬功能
     if ((tabName === 'users' || tabName === 'selfcheck') && !isCurrentSysAdmin()) {
-        showAdminToast('權限不足：內容管理人員不能管理帳號或修改權限，此功能僅限「系統管理員」操作', 'error');
+        showAdminToast('權限不足：行政人員不能管理帳號或修改權限，此功能僅限「系統管理員」操作', 'error');
         return;
     }
 
@@ -2078,12 +2196,18 @@ function switchAdminCoreTab(tabName) {
         'meetings'
     ];
 
+    const isMegaLayout = !!document.getElementById('megaNav');
+
     allPanels.forEach(p => {
         const panelEl = document.getElementById(`panel-${p}`);
         if (panelEl) panelEl.classList.add('hidden');
         const btnEl = document.getElementById(`tabBtn-${p}`);
         if (btnEl) {
-            btnEl.className = 'nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition';
+            if (isMegaLayout) {
+                btnEl.classList.remove('active');
+            } else {
+                btnEl.className = 'nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition';
+            }
         }
     });
 
@@ -2092,7 +2216,30 @@ function switchAdminCoreTab(tabName) {
 
     const activeBtn = document.getElementById(`tabBtn-${tabName}`);
     if (activeBtn) {
-        activeBtn.className = 'nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-lg bg-ukn-800 text-white shadow-xs transition';
+        if (isMegaLayout) {
+            activeBtn.classList.add('active');
+        } else {
+            activeBtn.className = 'nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-lg bg-ukn-800 text-white shadow-xs transition';
+        }
+    }
+
+    if (isMegaLayout) {
+        document.querySelectorAll('#megaNav .mega-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('#mobileMenu [data-tab]').forEach(el => el.classList.toggle('active', el.dataset.tab === tabName));
+        if (activeBtn) {
+            const parentGroup = activeBtn.closest('.nav-dropdown-group');
+            if (parentGroup) {
+                const groupTrigger = parentGroup.querySelector('.mega-btn');
+                if (groupTrigger) groupTrigger.classList.add('active');
+            } else if (activeBtn.classList.contains('mega-btn')) {
+                activeBtn.classList.add('active');
+            }
+        }
+        closeAllAdminDropdowns();
+        toggleMobileMenu(false);
+        const backHomeBtn = document.getElementById('backToDashboardBtn');
+        if (backHomeBtn) backHomeBtn.classList.toggle('hidden', tabName === 'dashboard');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     applyRolePermissionUI();
 
@@ -2119,8 +2266,8 @@ function switchAdminCoreTab(tabName) {
         'departments': ['公開資訊', '科系與學院'],
         'coursemap': ['公開資訊', '全校課程與擋修'],
         'gradreqs': ['公開資訊', '各系畢業門檻'],
-        'faculty': ['公開資訊', '教師專長與辦公室名錄'],
-        'campus': ['公開資訊', '空間借用與櫃子繳費'],
+        'faculty': ['公開資訊', '教師專長、辦公室與授課課表'],
+        'campus': ['公開資訊', '校園地圖、空間與置物櫃'],
         'visitors': ['公開資訊', '校外訪客登記'],
         'conduct': ['公開資訊', '操行規則、獎懲與幹部'],
         'credits': ['公開資訊', '學生歷年成績'],
@@ -2179,12 +2326,17 @@ function switchAdminCoreTab(tabName) {
     else if (tabName === 'faculty') {
         if (typeof loadFacultyAdmin === 'function') loadFacultyAdmin();
         if (typeof loadTeacherDirectoryStaff === 'function') loadTeacherDirectoryStaff();
+        if (typeof loadAdminTeacherDir === 'function') loadAdminTeacherDir();
+        if (typeof loadAdminSchedules === 'function') loadAdminSchedules();
     }
     else if (tabName === 'conduct') {
         if (typeof loadConductRules === 'function') loadConductRules();
         if (typeof loadConductRecordsStaff === 'function') loadConductRecordsStaff();
     }
-    else if (tabName === 'campus') { if (typeof loadCampusAdmin === 'function') loadCampusAdmin(); }
+    else if (tabName === 'campus') {
+        if (typeof loadCampusAdmin === 'function') loadCampusAdmin();
+        if (typeof loadAdminCampusMap === 'function') loadAdminCampusMap();
+    }
     else if (tabName === 'checklists') { if (typeof loadChecklists === 'function') loadChecklists(); }
     else if (tabName === 'deadlines') { if (typeof loadDeadlines === 'function') loadDeadlines(); }
     else if (tabName === 'links') { if (typeof loadLinks === 'function') loadLinks(); }
@@ -2355,6 +2507,7 @@ async function loadAllCoreAdminData() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    showFontSize();
     loadAllCoreAdminData();
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
@@ -2393,8 +2546,10 @@ async function sendRetakeNotifications(dryRun) {
 ・${s.student_id} ${s.full_name || ''}（${s.class_name || ''}）：`
                 + s.items.map(i => `${i.course_name}[${label[i.status] || i.status}]${i.is_new ? '' : '(已通知過)'}`).join('、');
         });
-        (data.failed || []).forEach(f => { text += `
-寄送失敗 ${f.student_id}：${f.error}`; });
+        (data.failed || []).forEach(f => {
+            text += `
+寄送失敗 ${f.student_id}：${f.error}`;
+        });
         box.textContent = text;
     } catch (e) {
         console.error(e);
@@ -2402,4 +2557,592 @@ async function sendRetakeNotifications(dryRun) {
     } finally {
         btns.forEach(b => { b.disabled = false; });
     }
+}
+
+// =========================================================================
+// 動態維護：老師辦公室名錄 (teacher_directory)、授課班級與教室課表 (class_schedule)、校園地圖配置
+// =========================================================================
+
+const ADMIN_WD_LABEL = { 1: '週一', 2: '週二', 3: '週三', 4: '週四', 5: '週五', 6: '週六', 7: '週日' };
+const ADMIN_WD_PARSE = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '日': 7, '天': 7, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7 };
+
+let _adminTeacherDirCache = [];
+let _adminTeacherDirBuildings = [];
+let _adminSchedulesCache = [];
+let _adminCampusMapCache = { buildings: [], rooms: [], offices: [] };
+
+function formatOfficeHoursInput(list) {
+    return (list || []).map(o => `${ADMIN_WD_LABEL[o.weekday] || ('週' + o.weekday)} ${o.start}-${o.end}`).join(', ');
+}
+
+function parseOfficeHoursInput(text) {
+    const raw = String(text || '').trim();
+    if (!raw) return { hours: [], error: null };
+    const out = [];
+    for (const part of raw.split(/[,，、;；\n]+/)) {
+        const seg = part.trim();
+        if (!seg) continue;
+        const m = seg.match(/(?:週|周|星期)?([一二三四五六日天1-7])\s*(\d{1,2}:\d{2})\s*[-–~至]\s*(\d{1,2}:\d{2})/);
+        if (!m) return { hours: [], error: `可找時間格式錯誤：「${seg}」（範例：週二 13:20-15:10, 週三 10:30-12:20）` };
+        const wd = ADMIN_WD_PARSE[m[1]];
+        const pad = t => t.length === 4 ? ('0' + t) : t;
+        const start = pad(m[2]);
+        const end = pad(m[3]);
+        if (start >= end) return { hours: [], error: `結束時間必須晚於開始時間：「${seg}」` };
+        out.push({ weekday: wd, start, end });
+    }
+    return { hours: out, error: null };
+}
+
+// ---------- A. 系統管理員：老師辦公室與地圖名錄 (即時生效) ----------
+
+async function loadAdminTeacherDir() {
+    const tbody = document.getElementById('adminTeacherDirTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">載入老師辦公室名錄中...</td></tr>';
+    try {
+        const res = await adminFetch('/api/admin/teachers');
+        _adminTeacherDirCache = res.data || [];
+        _adminTeacherDirBuildings = res.buildings || [];
+        const sel = document.getElementById('atdBuilding');
+        if (sel) {
+            const prev = sel.value;
+            sel.innerHTML = '<option value="">請選擇大樓</option>' + _adminTeacherDirBuildings.map(b =>
+                `<option value="${escapeHtml(b.code)}">${escapeHtml(b.code)} · ${escapeHtml(b.name)}</option>`
+            ).join('');
+            if (prev) sel.value = prev;
+        }
+        renderAdminTeacherDir();
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-rose-600">載入失敗：${escapeHtml(e.message)}</td></tr>`;
+    }
+}
+
+function renderAdminTeacherDir() {
+    const tbody = document.getElementById('adminTeacherDirTableBody');
+    if (!tbody) return;
+    const kw = (document.getElementById('atdSearch')?.value || '').trim().toLowerCase();
+    const list = _adminTeacherDirCache.filter(t => {
+        if (!kw) return true;
+        const hay = `${t.name || ''} ${t.title || ''} ${t.dept || ''} ${t.unit || ''} ${t.building || ''} ${t.office || ''} ${t.ext || ''}`.toLowerCase();
+        return hay.includes(kw);
+    });
+    const badgeMap = {
+        '已核准': 'bg-emerald-100 text-emerald-800',
+        '待審核': 'bg-amber-100 text-amber-800',
+        '退回': 'bg-rose-100 text-rose-800'
+    };
+    tbody.innerHTML = list.length ? list.map(t => `
+        <tr class="hover:bg-slate-50 transition">
+            <td class="p-2.5">
+                <div class="font-bold text-slate-900">${escapeHtml(t.name)}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(t.title || '—')}</div>
+            </td>
+            <td class="p-2.5 text-xs text-slate-700">
+                <div>${escapeHtml(t.dept || '—')}</div>
+                ${t.unit && t.unit !== t.dept ? `<div class="text-[11px] text-slate-400">${escapeHtml(t.unit)}</div>` : ''}
+            </td>
+            <td class="p-2.5 text-xs">
+                <span class="font-mono font-semibold text-ukn-800">${escapeHtml(t.building || '—')}</span>
+                <span>${escapeHtml(t.office || '未填')}</span>
+                ${t.floor ? `<span class="text-slate-400">(${t.floor}F)</span>` : ''}
+            </td>
+            <td class="p-2.5 text-xs text-slate-600">
+                <div>${escapeHtml(t.ext || '—')}</div>
+                ${t.email ? `<div class="text-[11px] text-slate-400">${escapeHtml(t.email)}</div>` : ''}
+                ${(t.office_hours && t.office_hours.length) ? `<div class="text-[11px] text-emerald-700 mt-0.5">🕒 ${escapeHtml(formatOfficeHoursInput(t.office_hours))}</div>` : ''}
+            </td>
+            <td class="p-2.5 text-xs">
+                <span class="px-2 py-0.5 rounded font-bold ${badgeMap[t.status] || 'bg-slate-100 text-slate-700'}">${escapeHtml(t.status || '已核准')}${t.pending_action ? `（${escapeHtml(t.pending_action)}）` : ''}</span>
+            </td>
+            <td class="p-2.5 text-center space-x-1.5 whitespace-nowrap">
+                ${t.status === '待審核' && t.pending_action ? `<button type="button" onclick="reviewAdminTeacherDir(${t.id}, '核准')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-2 py-0.5 rounded text-[11px] font-bold">核准</button>` : ''}
+                <button type="button" onclick="editAdminTeacherDir(${t.id})" class="text-ukn-700 hover:underline text-xs font-semibold">編輯</button>
+                <button type="button" onclick="deleteAdminTeacherDir(${t.id})" class="text-rose-600 hover:underline text-xs font-semibold">刪除</button>
+            </td>
+        </tr>`).join('') : '<tr><td colspan="6" class="p-4 text-center text-slate-400">查無符合條件的老師辦公室資料</td></tr>';
+}
+
+function resetAdminTeacherDirForm() {
+    document.getElementById('adminTeacherDirForm')?.reset();
+    const idEl = document.getElementById('atdId');
+    if (idEl) idEl.value = '';
+    const titleEl = document.getElementById('atdFormTitle');
+    if (titleEl) titleEl.textContent = '新增老師辦公室與地圖資料（管理員儲存立即同步至前台）';
+}
+
+function editAdminTeacherDir(id) {
+    const t = _adminTeacherDirCache.find(x => x.id === id);
+    if (!t) return;
+    document.getElementById('atdId').value = t.id;
+    document.getElementById('atdName').value = t.name || '';
+    document.getElementById('atdTitle').value = t.title || '';
+    document.getElementById('atdDept').value = t.dept || '';
+    document.getElementById('atdUnit').value = t.unit || '';
+    document.getElementById('atdBuilding').value = t.building || '';
+    document.getElementById('atdOffice').value = t.office || '';
+    document.getElementById('atdFloor').value = t.floor != null ? t.floor : '';
+    document.getElementById('atdExt').value = t.ext || '';
+    document.getElementById('atdEmail').value = t.email || '';
+    document.getElementById('atdOfficeHours').value = formatOfficeHoursInput(t.office_hours);
+    const titleEl = document.getElementById('atdFormTitle');
+    if (titleEl) titleEl.textContent = `編輯「${t.name}」老師辦公室資料（儲存後立即生效）`;
+    document.getElementById('adminTeacherDirForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function saveAdminTeacherDir(e) {
+    e.preventDefault();
+    const id = document.getElementById('atdId')?.value;
+    const ohParsed = parseOfficeHoursInput(document.getElementById('atdOfficeHours')?.value || '');
+    if (ohParsed.error) {
+        showAdminToast(ohParsed.error, 'error');
+        return;
+    }
+    const floorRaw = (document.getElementById('atdFloor')?.value || '').trim();
+    const payload = {
+        name: (document.getElementById('atdName')?.value || '').trim(),
+        title: (document.getElementById('atdTitle')?.value || '').trim(),
+        dept: (document.getElementById('atdDept')?.value || '').trim(),
+        unit: (document.getElementById('atdUnit')?.value || '').trim(),
+        building: document.getElementById('atdBuilding')?.value || '',
+        office: (document.getElementById('atdOffice')?.value || '').trim(),
+        floor: floorRaw === '' ? null : Number(floorRaw),
+        ext: (document.getElementById('atdExt')?.value || '').trim(),
+        email: (document.getElementById('atdEmail')?.value || '').trim(),
+        office_hours: ohParsed.hours
+    };
+    try {
+        const res = await adminFetch(id ? `/api/admin/teachers/${id}` : '/api/admin/teachers', {
+            method: id ? 'PUT' : 'POST',
+            body: JSON.stringify(payload)
+        });
+        showAdminToast(res.message || '老師辦公室資料已更新', 'success');
+        resetAdminTeacherDirForm();
+        await loadAdminTeacherDir();
+        loadSysAdminTeacherReviews();
+    } catch (err) { }
+}
+
+async function deleteAdminTeacherDir(id) {
+    const t = _adminTeacherDirCache.find(x => x.id === id);
+    if (!confirm(`確定要刪除「${t?.name || id}」的老師辦公室名錄資料嗎？`)) return;
+    try {
+        const res = await adminFetch(`/api/admin/teachers/${id}`, { method: 'DELETE' });
+        showAdminToast(res.message || '已刪除', 'success');
+        await loadAdminTeacherDir();
+        loadSysAdminTeacherReviews();
+    } catch (err) { }
+}
+
+async function reviewAdminTeacherDir(id, decision) {
+    await reviewSysAdminTeacher(id, decision);
+    await loadAdminTeacherDir();
+}
+
+// ---------- B. 老師授課班級與教室課表管理 (class_schedule，管理員與行政共用) ----------
+
+async function loadAdminSchedules() {
+    const tbody = document.getElementById('adminScheduleTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">載入老師授課班級與教室課表中...</td></tr>';
+    try {
+        const res = await adminFetch('/api/admin/schedules');
+        _adminSchedulesCache = res.data || [];
+
+        const tFilter = document.getElementById('schedFilterTeacher');
+        const cFilter = document.getElementById('schedFilterClass');
+        if (tFilter) {
+            const prev = tFilter.value;
+            tFilter.innerHTML = '<option value="">全部老師</option>' + (res.teachers || []).map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+            if (prev) tFilter.value = prev;
+        }
+        if (cFilter) {
+            const prev = cFilter.value;
+            cFilter.innerHTML = '<option value="">全部班級</option>' + (res.classes || []).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+            if (prev) cFilter.value = prev;
+        }
+        const tDl = document.getElementById('schedTeacherList');
+        if (tDl) tDl.innerHTML = (res.teachers || []).map(t => `<option value="${escapeHtml(t)}">`).join('');
+        const cDl = document.getElementById('schedClassList');
+        if (cDl) cDl.innerHTML = (res.classes || []).map(c => `<option value="${escapeHtml(c)}">`).join('');
+        const rDl = document.getElementById('schedRoomList');
+        if (rDl) rDl.innerHTML = (res.rooms || []).map(r => `<option value="${escapeHtml(r.room_id)}">${escapeHtml(r.name)}</option>`).join('');
+
+        renderAdminSchedules();
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-rose-600">載入失敗：${escapeHtml(e.message)}</td></tr>`;
+    }
+}
+
+function renderAdminSchedules() {
+    const tbody = document.getElementById('adminScheduleTableBody');
+    if (!tbody) return;
+    const tf = document.getElementById('schedFilterTeacher')?.value || '';
+    const cf = document.getElementById('schedFilterClass')?.value || '';
+    const kw = (document.getElementById('schedFilterSearch')?.value || '').trim().toLowerCase();
+    const list = _adminSchedulesCache.filter(s => {
+        if (tf && s.teacher !== tf) return false;
+        if (cf && s.class_name !== cf) return false;
+        if (kw) {
+            const hay = `${s.teacher || ''} ${s.class_name || ''} ${s.course_name || ''} ${s.classroom || ''}`.toLowerCase();
+            if (!hay.includes(kw)) return false;
+        }
+        return true;
+    });
+    const countEl = document.getElementById('schedTotalBadge');
+    if (countEl) countEl.textContent = String(list.length);
+    tbody.innerHTML = list.length ? list.map(s => `
+        <tr class="hover:bg-slate-50 transition">
+            <td class="p-2.5 font-bold text-slate-900">${escapeHtml(s.teacher || '—')}</td>
+            <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-ukn-50 text-ukn-800 border border-ukn-100 text-xs font-semibold">${escapeHtml(s.class_name || '重補修')}</span></td>
+            <td class="p-2.5 font-medium text-slate-800">${escapeHtml(s.course_name || '')}</td>
+            <td class="p-2.5 font-mono text-xs font-bold text-emerald-800">${escapeHtml(s.classroom || '—')}</td>
+            <td class="p-2.5 text-xs text-slate-600 whitespace-nowrap">${ADMIN_WD_LABEL[s.weekday] || ('週' + s.weekday)} 第 ${s.period_start}${s.period_end > s.period_start ? `～${s.period_end}` : ''} 節</td>
+            <td class="p-2.5 text-center space-x-2 whitespace-nowrap">
+                <button type="button" onclick="editAdminSchedule(${s.id})" class="text-ukn-700 hover:underline text-xs font-semibold">改班級／教室</button>
+                <button type="button" onclick="deleteAdminSchedule(${s.id})" class="text-rose-600 hover:underline text-xs font-semibold">刪除</button>
+            </td>
+        </tr>`).join('') : '<tr><td colspan="6" class="p-4 text-center text-slate-400">查無符合條件的課表排課紀錄</td></tr>';
+}
+
+function resetAdminScheduleForm() {
+    document.getElementById('adminScheduleForm')?.reset();
+    const idEl = document.getElementById('schedId');
+    if (idEl) idEl.value = '';
+    const titleEl = document.getElementById('schedFormTitle');
+    if (titleEl) titleEl.textContent = '新增老師授課班級與教室課表（即時同步校園地圖與老師即時狀態）';
+}
+
+function editAdminSchedule(id) {
+    const s = _adminSchedulesCache.find(x => Number(x.id) === Number(id));
+    if (!s) return;
+    document.getElementById('schedId').value = s.id;
+    document.getElementById('schedTeacher').value = s.teacher || '';
+    document.getElementById('schedClassName').value = s.class_name || '';
+    document.getElementById('schedCourseName').value = s.course_name || '';
+    document.getElementById('schedClassroom').value = s.classroom || '';
+    document.getElementById('schedWeekday').value = String(s.weekday || 1);
+    document.getElementById('schedPeriodStart').value = String(s.period_start || 1);
+    document.getElementById('schedPeriodEnd').value = String(s.period_end || s.period_start || 1);
+    const titleEl = document.getElementById('schedFormTitle');
+    if (titleEl) titleEl.textContent = `編輯課表 #${s.id}：${s.teacher}（可直接改班級、改教室或調節次）`;
+    document.getElementById('adminScheduleForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function saveAdminSchedule(e) {
+    e.preventDefault();
+    const id = document.getElementById('schedId')?.value;
+    const ps = Number(document.getElementById('schedPeriodStart')?.value || 1);
+    const pe = Number(document.getElementById('schedPeriodEnd')?.value || ps);
+    if (pe < ps) {
+        showAdminToast('防呆攔截：結束節次不可小於開始節次', 'error');
+        return;
+    }
+    const payload = {
+        teacher: (document.getElementById('schedTeacher')?.value || '').trim(),
+        class_name: (document.getElementById('schedClassName')?.value || '').trim(),
+        course_name: (document.getElementById('schedCourseName')?.value || '').trim(),
+        classroom: (document.getElementById('schedClassroom')?.value || '').trim(),
+        weekday: Number(document.getElementById('schedWeekday')?.value || 1),
+        period_start: ps,
+        period_end: pe
+    };
+    try {
+        const res = await adminFetch(id ? `/api/admin/schedules/${id}` : '/api/admin/schedules', {
+            method: id ? 'PUT' : 'POST',
+            body: JSON.stringify(payload)
+        });
+        showAdminToast(res.message || '課表已更新並同步至前台', 'success');
+        resetAdminScheduleForm();
+        await loadAdminSchedules();
+    } catch (err) { }
+}
+
+async function deleteAdminSchedule(id) {
+    const s = _adminSchedulesCache.find(x => Number(x.id) === Number(id));
+    if (!confirm(`確定要刪除「${s ? `${s.teacher} / ${s.class_name} / ${s.course_name}` : id}」這筆課表嗎？`)) return;
+    try {
+        const res = await adminFetch(`/api/admin/schedules/${id}`, { method: 'DELETE' });
+        showAdminToast(res.message || '已刪除課表', 'success');
+        await loadAdminSchedules();
+    } catch (err) { }
+}
+
+// ---------- C. 校園地圖大樓、教室與處室維護 ----------
+
+function switchAdminMapSubTab(sub) {
+    ['rooms', 'buildings', 'offices'].forEach(k => {
+        const panel = document.getElementById(`adminMapPane-${k}`);
+        const btn = document.getElementById(`adminMapBtn-${k}`);
+        if (panel) panel.classList.toggle('hidden', k !== sub);
+        if (btn) {
+            btn.className = k === sub
+                ? 'px-3 py-1.5 rounded text-xs font-bold bg-ukn-800 text-white transition cursor-pointer'
+                : 'px-3 py-1.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
+        }
+    });
+}
+
+async function loadAdminCampusMap() {
+    if (!document.getElementById('adminMapRoomsBody')) return;
+    try {
+        const res = await adminFetch('/api/admin/campus-map');
+        _adminCampusMapCache = {
+            buildings: res.buildings || [],
+            rooms: res.rooms || [],
+            offices: res.offices || []
+        };
+        const bOpts = _adminCampusMapCache.buildings.map(b =>
+            `<option value="${escapeHtml(b.code)}">${escapeHtml(b.code)} · ${escapeHtml(b.name)}</option>`
+        ).join('');
+        ['mapRoomBuilding', 'mapOfficeBuilding'].forEach(selId => {
+            const sel = document.getElementById(selId);
+            if (sel) {
+                const prev = sel.value;
+                sel.innerHTML = '<option value="">請選擇大樓</option>' + bOpts;
+                if (prev) sel.value = prev;
+            }
+        });
+        renderAdminMapRooms();
+        renderAdminMapBuildings();
+        renderAdminMapOffices();
+    } catch (e) {
+        const rb = document.getElementById('adminMapRoomsBody');
+        if (rb) rb.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-rose-600">載入地圖資料失敗：${escapeHtml(e.message)}</td></tr>`;
+    }
+}
+
+function renderAdminMapRooms() {
+    const tbody = document.getElementById('adminMapRoomsBody');
+    if (!tbody) return;
+    const bMap = Object.fromEntries(_adminCampusMapCache.buildings.map(b => [b.code, b.name]));
+    const rooms = _adminCampusMapCache.rooms;
+    tbody.innerHTML = rooms.length ? rooms.map(r => {
+        const rid = JSON.stringify(r.room_id).replace(/"/g, '&quot;');
+        return `<tr class="hover:bg-slate-50 transition">
+            <td class="p-2.5 font-mono font-bold text-ukn-800">${escapeHtml(r.room_id)}</td>
+            <td class="p-2.5 font-semibold text-slate-900">${escapeHtml(r.name)}<div class="text-[11px] text-slate-500">${escapeHtml(r.desc || '')}</div></td>
+            <td class="p-2.5 text-xs">${escapeHtml(bMap[r.building] || r.building)} · ${r.floor}F</td>
+            <td class="p-2.5 text-xs">${r.capacity} 人<div class="text-[11px] text-slate-400">${escapeHtml((r.equipment || []).join('、') || '—')}</div></td>
+            <td class="p-2.5 text-xs">${r.rentable ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">可借用</span>' : '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">專用</span>'}<div class="text-[11px] text-slate-400">${escapeHtml(r.managed_by || '')}</div></td>
+            <td class="p-2.5 text-center space-x-2 whitespace-nowrap">
+                <button type="button" onclick="editAdminMapRoom(${rid})" class="text-ukn-700 hover:underline text-xs font-semibold">編輯</button>
+                <button type="button" onclick="deleteAdminMapRoom(${rid})" class="text-rose-600 hover:underline text-xs font-semibold">刪除</button>
+            </td>
+        </tr>`;
+    }).join('') : '<tr><td colspan="6" class="p-4 text-center text-slate-400">尚無登錄教室</td></tr>';
+}
+
+function resetAdminMapRoomForm() {
+    document.getElementById('mapRoomForm')?.reset();
+    const orig = document.getElementById('mapRoomOrigId');
+    if (orig) orig.value = '';
+    const codeEl = document.getElementById('mapRoomId');
+    if (codeEl) codeEl.readOnly = false;
+    const title = document.getElementById('mapRoomFormTitle');
+    if (title) title.textContent = '新增教室（即時同步校園地圖與教室借用）';
+}
+
+function editAdminMapRoom(roomId) {
+    const r = _adminCampusMapCache.rooms.find(x => x.room_id === roomId);
+    if (!r) return;
+    document.getElementById('mapRoomOrigId').value = r.room_id;
+    document.getElementById('mapRoomId').value = r.room_id;
+    document.getElementById('mapRoomBuilding').value = r.building || '';
+    document.getElementById('mapRoomFloor').value = r.floor ?? 1;
+    document.getElementById('mapRoomName').value = r.name || '';
+    document.getElementById('mapRoomCapacity').value = r.capacity ?? 40;
+    document.getElementById('mapRoomEquipment').value = (r.equipment || []).join('、');
+    document.getElementById('mapRoomManagedBy').value = r.managed_by || '';
+    document.getElementById('mapRoomApplyAt').value = r.apply_at || '';
+    document.getElementById('mapRoomDesc').value = r.desc || '';
+    document.getElementById('mapRoomRentable').checked = Boolean(r.rentable);
+    const title = document.getElementById('mapRoomFormTitle');
+    if (title) title.textContent = `編輯教室「${r.room_id}」`;
+    document.getElementById('mapRoomForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function saveAdminMapRoom(e) {
+    e.preventDefault();
+    const origId = (document.getElementById('mapRoomOrigId')?.value || '').trim();
+    const payload = {
+        room_id: (document.getElementById('mapRoomId')?.value || '').trim().toUpperCase(),
+        building: document.getElementById('mapRoomBuilding')?.value || '',
+        floor: Number(document.getElementById('mapRoomFloor')?.value || 1),
+        name: (document.getElementById('mapRoomName')?.value || '').trim(),
+        capacity: Number(document.getElementById('mapRoomCapacity')?.value || 40),
+        equipment: (document.getElementById('mapRoomEquipment')?.value || '').trim(),
+        managed_by: (document.getElementById('mapRoomManagedBy')?.value || '').trim(),
+        apply_at: (document.getElementById('mapRoomApplyAt')?.value || '').trim(),
+        desc: (document.getElementById('mapRoomDesc')?.value || '').trim(),
+        rentable: Boolean(document.getElementById('mapRoomRentable')?.checked)
+    };
+    try {
+        const res = await adminFetch(origId ? `/api/admin/campus-map/rooms/${encodeURIComponent(origId)}` : '/api/admin/campus-map/rooms', {
+            method: origId ? 'PUT' : 'POST',
+            body: JSON.stringify(payload)
+        });
+        showAdminToast(res.message || '教室資料已更新', 'success');
+        resetAdminMapRoomForm();
+        await loadAdminCampusMap();
+    } catch (err) { }
+}
+
+async function deleteAdminMapRoom(roomId) {
+    if (!confirm(`確定要從校園地圖移除教室「${roomId}」嗎？`)) return;
+    try {
+        const res = await adminFetch(`/api/admin/campus-map/rooms/${encodeURIComponent(roomId)}`, { method: 'DELETE' });
+        showAdminToast(res.message || '已刪除教室', 'success');
+        await loadAdminCampusMap();
+    } catch (err) { }
+}
+
+function renderAdminMapBuildings() {
+    const tbody = document.getElementById('adminMapBuildingsBody');
+    if (!tbody) return;
+    const list = _adminCampusMapCache.buildings;
+    tbody.innerHTML = list.length ? list.map(b => {
+        const codeArg = JSON.stringify(b.code).replace(/"/g, '&quot;');
+        return `<tr class="hover:bg-slate-50 transition">
+            <td class="p-2.5 font-mono font-bold text-ukn-800">${escapeHtml(b.code)}</td>
+            <td class="p-2.5 font-semibold text-slate-900">${escapeHtml(b.name)}</td>
+            <td class="p-2.5 text-xs">${b.floors} 層</td>
+            <td class="p-2.5 text-xs text-slate-600">${escapeHtml(b.desc || '—')}</td>
+            <td class="p-2.5 text-xs font-mono text-slate-400">(${b.x}, ${b.y}) ${b.w}×${b.h}</td>
+            <td class="p-2.5 text-center space-x-2 whitespace-nowrap">
+                <button type="button" onclick="editAdminMapBuilding(${codeArg})" class="text-ukn-700 hover:underline text-xs font-semibold">編輯</button>
+                <button type="button" onclick="deleteAdminMapBuilding(${codeArg})" class="text-rose-600 hover:underline text-xs font-semibold">刪除</button>
+            </td>
+        </tr>`;
+    }).join('') : '<tr><td colspan="6" class="p-4 text-center text-slate-400">尚無大樓資料</td></tr>';
+}
+
+function resetAdminMapBuildingForm() {
+    document.getElementById('mapBuildingForm')?.reset();
+    const orig = document.getElementById('mapBldOrigCode');
+    if (orig) orig.value = '';
+    const codeEl = document.getElementById('mapBldCode');
+    if (codeEl) codeEl.readOnly = false;
+    const title = document.getElementById('mapBldFormTitle');
+    if (title) title.textContent = '新增大樓／區域';
+}
+
+function editAdminMapBuilding(code) {
+    const b = _adminCampusMapCache.buildings.find(x => x.code === code);
+    if (!b) return;
+    document.getElementById('mapBldOrigCode').value = b.code;
+    document.getElementById('mapBldCode').value = b.code;
+    document.getElementById('mapBldCode').readOnly = true;
+    document.getElementById('mapBldName').value = b.name || '';
+    document.getElementById('mapBldFloors').value = b.floors ?? 1;
+    document.getElementById('mapBldDesc').value = b.desc || '';
+    document.getElementById('mapBldX').value = b.x ?? 10;
+    document.getElementById('mapBldY').value = b.y ?? 10;
+    document.getElementById('mapBldW').value = b.w ?? 14;
+    document.getElementById('mapBldH').value = b.h ?? 14;
+    const title = document.getElementById('mapBldFormTitle');
+    if (title) title.textContent = `編輯大樓「${b.name} (${b.code})」`;
+    document.getElementById('mapBuildingForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function saveAdminMapBuilding(e) {
+    e.preventDefault();
+    const origCode = (document.getElementById('mapBldOrigCode')?.value || '').trim();
+    const payload = {
+        code: (document.getElementById('mapBldCode')?.value || '').trim().toUpperCase(),
+        name: (document.getElementById('mapBldName')?.value || '').trim(),
+        floors: Number(document.getElementById('mapBldFloors')?.value || 1),
+        desc: (document.getElementById('mapBldDesc')?.value || '').trim(),
+        x: Number(document.getElementById('mapBldX')?.value || 10),
+        y: Number(document.getElementById('mapBldY')?.value || 10),
+        w: Number(document.getElementById('mapBldW')?.value || 14),
+        h: Number(document.getElementById('mapBldH')?.value || 14)
+    };
+    try {
+        const res = await adminFetch(origCode ? `/api/admin/campus-map/buildings/${encodeURIComponent(origCode)}` : '/api/admin/campus-map/buildings', {
+            method: origCode ? 'PUT' : 'POST',
+            body: JSON.stringify(payload)
+        });
+        showAdminToast(res.message || '大樓資料已更新', 'success');
+        resetAdminMapBuildingForm();
+        await loadAdminCampusMap();
+    } catch (err) { }
+}
+
+async function deleteAdminMapBuilding(code) {
+    if (!confirm(`確定要刪除大樓「${code}」嗎？`)) return;
+    try {
+        const res = await adminFetch(`/api/admin/campus-map/buildings/${encodeURIComponent(code)}`, { method: 'DELETE' });
+        showAdminToast(res.message || '已刪除大樓', 'success');
+        await loadAdminCampusMap();
+    } catch (err) { }
+}
+
+function renderAdminMapOffices() {
+    const tbody = document.getElementById('adminMapOfficesBody');
+    if (!tbody) return;
+    const bMap = Object.fromEntries(_adminCampusMapCache.buildings.map(b => [b.code, b.name]));
+    const list = _adminCampusMapCache.offices;
+    tbody.innerHTML = list.length ? list.map((o, idx) => `
+        <tr class="hover:bg-slate-50 transition">
+            <td class="p-2.5 font-semibold text-slate-900">${escapeHtml(o.name)}</td>
+            <td class="p-2.5 text-xs">${escapeHtml(bMap[o.building] || o.building)} (${escapeHtml(o.building)})</td>
+            <td class="p-2.5 text-xs text-slate-600">${escapeHtml(o.location || '—')}</td>
+            <td class="p-2.5 text-xs text-slate-600">${escapeHtml(o.phone || '—')}</td>
+            <td class="p-2.5 text-center space-x-2 whitespace-nowrap">
+                <button type="button" onclick="editAdminMapOffice(${idx})" class="text-ukn-700 hover:underline text-xs font-semibold">編輯</button>
+                <button type="button" onclick="deleteAdminMapOffice(${idx})" class="text-rose-600 hover:underline text-xs font-semibold">刪除</button>
+            </td>
+        </tr>`).join('') : '<tr><td colspan="5" class="p-4 text-center text-slate-400">尚無登錄地圖處室</td></tr>';
+}
+
+function resetAdminMapOfficeForm() {
+    document.getElementById('mapOfficeForm')?.reset();
+    const idxEl = document.getElementById('mapOfficeIdx');
+    if (idxEl) idxEl.value = '';
+    const title = document.getElementById('mapOfficeFormTitle');
+    if (title) title.textContent = '新增地圖行政處室';
+}
+
+function editAdminMapOffice(idx) {
+    const o = _adminCampusMapCache.offices[idx];
+    if (!o) return;
+    document.getElementById('mapOfficeIdx').value = String(idx);
+    document.getElementById('mapOfficeName').value = o.name || '';
+    document.getElementById('mapOfficeBuilding').value = o.building || '';
+    document.getElementById('mapOfficeLocation').value = o.location || '';
+    document.getElementById('mapOfficePhone').value = o.phone || '';
+    const title = document.getElementById('mapOfficeFormTitle');
+    if (title) title.textContent = `編輯地圖處室「${o.name}」`;
+    document.getElementById('mapOfficeForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function saveAdminMapOffice(e) {
+    e.preventDefault();
+    const idxStr = (document.getElementById('mapOfficeIdx')?.value || '').trim();
+    const payload = {
+        name: (document.getElementById('mapOfficeName')?.value || '').trim(),
+        building: document.getElementById('mapOfficeBuilding')?.value || '',
+        location: (document.getElementById('mapOfficeLocation')?.value || '').trim(),
+        phone: (document.getElementById('mapOfficePhone')?.value || '').trim()
+    };
+    try {
+        const res = await adminFetch(idxStr !== '' ? `/api/admin/campus-map/offices/${idxStr}` : '/api/admin/campus-map/offices', {
+            method: idxStr !== '' ? 'PUT' : 'POST',
+            body: JSON.stringify(payload)
+        });
+        showAdminToast(res.message || '地圖處室資料已更新', 'success');
+        resetAdminMapOfficeForm();
+        await loadAdminCampusMap();
+    } catch (err) { }
+}
+
+async function deleteAdminMapOffice(idx) {
+    const o = _adminCampusMapCache.offices[idx];
+    if (!confirm(`確定要刪除地圖處室「${o?.name || idx}」嗎？`)) return;
+    try {
+        const res = await adminFetch(`/api/admin/campus-map/offices/${idx}`, { method: 'DELETE' });
+        showAdminToast(res.message || '已刪除地圖處室', 'success');
+        await loadAdminCampusMap();
+    } catch (err) { }
 }
