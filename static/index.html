@@ -588,38 +588,13 @@
 
     <!-- 頁首 (版型參考臺大官網：上方工具列 + 校徽 + 分組大選單) -->
     <header class="ukn-header sticky top-0 z-40">
-        <!-- 上方工具列：只給登入的人看 (訪客首頁不顯示)；登入、字級、通知鈴鐺、後台連結在下方頁首右側 -->
-        <div id="uknTopbar" class="ukn-topbar text-[12px] hidden">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 h-9">
-                <div class="flex items-center gap-3 min-w-0 overflow-hidden">
-                    <span id="radarWeekText" class="whitespace-nowrap">本學期</span>
-                    <button type="button" onclick="switchTab('tab-traffic')" id="topbarWeather"
-                        class="hidden sm:inline-flex items-center gap-1 hover:underline whitespace-nowrap"
-                        title="查看天氣與交通"></button>
-                </div>
-                <div class="flex items-center gap-3 sm:gap-4 shrink-0">
-                    <button type="button" id="tourReplayBtn" onclick="startSiteTour()"
-                        class="inline-flex items-center gap-1 opacity-80 hover:opacity-100 hover:underline whitespace-nowrap"
-                        title="重新觀看網站導覽" aria-label="重新觀看網站導覽">🧭<span>導覽</span></button>
-                    <button type="button" onclick="openFormsFinder()"
-                        class="inline-flex items-center gap-1 hover:underline whitespace-nowrap" title="查詢與下載申請表單"
-                        aria-label="查詢與下載申請表單">📄<span>表單</span></button>
-                    <button type="button" onclick="switchTab('tab-map')"
-                        class="topbar-quick hidden md:inline hover:underline">校園地圖</button>
-                    <button type="button" onclick="switchTab('tab-traffic')"
-                        class="topbar-quick hidden md:inline hover:underline">交通資訊</button>
-                    <button type="button" onclick="switchTab('tab-links')"
-                        class="topbar-quick hidden md:inline hover:underline">常用系統</button>
-                </div>
-            </div>
-        </div>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center gap-4 py-3">
                 <a href="#home" onclick="switchTab('tab-home'); return false;" class="flex items-center gap-3 min-w-0">
                     <img src="/img/ukn-logo.png" alt="康寧大學 University of Kang Ning" class="h-9 sm:h-11 w-auto shrink-0">
-                    <span class="hidden md:block border-l border-slate-300 pl-3 leading-tight">
-                        <span id="siteNameText" class="block text-ukn-800 font-bold text-base">學生學習與校務服務系統</span>
-                        <span class="block text-[11px] text-slate-500 mt-0.5">校園智慧官網 · UKN Campus Services</span>
+                    <span class="hidden md:block border-l border-slate-300 pl-3 leading-tight min-w-0">
+                        <span id="siteNameText" class="block truncate text-ukn-800 font-bold text-base">學生學習與校務服務系統</span>
+                        <span class="block truncate text-[11px] text-slate-500 mt-0.5">校園智慧官網 · UKN Campus Services</span>
                     </span>
                 </a>
 
@@ -1315,11 +1290,11 @@
                 </div>
             </section>
 
-            <!-- 表單下載：查詢 + 常用表單 (static/js/forms-finder.js；上方工具列「📄 表單」也能隨時開) -->
+            <!-- 表單下載：查詢 + 常用表單 (static/js/forms-finder.js) -->
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-4">
                 <div class="border-b border-slate-100 pb-3">
                     <h3 class="ukn-title text-lg font-bold text-slate-900">表單下載</h3>
-                    <p class="text-xs text-slate-500 mt-1">輸入關鍵字找表單，按 ☆ 加入常用；在任何頁面都可以按上方的「📄 表單」隨時查詢。</p>
+                    <p class="text-xs text-slate-500 mt-1">輸入關鍵字找表單，按 ☆ 加入常用。</p>
                 </div>
                 <div id="formsFinder"></div>
             </section>
@@ -2240,6 +2215,13 @@
         let checklistsCache = [];
         let allCoursesCache = [];
 
+        // 登出後按瀏覽器上一頁：有些瀏覽器會從 bfcache 還原「登出前那一刻」的畫面，看起來像還是登入狀態
+        // (實際 session 已經失效，API 都會失敗，但畫面暫時沒更新很容易讓人誤會)。
+        // 偵測到是從 bfcache 還原就整頁重新載入一次，畫面才會照目前真正的登入狀態重新渲染。
+        window.addEventListener('pageshow', event => {
+            if (event.persisted) location.reload();
+        });
+
         document.addEventListener('DOMContentLoaded', async () => {
             // 網址是 #announcements 時先跳過去，不用等下面兩個非同步請求跑完
             // (homeNewsSection 本來就在靜態 HTML 裡，不需要 currentUser/科系資料才能捲過去)
@@ -2921,7 +2903,6 @@
                         }
                     }
                     document.getElementById('loginLink').textContent = '切換帳號';
-                    document.getElementById('uknTopbar')?.classList.remove('hidden'); // 訪客首頁不顯示上方工具列
                     applySiteName();
                     document.getElementById('logoutBtn').classList.remove('hidden');
                 } else {

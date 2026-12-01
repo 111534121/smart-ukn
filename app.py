@@ -906,7 +906,10 @@ def serve_index():
         return redirect("/admin")
     if session.get("role") in DIRECT_STAFF_BACKEND_ROLES and not session.get("can_manage_dorm"):
         return redirect("/staff-admin")
-    return app.send_static_file("index.html")
+    response = app.make_response(app.send_static_file("index.html"))
+    # 不給瀏覽器快取這一頁：登出後按上一頁不該看到快取住的登入前畫面 (瀏覽器端另外有 pageshow/bfcache 偵測雙重防護)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 @app.route("/login")
 def serve_login():
