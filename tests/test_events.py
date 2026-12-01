@@ -583,7 +583,7 @@ def test_visitor_registration_then_event_registration_without_login(client, logi
     event_id = _create_event(client, login)
     anon = app_module.app.test_client()
     res = anon.post("/api/visitor/register", json={
-        "visitor_name": "王小明", "phone": "0912345678", "school_from": "測試高中", "purpose": "體驗營",
+        "visitor_name": "王小明", "phone": "0912345678", "school_from": "其他國高中職學校", "purpose": "體驗營",
     })
     assert res.status_code == 201, res.get_json()
 
@@ -598,21 +598,21 @@ def test_visitor_registration_school_from_recorded_and_in_stats(client, login):
     event_id = _create_event(client, login)
     anon = app_module.app.test_client()
     anon.post("/api/visitor/register", json={
-        "visitor_name": "林小美", "phone": "0922333444", "school_from": "測試高中", "purpose": "體驗營",
+        "visitor_name": "林小美", "phone": "0922333444", "school_from": "其他國高中職學校", "purpose": "體驗營",
     })
     res = anon.post(f"/api/campus/events/{event_id}/register", json={
         "student_id": "visitor-school-test", "full_name": "林小美", "email": "lin@example.com", "age": 17,
     })
     assert res.status_code == 200, res.get_json()
-    assert res.get_json()["data"]["school_from"] == "測試高中"
+    assert res.get_json()["data"]["school_from"] == "其他國高中職學校"
 
     login("staff1")
     res = client.get(f"/api/campus/events/{event_id}/registrations")
     assert res.status_code == 200
     body = res.get_json()
-    assert ["測試高中", 1] in body["by_school"]
+    assert ["其他國高中職學校", 1] in body["by_school"]
     row = next(r for r in body["data"] if r["student_id"] == "VISITOR-SCHOOL-TEST")
-    assert row["school_from"] == "測試高中"
+    assert row["school_from"] == "其他國高中職學校"
 
 
 def test_student_registration_has_empty_school_from(client, login):

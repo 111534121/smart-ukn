@@ -1173,6 +1173,13 @@ def auth_me():
         }), 200
     return jsonify({"status": "success", "is_authenticated": False, "user": None}), 200
 
+# 跟 static/login.html 的 SCHOOL_OPTIONS 保持一致：就讀/畢業學校要從清單選，不能亂打
+VISITOR_SCHOOL_OPTIONS = (
+    "台北市立南港高中", "台北市立內湖高工", "台北市立瑞芳高工", "新北市立汐止高中", "新北市立秀峰高中",
+    "新北市立瑞芳高工", "新北市立基隆高中", "基隆市立安樂高中", "基隆市立八斗高中", "國立基隆商工",
+    "國立基隆高中", "新北市立淡水高中", "新北市立海山高中", "其他國高中職學校",
+)
+
 @app.route("/api/visitor/register", methods=["POST"])
 def register_visitor():
     """訪客/未來學生快速登記 (visitor_logs)，登記後以「訪客」身分進入系統"""
@@ -1187,9 +1194,11 @@ def register_visitor():
 
     if not vname or not phone or not school or not purpose:
         return jsonify({"status": "error", "message": "姓名、手機號碼、畢業學校與來訪目的為必填欄位！"}), 400
-    # 防呆：手機號碼至少要有 7 個數字 (容許 -、空白、+、() 等常見格式)，擋掉「abc」這類明顯打錯的輸入
-    if len(re.sub(r"\D", "", phone)) < 7:
-        return jsonify({"status": "error", "message": "手機號碼格式不正確，請確認後重新輸入"}), 400
+    # 防呆：手機號碼須為 09 開頭共 10 碼 (容許 -、空白等格式字元)，擋掉「abc」「09」這類明顯打錯或打太短的輸入
+    if not re.fullmatch(r"09\d{8}", re.sub(r"\D", "", phone)):
+        return jsonify({"status": "error", "message": "手機號碼格式不正確，請輸入 09 開頭共 10 碼的門號"}), 400
+    if school not in VISITOR_SCHOOL_OPTIONS:
+        return jsonify({"status": "error", "message": "請從清單選擇就讀/畢業學校"}), 400
 
     try:
         saved = db_execute(

@@ -570,7 +570,7 @@
         }
     </style>
     <link rel="stylesheet" href="/css/home-portal.css?v=50">
-    <link rel="stylesheet" href="/css/campus-access.css?v=47">
+    <link rel="stylesheet" href="/css/campus-access.css?v=48">
 </head>
 
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-ukn-700 selection:text-white">
@@ -594,6 +594,10 @@
                         🔔<span id="notifyBellCount"
                             class="hidden absolute -top-0.5 -right-0.5 bg-accent-500 text-white text-[10px] font-bold rounded-full min-w-4 h-4 px-1 leading-4 text-center"></span>
                     </button>
+                    <!-- 「把校園智慧官網帶著走」收合後的按鈕 (原本在上方工具列) -->
+                    <button type="button" id="campusAccessFab" hidden
+                        class="items-center gap-1 text-xs border border-slate-300 text-slate-600 hover:border-ukn-700 hover:text-ukn-800 px-2.5 py-1.5 rounded whitespace-nowrap"
+                        title="分享與加入手機主畫面" aria-label="展開分享與加入主畫面">📲<span class="hidden sm:inline">加入主畫面</span></button>
                     <a href="/admin" target="_blank" id="adminEntryLink"
                         class="hidden text-xs border border-ukn-200 text-ukn-800 hover:bg-ukn-50 px-3 py-1.5 rounded whitespace-nowrap">校務管理後台 ↗</a>
                     <!-- 通知鈴鐺按鈕 (Notification Bell) -->
@@ -866,7 +870,6 @@
                         type="button">加入手機主畫面</button><a id="campusLineOa" class="campus-line" hidden target="_blank"
                         rel="noopener noreferrer">加 LINE 好友 ↗</a></div>
             </section>
-            <button id="campusAccessFab" type="button" hidden aria-label="展開分享與加入主畫面">📲</button>
 
             <!-- 主視覺輪播 (老師、教職員不顯示) -->
             <section id="heroSection" class="hero -mx-4 sm:-mx-6 lg:-mx-8 -mt-6 relative overflow-hidden"
@@ -4540,7 +4543,7 @@
     <script src="/js/field-validate.js"></script>
     <script src="/js/campus-shell.js?v=20261201-no-topbar"></script>
     <script src="/js/home-portal.js?v=53"></script>
-    <script src="/js/campus-access.js?v=50"></script>
+    <script src="/js/campus-access.js?v=52"></script>
     <script src="/js/campus-features.js?v=20261130-cert-select"></script>
     <script src="/js/campus-life.js?v=20261128-merge"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
