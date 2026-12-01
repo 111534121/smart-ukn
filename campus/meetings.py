@@ -254,8 +254,10 @@ def invite_more(meeting_id):
 def join_by_code():
     code = re.sub(r"[\s-]", "", str((request.get_json(silent=True) or {}).get("code") or "")).upper()[:12]
     m = next((x for x in db.all_meetings() if x["invite_code"] == code), None) if code else None
-    if not m or m["status"] != "排定":
-        return error("邀請碼不正確，或會議已取消", 404)
+    if not m:
+        return error("找不到這個邀請碼：請確認有沒有打錯，以及會議是不是在同一個網站上建立的", 404)
+    if m["status"] != "排定":
+        return error(f"這場會議「{m['title']}」已經{m['status']}，不能再加入", 404)
     if not m["allow_code_join"]:
         return error("這場會議只限受邀的人參加，請主持人邀請你", 403)
     end = _parse_time(m["start_at"]) + timedelta(minutes=m["duration_min"])
