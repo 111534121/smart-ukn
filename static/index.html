@@ -588,31 +588,6 @@
 
     <!-- 頁首 (版型參考臺大官網：上方工具列 + 校徽 + 分組大選單) -->
     <header class="ukn-header sticky top-0 z-40">
-        <!-- 上方工具列：只給登入的人看 (訪客首頁不顯示)；登入、字級、通知鈴鐺、後台連結在下方頁首右側 -->
-        <div id="uknTopbar" class="ukn-topbar text-[12px] hidden">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 h-9">
-                <div class="flex items-center gap-3 min-w-0 overflow-hidden">
-                    <span id="radarWeekText" class="whitespace-nowrap">本學期</span>
-                    <button type="button" onclick="switchTab('tab-traffic')" id="topbarWeather"
-                        class="hidden sm:inline-flex items-center gap-1 hover:underline whitespace-nowrap"
-                        title="查看天氣與交通"></button>
-                </div>
-                <div class="flex items-center gap-3 sm:gap-4 shrink-0">
-                    <button type="button" id="tourReplayBtn" onclick="startSiteTour()"
-                        class="inline-flex items-center gap-1 opacity-80 hover:opacity-100 hover:underline whitespace-nowrap"
-                        title="重新觀看網站導覽" aria-label="重新觀看網站導覽">🧭<span>導覽</span></button>
-                    <button type="button" onclick="openFormsFinder()"
-                        class="inline-flex items-center gap-1 hover:underline whitespace-nowrap" title="查詢與下載申請表單"
-                        aria-label="查詢與下載申請表單">📄<span>表單</span></button>
-                    <button type="button" onclick="switchTab('tab-map')"
-                        class="topbar-quick hidden md:inline hover:underline">校園地圖</button>
-                    <button type="button" onclick="switchTab('tab-traffic')"
-                        class="topbar-quick hidden md:inline hover:underline">交通資訊</button>
-                    <button type="button" onclick="switchTab('tab-links')"
-                        class="topbar-quick hidden md:inline hover:underline">常用系統</button>
-                </div>
-            </div>
-        </div>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center gap-4 py-3">
                 <a href="#home" onclick="switchTab('tab-home'); return false;" class="flex items-center gap-3 min-w-0">
@@ -1315,11 +1290,11 @@
                 </div>
             </section>
 
-            <!-- 表單下載：查詢 + 常用表單 (static/js/forms-finder.js；上方工具列「📄 表單」也能隨時開) -->
+            <!-- 表單下載：查詢 + 常用表單 (static/js/forms-finder.js) -->
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-4">
                 <div class="border-b border-slate-100 pb-3">
                     <h3 class="ukn-title text-lg font-bold text-slate-900">表單下載</h3>
-                    <p class="text-xs text-slate-500 mt-1">輸入關鍵字找表單，按 ☆ 加入常用；在任何頁面都可以按上方的「📄 表單」隨時查詢。</p>
+                    <p class="text-xs text-slate-500 mt-1">輸入關鍵字找表單，按 ☆ 加入常用。</p>
                 </div>
                 <div id="formsFinder"></div>
             </section>
@@ -2921,7 +2896,6 @@
                         }
                     }
                     document.getElementById('loginLink').textContent = '切換帳號';
-                    document.getElementById('uknTopbar')?.classList.remove('hidden'); // 訪客首頁不顯示上方工具列
                     applySiteName();
                     document.getElementById('logoutBtn').classList.remove('hidden');
                 } else {
