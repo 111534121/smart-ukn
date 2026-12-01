@@ -260,10 +260,10 @@ def can_manage_dorm(user):
     if user.get("role") == "住宿管理員":
         rows = deps.fetch_db_rows("SELECT role FROM users WHERE username=%s", (user.get("username"),))
         return rows[0]["role"] == "住宿管理員" if rows else True
-    if user.get("role") != "教職員": return False
+    if user.get("role") not in ("教職員", "行政人員"): return False
     rows = deps.fetch_db_rows("SELECT role, can_manage_dorm FROM users WHERE username=%s", (user.get("username"),))
     if rows:
-        return bool(rows[0].get("role") == "教職員" and rows[0].get("can_manage_dorm"))
+        return bool(rows[0].get("role") in ("教職員", "行政人員") and rows[0].get("can_manage_dorm"))
     return bool(user.get("can_manage_dorm"))
 
 

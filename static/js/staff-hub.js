@@ -950,7 +950,7 @@
                 stuSel.innerHTML = (res.students || []).map(s => `<option value="${_esc(s.student_id)}">${_esc(s.student_id)} ${_esc(s.full_name)}</option>`).join('');
             }
             if (posSel && !posSel.options.length) {
-                const positions = [...(res.positions || []), '小老師'];
+                const positions = [...(res.positions || []), '課程小老師'];
                 posSel.innerHTML = positions.map(p => `<option value="${_esc(p)}">${_esc(p)}</option>`).join('');
             }
             onCadrePositionChange();
@@ -973,7 +973,7 @@
         const pos = document.getElementById('cadrePositionSelect')?.value || '';
         const wrap = document.getElementById('cadreSubjectWrap');
         const input = document.getElementById('cadreSubjectInput');
-        const isTutor = pos === '小老師';
+        const isTutor = pos === '課程小老師';
         if (wrap) wrap.classList.toggle('hidden', !isTutor);
         if (input) input.required = isTutor;
     }
@@ -984,7 +984,7 @@
         const payload = {
             student_id: document.getElementById('cadreStudentSelect')?.value || '',
             item,
-            reason: item === '小老師' ? (document.getElementById('cadreSubjectInput')?.value || '').trim() : ''
+            reason: item === '課程小老師' ? (document.getElementById('cadreSubjectInput')?.value || '').trim() : ''
         };
         try {
             const res = await _jsonApi('/api/campus/records/cadres', {

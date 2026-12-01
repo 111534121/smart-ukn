@@ -1,7 +1,8 @@
-"""行政案件：處室隔離、補件與重新送審。沿用 campus 的持久化儲存。"""
+"""行政案件：處室隔離、補件與重新送審。MySQL 有 admin_cases 表時走資料庫，離線沿用 campus_store.json。"""
 from copy import deepcopy
 from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
+import json
 from pathlib import Path
 from uuid import uuid4
 
@@ -35,11 +36,33 @@ def accounts():
             for u in source if u['role'] in WORK_ROLES]
 
 
+def _default_db_offices():
+    """首次在 MySQL 連線狀態下初始化處室分工：讀取 users.office 與 can_manage_dorm。"""
+    rows = deps.fetch_db_rows(
+        "SELECT username, role, office, can_manage_dorm FROM users "
+        "WHERE role IN ('教職員','行政人員','內容管理人員','處室承辦','科助','住宿管理員')"
+    )
+    if rows is None:
+        return {'staff1': '教務處', 'staff_admin': '教務處', 'dorm_demo': '學生事務處／住宿管理'}
+    valid = set(OFFICES)
+    result = {}
+    for r in rows:
+        uname = r.get('username')
+        if not uname:
+            continue
+        if r.get('role') == '住宿管理員' or int(r.get('can_manage_dorm') or 0) == 1:
+            result[uname] = '學生事務處／住宿管理'
+        elif r.get('office'):
+            canon = catalog.canonical(str(r['office']).strip())
+            if canon in valid:
+                result[uname] = canon
+    return result
+
+
 def assignments():
-    # 示範帳號在未連接校務資料庫時預設隸屬教務處；正式帳號由管理員明確設定。
+    # 示範帳號在未連接校務資料庫時預設隸屬教務處；連接 MySQL 時首次依 users.office 初始化，之後由管理員設定為準。
     with store.lock:
-        members = store.section('admin_offices', lambda: {'staff1': '教務處', 'staff_admin': '教務處', 'dorm_demo': '學生事務處／住宿管理'}
-                                if deps.fetch_db_rows('SELECT username FROM users LIMIT 1') is None else {})
+        members = store.section('admin_offices', _default_db_offices)
         if members.get('demo_dorm') == '學生事務處／住宿管理' or members.get('dorm_demo') == '學生事務處':
             members.pop('demo_dorm', None)
             members['dorm_demo'] = '學生事務處／住宿管理'
@@ -47,8 +70,85 @@ def assignments():
         return members
 
 
+def use_db():
+    return deps.fetch_db_rows('SELECT COUNT(*) AS n FROM admin_cases') is not None
+
+
+def _decode_case(row):
+    raw = row.get('payload_json')
+    item = json.loads(raw) if isinstance(raw, str) else (dict(raw) if isinstance(raw, dict) else {})
+    item['id'] = int(row['id'])
+    item['revision'] = int(row.get('revision') or item.get('revision') or 1)
+    item['office'] = row.get('office') or item.get('office') or ''
+    item['applicant_username'] = row.get('applicant_username') or item.get('applicant_username') or ''
+    item['status'] = row.get('status') or item.get('status') or '待受理'
+    item.setdefault('history', [])
+    item.setdefault('files', [])
+    item.setdefault('requirements', [])
+    item.setdefault('supplements', [])
+    item.setdefault('workflow', [])
+    item.setdefault('workflow_index', 0)
+    return item
+
+
 def cases():
+    if use_db():
+        rows = deps.fetch_db_rows(
+            'SELECT id, revision, office, applicant_username, status, payload_json FROM admin_cases ORDER BY id ASC'
+        ) or []
+        return [_decode_case(r) for r in rows]
     return store.section('admin_cases', list)
+
+
+def get_case(case_id):
+    if use_db():
+        rows = deps.fetch_db_rows(
+            'SELECT id, revision, office, applicant_username, status, payload_json FROM admin_cases WHERE id = %s',
+            (case_id,)
+        ) or []
+        return _decode_case(rows[0]) if rows else None
+    return next((c for c in store.section('admin_cases', list) if c['id'] == case_id), None)
+
+
+def insert_case(item):
+    if use_db():
+        payload_str = json.dumps(item, ensure_ascii=False)
+        res = deps.db_execute(
+            'INSERT INTO admin_cases (revision, office, applicant_username, status, payload_json) '
+            'VALUES (%s, %s, %s, %s, %s)',
+            (item['revision'], item['office'], item['applicant_username'], item['status'], payload_str)
+        )
+        if res is None:
+            raise ConnectionError('行政案件資料庫寫入失敗')
+        item['id'] = int(res['lastrowid'])
+        deps.db_execute(
+            'UPDATE admin_cases SET payload_json = %s WHERE id = %s',
+            (json.dumps(item, ensure_ascii=False), item['id'])
+        )
+        return item
+    items = store.section('admin_cases', list)
+    item['id'] = next_id(items)
+    items.append(item)
+    store.save()
+    return item
+
+
+def save_case(updated, expected_revision):
+    if use_db():
+        res = deps.db_execute(
+            'UPDATE admin_cases SET revision = %s, office = %s, applicant_username = %s, status = %s, payload_json = %s '
+            'WHERE id = %s AND revision = %s',
+            (updated['revision'], updated['office'], updated['applicant_username'], updated['status'],
+             json.dumps(updated, ensure_ascii=False), updated['id'], expected_revision)
+        )
+        return bool(res and res.get('rowcount', 0) > 0)
+    target = next((c for c in store.section('admin_cases', list) if c['id'] == updated['id']), None)
+    if not target or target.get('revision') != expected_revision:
+        return False
+    target.clear()
+    target.update(updated)
+    store.save()
+    return True
 
 
 def offices():
@@ -74,7 +174,7 @@ def can_manage(item, user=None):
 
 def is_dorm_staff(user=None):
     u = user or current_user()
-    return (u['role'] == '教職員' and bool(u.get('can_manage_dorm'))
+    return (u['role'] in ('教職員', '行政人員') and bool(u.get('can_manage_dorm'))
             and catalog.canonical(assignments().get(u['username'])) == '學生事務處／住宿管理')
 
 
@@ -269,7 +369,7 @@ def collection():
         except ValueError as exc:
             return error(str(exc))
         with store.lock:
-            item = {'id': next_id(cases()), 'student_id': u['student_id'], 'student_name': u['full_name'],
+            item = {'id': 0, 'student_id': u['student_id'], 'student_name': u['full_name'],
                     'title': title, 'detail': detail, 'kind': kind, 'office': spec['office'] if spec else KINDS[kind], 'assignee': '',
                     'applicant_username': u['username'], 'applicant_role': u['role'], 'answers': answers,
                     'workflow': deepcopy(spec['steps']) if spec else [], 'workflow_index': 0,
@@ -280,8 +380,7 @@ def collection():
                     'requirements': [], 'supplements': [], 'history': [], 'files': []}
             save_files(item, uploads)
             history(item, '送出申請')
-            cases().append(item)
-            store.save()
+            item = insert_case(item)
         return ok(data=payload(item), message='申請已送交承辦處室')
     with store.lock:
         rows = [payload(c) for c in cases() if visible(c)]
@@ -293,7 +392,7 @@ def collection():
 @require(*ACCESS_ROLES)
 def case_detail(case_id):
     with store.lock:
-        item = next((c for c in cases() if c['id'] == case_id), None)
+        item = get_case(case_id)
         if not item or not visible(item):
             return error('找不到案件或無權限查看', 404)
         if request.method == 'GET':
@@ -381,11 +480,10 @@ def case_detail(case_id):
             else:
                 return error('不支援的操作')
             history(updated, label, note)
-            item.clear()
-            item.update(updated)
-            store.save()
+            if not save_case(updated, before['revision']):
+                return error('案件已更新，請重新整理後再操作', 409)
             deps.write_audit_log('admin_cases', case_id, label, before=before, after=updated)
-            return ok(data=payload(item), message=label + '成功')
+            return ok(data=payload(updated), message=label + '成功')
         except (ValueError, TypeError) as exc:
             return error(str(exc) if isinstance(exc, ValueError) else '表單格式錯誤')
 
@@ -394,7 +492,8 @@ def case_detail(case_id):
 @require(*ACCESS_ROLES)
 def download(case_id, file_id):
     with store.lock:
-        item = next((c for c in cases() if c['id'] == case_id and visible(c)), None)
+        found = get_case(case_id)
+        item = found if (found and visible(found)) else None
         meta = next((f for f in item['files'] if f['id'] == file_id), None) if item else None
         if not meta:
             return error('找不到檔案', 404)

@@ -1002,6 +1002,7 @@
                                     <th class="p-3">ID</th>
                                     <th class="p-3">學生常用口語詞彙</th>
                                     <th class="p-3">對應正式規章名稱</th>
+                                    <th class="p-3">所屬分類</th>
                                     <th class="p-3 text-center">操作</th>
                                 </tr>
                             </thead>
@@ -1179,7 +1180,7 @@
                                         <option value="嘉獎">嘉獎</option>
                                         <option value="小功">小功</option>
                                         <option value="大功">大功</option>
-                                        <option value="申誡">申誡</option>
+                                        <option value="警告">警告</option>
                                         <option value="小過">小過</option>
                                         <option value="大過">大過</option>
                                     </select></label>
@@ -1490,7 +1491,7 @@
                             <div class="flex flex-wrap items-center gap-2 text-xs">
                                 <label class="bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-900 font-semibold px-3 py-1.5 rounded cursor-pointer transition">
                                     📤 上傳印章圖檔
-                                    <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" onchange="uploadStaffSeal(this)">
+                                    <input type="file" accept="image/png,image/jpeg" class="hidden" onchange="uploadStaffSeal(this)">
                                 </label>
                                 <button type="button" onclick="openStaffPhoneSign()"
                                     class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-3 py-1.5 rounded transition">📱 手機掃碼手寫簽名</button>
@@ -3123,8 +3124,8 @@
                 alert('防呆攔截：校慶結束日期不可早於開始日期！');
                 return;
             }
-            if (isNaN(announceDays) || announceDays < 0 || announceDays > 365) {
-                alert('防呆攔截：提前公告天數須介於 0 ~ 365 天之間！');
+            if (isNaN(announceDays) || announceDays < 1 || announceDays > 120) {
+                alert('防呆攔截：提前公告天數須介於 1 ~ 120 天之間！');
                 return;
             }
             const body = {
@@ -3787,8 +3788,8 @@
             }
         }
     </script>
-    <script src="/js/staff-hub.js?v=20261201-hub"></script>
-    <script src="/js/admin-core.js?v=20261201-hub"></script>
+    <script src="/js/staff-hub.js?v=20261201-crud"></script>
+    <script src="/js/admin-core.js?v=20261201-crud"></script>
 </body>
 
 </html>
