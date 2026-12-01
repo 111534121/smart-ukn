@@ -1,4 +1,7 @@
-LEAVE = {"leave_type": "病假", "start_date": "2026-10-08", "end_date": "2026-10-08", "periods": "3-4", "reason": "發燒就醫"}
+from datetime import date, timedelta
+
+_TOMORROW = (date.today() + timedelta(days=1)).isoformat()
+LEAVE = {"leave_type": "病假", "start_date": _TOMORROW, "end_date": _TOMORROW, "periods": "3-4", "reason": "發燒就醫"}
 
 
 def submit(client, **overrides):
@@ -9,10 +12,44 @@ def test_submit_validation(client, login):
     login("student1")
     assert submit(client, leave_type="颱風假").status_code == 400
     assert submit(client, start_date="2026/10/08").status_code == 400
-    assert submit(client, end_date="2026-10-01").status_code == 400
+    assert submit(client, end_date=date.today().isoformat()).status_code == 400  # 結束日期早於開始日期
     assert submit(client, periods="第三節").status_code == 400
     assert submit(client, reason="").status_code == 400
-    assert submit(client, end_date="2026-12-31").status_code == 400
+    assert submit(client, end_date=(date.today() + timedelta(days=40)).isoformat()).status_code == 400  # 超過 30 天
+    assert submit(client, periods="0-5").status_code == 400  # 節次範圍須為 1-9
+    assert submit(client, periods="8-3").status_code == 400  # 結束節次不可小於開始節次
+
+
+def test_submit_rejects_past_start_date(client, login):
+    login("student1")
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    assert submit(client, start_date=yesterday, end_date=yesterday).status_code == 400
+
+
+def test_only_sick_leave_can_start_today(client, login, offline_db):
+    login("student1")
+    today = date.today().isoformat()
+    res = submit(client, leave_type="病假", start_date=today, end_date=today)
+    assert res.status_code == 201
+    client.delete(f"/api/student/leave-requests/{res.get_json()['data']['id']}")
+    assert submit(client, leave_type="事假", start_date=today, end_date=today).status_code == 400
+
+
+def test_submit_rejects_meaningless_reason(client, login):
+    login("student1")
+    assert submit(client, reason="1").status_code == 400  # 太短
+    assert submit(client, reason="aaaaaaaaaa").status_code == 400  # 只重複同一個字元
+
+
+def test_submit_accepts_full_leave_type_list(client, login, offline_db):
+    # offline_db：避免連到本機真的有在跑的 MySQL，把測試資料寫進正式資料庫
+    # 送出後馬上撤回：demo 示範模式的假單清單是跨測試共用的全域記憶體，
+    # 一次留著 7 筆不清掉，會把後面其他測試自己剛送出的假單擠出儀表板只顯示最近 5 筆的範圍
+    login("student1")
+    for t in ("公假疫苗", "心理假", "住院", "產假", "婚假", "朝會未到", "其他"):
+        res = submit(client, leave_type=t)
+        assert res.status_code == 201
+        client.delete(f"/api/student/leave-requests/{res.get_json()['data']['id']}")
 
 
 def test_only_students_can_submit(client, login):

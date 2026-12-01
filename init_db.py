@@ -467,6 +467,22 @@ def init_database():
               CONSTRAINT `fk_sched_student` FOREIGN KEY (`student_id`) REFERENCES `students` (`student_id`) ON DELETE CASCADE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         """)
+
+        # class_schedule 補上 activity_type / allow_retake_overlap (既有資料庫升級用，已存在就略過)
+        # ⚠️ 這兩個欄位沒補上時 MySQLDashboardSource.is_available() 的檢查會連不過，
+        #    導致整個儀表板 (課表/公告/作業/請假) 悄悄退回示範資料，不會報錯也看不出來
+        for column, definition in (
+            ("activity_type", "varchar(20) NOT NULL DEFAULT 'class'"),
+            ("allow_retake_overlap", "tinyint(1) NOT NULL DEFAULT 0"),
+        ):
+            cursor.execute("""
+                SELECT COUNT(*) FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'class_schedule' AND COLUMN_NAME = %s
+            """, (column,))
+            if cursor.fetchone()[0] == 0:
+                cursor.execute(f"ALTER TABLE `class_schedule` ADD COLUMN `{column}` {definition}")
+                print(f"✅ class_schedule 已新增 {column} 欄位")
+
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS `announcements` (
               `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -521,7 +537,7 @@ def init_database():
             CREATE TABLE IF NOT EXISTS `leave_requests` (
               `id` int(11) NOT NULL AUTO_INCREMENT,
               `student_id` varchar(20) NOT NULL,
-              `leave_type` enum('病假','事假','公假','喪假','生理假') NOT NULL,
+              `leave_type` enum('病假','事假','公假','公假疫苗','喪假','生理假','心理假','住院','產假','婚假','朝會未到','其他') NOT NULL,
               `start_date` date NOT NULL,
               `end_date` date NOT NULL,
               `periods` varchar(50) DEFAULT NULL COMMENT '節次，例如 3-4',
@@ -533,6 +549,35 @@ def init_database():
               KEY `idx_leave_student` (`student_id`, `submitted_at`),
               CONSTRAINT `fk_leave_student` FOREIGN KEY (`student_id`) REFERENCES `students` (`student_id`) ON DELETE CASCADE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        """)
+
+        # 請假表補上附加證明 (既有資料庫升級用，已存在就略過)
+        for column, definition in (
+            ("attachment_url", "varchar(255) DEFAULT NULL"),
+            ("attachment_name", "varchar(255) DEFAULT NULL"),
+        ):
+            cursor.execute("""
+                SELECT COUNT(*) FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'leave_requests' AND COLUMN_NAME = %s
+            """, (column,))
+            if cursor.fetchone()[0] == 0:
+                cursor.execute(f"ALTER TABLE `leave_requests` ADD COLUMN `{column}` {definition}")
+                print(f"✅ leave_requests 已新增 {column} 欄位")
+
+        # 出校/返校時間後來決定不需要，既有資料庫若還有這兩欄就清掉 (沒有就略過)
+        for column in ("out_time", "return_time"):
+            cursor.execute("""
+                SELECT COUNT(*) FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'leave_requests' AND COLUMN_NAME = %s
+            """, (column,))
+            if cursor.fetchone()[0] > 0:
+                cursor.execute(f"ALTER TABLE `leave_requests` DROP COLUMN `{column}`")
+                print(f"✅ leave_requests 已移除不需要的 {column} 欄位")
+
+        # 假別補齊跟校方請假系統一致的完整選項 (既有資料庫升級用；MODIFY COLUMN 本身就是冪等的，重跑沒差)
+        cursor.execute("""
+            ALTER TABLE `leave_requests`
+            MODIFY COLUMN `leave_type` enum('病假','事假','公假','公假疫苗','喪假','生理假','心理假','住院','產假','婚假','朝會未到','其他') NOT NULL
         """)
 
         # 獎助學金比對：students 補上需要的欄位 (既有資料庫升級用，已存在就略過)

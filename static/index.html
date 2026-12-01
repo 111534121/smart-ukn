@@ -457,6 +457,16 @@
             color: #003377;
         }
 
+        /* 點了之後瀏覽器預設會留一圈藍色外框 (不是取消置頂，只是按鈕本身的點擊焦點樣式)；
+           用鍵盤 Tab 切換時仍保留外框方便操作，滑鼠點擊就不留痕跡 */
+        .service-tile:focus {
+            outline: none;
+        }
+        .service-tile:focus-visible {
+            outline: 2px solid #5b86c0;
+            outline-offset: 1px;
+        }
+
         .service-pin {
             position: absolute;
             top: 1px;
@@ -793,39 +803,64 @@
                     <div id="dashLeaveCard" class="rounded border border-slate-200 p-4 space-y-3">
                         <h3 class="font-bold text-slate-900 text-sm flex items-center justify-between">
                             <span>我的請假</span>
-                            <button type="button" id="leaveFormToggle" onclick="toggleLeaveForm()"
+                            <button type="button" id="leaveFormToggle" onclick="openLeaveModal()"
                                 class="hidden text-xs font-semibold text-ukn-700 hover:underline">＋ 線上請假</button>
                         </h3>
-                        <form id="leaveForm" onsubmit="submitLeaveRequest(event)"
-                            class="hidden space-y-2 rounded border border-ukn-200 bg-ukn-50/50 p-3 text-xs">
-                            <div class="grid grid-cols-2 gap-2">
+                        <ul id="dashLeaveList" class="space-y-2"></ul>
+                    </div>
+                </div>
+
+                <!-- 線上請假：全螢幕彈窗 (選日期後下面會顯示那天的真實課表，用勾的選節次) -->
+                <div id="leaveModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+                    onclick="if (event.target === this) closeLeaveModal()">
+                    <div class="bg-white w-full sm:max-w-lg rounded-t-lg sm:rounded-lg shadow-xl max-h-[92vh] flex flex-col">
+                        <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+                            <h3 class="ukn-title font-bold text-slate-900">線上請假</h3>
+                            <button type="button" onclick="closeLeaveModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+                        </div>
+                        <form id="leaveForm" onsubmit="submitLeaveRequest(event)" class="overflow-y-auto p-5 space-y-3 text-sm">
+                            <div class="grid grid-cols-2 gap-3">
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">假別</span>
-                                    <select id="leaveType"
+                                    <select id="leaveType" onchange="onLeaveTypeChange()"
                                         class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white">
                                         <option>病假</option>
                                         <option>事假</option>
                                         <option>公假</option>
+                                        <option>公假疫苗</option>
                                         <option>喪假</option>
                                         <option>生理假</option>
-                                    </select></label>
-                                <label class="space-y-1"><span class="block font-semibold text-slate-700">節次 (選填)</span>
-                                    <input id="leavePeriods" placeholder="例如 3-4"
-                                        class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                        <option>心理假</option>
+                                        <option>住院</option>
+                                        <option>產假</option>
+                                        <option>婚假</option>
+                                        <option>朝會未到</option>
+                                        <option>其他</option>
+                                    </select>
+                                    <span class="block text-[11px] text-slate-400 mt-0.5">只有病假能當天請，其他假別請提前至少一天申請</span></label>
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">開始日期</span>
-                                    <input id="leaveStart" type="date" required
+                                    <input id="leaveStart" type="date" required onchange="onLeaveStartChange()"
                                         class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">結束日期</span>
                                     <input id="leaveEnd" type="date"
                                         class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
                             </div>
+                            <div>
+                                <span class="block font-semibold text-slate-700 mb-1">節次 (選填，照開始日期當天的課表勾選)</span>
+                                <input type="hidden" id="leavePeriods">
+                                <div id="leavePeriodPicker" class="rounded border border-slate-200 divide-y divide-slate-100 text-xs max-h-64 overflow-y-auto">
+                                    <p class="text-slate-400 px-3 py-2">請先選開始日期</p>
+                                </div>
+                            </div>
                             <label class="block space-y-1"><span class="block font-semibold text-slate-700">事由</span>
-                                <input id="leaveReason" required maxlength="255" placeholder="例如：發燒就醫"
+                                <input id="leaveReason" required minlength="2" maxlength="255" placeholder="例如：發燒就醫"
                                     class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                            <label class="block space-y-1"><span class="block font-semibold text-slate-700">附加證明 (選填，PDF／JPG／PNG／WEBP)</span>
+                                <input id="leaveAttachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp"
+                                    class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white text-xs"></label>
                             <p id="leaveFormMsg" class="hidden"></p>
                             <button type="submit"
                                 class="w-full py-2 rounded bg-ukn-800 hover:bg-ukn-900 text-white font-bold">送出假單</button>
                         </form>
-                        <ul id="dashLeaveList" class="space-y-2"></ul>
                     </div>
                 </div>
             </section>
@@ -2558,7 +2593,6 @@
 
             // 請假
             const leaveTone = { '待審核': 'bg-amber-50 border-amber-200 text-amber-900', '已核准': 'bg-emerald-50 border-emerald-200 text-emerald-800', '已退回': 'bg-rose-50 border-rose-200 text-rose-800' };
-            const leaveLink = studentLinksCache.find(l => l.title === '學生請假系統' && l.url && l.url !== '#');
             document.getElementById('dashLeaveList').innerHTML = (lv.items.length
                 ? lv.items.map(r => {
                     const range = r.start_date === r.end_date ? r.start_date.slice(5).replace('-', '/') : `${r.start_date.slice(5).replace('-', '/')}–${r.end_date.slice(5).replace('-', '/')}`;
@@ -2570,12 +2604,12 @@
                             </div>
                             <div class="text-xs text-slate-500 flex justify-between gap-2"><span>${escapeHtml(r.reason || '')}</span>
                                 ${r.status === '待審核' && dashboardCanMarkRead ? `<button type="button" onclick="cancelLeaveRequest(${Number(r.id)})" class="text-slate-500 hover:text-rose-700 whitespace-nowrap">撤回</button>` : ''}</div>
+                            ${r.attachment_url ? `<a href="${escapeHtml(r.attachment_url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-ukn-700 font-semibold hover:underline">📎 ${escapeHtml(r.attachment_name || '附加證明')}</a>` : ''}
                             ${r.review_note ? `<div class="text-xs text-rose-700 mt-0.5">審核意見：${escapeHtml(r.review_note)}</div>` : ''}
                         </li>`;
                 }).join('')
                 : '<li class="text-xs text-slate-400">本平台目前沒有請假紀錄；校方請假系統不會自動同步至此。</li>')
-                + ((d.external_leave_snapshot || []).length ? `<li class="mt-3 border-t border-slate-200 pt-3"><div class="text-xs font-bold text-ukn-800">校方請假畫面紀錄（截圖手動匯入，非即時同步）</div><div class="text-[11px] text-slate-500">僅供本人核對；最新結果請以校方請假系統為準。</div></li>` + d.external_leave_snapshot.map(r => `<li class="rounded border border-slate-200 px-3 py-2"><div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold text-slate-900">${escapeHtml(r.leave_type)} · ${escapeHtml(r.start_date)}${r.end_date !== r.start_date ? ' 至 ' + escapeHtml(r.end_date) : ''}</span><span class="text-[11px] border rounded px-1.5 py-0.5 ${leaveTone['已核准']}">${escapeHtml(r.status)}</span></div><div class="text-[11px] text-slate-500">校方假單編號 ${escapeHtml(r.external_id)}</div></li>`).join('') : '')
-                + (leaveLink ? `<li><a href="${escapeHtml(leaveLink.url)}" target="_blank" rel="noopener noreferrer" class="text-xs text-ukn-700 font-semibold hover:underline">前往學生請假系統 ↗</a></li>` : '');
+                + ((d.external_leave_snapshot || []).length ? `<li class="mt-3 border-t border-slate-200 pt-3"><div class="text-xs font-bold text-ukn-800">校方請假畫面紀錄（截圖手動匯入，非即時同步）</div><div class="text-[11px] text-slate-500">僅供本人核對；最新結果請以校方請假系統為準。</div></li>` + d.external_leave_snapshot.map(r => `<li class="rounded border border-slate-200 px-3 py-2"><div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold text-slate-900">${escapeHtml(r.leave_type)} · ${escapeHtml(r.start_date)}${r.end_date !== r.start_date ? ' 至 ' + escapeHtml(r.end_date) : ''}</span><span class="text-[11px] border rounded px-1.5 py-0.5 ${leaveTone['已核准']}">${escapeHtml(r.status)}</span></div><div class="text-[11px] text-slate-500">校方假單編號 ${escapeHtml(r.external_id)}</div></li>`).join('') : '');
         }
 
         async function onAnnouncementToggle(el) {
@@ -2623,11 +2657,72 @@
         // 線上請假 (學生) 與請假審核 (老師/教職員/管理員)
         const LEAVE_REVIEW_ROLES = ['老師', '教職員', '管理員'];
 
-        function toggleLeaveForm() {
-            const form = document.getElementById('leaveForm');
-            form.classList.toggle('hidden');
-            if (!form.classList.contains('hidden') && !document.getElementById('leaveStart').value) {
-                document.getElementById('leaveStart').value = new Date().toLocaleDateString('sv-SE');
+        function openLeaveModal() {
+            document.getElementById('leaveModal').classList.remove('hidden');
+            const startInput = document.getElementById('leaveStart'), endInput = document.getElementById('leaveEnd');
+            const min = leaveMinStartDate();
+            startInput.min = min;
+            endInput.min = min;
+            if (!startInput.value) {
+                startInput.value = min;
+                onLeaveStartChange();
+            }
+        }
+        function closeLeaveModal() {
+            document.getElementById('leaveModal').classList.add('hidden');
+        }
+        // 只有病假可以當天請 (臨時生病)；其他假別都要提前一天 (跟後端的檢查規則一致)
+        function leaveMinStartDate() {
+            const base = new Date();
+            if (document.getElementById('leaveType').value !== '病假') base.setDate(base.getDate() + 1);
+            return base.toLocaleDateString('sv-SE');
+        }
+        function onLeaveTypeChange() {
+            const startInput = document.getElementById('leaveStart');
+            const min = leaveMinStartDate();
+            startInput.min = min;
+            if (startInput.value && startInput.value < min) {
+                startInput.value = min;
+                onLeaveStartChange();
+            }
+        }
+        // 開始日期一選：結束日期的最小值跟著變 (不能選比開始日期更早的結束日期)，並重新抓那天的課表給他勾節次
+        async function onLeaveStartChange() {
+            const startInput = document.getElementById('leaveStart'), endInput = document.getElementById('leaveEnd');
+            endInput.min = startInput.value || endInput.min;
+            await loadLeavePeriodPicker();
+        }
+        async function loadLeavePeriodPicker() {
+            const picker = document.getElementById('leavePeriodPicker');
+            const dateStr = document.getElementById('leaveStart').value;
+            document.getElementById('leavePeriods').value = '';
+            if (!dateStr) { picker.innerHTML = '<p class="text-slate-400 px-3 py-2">請先選開始日期</p>'; return; }
+            picker.innerHTML = '<p class="text-slate-400 px-3 py-2">課表讀取中…</p>';
+            try {
+                const res = await fetch(`/api/student/leave-requests/day-schedule?date=${encodeURIComponent(dateStr)}`);
+                const data = await res.json();
+                if (!res.ok || data.status !== 'success') { picker.innerHTML = '<p class="text-rose-500 px-3 py-2">課表讀取失敗</p>'; return; }
+                picker.innerHTML = data.data.map(p => `
+                    <label class="flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" value="${p.period}" onchange="onLeavePeriodToggle()" class="leave-period-check">
+                        <span class="font-semibold text-slate-700 w-10">第${p.period}節</span>
+                        <span class="text-slate-400 w-24 text-[11px] whitespace-nowrap">${p.start_time ? `${p.start_time}-${p.end_time}` : ''}</span>
+                        <span class="text-slate-500">${escapeHtml(p.course_name || '（無課）')}</span>
+                    </label>`).join('') || '<p class="text-slate-400 px-3 py-2">當天沒有排課</p>';
+            } catch (err) {
+                picker.innerHTML = '<p class="text-rose-500 px-3 py-2">課表讀取失敗，請稍後再試</p>';
+            }
+        }
+        // 只能選連續一段：勾選後把最小~最大之間的節次全部一起勾起來，不會出現中間漏勾的狀況
+        function onLeavePeriodToggle() {
+            const boxes = [...document.querySelectorAll('.leave-period-check')];
+            const checked = boxes.filter(b => b.checked).map(b => Number(b.value));
+            if (checked.length) {
+                const lo = Math.min(...checked), hi = Math.max(...checked);
+                boxes.forEach(b => { b.checked = Number(b.value) >= lo && Number(b.value) <= hi; });
+                document.getElementById('leavePeriods').value = lo === hi ? `${lo}` : `${lo}-${hi}`;
+            } else {
+                document.getElementById('leavePeriods').value = '';
             }
         }
 
@@ -2639,17 +2734,16 @@
 
         async function submitLeaveRequest(e) {
             e.preventDefault();
-            const payload = {
-                leave_type: document.getElementById('leaveType').value,
-                start_date: document.getElementById('leaveStart').value,
-                end_date: document.getElementById('leaveEnd').value || document.getElementById('leaveStart').value,
-                periods: document.getElementById('leavePeriods').value.trim(),
-                reason: document.getElementById('leaveReason').value.trim()
-            };
+            const payload = new FormData();
+            payload.set('leave_type', document.getElementById('leaveType').value);
+            payload.set('start_date', document.getElementById('leaveStart').value);
+            payload.set('end_date', document.getElementById('leaveEnd').value || document.getElementById('leaveStart').value);
+            payload.set('periods', document.getElementById('leavePeriods').value.trim());
+            payload.set('reason', document.getElementById('leaveReason').value.trim());
+            const file = document.getElementById('leaveAttachment').files[0];
+            if (file) payload.set('attachment', file);
             try {
-                const res = await fetch('/api/student/leave-requests', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-                });
+                const res = await fetch('/api/student/leave-requests', { method: 'POST', body: payload });
                 const data = await res.json();
                 if (res.status === 401 || res.status === 403) {
                     // 常見原因：在別的分頁登出或換成老師/行政帳號，這頁還停在學生畫面
@@ -2664,7 +2758,9 @@
                 showLeaveFormMsg(data.message || (res.ok ? '已送出' : '送出失敗'), res.ok);
                 if (res.ok) {
                     e.target.reset();
+                    document.getElementById('leavePeriodPicker').innerHTML = '<p class="text-slate-400 px-3 py-2">請先選開始日期</p>';
                     loadDashboard();
+                    closeLeaveModal();
                 }
             } catch (err) {
                 showLeaveFormMsg('連不上系統，請稍後再試', false);
@@ -2700,6 +2796,7 @@
                                 <span class="text-[11px] border rounded px-1.5 py-0.5 ${tone[r.status] || ''}">${escapeHtml(r.status)}</span>
                             </div>
                             <div class="text-xs text-slate-700">${escapeHtml(r.leave_type)} · ${range}${r.periods ? ` 第 ${escapeHtml(r.periods)} 節` : ''} · ${escapeHtml(r.reason || '')}</div>
+                            ${r.attachment_url ? `<a href="${escapeHtml(r.attachment_url)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] text-ukn-700 font-semibold hover:underline">📎 ${escapeHtml(r.attachment_name || '附加證明')}</a>` : ''}
                             <div class="text-[11px] text-slate-400">送出時間 ${escapeHtml(r.submitted_at)}</div>
                             ${r.review_note ? `<div class="text-xs text-slate-600">審核意見：${escapeHtml(r.review_note)}</div>` : ''}
                             ${r.status === '待審核' ? `
@@ -4494,9 +4591,9 @@
         // 分頁切換 switchTab()：見 campus-shell.js (同步網址 #hash、選單反白、分頁第一次打開時才載入資料)
     </script>
     <script src="/js/field-validate.js"></script>
-    <script src="/js/campus-shell.js?v=20261201-links-name"></script>
-    <script src="/js/home-portal.js?v=51"></script>
-    <script src="/js/campus-access.js?v=49"></script>
+    <script src="/js/campus-shell.js?v=20261201-merge"></script>
+    <script src="/js/home-portal.js?v=52"></script>
+    <script src="/js/campus-access.js?v=50"></script>
     <script src="/js/campus-features.js?v=20261130-cert-select"></script>
     <script src="/js/campus-life.js?v=20261128-merge"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>

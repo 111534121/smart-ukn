@@ -1,6 +1,8 @@
 """老師 / 行政人員的待辦通知 (右上角鈴鐺)：有事要處理時出現，處理完自動消失"""
+from datetime import date, timedelta
 
-LEAVE = {"leave_type": "病假", "start_date": "2026-10-20", "end_date": "2026-10-20", "periods": "1-2", "reason": "ALERT-看醫生"}
+_TOMORROW = (date.today() + timedelta(days=1)).isoformat()
+LEAVE = {"leave_type": "病假", "start_date": _TOMORROW, "end_date": _TOMORROW, "periods": "1-2", "reason": "ALERT-看醫生"}
 
 
 def alerts(client, login, user):

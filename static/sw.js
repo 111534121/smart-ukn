@@ -1,11 +1,11 @@
 // Smart UKN Service Worker：讓網站可加到手機桌面，並在斷線時仍能開啟首頁外殼
 // 更新頁面或靜態檔後請遞增版本號，舊快取會在 activate 時清除
-const CACHE_VERSION = 'smart-ukn-v82';
+const CACHE_VERSION = 'smart-ukn-v87';
 const APP_SHELL = [
     '/',
     '/login',
     '/manifest.json',
-    '/js/campus-access.js?v=49',
+    '/js/campus-access.js?v=50',
     '/css/campus-access.css?v=47',
     '/img/ukn-logo.png',
     '/img/icon-192.png',

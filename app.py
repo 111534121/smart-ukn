@@ -26,7 +26,7 @@ import threading
 import time
 from collections import deque
 from io import StringIO
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from attendance.sources import MemoryAttendanceSource, MySQLAttendanceSource, VALID_TYPES as ATTENDANCE_TYPES
 from attendance.policy import summarize_attendance
 from attendance.notify import send_pending_notifications, get_mailer, campus_email, NOTIFY_SUBJECT
@@ -4529,7 +4529,7 @@ def mark_announcement_read(announcement_id):
 #      老師只能審核自己導師班學生的假單；教職員/管理員可審核全校
 # ==========================================
 
-LEAVE_TYPES = ("病假", "事假", "公假", "喪假", "生理假")
+LEAVE_TYPES = ("病假", "事假", "公假", "公假疫苗", "喪假", "生理假", "心理假", "住院", "產假", "婚假", "朝會未到", "其他")
 LEAVE_REVIEW_RESULTS = ("已核准", "已退回")
 LEAVE_REVIEW_ROLES = ("老師", "教職員", "管理員", "系統管理員")
 LEAVE_NOTIFY_SUBJECT = "【康寧大學】請假審核結果通知"
@@ -4549,10 +4549,36 @@ def notify_leave_result(student_id):
     except Exception:
         return False
 
+LEAVE_ATTACHMENT_EXTENSIONS = {"pdf", "png", "jpg", "jpeg", "webp"}
+
+@app.route("/api/student/leave-requests/day-schedule", methods=["GET"])
+@role_required("學生")
+def leave_request_day_schedule():
+    """請假表單用：選好日期後，列出那天(依星期幾比對課表) 每一節課的課名，讓學生用勾的選節次，不用自己猜節次編號"""
+    date_str = request.args.get("date", "").strip()
+    try:
+        d = datetime.strptime(date_str, "%Y-%m-%d").date()
+    except ValueError:
+        return jsonify({"status": "error", "message": "日期格式須為 YYYY-MM-DD"}), 400
+    student_id = session["student_id"]
+    class_name = student_class_name(student_id)
+    rows = [r for r in get_dashboard_source().list_schedule(class_name, student_id) if r["weekday"] == d.isoweekday()]
+    periods = {}
+    for r in rows:
+        for p in range(r["period_start"], r["period_end"] + 1):
+            periods[p] = r["course_name"]
+    max_period = max([8] + list(periods.keys()))
+    data = [{"period": p, "course_name": periods.get(p, ""),
+             "start_time": dashboard_demo.PERIOD_TIMES.get(p, ("", ""))[0],
+             "end_time": dashboard_demo.PERIOD_TIMES.get(p, ("", ""))[1]}
+            for p in range(1, max_period + 1)]
+    return jsonify({"status": "success", "data": data}), 200
+
 @app.route("/api/student/leave-requests", methods=["POST"])
 @role_required("學生")
 def submit_leave_request():
-    data = request.get_json(silent=True) or {}
+    # 前端有附加證明時會送 multipart/form-data；沒有的話(或舊版呼叫方式)仍相容純 JSON
+    data = request.form if request.form or request.files else (request.get_json(silent=True) or {})
     leave_type = str(data.get("leave_type", "")).strip()
     start_date = str(data.get("start_date", "")).strip()
     end_date = str(data.get("end_date", "")).strip() or start_date
@@ -4566,18 +4592,39 @@ def submit_leave_request():
         end = datetime.strptime(end_date, "%Y-%m-%d").date()
     except ValueError:
         return jsonify({"status": "error", "message": "日期格式須為 YYYY-MM-DD"}), 400
+    # 只有病假可以當天請 (臨時生病)；其他假別都算可以事先規劃，至少要提前一天申請
+    earliest_start = date.today() if leave_type == "病假" else date.today() + timedelta(days=1)
+    if start < earliest_start:
+        message = "開始日期不能選今天以前的日期" if leave_type == "病假" else "病假以外的假別須提前至少一天申請，開始日期最早只能選明天"
+        return jsonify({"status": "error", "message": message}), 400
     if end < start:
         return jsonify({"status": "error", "message": "結束日期不可早於開始日期"}), 400
     if (end - start).days > 30:
         return jsonify({"status": "error", "message": "單次請假不可超過 30 天，長期請假請洽生輔組"}), 400
-    if periods and not re.fullmatch(r"\d{1,2}(-\d{1,2})?", periods):
-        return jsonify({"status": "error", "message": "節次格式例如 3 或 3-4"}), 400
+    if periods:
+        m = re.fullmatch(r"([1-9])(?:-([1-9]))?", periods)
+        if not m or (m.group(2) and int(m.group(2)) < int(m.group(1))):
+            return jsonify({"status": "error", "message": "節次格式例如 3 或 3-4，範圍須為 1-9 且結束節次不可小於開始節次"}), 400
     if not reason:
         return jsonify({"status": "error", "message": "請填寫請假事由"}), 400
+    if len(reason) < 2:
+        return jsonify({"status": "error", "message": "請假事由請至少輸入 2 個字"}), 400
+    if len(set(reason)) == 1:
+        return jsonify({"status": "error", "message": "請假事由不能只是重複同一個字元"}), 400
+    attachment_url = attachment_name = None
+    file_obj = request.files.get("attachment")
+    if file_obj and file_obj.filename:
+        ext = file_obj.filename.rsplit(".", 1)[-1].lower() if "." in file_obj.filename else ""
+        if ext not in LEAVE_ATTACHMENT_EXTENSIONS:
+            return jsonify({"status": "error", "message": "附加證明僅限 PDF、JPG、PNG、WEBP 格式"}), 400
+        attachment_url, attachment_name, _ = save_uploaded_file(file_obj, prefix=f"leave_{session['student_id']}")
+        if not attachment_url:
+            return jsonify({"status": "error", "message": "附加證明格式不支援，僅限 PDF、JPG、PNG、WEBP"}), 400
 
     try:
         record = get_dashboard_source().add_leave_request(
-            session["student_id"], leave_type, start_date, end_date, periods, reason[:255])
+            session["student_id"], leave_type, start_date, end_date, periods, reason[:255],
+            attachment_url=attachment_url, attachment_name=attachment_name)
     except Exception as e:
         return jsonify({"status": "error", "message": f"送出失敗：{e}"}), 500
     return jsonify({"status": "success", "message": "假單已送出，等待導師審核", "data": record}), 201

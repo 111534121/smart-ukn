@@ -89,6 +89,11 @@ function openModal(title, html, wide = false) {
 function closeModal() {
     document.getElementById('uiModal').classList.add('hidden');
     document.body.style.overflow = '';
+    // 關掉「綁定 LINE」視窗時順便重新整理置頂區塊的狀態，不用手動重新整理整個頁面
+    if (lineBindModalOpen) {
+        lineBindModalOpen = false;
+        loadPinned();
+    }
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeMegaPanel(); } });
 
@@ -329,7 +334,10 @@ async function loadPinned() {
 
 // ---------- 綁定 LINE：取代碼，在 LINE「設定常用功能」輸入即可同步置頂清單 ----------
 
+let lineBindModalOpen = false;
+
 async function openLineBindModal() {
+    lineBindModalOpen = true;
     openModal('綁定 LINE', '<div class="text-sm text-slate-500">取得代碼中…</div>');
     try {
         const res = await api('/api/line/bind/start', { method: 'POST' });
@@ -382,6 +390,8 @@ function renderServices() {
             <div class="text-xs font-bold text-slate-600 mb-2">${g}</div>
             <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">${FEATURES.filter(f => f.group === g).map(serviceTile).join('')}</div>
         </div>`).join('');
+    // 置頂清單變動時，上面的「常用服務捷徑」也要跟著重新濾掉已置頂的項目，兩邊才不會一直重複
+    if (typeof selectPortalAudience === 'function' && typeof portalAudience === 'string') selectPortalAudience(portalAudience);
 }
 
 function toggleAllServices() {
