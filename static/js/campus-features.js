@@ -290,16 +290,16 @@ async function loadPlan() {
     } catch (e) { body.innerHTML = `<div class="text-rose-700 text-sm">${esc(e.message)}</div>`; return; }
     // 存過就照存的；沒存過就把專業必修自動排進去 (同一門課有兩班時挑第一個能選、不衝堂的班)
     planChosen = new Set(planSaved ? planSaved.offering_ids.filter(id => planOfferings.some(o => o.offering_id === id)) : []);
-    if (!planSaved) {
-        planOfferings.filter(o => o.course_type === PLAN_AUTO_TYPE).forEach(o => {
-            if (!planBlockReason(o)) planChosen.add(o.offering_id);
-        });
-    }
+    // 必修 (專業必修、共同必修) 一律推薦排進去：每門課挑一個能選、不衝堂的班；存過的選課少了必修也會補上
+    planOfferings.filter(o => planIsRequired(o)).forEach(o => {
+        const has = [...planChosen].some(id => planOfferings.find(x => x.offering_id === id)?.course_id === o.course_id);
+        if (!has && !planBlockReason(o)) planChosen.add(o.offering_id);
+    });
     const groups = {};
     planOfferings.forEach(o => { (groups[o.course_type || '其他'] = groups[o.course_type || '其他'] || []).push(o); });
     body.innerHTML = `
         <div class="lg:col-span-3 space-y-4">
-            ${isStudentLoggedIn() ? `<div class="text-xs text-slate-600 bg-ukn-50 border border-ukn-100 rounded px-3 py-2">已自動帶入 ${esc(currentUser.full_name)} 的歷年成績：已及格、擋修、衝堂的課會標紅色不能選。${planSaved ? `已帶入你 ${esc(planSaved.saved_at)} 儲存的選課。` : '專業必修已自動排進課表（共同必修由行政人員安排），選好後按右邊的「儲存選課」。'}</div>`
+            ${isStudentLoggedIn() ? `<div class="text-xs text-slate-600 bg-ukn-50 border border-ukn-100 rounded px-3 py-2">已自動帶入 ${esc(currentUser.full_name)} 的歷年成績：已及格、擋修、衝堂的課會標紅色不能選。${planSaved ? `已帶入你 ${esc(planSaved.saved_at)} 儲存的選課。` : '必修課已自動排進課表（標「必修・推薦」，不能取消），選好後按右邊的「儲存選課」。'}</div>`
                 : `<details class="rounded border border-slate-200 bg-slate-50 p-3"><summary class="cursor-pointer text-xs font-semibold text-slate-700">未登入：先勾選你已經通過的課（登入學生帳號會自動帶入）</summary>
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mt-2">${planCourses.map(c => `<label class="text-xs flex items-center gap-1.5"><input type="checkbox" onchange="togglePlanPassed('${esc(c.course_id)}', this.checked)"> ${esc(c.course_name)}</label>`).join('')}</div></details>`}
             ${!planOfferings.length ? '<div class="rounded border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">下學期開的課你都已經修過了 👍</div>' : ''}
@@ -311,7 +311,7 @@ async function loadPlan() {
                             <label id="plan-off-${esc(o.offering_id)}" class="flex items-start gap-2.5 rounded border border-slate-200 bg-white px-3 py-2 cursor-pointer hover:border-ukn-400">
                                 <input type="checkbox" class="mt-1" ${planChosen.has(o.offering_id) ? 'checked' : ''} onchange="togglePlanOffering('${esc(o.offering_id)}', this.checked)">
                                 <span class="min-w-0">
-                                    <span class="block text-sm font-semibold text-slate-900">${esc(o.course_name)} <span class="text-[11px] font-normal text-slate-500">${esc(o.offering_id)} · ${o.credits} 學分</span>${o.course_type === PLAN_AUTO_TYPE ? ' <span class="text-[10px] font-bold text-ukn-700 border border-ukn-200 rounded px-1">必修</span>' : ''}</span>
+                                    <span class="block text-sm font-semibold text-slate-900">${esc(o.course_name)} <span class="text-[11px] font-normal text-slate-500">${esc(o.offering_id)} · ${o.credits} 學分</span>${planIsRequired(o) ? ' <span class="text-[10px] font-bold text-ukn-700 border border-ukn-200 rounded px-1">必修・推薦</span>' : ''}</span>
                                     <span class="block text-[11px] text-slate-500">${esc(o.slot)} · ${esc(o.classroom)} · ${esc(o.teacher)}${o.prerequisite_name ? ` · 先修：${esc(o.prerequisite_name)}` : ''}</span>
                                     <span data-plan-block class="block"></span>
                                     <span data-plan-flag class="block"></span>
@@ -334,6 +334,8 @@ function planEmptyResult() {
 
 // 這門課現在能不能選。固定的：已及格、擋修 (登入學生由後端算好 o.blocked；未登入用自己勾的「已通過」判斷)；
 // 跟已選的課有關的：同一門課已選了另一班、跟已選的課衝堂
+function planIsRequired(o) { return Number(o.is_required) === 1 || o.course_type === PLAN_AUTO_TYPE || o.course_type === '共同必修'; }
+
 function planBlockReason(o) {
     if (o.blocked) return o.blocked;
     if (!isStudentLoggedIn()) {
@@ -344,7 +346,10 @@ function planBlockReason(o) {
         if (id === o.offering_id) continue;
         const c = planOfferings.find(x => x.offering_id === id);
         if (!c) continue;
-        if (c.course_id === o.course_id) return `已選了 ${c.offering_id}，要換班請先取消那一班`;
+        if (c.course_id === o.course_id) {
+            if (planIsRequired(o)) continue;  // 必修換班：直接勾另一班就會換過去
+            return `已選了 ${c.offering_id}，要換班請先取消那一班`;
+        }
         if (c.weekday === o.weekday && c.period_start <= o.period_end && o.period_start <= c.period_end) return `跟「${c.course_name}」（${c.slot}）衝堂`;
     }
     return null;
@@ -362,14 +367,17 @@ function refreshPlanBlocks() {
         const passed = reason === PLAN_PASSED;
         card.classList.toggle('hidden', passed && !chosen);
         const blocked = !!reason && !chosen;
+        const lockedRequired = chosen && !reason && planIsRequired(o);  // 必修不能取消，只能換班
         input.checked = chosen;
-        input.disabled = blocked;
+        input.disabled = blocked || lockedRequired;
         card.classList.toggle('border-rose-400', !!reason);
         card.classList.toggle('bg-rose-50', blocked);
         card.classList.toggle('cursor-not-allowed', blocked);
         card.classList.toggle('cursor-pointer', !blocked);
+        const sections = planOfferings.filter(x => x.course_id === o.course_id).length;
         card.querySelector('[data-plan-block]').innerHTML = reason
-            ? `<span class="block text-[11px] font-bold text-rose-700 mt-0.5">🚫 ${esc(reason)}${chosen ? '（請取消）' : ''}</span>` : '';
+            ? `<span class="block text-[11px] font-bold text-rose-700 mt-0.5">🚫 ${esc(reason)}${chosen ? '（請取消）' : ''}</span>`
+            : lockedRequired ? `<span class="block text-[11px] font-bold text-ukn-700 mt-0.5">🔒 必修，系統已幫你排入，不能取消${sections > 1 ? '；要換班直接勾另一班' : ''}</span>` : '';
     });
     // 一個類別 (專業必修、專業選修…) 的課都藏起來了，標題也一起藏
     document.querySelectorAll('[data-plan-group]').forEach(g =>
@@ -378,7 +386,11 @@ function refreshPlanBlocks() {
 
 function togglePlanOffering(id, on) {
     const o = planOfferings.find(x => x.offering_id === id);
+    if (!on && o && planIsRequired(o)) { refreshPlanBlocks(); toast('必修課不能取消', 'error'); return; }
     if (on && o && planBlockReason(o)) { refreshPlanBlocks(); toast(planBlockReason(o), 'error'); return; }
+    if (on && o && planIsRequired(o)) {  // 必修換班：取消同一門課的另一班
+        planOfferings.filter(x => x.course_id === o.course_id && x.offering_id !== id).forEach(x => planChosen.delete(x.offering_id));
+    }
     on ? planChosen.add(id) : planChosen.delete(id);
     refreshPlanBlocks();
     renderPlanSaveBar();

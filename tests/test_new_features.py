@@ -355,3 +355,18 @@ def test_leave_blocked_during_calendar_break(client, login, monkeypatch):
     res3 = client.post("/api/student/leave-requests", json={
         "leave_type": "事假", "start_date": "2027-05-10", "end_date": "2027-05-10", "reason": "測試正常請假"})
     assert res3.status_code == 201
+
+
+def test_course_plan_treats_official_names_as_same_course():
+    """正式課名修過就算通過：一年英文 = 基礎英文、資訊科技 = 計算機概論、資料庫管理實務 = 資料庫系統概論"""
+    from campus.courses_ext import Passed
+    course_map = [
+        {"course_id": "5341519", "course_name": "一年英文"}, {"course_id": "5341519B", "course_name": "一年英文"},
+        {"course_id": "5341521", "course_name": "資訊科技"}, {"course_id": "5344109", "course_name": "資料庫管理實務(SQL)"},
+        {"course_id": "EN101", "course_name": "基礎英文(一)"}, {"course_id": "EN102", "course_name": "基礎英文(二)"},
+        {"course_id": "CS101", "course_name": "計算機概論"}, {"course_id": "CS302", "course_name": "資料庫系統概論"},
+        {"course_id": "CS301", "course_name": "演算法分析"},
+    ]
+    p = Passed({"5341519", "5341519B", "5341521", "5344109"}, course_map)
+    assert all(c in p for c in ("EN101", "EN102", "CS101", "CS302"))
+    assert "CS301" not in p
