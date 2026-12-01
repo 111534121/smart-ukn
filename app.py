@@ -4581,7 +4581,14 @@ def leave_request_day_schedule():
              "start_time": dashboard_demo.PERIOD_TIMES.get(p, ("", ""))[0],
              "end_time": dashboard_demo.PERIOD_TIMES.get(p, ("", ""))[1]}
             for p in range(1, max_period + 1)]
-    return jsonify({"status": "success", "data": data}), 200
+    # 連上行事曆：這天如果是國定假日/補假，提醒學生 (課表仍依平常星期幾顯示，沒有對應補課調整)
+    holiday_info = None
+    try:
+        from campus.calendar_ext import load_holidays
+        holiday_info = load_holidays(d.year).get(date_str)
+    except Exception:
+        pass
+    return jsonify({"status": "success", "data": data, "holiday_info": holiday_info}), 200
 
 @app.route("/api/student/leave-requests", methods=["POST"])
 @role_required("學生")

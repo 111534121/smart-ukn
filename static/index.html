@@ -817,6 +817,7 @@
                             </div>
                             <div>
                                 <span class="block font-semibold text-slate-700 mb-1">節次 (選填，照開始日期當天的課表勾選)</span>
+                                <p id="leaveHolidayNotice" class="hidden rounded bg-amber-50 border border-amber-200 text-amber-800 text-[11px] px-2.5 py-1.5 mb-1.5"></p>
                                 <input type="hidden" id="leavePeriods">
                                 <div id="leavePeriodPicker" class="rounded border border-slate-200 divide-y divide-slate-100 text-xs max-h-64 overflow-y-auto">
                                     <p class="text-slate-400 px-3 py-2">請先選開始日期</p>
@@ -2647,14 +2648,24 @@
         }
         async function loadLeavePeriodPicker() {
             const picker = document.getElementById('leavePeriodPicker');
+            const notice = document.getElementById('leaveHolidayNotice');
             const dateStr = document.getElementById('leaveStart').value;
             document.getElementById('leavePeriods').value = '';
+            notice.classList.add('hidden');
             if (!dateStr) { picker.innerHTML = '<p class="text-slate-400 px-3 py-2">請先選開始日期</p>'; return; }
             picker.innerHTML = '<p class="text-slate-400 px-3 py-2">課表讀取中…</p>';
             try {
                 const res = await fetch(`/api/student/leave-requests/day-schedule?date=${encodeURIComponent(dateStr)}`);
                 const data = await res.json();
                 if (!res.ok || data.status !== 'success') { picker.innerHTML = '<p class="text-rose-500 px-3 py-2">課表讀取失敗</p>'; return; }
+                // 行事曆上這天是放假日或補班補課日時提醒一下，課表仍照平常星期幾顯示 (學校目前未提供補課對應星期)
+                if (data.holiday_info) {
+                    const h = data.holiday_info;
+                    notice.textContent = h.is_holiday
+                        ? `📅 行事曆上這天是「${h.name}」，學校沒有上課，請確認是否還需要請假。`
+                        : `📅 行事曆上這天標注「${h.name}」（補班補課日），下方課表仍依平常星期幾顯示，實際上課內容請以導師公告為準。`;
+                    notice.classList.remove('hidden');
+                }
                 picker.innerHTML = data.data.map(p => `
                     <label class="flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 cursor-pointer">
                         <input type="checkbox" value="${p.period}" onchange="onLeavePeriodToggle()" class="leave-period-check">
