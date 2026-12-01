@@ -116,3 +116,61 @@ def test_student_can_cancel_only_own_pending(client, login):
 def test_review_requires_staff_role(client, login):
     login("student1")
     assert client.get("/api/leave-requests/review").status_code == 403
+
+
+def test_multiday_leave_escalates_through_approval_ladder(client, login, offline_db):
+    """3 天的事假依規定要老師過一關、行政人員再過一關才算核准 (對應學校請假辦法的逐級核准)"""
+    login("student1")
+    start = _TOMORROW
+    end = (date.today() + timedelta(days=3)).isoformat()
+    res = submit(client, leave_type="事假", start_date=start, end_date=end)
+    assert res.status_code == 201
+    assert "行政人員" in res.get_json()["message"]  # 送出時就提示要走幾關
+    leave_id = res.get_json()["data"]["id"]
+
+    login("teacher1")
+    pending = client.get("/api/leave-requests/review").get_json()["data"]
+    assert any(r["id"] == leave_id and r["stage_label"] == "老師" for r in pending)
+
+    res = client.post(f"/api/leave-requests/{leave_id}/review", json={"status": "已核准", "review_note": "同意"})
+    assert res.status_code == 200
+    assert res.get_json()["data"]["status"] == "待審核"  # 老師過關了但還沒核准完畢，等下一關
+    assert res.get_json()["data"]["approval_stage"] == 2
+
+    # 老師只能過第一關，這張假單已經進到第二關，老師自己不能再審一次
+    assert client.post(f"/api/leave-requests/{leave_id}/review", json={"status": "已核准"}).status_code == 403
+    # 老師看待審核清單時，已經過了自己這關的假單不會再出現
+    assert all(r["id"] != leave_id for r in client.get("/api/leave-requests/review").get_json()["data"])
+
+    login("staff1")  # 行政人員：第二關
+    pending2 = client.get("/api/leave-requests/review").get_json()["data"]
+    assert any(r["id"] == leave_id for r in pending2)
+    res = client.post(f"/api/leave-requests/{leave_id}/review", json={"status": "已核准", "review_note": "核准"})
+    assert res.status_code == 200
+    data = res.get_json()["data"]
+    assert data["status"] == "已核准"
+    assert len(data["stage_history"]) == 2
+    assert [h["role"] for h in data["stage_history"]] == ["老師", "行政人員"]
+
+
+def test_higher_rank_can_override_and_finalize_immediately(client, login):
+    """行政人員層級比老師高，1 天的假 (本來只要老師過) 行政人員也能直接核准定案"""
+    login("student1")
+    leave_id = submit(client).get_json()["data"]["id"]  # LEAVE 預設就是 1 天
+    login("staff1")
+    res = client.post(f"/api/leave-requests/{leave_id}/review", json={"status": "已核准", "review_note": "ok"})
+    assert res.status_code == 200
+    assert res.get_json()["data"]["status"] == "已核准"
+
+
+def test_multiday_leave_rejected_at_any_stage_finalizes(client, login):
+    """多關卡的假單在任何一關被退回就直接結案，不會跑完所有關卡"""
+    login("student1")
+    start = _TOMORROW
+    end = (date.today() + timedelta(days=3)).isoformat()
+    leave_id = submit(client, leave_type="事假", start_date=start, end_date=end).get_json()["data"]["id"]
+
+    login("teacher1")
+    res = client.post(f"/api/leave-requests/{leave_id}/review", json={"status": "已退回", "review_note": "請補證明"})
+    assert res.status_code == 200
+    assert res.get_json()["data"]["status"] == "已退回"

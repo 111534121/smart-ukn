@@ -2552,6 +2552,7 @@
                             </div>
                             <div class="text-xs text-slate-500 flex justify-between gap-2"><span>${escapeHtml(r.reason || '')}</span>
                                 ${r.status === '待審核' && dashboardCanMarkRead ? `<button type="button" onclick="cancelLeaveRequest(${Number(r.id)})" class="text-slate-500 hover:text-rose-700 whitespace-nowrap">撤回</button>` : ''}</div>
+                            ${r.status === '待審核' && r.total_stages > 1 ? `<div class="text-[11px] text-amber-700 mt-0.5">審核進度：第 ${r.approval_stage}／${r.total_stages} 關，目前等「${escapeHtml(r.stage_label)}」審核</div>` : ''}
                             ${r.attachment_url ? `<a href="${escapeHtml(r.attachment_url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-ukn-700 font-semibold hover:underline">📎 ${escapeHtml(r.attachment_name || '附加證明')}</a>` : ''}
                             ${r.review_note ? `<div class="text-xs text-rose-700 mt-0.5">審核意見：${escapeHtml(r.review_note)}</div>` : ''}
                         </li>`;
@@ -2754,6 +2755,7 @@
                                 <span class="text-[11px] border rounded px-1.5 py-0.5 ${tone[r.status] || ''}">${escapeHtml(r.status)}</span>
                             </div>
                             <div class="text-xs text-slate-700">${escapeHtml(r.leave_type)} · ${range}${r.periods ? ` 第 ${escapeHtml(r.periods)} 節` : ''} · ${escapeHtml(r.reason || '')}</div>
+                            ${r.total_stages > 1 ? `<div class="text-[11px] text-amber-700">多日請假逐級審核：第 ${r.approval_stage}／${r.total_stages} 關 (目前輪到「${escapeHtml(r.stage_label)}」)</div>` : ''}
                             ${r.attachment_url ? `<a href="${escapeHtml(r.attachment_url)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] text-ukn-700 font-semibold hover:underline">📎 ${escapeHtml(r.attachment_name || '附加證明')}</a>` : ''}
                             <div class="text-[11px] text-slate-400">送出時間 ${escapeHtml(r.submitted_at)}</div>
                             ${r.review_note ? `<div class="text-xs text-slate-600">審核意見：${escapeHtml(r.review_note)}</div>` : ''}

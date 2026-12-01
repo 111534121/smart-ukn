@@ -568,10 +568,12 @@ def init_database():
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         """)
 
-        # 請假表補上附加證明 (既有資料庫升級用，已存在就略過)
+        # 請假表補上附加證明、逐級審核進度 (既有資料庫升級用，已存在就略過)
         for column, definition in (
             ("attachment_url", "varchar(255) DEFAULT NULL"),
             ("attachment_name", "varchar(255) DEFAULT NULL"),
+            ("approval_stage", "int(11) NOT NULL DEFAULT 1 COMMENT '目前卡在第幾關 (依請假天數逐級核准)'"),
+            ("stage_history", "text DEFAULT NULL COMMENT '每一關誰、何時、核准或退回、意見 (JSON 陣列，NULL 視為空清單)'"),
         ):
             cursor.execute("""
                 SELECT COUNT(*) FROM information_schema.COLUMNS

@@ -7,6 +7,7 @@
 
 各方法回傳 dict 列表，日期欄位一律為字串 ("YYYY-MM-DD" 或 "YYYY-MM-DD HH:MM")。
 """
+import json
 from datetime import date, datetime
 
 
@@ -48,8 +49,10 @@ class DashboardSource:
         """審核用清單：student_ids 為 None 代表全校；status 為 None 代表不限狀態 (新到舊)"""
         raise NotImplementedError
 
-    def review_leave_request(self, leave_id, status, review_note):
-        """審核待審核的假單；假單不是待審核狀態時回傳 False (避免重複審核)"""
+    def review_leave_request(self, leave_id, status, review_note, next_stage, stage_history):
+        """審核目前這一關：status 為「待審核」代表核准後還要送下一關、「已核准」或「已退回」代表最終結果；
+        next_stage 為核准且還有下一關時的新關卡編號 (維持原值即為最終結果)；stage_history 為附加這筆後完整的審核紀錄清單。
+        假單不是待審核狀態時回傳 False (避免重複審核)"""
         raise NotImplementedError
 
     def cancel_leave_request(self, leave_id, student_id):
@@ -142,6 +145,7 @@ class MemoryDashboardSource(DashboardSource):
             "periods": periods, "reason": reason, "status": LEAVE_PENDING, "review_note": "",
             "submitted_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
             "attachment_url": attachment_url, "attachment_name": attachment_name,
+            "approval_stage": 1, "stage_history": [],
         }
         self._leave_requests.append(record)
         return dict(record)
@@ -155,11 +159,11 @@ class MemoryDashboardSource(DashboardSource):
                 if (student_ids is None or r["student_id"] in student_ids) and (status is None or r["status"] == status)]
         return sorted(rows, key=lambda r: r["submitted_at"], reverse=True)
 
-    def review_leave_request(self, leave_id, status, review_note):
+    def review_leave_request(self, leave_id, status, review_note, next_stage, stage_history):
         row = next((r for r in self._leave_requests if r["id"] == leave_id), None)
         if not row or row["status"] != LEAVE_PENDING:
             return False
-        row.update(status=status, review_note=review_note)
+        row.update(status=status, review_note=review_note, approval_stage=next_stage, stage_history=stage_history)
         return True
 
     def cancel_leave_request(self, leave_id, student_id):
@@ -247,15 +251,21 @@ class MySQLDashboardSource(DashboardSource):
         return [{**r, "due_at": _fmt(r["due_at"], with_time=True), "submitted": bool(r["submitted"])} for r in rows]
 
     _LEAVE_COLUMNS = ("id, student_id, leave_type, start_date, end_date, periods, reason, status, review_note, "
-                      "submitted_at, attachment_url, attachment_name")
+                      "submitted_at, attachment_url, attachment_name, approval_stage, stage_history")
 
     @staticmethod
     def _leave_row(r):
+        try:
+            history = json.loads(r["stage_history"]) if r.get("stage_history") else []
+        except ValueError:
+            history = []
         return {
             **r,
             "start_date": _fmt(r["start_date"]),
             "end_date": _fmt(r["end_date"]),
             "submitted_at": _fmt(r["submitted_at"], with_time=True),
+            "approval_stage": r.get("approval_stage") or 1,
+            "stage_history": history,
         }
 
     def list_leave_requests(self, student_id):
@@ -308,11 +318,13 @@ class MySQLDashboardSource(DashboardSource):
         """, tuple(params))
         return [self._leave_row(r) for r in rows]
 
-    def review_leave_request(self, leave_id, status, review_note):
+    def review_leave_request(self, leave_id, status, review_note, next_stage, stage_history):
         # WHERE status = 待審核：兩位審核者同時送出時只有第一位生效
         return self._query(
-            "UPDATE leave_requests SET status = %s, review_note = %s WHERE id = %s AND status = %s",
-            (status, review_note, leave_id, LEAVE_PENDING), write=True
+            "UPDATE leave_requests SET status = %s, review_note = %s, approval_stage = %s, stage_history = %s "
+            "WHERE id = %s AND status = %s",
+            (status, review_note, next_stage, json.dumps(stage_history, ensure_ascii=False), leave_id, LEAVE_PENDING),
+            write=True
         ) == 1
 
     def cancel_leave_request(self, leave_id, student_id):

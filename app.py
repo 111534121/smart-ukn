@@ -4667,6 +4667,11 @@ def get_student_dashboard():
     class_name = student_class_name(student_id)
     data = build_dashboard(source, class_name, student_id, now)
     data["moodle"] = moodle
+    # 請假逐級審核進度：待審核的才需要顯示目前卡在哪一關、總共幾關
+    for r in data["leave"]["items"]:
+        stages = leave_approval_stages(leave_days(r))
+        r["total_stages"] = len(stages)
+        r["stage_label"] = stages[min(r.get("approval_stage", 1), len(stages)) - 1][0]
     # 學生本人可查看從校方請假畫面手動匯入的歷史快照；不作為本平台請假審核資料。
     data["external_leave_snapshot"] = []
     if session.get("role") == "學生":
@@ -4718,6 +4723,36 @@ LEAVE_REVIEW_RESULTS = ("已核准", "已退回")
 LEAVE_REVIEW_ROLES = tuple(TEACHER_AND_STAFF_ROLES)
 LEAVE_NOTIFY_SUBJECT = "【康寧大學】請假審核結果通知"
 LEAVE_NOTIFY_BODY = "您的請假申請已有審核結果，請登入系統查看"
+
+# 依《康寧大學學生請假辦法》核准權責 (1 日導師、2 日教官、3 日生輔組長、4-6 日學務長、7 日以上校長)，
+# 系統目前沒有教官/生輔組長/學務長/校長這些獨立身分，改用現有審核身分逐級對應並分層級：
+# 老師(導師，第1級) → 行政人員等辦公室身分(第2級) → 管理員(第3級) → 系統管理員(第4級)，天數愈長要愈高層級核准。
+# 身分層級不是只能剛好符合，較高層級可以直接核准/退回較低層級就該結案的假單 (視為最終決定、不用逐關排隊)。
+LEAVE_APPROVAL_STAGES = (
+    ("老師", {"老師"}),
+    ("行政人員", OFFICE_STAFF_ROLES),
+    ("管理員", {"管理員"}),
+    ("系統管理員", {"系統管理員"}),
+)
+LEAVE_ROLE_RANK = {"老師": 1, "管理員": 3, "系統管理員": 4, **{r: 2 for r in OFFICE_STAFF_ROLES}}
+
+def leave_approval_stages(days):
+    """回傳這張假單依天數需要依序審核的關卡 (顯示名稱, 身分集合) 清單"""
+    if days >= 7:
+        return LEAVE_APPROVAL_STAGES
+    if days >= 4:
+        return LEAVE_APPROVAL_STAGES[:3]
+    if days >= 2:
+        return LEAVE_APPROVAL_STAGES[:2]
+    return LEAVE_APPROVAL_STAGES[:1]
+
+def leave_role_rank(role):
+    return LEAVE_ROLE_RANK.get(role, 0)
+
+def leave_days(record):
+    start = datetime.strptime(record["start_date"], "%Y-%m-%d").date()
+    end = datetime.strptime(record["end_date"], "%Y-%m-%d").date()
+    return (end - start).days + 1
 
 def reviewable_student_ids():
     """目前登入者可審核的學號；None 代表全校"""
@@ -4831,7 +4866,9 @@ def submit_leave_request():
             attachment_url=attachment_url, attachment_name=attachment_name)
     except Exception as e:
         return jsonify({"status": "error", "message": f"送出失敗：{e}"}), 500
-    return jsonify({"status": "success", "message": "假單已送出，等待導師審核", "data": record}), 201
+    stages = leave_approval_stages((end - start).days + 1)
+    ladder_note = f"，共需 {' → '.join(s[0] for s in stages)} {len(stages)} 關核准" if len(stages) > 1 else ""
+    return jsonify({"status": "success", "message": f"假單已送出，等待導師審核{ladder_note}", "data": record}), 201
 
 @app.route("/api/student/leave-requests/<int:leave_id>", methods=["DELETE"])
 @role_required("學生")
@@ -4852,11 +4889,19 @@ def list_leave_requests_for_review():
     elif status not in ("待審核",) + LEAVE_REVIEW_RESULTS:
         return jsonify({"status": "error", "message": "status 須為 待審核/已核准/已退回/all"}), 400
     rows = get_dashboard_source().list_leave_requests_for_review(reviewable_student_ids(), status)
+    role = session.get("role")
+    if status == "待審核":
+        # 待審核才需要卡關：只列出自己身分層級夠高、可以審核這一關的假單 (層級較高的也看得到較低關卡)
+        rows = [r for r in rows
+                if leave_role_rank(role) >= min(r.get("approval_stage", 1), len(leave_approval_stages(leave_days(r))))]
     names = {s["student_id"]: s["full_name"] for s in list_students()}
     return jsonify({
         "status": "success",
-        "scope": session.get("advised_class") if session.get("role") == "老師" else "全校",
-        "data": [{**r, "full_name": names.get(r["student_id"], "")} for r in rows]
+        "scope": session.get("advised_class") if role == "老師" else "全校",
+        "data": [{**r, "full_name": names.get(r["student_id"], ""),
+                   "total_stages": len(leave_approval_stages(leave_days(r))),
+                   "stage_label": leave_approval_stages(leave_days(r))[min(r.get("approval_stage", 1), len(leave_approval_stages(leave_days(r)))) - 1][0]}
+                 for r in rows]
     }), 200
 
 @app.route("/api/leave-requests/<int:leave_id>/review", methods=["POST"])
@@ -4878,15 +4923,38 @@ def review_leave_request(leave_id):
     allowed = reviewable_student_ids()
     if not record or (allowed is not None and record["student_id"] not in allowed):
         return jsonify({"status": "error", "message": "找不到該假單或無權審核"}), 404
-    if not source.review_leave_request(leave_id, result, note):
+    if record["status"] != "待審核":
+        return jsonify({"status": "error", "message": "此假單已審核過"}), 409
+
+    role = session.get("role")
+    stages = leave_approval_stages(leave_days(record))
+    stage_index = min(record.get("approval_stage", 1), len(stages)) - 1
+    stage_label, _ = stages[stage_index]
+    required_rank, reviewer_rank = stage_index + 1, leave_role_rank(role)
+    if reviewer_rank < required_rank:
+        return jsonify({"status": "error", "message": f"目前這關須由「{stage_label}」(或更高層級) 審核，你的身分不符"}), 403
+    # 層級比這一關需要的更高，直接核准/退回當作最終決定，不用照原本排隊的關卡繼續跑
+    is_override = reviewer_rank > required_rank
+
+    final = result == "已退回" or is_override or stage_index == len(stages) - 1
+    next_stage = record.get("approval_stage", 1) + 1 if not final else record.get("approval_stage", 1)
+    final_status = result if final else "待審核"
+    history_entry = {
+        "stage": stage_index + 1, "stage_label": stage_label, "role": role,
+        "reviewer": session.get("full_name"), "result": result, "note": note, "at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+    }
+    new_history = (record.get("stage_history") or []) + [history_entry]
+    if not source.review_leave_request(leave_id, final_status, note, next_stage, new_history):
         return jsonify({"status": "error", "message": "此假單已審核過"}), 409
 
     write_audit_log("leave_requests", leave_id, "修改", before={"status": record["status"]},
-                    after={"status": result, "review_note": note})
-    notified = notify_leave_result(record["student_id"])
+                    after={"status": final_status, "review_note": note, "stage": history_entry["stage"]})
+    message = f"已通過「{stage_label}」這關" if not final and result == "已核准" else f"假單已{result[1:]}"
+    notified = notify_leave_result(record["student_id"]) if final else False
     return jsonify({
         "status": "success",
-        "message": f"假單已{result[1:]}" + ("，已通知學生" if notified else "（通知寄送失敗）"),
+        "message": message + (f"，接下來送「{stages[next_stage - 1][0]}」審核" if not final and result == "已核准" else "")
+                   + ("，已通知學生" if final and notified else ""),
         "data": source.get_leave_request(leave_id)
     }), 200
 
