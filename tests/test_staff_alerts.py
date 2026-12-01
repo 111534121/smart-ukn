@@ -55,7 +55,7 @@ def test_dorm_account_has_only_dorm_work_and_no_academic_review(client, login):
 
 
 def test_dorm_demo_is_available_from_login_page(client):
-    assert b'dorm_demo' in client.get('/login').data
+    # 快捷填入測試帳號的按鈕已從登入頁移除 (帳號清單改放 demo_accounts.txt)，這裡只驗證帳號本身還能正常登入
     response = client.post('/api/auth/login', json={'username':'dorm_demo','password':'123456'})
     assert response.status_code == 200
     assert response.get_json()['user']['workbench_url'] == '/'
