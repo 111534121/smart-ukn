@@ -106,7 +106,8 @@ function mmdd(iso) { return String(iso || '').slice(5, 10).replace('-', '/'); }
 
 async function logoutUser() {
     try { await fetch('/api/auth/logout', { method: 'POST' }); } catch (e) { /* 仍導回首頁 */ }
-    location.href = '/';
+    // 用 replace 不留登出前那個已登入畫面的歷史紀錄，按瀏覽器上一頁不會回到登出前那一步
+    location.replace('/');
 }
 
 // ---------- 選單與分頁 ----------
