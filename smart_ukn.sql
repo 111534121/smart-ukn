@@ -3728,7 +3728,7 @@ CREATE TABLE `users` (
   `user_id` int(11) NOT NULL,
   `username` varchar(50) NOT NULL,
   `password_hash` varchar(255) NOT NULL COMMENT '密碼(純數字或雜湊)',
-  `role` enum('學生','家長','教職員','老師','管理員','系統管理員','內容管理人員','處室承辦','科助','住宿管理員','訪客') NOT NULL,
+  `role` enum('學生','家長','教職員','老師','管理員','系統管理員','行政人員','內容管理人員','處室承辦','科助','住宿管理員','訪客') NOT NULL,
   `student_id` varchar(20) DEFAULT NULL,
   `full_name` varchar(50) NOT NULL,
   `advised_class` varchar(50) DEFAULT NULL,
@@ -3842,7 +3842,7 @@ INSERT INTO `users` (`user_id`, `username`, `password_hash`, `role`, `student_id
 (165, 'demo_office_extension', '123456', '教職員', NULL, '推廣教育中心示範承辦人', NULL, '2026-10-21 01:36:14', 0, '課程管理,成績輸入,出缺席登錄,數位教材,學生輔導', '教務處', '123456'),
 (166, 'demo_assistant_cs', '123456', '科助', NULL, '資訊管理科（五專）科助', NULL, '2026-10-29 02:07:10', 0, '', '', '123456'),
 (167, 'parent2', '123456', '家長', 'S112002', '李美華家長', NULL, '2026-10-22 03:27:57', 0, '', '', '123456'),
-(168, 'staff_admin', '123456', '內容管理人員', NULL, '林怡君 (校務行政人員)', NULL, '2026-11-27 07:15:00', 0, '查看,建立,修改', '教務處', '123456');
+(168, 'staff_admin', '123456', '行政人員', NULL, '林怡君 (校務行政人員)', NULL, '2026-11-27 07:15:00', 0, '查看,建立,修改', '教務處', '123456');
 
 -- --------------------------------------------------------
 

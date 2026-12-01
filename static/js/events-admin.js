@@ -242,8 +242,14 @@
         const me = await api('/api/auth/me');
         if (!me.is_authenticated) throw new Error('請先登入系統');
         user = me.user;
-        if (!['老師', '教職員', '管理員'].includes(user.role)) throw new Error('僅限老師/教職員/管理員使用此頁面');
+        if (!['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'].includes(user.role)) throw new Error('僅限老師/行政人員/管理員使用此頁面');
         $('identity').textContent = `${user.full_name} · ${user.role}`;
+        const directStaff = ['行政人員', '內容管理人員', '處室承辦', '科助', '教職員'].includes(user.role) && !user.can_manage_dorm;
+        if (directStaff && $('eventsHomeLink')) {
+            $('eventsHomeLink').href = '/staff-admin';
+            $('eventsHomeLink').textContent = '返回行政後台';
+        }
+        if (user.role === '老師' && $('eventsStaffLink')) $('eventsStaffLink').hidden = true;
         await refreshAll(false);
     }
 

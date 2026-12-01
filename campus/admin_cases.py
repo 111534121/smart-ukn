@@ -29,7 +29,7 @@ def stamp():
 
 
 def accounts():
-    rows = deps.fetch_db_rows("SELECT username, full_name, role FROM users WHERE role IN ('教職員','內容管理人員','管理員','系統管理員','處室承辦','科助','住宿管理員')")
+    rows = deps.fetch_db_rows("SELECT username, full_name, role FROM users WHERE role IN ('教職員','行政人員','內容管理人員','管理員','系統管理員','處室承辦','科助','住宿管理員')")
     source = rows if rows is not None else deps.users
     return [{k: u.get(k, '') for k in ('username', 'full_name', 'role')}
             for u in source if u['role'] in WORK_ROLES]

@@ -108,7 +108,8 @@ def user_key():
 
 
 ADMIN_ROLES = {"管理員", "系統管理員"}
-OFFICE_STAFF_ROLES = {"教職員", "內容管理人員", "處室承辦", "科助", "住宿管理員"}
+OFFICE_STAFF_ROLES = {"教職員", "行政人員", "內容管理人員", "處室承辦", "科助", "住宿管理員"}
+SCHOOL_STAFF_AND_ADMIN_ROLES = ("管理員", "系統管理員", "教職員", "行政人員", "內容管理人員", "處室承辦", "科助")
 
 
 def require(*roles):
@@ -123,7 +124,7 @@ def require(*roles):
                 expanded = set(roles)
                 if expanded & ADMIN_ROLES:
                     expanded.update(ADMIN_ROLES)
-                if "教職員" in expanded:
+                if "教職員" in expanded or "行政人員" in expanded:
                     expanded.update(OFFICE_STAFF_ROLES)
                 if u["role"] not in expanded:
                     return error("權限不足，僅限特定身分使用", 403)
@@ -132,7 +133,7 @@ def require(*roles):
     return decorator
 
 
-STAFF_ROLES = ("老師", "教職員", "內容管理人員", "處室承辦", "科助", "住宿管理員", "管理員", "系統管理員")
+STAFF_ROLES = ("老師", "教職員", "行政人員", "內容管理人員", "處室承辦", "科助", "住宿管理員", "管理員", "系統管理員")
 
 
 def find_student(student_id):

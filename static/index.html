@@ -2644,7 +2644,7 @@
         }
 
         // 線上請假 (學生) 與請假審核 (老師/教職員/管理員)
-        const LEAVE_REVIEW_ROLES = ['老師', '教職員', '管理員'];
+        const LEAVE_REVIEW_ROLES = ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'];
 
         function openLeaveModal() {
             document.getElementById('leaveModal').classList.remove('hidden');
@@ -2811,7 +2811,7 @@
             const data = await res.json();
             if (!res.ok) return alert(data.message || '審核失敗');
             loadLeaveReview();
-            if (typeof loadStaffHome === "function" && ["老師", "教職員", "管理員"].includes(currentUser?.role)) loadStaffHome();
+            if (typeof loadStaffHome === "function" && ["老師", "教職員", "行政人員", "內容管理人員", "處室承辦", "科助", "管理員", "系統管理員"].includes(currentUser?.role)) loadStaffHome();
         }
 
         // 從背景切回 (例如手機桌面再次打開) 時更新儀表板，讓「上課中」與截止倒數保持正確
@@ -2909,7 +2909,7 @@
                         return;
                     }
                     const isDormOnlyStaff = currentUser.role === '住宿管理員' || (currentUser.role === '教職員' && Boolean(currentUser.can_manage_dorm));
-                    if (['內容管理人員', '處室承辦', '科助'].includes(currentUser.role) && !isDormOnlyStaff) {
+                    if (['行政人員', '內容管理人員', '處室承辦', '科助'].includes(currentUser.role) && !isDormOnlyStaff) {
                         window.location.replace('/staff-admin');
                         return;
                     }
@@ -2917,7 +2917,7 @@
                     document.getElementById('userRoleTag').textContent = isDormOnlyStaff ? '宿舍行政人員' : currentUser.role;
                     document.getElementById('userSubInfo').textContent = (currentUser.student_id ? `學號 ${currentUser.student_id} · ` : '') + (isDormOnlyStaff ? '學生事務處／住宿管理' : (currentUser.dept_name || ''));
                     if (adminBtn) {
-                        if (!isDormOnlyStaff && ['教職員', '處室承辦', '科助', '內容管理人員'].includes(currentUser.role)) {
+                        if (!isDormOnlyStaff && ['行政人員', '教職員', '處室承辦', '科助', '內容管理人員'].includes(currentUser.role)) {
                             adminBtn.href = '/staff-admin';
                             // 手機上只顯示「後台 ↗」，工具列才不會被擠成三行
                             adminBtn.innerHTML = '<span class="sm:hidden">後台</span><span class="hidden sm:inline">行政管理後台</span> ↗';
@@ -4077,7 +4077,7 @@
         }
 
         // 9. 畢業門檻儀表板：學分進度環、各類學分、證照門檻、同屆證照統計
-        const GD_STAFF_ROLES = ['老師', '教職員', '管理員'];
+        const GD_STAFF_ROLES = ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'];
         let gdLastStudentId = null; // 最後一次查詢的學號，供下載 CSV 使用
 
         function setupGraduationDashboard() {
@@ -4354,7 +4354,7 @@
         }
 
         async function loadEarlyWarning() {
-            if (['老師', '教職員', '管理員'].includes(currentUser.role)) return loadStaffWarning();
+            if (['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'].includes(currentUser.role)) return loadStaffWarning();
             loadEmergencyContact();
             try {
                 const res = await fetch('/api/student/early-warning');
@@ -4622,7 +4622,7 @@
 
         // 系統名稱：老師、教職員、管理員看到「教職員校務服務系統」，學生、家長、訪客看到「學生學習與校務服務系統」
         function siteName() {
-            return ['老師', '教職員', '管理員'].includes(currentUser && currentUser.role) ? '教職員校務服務系統' : '學生學習與校務服務系統';
+            return ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'].includes(currentUser && currentUser.role) ? '教職員校務服務系統' : '學生學習與校務服務系統';
         }
         function applySiteName() {
             const name = siteName();

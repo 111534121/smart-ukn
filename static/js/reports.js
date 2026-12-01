@@ -1,7 +1,7 @@
 // 報表／文件庫：依身分顯示可下載檔案、收藏、下載次數；教職員/管理員可上傳、刪除、查看下載統計。
 // 依賴 campus-shell.js (api、tabLoaders、toast、openModal、closeModal、loginPrompt) 與 index.html (currentUser、escapeHtml、isStaff)。
 
-const RP_ROLES = ['學生', '家長', '老師', '教職員', '管理員'];
+const RP_ROLES = ['學生', '家長', '老師', '教職員', '行政人員', '管理員'];
 let rpFiles = [];
 let rpCategories = [];
 let rpCategoryFilter = '';

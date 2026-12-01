@@ -34,7 +34,8 @@ bp = Blueprint("applications", __name__, template_folder="templates")
 deps = SimpleNamespace()
 
 STATUS_RUNNING, STATUS_DONE, STATUS_REJECTED, STATUS_WITHDRAWN = "審核中", "已完成", "已退回", "已撤回"
-REVIEW_ROLES = ("老師", "教職員", "管理員", "系統管理員")
+OFFICE_ADMIN_ROLES = ("教職員", "行政人員", "內容管理人員", "處室承辦", "科助", "管理員", "系統管理員")
+REVIEW_ROLES = ("老師",) + OFFICE_ADMIN_ROLES
 FIELD_MAX = 300
 RETAIN_MONTHS = 3  # 完成 / 退回 / 撤回後保留幾個月 (蓋章申請表、上傳的檔案都看得到)
 ROOT =os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -306,9 +307,9 @@ def stamps_of(app):
 
 
 def can_view(app, student_class=None):
-    """申請人本人、綁定家長、導師班老師、教職員 / 管理員"""
+    """申請人本人、綁定家長、導師班老師、教職員 / 行政人員 / 管理員"""
     role = session.get("role")
-    if role in ("教職員", "管理員"):
+    if role in OFFICE_ADMIN_ROLES:
         return True
     if role == "老師":
         return student_class is not None and student_class == session.get("advised_class")
@@ -323,7 +324,7 @@ def can_review(app, student_class=None):
     if app["status"] != STATUS_RUNNING or role not in REVIEW_ROLES:
         return False
     stage = app["stages"][app["current_stage"]]
-    if role in ("教職員", "管理員", "系統管理員"):
+    if role in OFFICE_ADMIN_ROLES:
         return True
     return stage.get("role") == "老師" and student_class is not None and student_class == session.get("advised_class")
 

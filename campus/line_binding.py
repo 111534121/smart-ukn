@@ -24,7 +24,7 @@ import qrcode
 from qrcode.image.svg import SvgPathFillImage
 from flask import Blueprint, Response, request
 
-from .common import current_user, deps, error, ok, require, store
+from .common import current_user, deps, error, ok, require, store, SCHOOL_STAFF_AND_ADMIN_ROLES
 from .services import get_pinned, set_pinned
 
 
@@ -252,7 +252,7 @@ def line_notices():
 
 # ---------- 老師・行政人員專區「待辦通知」：綁定 LINE 後不用登入網站，直接看今天的課跟待處理事項 ----------
 
-LINE_TODO_ROLES = ("老師", "教職員", "管理員")
+LINE_TODO_ROLES = ("老師",) + SCHOOL_STAFF_AND_ADMIN_ROLES
 
 
 def _full_user_record(username):

@@ -11,7 +11,7 @@ import json
 
 from flask import Blueprint, request
 
-from .common import deps, error, ok, require, store, next_id, now_str, current_user, find_student, all_students
+from .common import deps, error, ok, require, store, next_id, now_str, current_user, find_student, all_students, SCHOOL_STAFF_AND_ADMIN_ROLES
 
 bp = Blueprint("campus_certs", __name__)
 
@@ -201,11 +201,10 @@ def init_sync():
 
 
 def can_review(u, item):
-    if u["role"] == "教職員":
+    if u["role"] in SCHOOL_STAFF_AND_ADMIN_ROLES:
         from .admin_cases import is_dorm_staff
         if is_dorm_staff(u):
             return False
-    if u["role"] in ("管理員", "系統管理員", "教職員"):
         return True
     return u["role"] == "老師" and u.get("advised_class") and u["advised_class"] == item["class_name"]
 

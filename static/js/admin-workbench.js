@@ -114,27 +114,34 @@
         user = me.user;
         config = await api('/api/campus/admin-cases/config');
         const student = user.role === '學生';
-        const dormStaff = user.role === '教職員' && user.can_manage_dorm && config.office === '學生事務處／住宿管理';
+        const isAdmin = ['管理員', '系統管理員'].includes(user.role);
+        const dormStaff = (user.role === '住宿管理員' || (user.role === '教職員' && user.can_manage_dorm)) && config.office === '學生事務處／住宿管理';
         $('identity').textContent = `${user.full_name} · ${user.role}`;
-        $('heading').textContent = student ? '我的行政申請' : user.role === '管理員' ? '全校處室工作台' : config.office ? config.office + '工作台' : '行政人員工作台';
+        $('heading').textContent = student ? '我的行政申請' : isAdmin ? '全校處室工作台' : config.office ? config.office + '工作台' : '行政人員工作台';
         $('intro').textContent = student ? '送出申請、追蹤進度，補齊資料後直接重新送審。' : '先處理待辦，再把每一件申請穩穩往前推進。';
-        $('scope').textContent = student ? '僅顯示自己的申請與處理紀錄。' : user.role === '管理員' ? '管理員可查看全處室案件。' : config.office ? `可查看 ${config.office} 案件與自己提出的申請。` : '尚未指定處室，請聯絡管理員設定後再重新整理。';
+        $('scope').textContent = student ? '僅顯示自己的申請與處理紀錄。' : isAdmin ? '管理員可查看全處室案件。' : config.office ? `可查看 ${config.office} 案件與自己提出的申請。` : '尚未指定處室，請聯絡管理員設定後再重新整理。';
         $('newRequest').hidden = dormStaff; $('shortcuts').hidden = student || dormStaff; if ($('staffAdminLink')) $('staffAdminLink').hidden = student || dormStaff;
+        const directStaff = ['行政人員', '內容管理人員', '處室承辦', '科助', '教職員'].includes(user.role) && !dormStaff;
+        if (directStaff) {
+            if ($('homeLink')) { $('homeLink').href = '/staff-admin'; $('homeLink').textContent = '返回行政人員後台'; }
+            if ($('shortcutApprovals')) { $('shortcutApprovals').href = '/staff-admin#approvals'; $('shortcutApprovals').textContent = '請假、證照、申請表與獎助審核'; }
+            if ($('shortcutDorm')) $('shortcutDorm').hidden = !user.can_manage_dorm;
+        }
         $('mine').parentElement.hidden = student;
         $('kind').innerHTML = option('', '請選擇申請類別') + Object.entries(config.workflows).filter(([,v]) => v.roles.includes(user.role)).map(([k,v]) => option(k, `${v.office} · ${k}`)).join('');
         $('requestFields').innerHTML = ''; $('requestGuide').innerHTML = '';
         $('officeFilter').innerHTML = option('', '全部處室') + offices();
-        if (!student && user.role !== '管理員' && config.office) $('officeFilter').value = config.office;
-        $('officeSettings').hidden = user.role !== '管理員';
-        if (user.role === '管理員') $('members').innerHTML = config.accounts.map(a => `<label>${esc(a.full_name)} (${esc(a.username)})<select data-member="${esc(a.username)}">${option('', '未指定處室')}${offices(config.members[a.username])}</select></label>`).join('');
+        if (!student && !isAdmin && config.office) $('officeFilter').value = config.office;
+        $('officeSettings').hidden = !isAdmin;
+        if (isAdmin) $('members').innerHTML = config.accounts.map(a => `<label>${esc(a.full_name)} (${esc(a.username)})<select data-member="${esc(a.username)}">${option('', '未指定處室')}${offices(config.members[a.username])}</select></label>`).join('');
         $('demoAccount').innerHTML = option('student1', '學生王小明：送件與補件') + option('staff1', '教務處：原有 staff1 帳號') + config.demo_accounts.map(a => option(a.username, a.office+'：'+a.username)).join('');
         updateDemoLogin();
         $('editOffice').innerHTML = offices();
-        if (user.role === '管理員') renderWorkflowChoices();
+        if (isAdmin) renderWorkflowChoices();
         await refresh();
     }
     function renderOfficeCards() {
-        const ownOffice = user.role !== '學生' && user.role !== '管理員' ? config.office : '';
+        const ownOffice = user.role !== '學生' && !['管理員', '系統管理員'].includes(user.role) ? config.office : '';
         const available = ownOffice ? config.offices.filter(name => name === ownOffice) : config.offices;
         $('officeCards').innerHTML = available.map(name => {
             const pending = rows.filter(c => c.office === name && active(c)).length;
@@ -165,7 +172,7 @@
     function loadWorkflowEditor() {
         const w = config.workflows[$('editWorkflow').value];
         $('workflowName').value = w ? $('editWorkflow').value : '';
-        $('workflowRoles').value = w ? (w.roles.includes('學生') ? (w.roles.includes('教職員') ? 'all' : 'student') : 'staff') : 'all';
+        $('workflowRoles').value = w ? (w.roles.includes('學生') ? ((w.roles.includes('教職員') || w.roles.includes('行政人員')) ? 'all' : 'student') : 'staff') : 'all';
         $('workflowDays').value = w?.days || 7;
         $('workflowFields').value = (w?.fields || []).join('\n');
         $('workflowDocuments').value = (w?.documents || []).join('\n');
@@ -216,7 +223,7 @@
             const office = $('editOffice').value;
             await updateConfig({workflow_name:$('workflowName').value.trim(), workflow:{office, fields:lines($('workflowFields').value),
                 documents:lines($('workflowDocuments').value), days:Number($('workflowDays').value), steps:readStepsEditor(),
-                roles:role === 'all' ? ['學生','教職員','管理員'] : role === 'student' ? ['學生'] : ['教職員','管理員']}});
+                roles:role === 'all' ? ['學生','教職員','行政人員','管理員','系統管理員'] : role === 'student' ? ['學生'] : ['教職員','行政人員','管理員','系統管理員']}});
             $('editOffice').value = office; renderWorkflowChoices(); message('此處室流程已儲存；已送件案件保留原有步驟');
         });
     });
