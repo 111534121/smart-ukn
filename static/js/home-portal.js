@@ -103,9 +103,10 @@ function initHomePortal() {
     const audiences = document.querySelector('.portal-audiences');
     if (audiences) audiences.hidden = isLoggedIn();
     const loginLink = document.querySelector('.portal-login');
-    if (isLoggedIn()) loginLink.textContent = '切換登入帳號 ↗';
+    if (loginLink && isLoggedIn()) loginLink.textContent = '切換登入帳號 ↗';
     selectPortalAudience(currentUser.role === '家長' ? 'parent' : isStaff() ? 'staff' : currentUser.role === '訪客' ? 'visitor' : 'student');
-    document.getElementById('portalSearchForm').addEventListener('submit', searchPortal);
+    // 訪客首頁的藍色搜尋區塊已拿掉 (改用「校務 → 智慧搜尋」)；元素不在時略過
+    document.getElementById('portalSearchForm')?.addEventListener('submit', searchPortal);
     document.getElementById('tab-home').addEventListener('click', event => {
         const btn = event.target.closest('button');
         if (!btn) return;
@@ -119,9 +120,9 @@ function initHomePortal() {
             renderHomeNews();
             document.querySelector(`[data-category="${portalCategory}"]`)?.focus({preventScroll:true});
         }
-        if (btn.dataset.query) { document.getElementById('portalQuery').value = btn.dataset.query; searchPortal(); }
+        if (btn.dataset.query && document.getElementById('portalQuery')) { document.getElementById('portalQuery').value = btn.dataset.query; searchPortal(); }
     });
-    document.getElementById('portalSearchClose').addEventListener('click', () => {
+    document.getElementById('portalSearchClose')?.addEventListener('click', () => {
         ++portalSearchSequence;
         document.getElementById('portalResults').hidden = true;
         document.getElementById('portalQuery').focus();
