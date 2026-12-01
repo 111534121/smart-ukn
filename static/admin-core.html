@@ -701,6 +701,14 @@
                         </div>
                     </div>
 
+                    <!-- 忘記密碼待處理：登入頁使用者送出的請求，點「重設密碼」直接處理該帳號 -->
+                    <div id="forgotPwdRequestsSection" class="hidden rounded border border-amber-300 bg-amber-50 p-3 space-y-2">
+                        <div class="font-bold text-amber-900 text-xs flex items-center gap-1.5">
+                            <span>🔑 忘記密碼待處理</span><span id="forgotPwdRequestsCount" class="bg-amber-600 text-white rounded-full px-2 py-0.5 text-[11px]"></span>
+                        </div>
+                        <div id="forgotPwdRequestsList" class="space-y-1.5 text-xs"></div>
+                    </div>
+
                     <!-- 搜尋與篩選列 -->
                     <div
                         class="flex flex-wrap items-center gap-3 bg-slate-50 border border-slate-200 p-3 rounded text-xs">

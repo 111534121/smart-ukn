@@ -843,6 +843,44 @@ async function promptCustomPassword(userId, username) {
     } catch (e) {}
 }
 
+// 忘記密碼待處理：登入頁「忘記密碼」送出的請求，列在帳號與權限管理頁最上方
+async function loadForgotPasswordRequests() {
+    const section = document.getElementById('forgotPwdRequestsSection');
+    const list = document.getElementById('forgotPwdRequestsList');
+    const countEl = document.getElementById('forgotPwdRequestsCount');
+    if (!section || !list) return;
+    try {
+        const res = await adminFetch('/api/admin/password-reset-requests?status=pending');
+        const rows = res.data || [];
+        section.classList.toggle('hidden', rows.length === 0);
+        countEl.textContent = rows.length;
+        list.innerHTML = rows.map(r => `
+            <div class="flex items-center justify-between gap-2 bg-white border border-amber-200 rounded px-2.5 py-1.5">
+                <div class="min-w-0">
+                    <span class="font-mono font-bold text-slate-900">${escapeHtml(r.account)}</span>
+                    ${r.matched_full_name ? `<span class="text-slate-600"> · ${escapeHtml(r.matched_full_name)}（${escapeHtml(r.matched_role || '')}）</span>` : '<span class="text-rose-600"> · 查無此帳號</span>'}
+                    <span class="text-slate-400 text-[11px]"> · ${escapeHtml(String(r.created_at || '').slice(0, 16))}</span>
+                </div>
+                ${r.matched_user_id
+                    ? `<button type="button" onclick="resolveForgotPwdWithReset(${r.request_id}, ${r.matched_user_id}, '${escapeHtml(r.matched_username)}')" class="shrink-0 bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded text-[11px] font-semibold transition">重設密碼</button>`
+                    : `<button type="button" onclick="resolveForgotPwdRequest(${r.request_id})" class="shrink-0 border border-slate-300 text-slate-600 hover:bg-slate-100 px-2.5 py-1 rounded text-[11px] transition">標記已處理</button>`}
+            </div>
+        `).join('');
+    } catch (e) { section.classList.add('hidden'); }
+}
+
+async function resolveForgotPwdWithReset(requestId, userId, username) {
+    const res = await quickResetDefaultPassword(userId, username);
+    if (res && res.status === 'success') await resolveForgotPwdRequest(requestId);
+}
+
+async function resolveForgotPwdRequest(requestId) {
+    try {
+        await adminFetch(`/api/admin/password-reset-requests/${requestId}/resolve`, { method: 'POST' });
+        loadForgotPasswordRequests();
+    } catch (e) {}
+}
+
 // ==========================================
 // 3. 科系與學院架構 (departments)
 // ==========================================
@@ -2161,7 +2199,7 @@ function switchAdminCoreTab(tabName) {
     else if (tabName === 'approvals') { if (typeof loadStaffApprovals === 'function') loadStaffApprovals(); }
     else if (tabName === 'comms') { if (typeof loadStaffComms === 'function') loadStaffComms(); }
     else if (tabName === 'reports') { if (typeof loadStaffReports === 'function') loadStaffReports(); }
-    else if (tabName === 'users') loadUsers();
+    else if (tabName === 'users') { loadUsers(); if (typeof loadForgotPasswordRequests === 'function') loadForgotPasswordRequests(); }
     else if (tabName === 'departments') loadDepartments();
     else if (tabName === 'coursemap') loadCourseMap();
     else if (tabName === 'gradreqs') loadGraduationRequirements();

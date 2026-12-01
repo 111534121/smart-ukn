@@ -323,3 +323,35 @@ def test_every_menu_feature_is_searchable():
     urls = {url for _, url, _, _ in site_features.SITE_FEATURES}
     missing = sorted(k for k in keys if f"/#{k}" not in urls)
     assert not missing, f"智慧搜尋還找不到這些功能：{missing}"
+
+
+def test_leave_day_schedule_flags_calendar_holiday(client, login):
+    """請假表單選日期時要連上行事曆：放假日要提醒，一般上課日不顯示提醒"""
+    login("student1")
+    res = client.get("/api/student/leave-requests/day-schedule?date=2026-12-25").get_json()
+    assert res["holiday_info"] and res["holiday_info"]["name"] == "行憲紀念日" and res["holiday_info"]["is_holiday"]
+
+    res2 = client.get("/api/student/leave-requests/day-schedule?date=2026-12-02").get_json()
+    assert res2["holiday_info"] is None
+
+
+def test_leave_blocked_during_calendar_break(client, login, monkeypatch):
+    """寒暑假等行事曆上的放假區間 (多天) 也不能請假，不是只有國定假日單天才擋"""
+    from campus.common import store
+    monkeypatch.setitem(store.data, "ukn_ics_events", [
+        {"uid": "winter-break", "title": "寒假", "start_date": "2027-01-20", "end_date": "2027-02-20", "category": "放假"},
+    ])
+    login("student1")
+
+    res = client.get("/api/student/leave-requests/day-schedule?date=2027-01-25").get_json()
+    assert res["holiday_info"] == {"name": "寒假", "is_holiday": True}
+
+    res2 = client.post("/api/student/leave-requests", json={
+        "leave_type": "事假", "start_date": "2027-01-25", "end_date": "2027-01-25", "reason": "測試寒假擋請假"})
+    assert res2.status_code == 400
+    assert "寒假" in res2.get_json()["message"]
+
+    # 範圍外的平常上課日不受影響
+    res3 = client.post("/api/student/leave-requests", json={
+        "leave_type": "事假", "start_date": "2027-05-10", "end_date": "2027-05-10", "reason": "測試正常請假"})
+    assert res3.status_code == 201

@@ -120,6 +120,17 @@
                             <span>⚠️</span>
                             <span id="mPasswordHintText"></span>
                         </p>
+                        <button type="button" onclick="toggleForgotPassword()" class="text-xs text-ukn-700 hover:underline mt-1.5">忘記密碼？</button>
+                    </div>
+
+                    <!-- 忘記密碼：帳號密碼由管理員建立，這裡不自動改密碼，只負責通知管理員協助處理 -->
+                    <div id="forgotPasswordPanel" class="hidden rounded border border-slate-200 bg-slate-50 p-3 space-y-2">
+                        <p class="text-xs text-slate-600">帳號由系統管理員建立，請輸入您的帳號，系統會通知管理員協助重設密碼。</p>
+                        <input type="text" id="forgotPasswordAccount" placeholder="帳號 (學號 / 教職員代號)"
+                               class="w-full px-3 py-2 rounded border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-ukn-500">
+                        <button type="button" id="forgotPasswordSubmitBtn" onclick="submitForgotPassword()"
+                                class="w-full py-2 rounded bg-ukn-700 hover:bg-ukn-800 text-white text-xs font-bold transition">送出通知</button>
+                        <p id="forgotPasswordMsg" class="text-xs hidden"></p>
                     </div>
 
                     <label class="flex items-center gap-2 text-slate-700 cursor-pointer select-none">
@@ -386,6 +397,46 @@
             document.getElementById('mUsername').value = u;
             document.getElementById('mPassword').value = p;
             filterPasswordInput();
+        }
+
+        function toggleForgotPassword() {
+            const panel = document.getElementById('forgotPasswordPanel');
+            panel.classList.toggle('hidden');
+            if (!panel.classList.contains('hidden')) document.getElementById('forgotPasswordAccount').focus();
+        }
+
+        async function submitForgotPassword() {
+            const account = document.getElementById('forgotPasswordAccount').value.trim();
+            const msg = document.getElementById('forgotPasswordMsg');
+            const btn = document.getElementById('forgotPasswordSubmitBtn');
+            msg.classList.add('hidden');
+            if (!account) {
+                msg.textContent = '請輸入帳號';
+                msg.className = 'text-xs text-rose-600';
+                msg.classList.remove('hidden');
+                return;
+            }
+            btn.disabled = true;
+            btn.textContent = '送出中...';
+            try {
+                const res = await fetch('/api/account/forgot-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ account })
+                });
+                const data = await res.json();
+                msg.textContent = data.message || (res.ok ? '已送出' : '送出失敗，請稍後再試');
+                msg.className = res.ok ? 'text-xs text-emerald-700 font-semibold' : 'text-xs text-rose-600';
+                msg.classList.remove('hidden');
+                if (res.ok) document.getElementById('forgotPasswordAccount').value = '';
+            } catch (err) {
+                msg.textContent = '連不上系統，請確認程式已經開啟';
+                msg.className = 'text-xs text-rose-600';
+                msg.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '送出通知';
+            }
         }
 
         async function handleMemberLogin(e) {

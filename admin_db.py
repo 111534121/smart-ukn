@@ -417,6 +417,20 @@ def _init_sqlite_schema_internal(conn):
         )
     """)
 
+    # 12b. password_reset_requests (登入頁「忘記密碼」送出的請求，給管理員在帳號與權限管理頁面處理)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS password_reset_requests (
+            request_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            account TEXT NOT NULL,
+            matched_user_id INTEGER,
+            status TEXT NOT NULL DEFAULT 'pending',
+            ip_address TEXT DEFAULT '127.0.0.1',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            resolved_at TIMESTAMP,
+            resolved_by TEXT
+        )
+    """)
+
     # 13. student_credits
     cur.execute("""
         CREATE TABLE IF NOT EXISTS student_credits (

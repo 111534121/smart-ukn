@@ -124,18 +124,64 @@ def guess_category(title):
     return "活動"
 
 
-@bp.route("/api/campus/calendar/sync", methods=["POST"])
-@require("管理員", "行政人員")
-def sync_ukn_calendar():
-    try:
-        with urllib.request.urlopen(UKN_ICS_URL, timeout=20) as resp:
-            events = parse_ics(resp.read().decode("utf-8"))
-    except Exception as e:
-        return error(f"無法連線到學校行事曆：{e}", 502)
+def _fetch_and_store_ukn_calendar():
+    """實際連線抓學校官網行事曆並存檔；連不上或格式錯誤會往外拋例外，呼叫端自行決定要不要讓使用者知道"""
+    with urllib.request.urlopen(UKN_ICS_URL, timeout=20) as resp:
+        events = parse_ics(resp.read().decode("utf-8"))
     with store.lock:
         store.data["ukn_ics_events"] = [{**e, "category": guess_category(e["title"])} for e in events]
         store.data["ukn_ics_synced_at"] = now_str()
         store.save()
+    return events
+
+
+UKN_CALENDAR_MAX_AGE_HOURS = 24
+
+
+def ensure_ukn_calendar_fresh():
+    """行事曆超過 24 小時沒同步就自動重新抓一次 (請假等功能查行事曆前先呼叫)；
+    抓不到網路就維持現有快取，不讓使用者卡住、也不影響原本要做的事"""
+    synced_at = store.data.get("ukn_ics_synced_at")
+    if synced_at:
+        try:
+            if datetime.now() - datetime.strptime(synced_at, "%Y-%m-%d %H:%M:%S") < timedelta(hours=UKN_CALENDAR_MAX_AGE_HOURS):
+                return
+        except ValueError:
+            pass
+    try:
+        _fetch_and_store_ukn_calendar()
+    except Exception:
+        pass
+
+
+def describe_day(date_str):
+    """回傳這天在行事曆上的狀態 {"name", "is_holiday"}，或查無資料時回傳 None。
+    先比對學校行事曆的「放假」區間 (寒假、暑假等多天假期)，查不到才比對單日的國定假日/補假。"""
+    for ev in store.data.get("ukn_ics_events", []):
+        if ev.get("category") == "放假" and ev["start_date"] <= date_str <= ev["end_date"]:
+            return {"name": ev["title"], "is_holiday": True}
+    try:
+        d = datetime.strptime(date_str, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+    return load_holidays(d.year).get(date_str)
+
+
+def is_no_class_day(date_str):
+    """行事曆上這天完全不用到校 (國定假日放假日，或寒暑假等放假區間)：回傳 (True, 名稱) 或 (False, None)"""
+    info = describe_day(date_str)
+    if info and info.get("is_holiday"):
+        return True, info["name"]
+    return False, None
+
+
+@bp.route("/api/campus/calendar/sync", methods=["POST"])
+@require("管理員", "行政人員")
+def sync_ukn_calendar():
+    try:
+        events = _fetch_and_store_ukn_calendar()
+    except Exception as e:
+        return error(f"無法連線到學校行事曆：{e}", 502)
     latest = max((e["end_date"] for e in events), default=None)
     return ok(message=f"已同步 {len(events)} 筆學校行事曆事項", count=len(events), latest_date=latest)
 

@@ -74,16 +74,43 @@ function meetingCard(m) {
         </article>`;
 }
 
+// 手機瀏覽器 (不分 iOS / Android) 都不支援網頁版螢幕分享，只有 Jitsi 原生 App 才能分享螢幕，
+// 所以手機改用自訂網址格式跳轉 App；沒裝 App 時瀏覽器會忽略這個網址，過一下沒反應就退回網頁版開新分頁
+function isMobileDevice() {
+    return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+}
+
+function jitsiAppDeepLink(joinUrl) {
+    try {
+        const u = new URL(joinUrl);
+        return `org.jitsi.meet://${u.host}${u.pathname}`;
+    } catch { return null; }
+}
+
+function openJitsiOnMobile(webUrl) {
+    const appUrl = jitsiAppDeepLink(webUrl);
+    if (!appUrl) { window.open(webUrl, '_blank', 'noopener'); return; }
+    toast('正在開啟 Jitsi Meet App 才能分享螢幕；還沒裝的話，幾秒後會自動改用瀏覽器開啟 (瀏覽器版本無法分享螢幕)');
+    const fallback = setTimeout(() => window.open(webUrl, '_blank', 'noopener'), 2000);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) clearTimeout(fallback);  // 畫面被切到背景代表 App 已經接手打開
+    }, { once: true });
+    window.location.href = appUrl;
+}
+
 async function enterMeeting(id) {
     const m = meetingData.data.find(x => x.id === id);
     if (!m || !m.join_url) return;
+    const mobile = isMobileDevice();
     // 先記出席 (會議紀錄裡的「實際出席」)；彈出視窗要在使用者點擊當下開，所以先開空白分頁再填網址
-    const tab = meetingData.jitsi.embed ? null : window.open('', '_blank');
+    const tab = (meetingData.jitsi.embed || mobile) ? null : window.open('', '_blank');
     try { await api(`/api/campus/meetings/${id}/enter`, { json: {} }); }
     catch (e) { if (tab) tab.close(); toast(e.message, 'error'); return; }
     const name = encodeURIComponent(JSON.stringify(currentUser.full_name || ''));
     const url = `${m.join_url}#userInfo.displayName=${name}&config.prejoinPageEnabled=true`;
-    if (meetingData.jitsi.embed) {
+    if (mobile) {
+        openJitsiOnMobile(url);
+    } else if (meetingData.jitsi.embed) {
         openModal(`🎥 ${m.title}`, `<iframe src="${esc(url)}" allow="camera; microphone; display-capture; fullscreen; autoplay" class="w-full h-[70vh] rounded border border-slate-200"></iframe>`, true);
     } else {
         if (tab) { tab.opener = null; tab.location.href = url; } else window.open(url, '_blank', 'noopener');
@@ -231,11 +258,15 @@ function inviteeEditorHtml(classes) {
         </fieldset>`;
 }
 
+function toDatetimeLocal(d) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 function defaultMeetingStart() {
     const d = new Date(Date.now() + 30 * 60000);
     d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0);
-    const pad = n => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return toDatetimeLocal(d);
 }
 
 function toggleMeetingForm(show) {
@@ -251,7 +282,7 @@ function toggleMeetingForm(show) {
                 <label class="sm:col-span-3 space-y-1"><span class="block text-xs font-semibold text-slate-600">會議名稱 *</span>
                     <input name="title" required maxlength="80" placeholder="例如：實務專題第 3 次討論" class="w-full border border-slate-300 rounded px-3 py-2 text-sm"></label>
                 <label class="space-y-1"><span class="block text-xs font-semibold text-slate-600">開始時間 *</span>
-                    <input name="start_at" type="datetime-local" required value="${defaultMeetingStart()}" class="w-full border border-slate-300 rounded px-3 py-2 text-sm"></label>
+                    <input name="start_at" type="datetime-local" required value="${defaultMeetingStart()}" min="${toDatetimeLocal(new Date())}" class="w-full border border-slate-300 rounded px-3 py-2 text-sm"></label>
                 <label class="space-y-1"><span class="block text-xs font-semibold text-slate-600">長度</span>
                     <select name="duration_min" class="w-full border border-slate-300 rounded px-3 py-2 text-sm bg-white">
                         ${[30, 60, 90, 120, 180].map(n => `<option value="${n}" ${n === 60 ? 'selected' : ''}>${n} 分鐘</option>`).join('')}</select></label>
