@@ -97,7 +97,11 @@ async function searchPortal(event) {
     results.setAttribute('aria-busy','false');
 }
 function initHomePortal() {
-    if (typeof initCampusAccess === 'function') initCampusAccess();
+    // 訪客 (臨時登記身分) 不需要「帶著走」的分享/安裝面板，直接隱藏整個區塊
+    const isVisitorRole = currentUser.role === '訪客';
+    const campusAccessSection = document.getElementById('campusAccessSection');
+    if (campusAccessSection) campusAccessSection.hidden = isVisitorRole;
+    if (!isVisitorRole && typeof initCampusAccess === 'function') initCampusAccess();
     document.getElementById('tab-home').classList.toggle('teacher-home', currentUser.role === '老師');
     // 身分導覽只供公開首頁探索；登入後使用自己的服務入口。
     const audiences = document.querySelector('.portal-audiences');

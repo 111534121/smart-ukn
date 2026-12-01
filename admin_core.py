@@ -14,6 +14,7 @@ Smart UKN 管理員核心業務與系統稽核藍圖 (admin_core.py)
    - search_logs (搜尋日誌與效能)
    - unmatched_queries (未匹配紀錄與一鍵轉同義詞)
    - visitor_logs (訪客日誌與匯出)
+   - password_reset_requests (登入頁「忘記密碼」請求與處理)
    - student_credits (歷年成績歷史)
    - attendance_records (出缺勤紀錄歷史)
    - student_records (獎懲與幹部歷史)
@@ -22,6 +23,9 @@ Smart UKN 管理員核心業務與系統稽核藍圖 (admin_core.py)
 import csv
 import io
 import json
+import threading
+import time
+from collections import deque
 from datetime import datetime
 from functools import wraps
 from flask import Blueprint, current_app, jsonify, request, session, Response
@@ -1798,6 +1802,70 @@ def export_visitor_logs():
         mimetype="text/csv",
         headers={"Content-Disposition": f"attachment; filename=ukn_visitors_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"}
     )
+
+# -------------------------------------------------------------------------
+# 4b. 忘記密碼請求 (password_reset_requests)：登入頁公開送出，管理員在這裡處理
+# -------------------------------------------------------------------------
+_forgot_pwd_rate_lock = threading.Lock()
+_forgot_pwd_attempts = {}
+FORGOT_PWD_RATE_LIMIT, FORGOT_PWD_RATE_WINDOW_SECONDS = 5, 600  # 同一 IP 10 分鐘內最多 5 次，擋濫用
+
+def _forgot_password_too_many(ip):
+    now = time.monotonic()
+    with _forgot_pwd_rate_lock:
+        recent = _forgot_pwd_attempts.setdefault(ip, deque())
+        while recent and now - recent[0] > FORGOT_PWD_RATE_WINDOW_SECONDS:
+            recent.popleft()
+        if len(recent) >= FORGOT_PWD_RATE_LIMIT:
+            return True
+        recent.append(now)
+        return False
+
+@bp.route("/api/account/forgot-password", methods=["POST"])
+def request_password_reset():
+    """忘記密碼：登入頁公開提交，不需登入。只記錄請求通知管理員，不會自動改密碼；
+    不管帳號存不存在都回覆同樣的成功訊息，避免被拿來測試帳號是否存在。"""
+    ip = request.remote_addr or "127.0.0.1"
+    if _forgot_password_too_many(ip):
+        return jsonify({"status": "error", "message": "請求太頻繁，請稍後再試"}), 429
+
+    account = str((request.get_json(silent=True) or {}).get("account", "")).strip()[:50]
+    if not account:
+        return jsonify({"status": "error", "message": "請輸入帳號 (學號 / 教職員代號)"}), 400
+
+    user = admin_db.query_one("SELECT user_id FROM users WHERE LOWER(username) = %s", (account.lower(),))
+    admin_db.execute_db(
+        "INSERT INTO password_reset_requests (account, matched_user_id, ip_address) VALUES (%s, %s, %s)",
+        (account, user["user_id"] if user else None, ip)
+    )
+    return jsonify({"status": "success", "message": "已通知系統管理員協助處理，請稍待聯繫或直接洽系統管理員。"}), 201
+
+@bp.route("/api/admin/password-reset-requests", methods=["GET"])
+@sys_admin_required
+def list_password_reset_requests():
+    status = request.args.get("status", "pending")
+    sql = ("SELECT r.*, u.username AS matched_username, u.full_name AS matched_full_name, u.role AS matched_role "
+           "FROM password_reset_requests r LEFT JOIN users u ON r.matched_user_id = u.user_id WHERE 1=1")
+    params = []
+    if status in ("pending", "resolved"):
+        sql += " AND r.status = %s"
+        params.append(status)
+    sql += " ORDER BY r.request_id DESC LIMIT 200"
+    rows = admin_db.query_db(sql, tuple(params))
+    return jsonify({"status": "success", "data": rows, "total": len(rows)}), 200
+
+@bp.route("/api/admin/password-reset-requests/<int:request_id>/resolve", methods=["POST"])
+@sys_admin_required
+def resolve_password_reset_request(request_id):
+    row = admin_db.query_one("SELECT * FROM password_reset_requests WHERE request_id = %s", (request_id,))
+    if not row:
+        return jsonify({"status": "error", "message": "找不到這筆請求"}), 404
+    actor_name, actor_role, actor_ip = _get_current_actor()
+    admin_db.execute_db(
+        "UPDATE password_reset_requests SET status = 'resolved', resolved_at = CURRENT_TIMESTAMP, resolved_by = %s WHERE request_id = %s",
+        (actor_name, request_id)
+    )
+    return jsonify({"status": "success", "message": "已標記為已處理"}), 200
 
 # -------------------------------------------------------------------------
 # 5. 學生歷年成績 (student_credits - 具法規佐證效力)

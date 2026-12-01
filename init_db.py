@@ -337,6 +337,23 @@ def init_database():
             cursor.execute("ALTER TABLE `visitor_logs` ADD COLUMN `visitor_type` varchar(20) NOT NULL DEFAULT '未來學生' COMMENT '未來學生／未來家長／一般訪客'")
             print("✅ visitor_logs 已新增 visitor_type 欄位")
 
+        # 17b. 建立忘記密碼請求表 password_reset_requests (登入頁「忘記密碼」送出的請求，給管理員在帳號與權限管理頁面處理)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS `password_reset_requests` (
+              `request_id` int(11) NOT NULL AUTO_INCREMENT,
+              `account` varchar(50) NOT NULL COMMENT '使用者在登入頁輸入的帳號文字',
+              `matched_user_id` int(11) DEFAULT NULL,
+              `status` varchar(20) NOT NULL DEFAULT 'pending' COMMENT 'pending／resolved',
+              `ip_address` varchar(50) DEFAULT '127.0.0.1',
+              `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+              `resolved_at` timestamp NULL DEFAULT NULL,
+              `resolved_by` varchar(50) DEFAULT NULL,
+              PRIMARY KEY (`request_id`),
+              KEY `fk_reset_req_user` (`matched_user_id`),
+              CONSTRAINT `fk_reset_req_user` FOREIGN KEY (`matched_user_id`) REFERENCES `users` (`user_id`) ON DELETE SET NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        """)
+
         # 18. 建立跨系統期限雷達表 deadlines (功能 2: 校曆連動雷達)
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS `deadlines` (
