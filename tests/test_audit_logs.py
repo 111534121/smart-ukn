@@ -2,7 +2,7 @@
 
 
 def logs(client, login, table):
-    login("admin", "admin123")
+    login("admin", "123456")
     data = client.get("/api/admin/audit-logs").get_json()["data"]
     return [l for l in data if l["table_name"] == table]
 

@@ -5,9 +5,9 @@
 
 驗收目標：
 1. 管理員帳密查詢功能 (Credentials Query & Reset)：
-   - 系統管理員可查詢帳號清單之帳密狀態 (識別預設密碼 123456/admin123 與自訂密碼)
+   - 系統管理員可查詢帳號清單之帳密狀態 (識別預設密碼 123456 與自訂密碼)
    - 支援搜尋關鍵字 (帳號、姓名、學號、處室)
-   - 系統管理員可執行一鍵還原預設密碼或指定新密碼 (8~100 字元)，防呆且同步稽核日誌
+   - 系統管理員可執行一鍵還原預設密碼或指定新密碼 (6~100 字元)，防呆且同步稽核日誌
    - 內容管理人員與非管理員禁止存取 (403)
 2. 非法角色修正與系統／內容角色細分：
    - 嚴格拒絕空白、未提供或非法角色 (如「訪客」、「超級駭客」)
@@ -37,7 +37,7 @@ def isolate_admin_db(monkeypatch, tmp_path):
 def test_admin_login_redirects_to_backend(client, login):
     """驗證管理員登入後直接進後台 (/admin)，且訪問首頁自動 302 導向後台；學生不受影響"""
     # 1. 管理員登入：workbench_url 為 /admin
-    res_admin = client.post("/api/auth/login", json={"username": "admin", "password": "admin123"})
+    res_admin = client.post("/api/auth/login", json={"username": "admin", "password": "123456"})
     assert res_admin.status_code == 200
     user_data = res_admin.get_json()["user"]
     assert user_data["workbench_url"] == "/admin"
@@ -70,7 +70,7 @@ def test_admin_login_redirects_to_backend(client, login):
 
 def test_illegal_roles_rejected_on_create_and_update(client, login):
     """驗證非法角色無法新增或修改，修正非法角色仍可新增問題"""
-    login("admin", "admin123")
+    login("admin", "123456")
 
     # 1. 缺少角色或角色空白應拒絕 (400)
     res_no_role = client.post("/api/admin/users", json={
@@ -115,7 +115,7 @@ def test_illegal_roles_rejected_on_create_and_update(client, login):
 
 def test_system_admin_vs_content_manager_subdivision(client, login):
     """驗證系統管理員與內容管理人員的角色權限細分"""
-    login("admin", "admin123")
+    login("admin", "123456")
 
     # 1. 建立「內容管理人員」
     res_content = client.post("/api/admin/users", json={
@@ -158,7 +158,7 @@ def test_system_admin_vs_content_manager_subdivision(client, login):
 
 def test_credential_query_and_password_reset(client, login):
     """驗證管理員帳密查詢功能與密碼重設操作"""
-    login("admin", "admin123")
+    login("admin", "123456")
 
     # 1. 查詢帳密清單
     res_query = client.get("/api/admin/credentials/query")
@@ -172,11 +172,11 @@ def test_credential_query_and_password_reset(client, login):
     assert stu1["is_default_password"] is True
     assert "123456" in stu1["password_status"]
 
-    # 驗證預設密碼識別：admin 密碼為 admin123
+    # 驗證預設密碼識別：admin 密碼統一為 123456
     admin_u = next((u for u in data if u["username"] == "admin"), None)
     assert admin_u is not None
     assert admin_u["is_default_password"] is True
-    assert "admin123" in admin_u["password_status"]
+    assert "123456" in admin_u["password_status"]
 
     # 2. 關鍵字搜尋查詢
     res_search = client.get("/api/admin/credentials/query?search=student1")
@@ -204,7 +204,7 @@ def test_credential_query_and_password_reset(client, login):
     assert res_me.get_json()["user"]["username"] == "student1"
 
     # 5. 管理員一鍵還原預設密碼
-    login("admin", "admin123")
+    login("admin", "123456")
     res_reset_def = client.post(f"/api/admin/users/{stu1['user_id']}/reset-password", json={
         "mode": "default"
     })
@@ -218,7 +218,7 @@ def test_credential_query_and_password_reset(client, login):
 
 def test_defensive_foolproofing_checks(client, login):
     """驗證各項嚴格防呆機制"""
-    login("admin", "admin123")
+    login("admin", "123456")
 
     # 1. 學生/家長必填學號
     res_stu_no_id = client.post("/api/admin/users", json={
@@ -233,12 +233,17 @@ def test_defensive_foolproofing_checks(client, login):
     })
     assert res_bad_uname.status_code == 400
 
-    # 3. 密碼長度防呆 (< 8 字元)
+    # 3. 密碼長度防呆 (< 6 字元應拒收，6 字元應通過)
     res_short_pwd = client.post("/api/admin/users", json={
-        "username": "user_short_pwd", "role": "處室承辦", "full_name": "密碼太短", "password": "123"
+        "username": "user_short_pwd", "role": "處室承辦", "full_name": "密碼太短", "password": "12345"
     })
     assert res_short_pwd.status_code == 400
-    assert "8～100" in res_short_pwd.get_json()["message"] or "8" in res_short_pwd.get_json()["message"]
+    assert "6～100" in res_short_pwd.get_json()["message"] or "6" in res_short_pwd.get_json()["message"]
+
+    res_six_pwd = client.post("/api/admin/users", json={
+        "username": "user_six_pwd", "role": "處室承辦", "full_name": "六碼測試", "password": "123456"
+    })
+    assert res_six_pwd.status_code == 201
 
     # 4. 主管理員不可被停用或降權
     users_list = client.get("/api/admin/users").get_json()["data"]
@@ -285,7 +290,7 @@ def test_user_management_restore_default_password_flow(client, login):
     """驗證管理員帳號管理頁面的「恢復預設密碼」完整流程（含狀態切換、重登驗證、稽核日誌、權限隔離與前端入口）"""
     import pathlib
 
-    login("admin", "admin123")
+    login("admin", "123456")
 
     # 1. 建立一名測試教師（自訂密碼）與一名測試系統管理員（自訂密碼）
     res_t = client.post("/api/admin/users", json={
@@ -314,9 +319,9 @@ def test_user_management_restore_default_password_flow(client, login):
     assert t_row["is_default_password"] is False
     assert t_row["system_default_password"] == "123456"
     assert a_row["is_default_password"] is False
-    assert a_row["system_default_password"] == "admin123"
+    assert a_row["system_default_password"] == "123456"
 
-    # 3. 管理員一鍵恢復預設密碼（一般師生 -> 123456；系統管理員 -> admin123）
+    # 3. 管理員一鍵恢復預設密碼（全校包含系統管理員皆統一還原為 123456）
     r_t = client.post(f"/api/admin/users/{t_id}/reset-password", json={"mode": "default"})
     assert r_t.status_code == 200
     jt = r_t.get_json()
@@ -328,7 +333,7 @@ def test_user_management_restore_default_password_flow(client, login):
     assert r_a.status_code == 200
     ja = r_a.get_json()
     assert ja["is_default"] is True
-    assert ja["new_password"] == "admin123"
+    assert ja["new_password"] == "123456"
 
     # 4. 列表立即切換回 is_default_password=True，且稽核日誌留存「恢復預設密碼」
     users_after = client.get("/api/admin/users").get_json()["data"]

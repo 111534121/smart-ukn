@@ -33,7 +33,7 @@ def main():
     def client(name):
         if name not in clients:
             c = app.app.test_client()
-            response = c.post('/api/auth/login', json={'username':name, 'password':'admin123' if name == 'admin' else '123456', 'remember':False})
+            response = c.post('/api/auth/login', json={'username':name, 'password':'123456' if name == 'admin' else '123456', 'remember':False})
             if response.status_code != 200:
                 raise RuntimeError('示範登入失敗：' + name)
             clients[name] = c

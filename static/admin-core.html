@@ -687,7 +687,7 @@
                             <div class="font-bold flex items-center gap-1.5 text-indigo-900 text-sm">
                                 <span>👥 系統帳號與權限管理 (users)：</span>
                             </div>
-                            <p class="text-indigo-800">管理全校使用者的帳號登入、角色分配（學生、老師、行政人員、管理員、家長）以及特殊權限（如宿舍管理權限）。若使用者忘記密碼，可直接點擊「恢復預設密碼」一鍵還原（一般師生 123456、系統管理員 admin123）。</p>
+                            <p class="text-indigo-800">管理全校使用者的帳號登入、角色分配（學生、老師、行政人員、管理員、家長）以及特殊權限（如宿舍管理權限）。若使用者忘記密碼，可直接點擊「恢復預設密碼」一鍵還原（全校統一為 123456）。</p>
                         </div>
                         <div class="flex items-center gap-2">
                             <button onclick="openCredentialQueryModal()"
@@ -2284,8 +2284,8 @@
                 </div>
                 <ul class="list-disc pl-4 space-y-0.5 text-amber-800">
                     <li>系統密碼採不可逆單向雜湊加密（Werkzeug Security Scrypt / PBKDF2）存檔，維護師生隱私安全。</li>
-                    <li>新進在校師生預設密碼為 <code class="bg-white px-1 py-0.5 rounded border border-amber-300 font-mono font-bold">123456</code>；系統管理員預設密碼為 <code class="bg-white px-1 py-0.5 rounded border border-amber-300 font-mono font-bold">admin123</code>。</li>
-                    <li>若師生忘記密碼，管理員可點擊「重設為預設密碼」即時還原；自訂新密碼長度須為 8～100 字元。</li>
+                    <li>全校帳號（含師生、家長、行政與系統管理員）預設密碼統一為 6 位數 <code class="bg-white px-1 py-0.5 rounded border border-amber-300 font-mono font-bold">123456</code>。</li>
+                    <li>若師生忘記密碼，管理員可點擊「重設為預設密碼」即時還原；自訂新密碼長度須為 6～100 字元。</li>
                 </ul>
             </div>
 
@@ -2325,7 +2325,7 @@
                             class="hidden bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-0.5 rounded text-xs font-bold transition shadow-sm"
                             title="忘記密碼時可一鍵將此帳號密碼恢復為系統預設密碼">🔄 恢復預設密碼</button>
                     </div>
-                    <input type="password" id="mPassword" placeholder="••••••••"
+                    <input type="password" id="mPassword" placeholder="••••••"
                         class="w-full border rounded p-2 focus:ring-2 focus:ring-ukn-500">
                     <span id="mPasswordHint" class="text-[11px] text-slate-500 mt-0.5 block">預設密碼：123456</span>
                 </div>
@@ -4070,7 +4070,7 @@
             }
         }
     </script>
-    <script src="/js/admin-core.js?v=20261127-staffaccount"></script>
+    <script src="/js/admin-core.js?v=20261201-dynamic2"></script>
     <script src="/js/table-download.js?v=20261201"></script>
 </body>
 

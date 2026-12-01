@@ -10,8 +10,8 @@ import re
 from flask import Blueprint, request
 
 from . import teachers_store as db
-from .common import deps, error, ok, require, current_user, now_str
-from .facilities import CAMPUS_BUILDINGS, TEACHER_OFFICES, load_schedule
+from .common import deps, error, ok, require, current_user, now_str, store, next_id
+from .facilities import PERIODS, TEACHER_OFFICES, load_buildings, load_rooms, load_schedule, _default_schedule
 
 bp = Blueprint("campus_teacher_admin", __name__)
 
@@ -32,7 +32,7 @@ def _parse(data):
         return None, "所屬科系與服務單位至少填一項"
     if fields["email"] and "@" not in fields["email"]:
         return None, "Email 格式不正確"
-    if fields["building"] and fields["building"] not in {b["code"] for b in CAMPUS_BUILDINGS}:
+    if fields["building"] and fields["building"] not in {b["code"] for b in load_buildings()}:
         return None, "請從清單選擇辦公室所在大樓"
     if fields["photo_url"] and not re.fullmatch(r"/uploads/teacher_[\w.-]+", fields["photo_url"]):
         return None, "照片請用上傳按鈕上傳"
@@ -83,7 +83,7 @@ def list_teachers():
     listed = {t["name"] for t in items}
     unlisted = sorted({s["teacher"] for s in load_schedule() if s.get("teacher") and s["teacher"] not in listed})
     return ok(data=items, my_role=current_user()["role"], unlisted_teachers=unlisted,
-              buildings=[{"code": b["code"], "name": b["name"]} for b in CAMPUS_BUILDINGS],
+              buildings=[{"code": b["code"], "name": b["name"]} for b in load_buildings()],
               units=sorted({t["unit"] for t in items if t["unit"]}), depts=sorted({t["dept"] for t in items if t["dept"]}))
 
 
@@ -215,3 +215,193 @@ def upload_photo():
     if not url:
         return error("照片上傳失敗")
     return ok(url=url)
+
+
+# =========================================================================
+# 後台動態課表維護 (class_schedule)：老師改班級、改教室、改節次即時生效
+# =========================================================================
+
+def _deny_dorm_only_schedule():
+    from .admin_cases import is_dorm_staff
+    if is_dorm_staff(current_user()):
+        return error("住宿管理帳號無法修改全校課表", 403)
+    return None
+
+
+def _parse_schedule_payload(data):
+    teacher = str(data.get("teacher") or "").strip()[:50]
+    class_name = str(data.get("class_name") or "").strip()[:50]
+    course_name = str(data.get("course_name") or "").strip()[:100]
+    classroom = str(data.get("classroom") or "").strip()[:50]
+    activity_type = str(data.get("activity_type") or "class").strip()[:20] or "class"
+    if not teacher:
+        return None, "請填寫授課老師姓名"
+    if not class_name:
+        return None, "請填寫授課班級（例如：資管五忠）"
+    if not course_name:
+        return None, "請填寫課程名稱"
+    if not classroom:
+        return None, "請填寫上課教室（例如：A305）"
+    try:
+        weekday = int(data.get("weekday"))
+        period_start = int(data.get("period_start"))
+        period_end = int(data.get("period_end", period_start))
+    except (TypeError, ValueError):
+        return None, "星期與節次請選擇正確數字"
+    if not (1 <= weekday <= 7):
+        return None, "星期須介於 1（週一）～7（週日）"
+    max_p = max(PERIODS.keys())
+    if not (1 <= period_start <= max_p) or not (period_start <= period_end <= max_p):
+        return None, f"節次須介於 1～{max_p}，且結束節次不可小於開始節次"
+    return {
+        "teacher": teacher,
+        "class_name": class_name,
+        "course_name": course_name,
+        "classroom": classroom,
+        "weekday": weekday,
+        "period_start": period_start,
+        "period_end": period_end,
+        "activity_type": activity_type,
+    }, None
+
+
+def _schedule_using_db():
+    return deps.fetch_db_rows("SELECT COUNT(*) AS n FROM class_schedule") is not None
+
+
+@bp.route("/api/admin/schedules", methods=["GET"])
+@require("管理員", "教職員")
+def admin_list_schedules():
+    denied = _deny_dorm_only_schedule()
+    if denied:
+        return denied
+    rows = [dict(r) for r in load_schedule()]
+    q_teacher = str(request.args.get("teacher") or "").strip()
+    q_class = str(request.args.get("class_name") or "").strip()
+    q_text = str(request.args.get("q") or "").strip().lower()
+
+    all_teachers = sorted({t["name"] for t in db.all_teachers(TEACHER_OFFICES) if t.get("name")}
+                          | {str(r.get("teacher") or "").strip() for r in rows if r.get("teacher")})
+    all_classes = sorted({str(r.get("class_name") or "").strip() for r in rows if r.get("class_name")})
+
+    filtered = []
+    for r in rows:
+        if q_teacher and str(r.get("teacher") or "").strip() != q_teacher:
+            continue
+        if q_class and str(r.get("class_name") or "").strip() != q_class:
+            continue
+        if q_text:
+            hay = " ".join(str(r.get(k) or "") for k in ("teacher", "class_name", "course_name", "classroom")).lower()
+            if q_text not in hay:
+                continue
+        filtered.append(r)
+
+    filtered.sort(key=lambda s: (int(s.get("weekday") or 0), int(s.get("period_start") or 0), str(s.get("class_name") or ""), int(s.get("id") or 0)))
+    rooms = [{"room_id": r["room_id"], "name": r["name"], "building": r["building"]} for r in load_rooms()]
+    return ok(data=filtered, teachers=all_teachers, classes=all_classes, rooms=rooms, periods=PERIODS)
+
+
+@bp.route("/api/admin/schedules", methods=["POST"])
+@require("管理員", "教職員")
+def admin_create_schedule():
+    denied = _deny_dorm_only_schedule()
+    if denied:
+        return denied
+    fields, problem = _parse_schedule_payload(request.get_json(silent=True) or {})
+    if problem:
+        return error(problem)
+
+    if _schedule_using_db():
+        res = deps.db_execute(
+            "INSERT INTO class_schedule (class_name, student_id, weekday, period_start, period_end, course_name, classroom, teacher, activity_type) "
+            "VALUES (%s, NULL, %s, %s, %s, %s, %s, %s, %s)",
+            (fields["class_name"], fields["weekday"], fields["period_start"], fields["period_end"],
+             fields["course_name"], fields["classroom"], fields["teacher"], fields["activity_type"])
+        )
+        if res is None:
+            return error("課表寫入資料庫失敗", 500)
+        saved = {"id": res["lastrowid"], "student_id": None, "allow_retake_overlap": 0, **fields}
+    else:
+        with store.lock:
+            items = store.section("class_schedule", _default_schedule)
+            saved = {"id": next_id(items), "student_id": None, "allow_retake_overlap": 0, **fields}
+            items.append(saved)
+            store.save()
+
+    deps.write_audit_log("class_schedule", saved["id"], "新增", after=fields)
+    return ok(message=f"已新增課表：{fields['teacher']}／{fields['class_name']}／{fields['classroom']}", data=saved, id=saved["id"])
+
+
+@bp.route("/api/admin/schedules/<int:schedule_id>", methods=["PUT"])
+@require("管理員", "教職員")
+def admin_update_schedule(schedule_id):
+    denied = _deny_dorm_only_schedule()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+
+    if _schedule_using_db():
+        rows = deps.fetch_db_rows("SELECT * FROM class_schedule WHERE id = %s", (schedule_id,)) or []
+        if not rows:
+            return error("找不到該筆課表紀錄", 404)
+        before = dict(rows[0])
+        merged = {**before, **data}
+        fields, problem = _parse_schedule_payload(merged)
+        if problem:
+            return error(problem)
+        res = deps.db_execute(
+            "UPDATE class_schedule SET class_name=%s, weekday=%s, period_start=%s, period_end=%s, "
+            "course_name=%s, classroom=%s, teacher=%s, activity_type=%s WHERE id=%s",
+            (fields["class_name"], fields["weekday"], fields["period_start"], fields["period_end"],
+             fields["course_name"], fields["classroom"], fields["teacher"], fields["activity_type"], schedule_id)
+        )
+        if res is None:
+            return error("課表更新資料庫失敗", 500)
+        after = {**before, **fields}
+    else:
+        with store.lock:
+            items = store.section("class_schedule", _default_schedule)
+            target = next((s for s in items if int(s.get("id") or 0) == schedule_id), None)
+            if not target:
+                return error("找不到該筆課表紀錄", 404)
+            before = dict(target)
+            merged = {**before, **data}
+            fields, problem = _parse_schedule_payload(merged)
+            if problem:
+                return error(problem)
+            target.update(fields)
+            after = dict(target)
+            store.save()
+
+    deps.write_audit_log("class_schedule", schedule_id, "修改",
+                         before={k: before.get(k) for k in fields}, after=fields)
+    return ok(message=f"已更新課表：{fields['teacher']}（{fields['class_name']} @ {fields['classroom']}），校園地圖與老師狀態已即時同步", data=after)
+
+
+@bp.route("/api/admin/schedules/<int:schedule_id>", methods=["DELETE"])
+@require("管理員", "教職員")
+def admin_delete_schedule(schedule_id):
+    denied = _deny_dorm_only_schedule()
+    if denied:
+        return denied
+
+    if _schedule_using_db():
+        rows = deps.fetch_db_rows("SELECT * FROM class_schedule WHERE id = %s", (schedule_id,)) or []
+        if not rows:
+            return error("找不到該筆課表紀錄", 404)
+        before = dict(rows[0])
+        if deps.db_execute("DELETE FROM class_schedule WHERE id = %s", (schedule_id,)) is None:
+            return error("課表刪除失敗", 500)
+    else:
+        with store.lock:
+            items = store.section("class_schedule", _default_schedule)
+            target = next((s for s in items if int(s.get("id") or 0) == schedule_id), None)
+            if not target:
+                return error("找不到該筆課表紀錄", 404)
+            before = dict(target)
+            items[:] = [s for s in items if int(s.get("id") or 0) != schedule_id]
+            store.save()
+
+    deps.write_audit_log("class_schedule", schedule_id, "刪除",
+                         before={k: before.get(k) for k in ("teacher", "class_name", "course_name", "classroom", "weekday", "period_start", "period_end")})
+    return ok(message="已刪除課表紀錄")

@@ -93,7 +93,7 @@ def test_anonymous_wish_needs_approval_then_shows(client, login, monkeypatch):
     assert set(anniversary.DEMO_WISHES[0]) == {"id", "event_id", "message", "lang", "status", "created_at"}
     assert len(client.get("/api/anniversary/marquee").get_json()["items"]) == 1
 
-    login("admin", "admin123")
+    login("admin", "123456")
     wish_id = anniversary.DEMO_WISHES[0]["id"]
     assert client.put(f"/api/admin/anniversary/wishes/{wish_id}", json={"status": "顯示中"}).status_code == 200
     items = client.get("/api/anniversary/marquee?lang=ja").get_json()["items"]
@@ -140,7 +140,7 @@ def test_admin_event_validation_and_permissions(client, login):
     assert client.get("/api/admin/anniversary").status_code == 401
     login("student1")
     assert client.get("/api/admin/anniversary").status_code == 403
-    login("admin", "admin123")
+    login("admin", "123456")
     assert client.post("/api/admin/anniversary/events", json={**EVENT, "name_zh": ""}).status_code == 400
     assert client.post("/api/admin/anniversary/events", json={**EVENT, "end_date": "2026-10-01"}).status_code == 400
     assert client.post("/api/admin/anniversary/events", json={**EVENT, "announce_days": 500}).status_code == 400

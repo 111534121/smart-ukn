@@ -378,3 +378,17 @@ GET,/api/admin/records/overview,/api/admin/records/overview,,全校歷史紀錄�
 POST,/api/account/forgot-password,/api/account/forgot-password,,忘記密碼通知管理員,OK,OK,OK,OK,OK,OK,OK,公開端點不限身分；有同IP速率限制
 GET,/api/admin/password-reset-requests,/api/admin/password-reset-requests,,忘記密碼待處理清單,401,403,403,403,403,403,OK,僅管理員可操作；測試使用獨立 SQLite
 POST,/api/admin/password-reset-requests/<int:request_id>/resolve,/api/admin/password-reset-requests/999999/resolve,,標記忘記密碼請求已處理,401,403,403,403,403,403,OK,僅管理員可操作；測試使用獨立 SQLite
+GET,/api/admin/campus-map,/api/admin/campus-map,,動態校園地圖設定查詢,401,403,403,403,403,OK,OK,管理員與一般行政人員維護（宿舍專員403）
+POST,/api/admin/campus-map/buildings,/api/admin/campus-map/buildings,{},動態新增校園大樓,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+PUT,/api/admin/campus-map/buildings/<code>,/api/admin/campus-map/buildings/NONE,{},動態修改校園大樓,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+DELETE,/api/admin/campus-map/buildings/<code>,/api/admin/campus-map/buildings/NONE,,動態刪除校園大樓,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+POST,/api/admin/campus-map/rooms,/api/admin/campus-map/rooms,{},動態新增校園教室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+PUT,/api/admin/campus-map/rooms/<room_id>,/api/admin/campus-map/rooms/NONE,{},動態修改校園教室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+DELETE,/api/admin/campus-map/rooms/<room_id>,/api/admin/campus-map/rooms/NONE,,動態刪除校園教室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+POST,/api/admin/campus-map/offices,/api/admin/campus-map/offices,{},動態新增地圖處室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+PUT,/api/admin/campus-map/offices/<int:idx>,/api/admin/campus-map/offices/999999,{},動態修改地圖處室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+DELETE,/api/admin/campus-map/offices/<int:idx>,/api/admin/campus-map/offices/999999,,動態刪除地圖處室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+GET,/api/admin/schedules,/api/admin/schedules,,老師授課班級與教室課表查詢,401,403,403,403,403,OK,OK,管理員與一般行政人員維護（改班級／改教室）
+POST,/api/admin/schedules,/api/admin/schedules,{},老師授課班級與教室課表新增,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+PUT,/api/admin/schedules/<int:schedule_id>,/api/admin/schedules/999999,{},老師授課班級與教室課表修改,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+DELETE,/api/admin/schedules/<int:schedule_id>,/api/admin/schedules/999999,,老師授課班級與教室課表刪除,401,403,403,403,403,OK,OK,管理員與一般行政人員維護

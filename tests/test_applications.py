@@ -150,7 +150,7 @@ def test_feature_map_admin_only_and_traces_tables(client, login):
     login("student1")
     assert client.get("/admin/feature-map").status_code == 403
     client.post("/api/auth/logout")
-    login("admin", "admin123")
+    login("admin", "123456")
     html = client.get("/admin/feature-map").get_data(as_text=True)
     assert "online_applications" in html and "applications/__init__.py" in html
     assert "COURSE_MAP_SQL" in html  # SQL 寫在模組常數也追得到

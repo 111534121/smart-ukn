@@ -22,7 +22,7 @@ def test_notify_requires_staff_role(client, login):
 
 
 def test_notify_sends_to_student_and_consenting_parent(client, login, offline_db):
-    login("admin", "admin123")
+    login("admin", "123456")
     res = client.post("/api/admin/notify/scholarship-warning")
     assert res.status_code == 200
     data = res.get_json()
@@ -40,7 +40,7 @@ def test_notify_sends_to_student_and_consenting_parent(client, login, offline_db
 
 def test_notify_skips_parent_without_consent(client, login, offline_db):
     """S112002 的家長 (parent2) 尚未開啟『家長預警授權』，即使學生符合獎學金資格也不能寄信給家長"""
-    login("admin", "admin123")
+    login("admin", "123456")
     res = client.post("/api/admin/notify/scholarship-warning")
     data = res.get_json()
     assert data["skipped_no_consent"] >= 1
@@ -52,7 +52,7 @@ def test_notify_skips_parent_without_consent(client, login, offline_db):
 
 def test_notify_is_idempotent_until_state_changes(client, login, offline_db):
     """同一件事只通知一次；馬上重按一次不應該重複寄信"""
-    login("admin", "admin123")
+    login("admin", "123456")
     client.post("/api/admin/notify/scholarship-warning")
     first_count = len(offline_db)
     assert first_count > 0
@@ -68,7 +68,7 @@ def test_notify_sends_to_every_parent_account(client, login, offline_db, monkeyp
                      "role": "家長", "student_id": "S112001", "full_name": "王大明爸爸 (小明家長二)"}
     monkeypatch.setattr(app_module, "DEMO_USERS", app_module.DEMO_USERS + [extra_parent])
 
-    login("admin", "admin123")
+    login("admin", "123456")
     res = client.post("/api/admin/notify/scholarship-warning")
     assert res.status_code == 200
 
@@ -81,7 +81,7 @@ def test_consent_toggle_changes_future_notification(client, login, offline_db):
     """學生關掉家長預警授權之後，之前已經通知過的項目不會被追加通知家長 (歷史紀錄不受影響)，
     但之後學生重新開啟授權，且雙方有新的符合項目時，家長才會再收到信。這裡驗證：
     家長原本有授權 → 收到一次 → 學生關閉授權 → 清掉已通知紀錄模擬「出現新符合項目」→ 家長不會再收到信"""
-    login("admin", "admin123")
+    login("admin", "123456")
     client.post("/api/admin/notify/scholarship-warning")
     assert any(addr == "parent1@stu.ukn.edu.tw" for addr, _, _ in offline_db)
 
@@ -95,7 +95,7 @@ def test_consent_toggle_changes_future_notification(client, login, offline_db):
     # 模擬出現新的符合項目 (清掉已通知紀錄)，再次寄送
     app_module.DEMO_NOTIFICATION_LOG.clear()
     offline_db.clear()
-    login("admin", "admin123")
+    login("admin", "123456")
     client.post("/api/admin/notify/scholarship-warning")
     assert not any(addr == "parent1@stu.ukn.edu.tw" for addr, _, _ in offline_db)
     assert any(addr == "s112001@stu.ukn.edu.tw" for addr, _, _ in offline_db)

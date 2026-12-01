@@ -108,7 +108,7 @@ def test_admin_visitor_logs_masks_phone_and_export_is_audited(client, login):
     client.post("/api/visitor/register", json={
         "visitor_name": "匯出測試", "phone": "0987-654-321", "school_from": "基隆市立安樂高中", "purpose": "校園環境參觀"
     })
-    login("admin", "admin123")
+    login("admin", "123456")
     data = client.get("/api/admin/visitor-logs?days=7").get_json()
     row = next(v for v in data["data"] if v["visitor_name"] == "匯出測試")
     assert row["phone"] == "0987-***-321"

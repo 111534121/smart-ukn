@@ -32,7 +32,7 @@ REMOVED = [
 
 
 @pytest.mark.parametrize("method,url", REMOVED)
-@pytest.mark.parametrize("user", [None, ("student1", "123456"), ("admin", "admin123")])
+@pytest.mark.parametrize("user", [None, ("student1", "123456"), ("admin", "123456")])
 def test_removed_api_is_gone(client, login, method, url, user):
     if user:
         login(*user)

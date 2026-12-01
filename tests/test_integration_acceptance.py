@@ -94,7 +94,7 @@ def test_dorm_parent_can_view_but_not_apply_or_review(client, login):
 def test_dorm_progress_complete_and_duplicate_block(client, login):
     login('student1'); aid = apply(client).get_json()['data']['id']
     assert apply(client).status_code == 409
-    login('admin', 'admin123')
+    login('admin', '123456')
     for stage in range(1, 6):
         r = client.post(f'/api/campus/dorm/applications/{aid}', json={'action': 'advance', 'note': '驗收推進', 'bed': 'DEMO-01'})
         assert r.status_code == 200 and r.get_json()['data']['stage'] == stage

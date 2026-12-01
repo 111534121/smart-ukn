@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 from flask import Blueprint, jsonify, request, session
 
-from campus.facilities import CAMPUS_BUILDINGS, load_schedule, published_teachers, teacher_status
+from campus.facilities import load_buildings, load_schedule, published_teachers, teacher_status
 from .logic import FIELDS, expand_terms, score_profile, split_tags
 
 bp = Blueprint("faculty", __name__)
@@ -206,10 +206,13 @@ def _decorate(profile, schedule, now, offices):
     pkey = _norm_name(profile.get("name"))
     listed = next((t for t in offices if _norm_name(t.get("name")) == pkey), None)
     office = listed if listed and listed["office"] else None
-    p["courses"] = sorted({s["course_name"] for s in schedule if _norm_name(s.get("teacher")) == pkey})
+    t_sched = [s for s in schedule if _norm_name(s.get("teacher")) == pkey]
+    p["courses"] = sorted({s["course_name"] for s in t_sched if s.get("course_name")})
+    p["classes"] = sorted({s["class_name"] for s in t_sched if s.get("class_name")})
+    p["classrooms"] = sorted({s["classroom"] for s in t_sched if s.get("classroom")})
     p["photo_url"] = listed["photo_url"] if listed else ""
     if office:
-        buildings = {b["code"]: b["name"] for b in CAMPUS_BUILDINGS}
+        buildings = {b["code"]: b["name"] for b in load_buildings()}
         p["office"] = {"room": office["office"], "building": buildings.get(office["building"], ""), "ext": office["ext"],
                        "office_hours": office["office_hours"]}
         p["status"] = teacher_status(office, schedule, now)

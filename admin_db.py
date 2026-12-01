@@ -733,7 +733,7 @@ def _seed_sqlite_data(cur, conn):
 
     # 3. users
     pw_std = generate_password_hash("123456")
-    pw_adm = generate_password_hash("admin123")
+    pw_adm = generate_password_hash("123456")
     users_data = [
         (1, 'student1', pw_std, '學生', 'S112001', '王小明', None, 0, '', '查看'),
         (2, 'student2', pw_std, '學生', 'S112002', '李美華', None, 0, '', '查看'),

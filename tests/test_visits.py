@@ -130,7 +130,7 @@ def test_only_staff_can_confirm_visit(client, login):
     # 訪客自己不能核准
     assert client.post(f"/api/campus/visits/{visit_id}", json={"action": "confirm"}).status_code == 403
 
-    login("admin", "admin123")
+    login("admin", "123456")
     res = client.post(f"/api/campus/visits/{visit_id}", json={"action": "confirm"})
     assert res.status_code == 200
     assert res.get_json()["data"]["status"] == "已確認"
