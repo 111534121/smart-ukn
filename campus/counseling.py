@@ -18,12 +18,12 @@ from urllib.parse import quote
 
 from flask import Blueprint, make_response, request
 
-from .common import all_students, current_user, deps, error, next_id, now_str, ok, require, store
+from .common import all_students, current_user, deps, error, next_id, now_str, ok, require, store, SCHOOL_STAFF_AND_ADMIN_ROLES
 
 bp = Blueprint("campus_counseling", __name__)
 
-COUNSEL_ROLES = ("老師", "教職員", "管理員")
-SCHOOL_WIDE_ROLES = ("教職員", "管理員")
+SCHOOL_WIDE_ROLES = SCHOOL_STAFF_AND_ADMIN_ROLES
+COUNSEL_ROLES = ("老師",) + SCHOOL_WIDE_ROLES
 METHODS = ("面談", "電話", "線上", "家長聯繫")
 TOPICS = ("學業", "出缺勤", "生活", "生涯", "家庭", "身心", "其他")
 FIELDS = ("student_id", "talk_date", "method", "topic", "content", "follow_up", "follow_up_note", "follow_up_done", "follow_up_date", "tracking_status", "tracking_result")

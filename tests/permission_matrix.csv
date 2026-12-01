@@ -14,6 +14,8 @@ POST,/api/visitor/register,/api/visitor/register,,訪客登記,OK,OK,OK,OK,OK,OK
 GET,/api/calendar/current-week,/api/calendar/current-week,,本週校曆,OK,OK,OK,OK,OK,OK,OK,
 GET,/api/deadlines,/api/deadlines,,期限列表,OK,OK,OK,OK,OK,OK,OK,?role= 預覽僅教職員/管理員有效
 POST,/api/deadlines,/api/deadlines,,新增期限,401,403,403,403,403,OK,OK,
+PUT,/api/deadlines/<int:deadline_id>,/api/deadlines/999999,,修改期限,401,403,403,403,403,OK,OK,
+DELETE,/api/deadlines/<int:deadline_id>,/api/deadlines/999999,,刪除期限,401,403,403,403,403,OK,OK,
 GET,/api/calendar/now,/api/calendar/now,,進行中校曆,OK,OK,OK,OK,OK,OK,OK,
 GET,/api/academic-calendar,/api/academic-calendar,,校曆列表,OK,OK,OK,OK,OK,OK,OK,
 POST,/api/academic-calendar,/api/academic-calendar,,新增校曆,401,403,403,403,403,OK,OK,
@@ -51,6 +53,8 @@ GET,/api/student/early-warning,/api/student/early-warning?student_id=S112001,,�
 GET,/api/categories,/api/categories,,規章分類,OK,OK,OK,OK,OK,OK,OK,只讀示範資料，未接 knowledge_categories 表
 GET,/api/checklists,/api/checklists,,申辦流程列表,OK,OK,OK,OK,OK,OK,OK,
 POST,/api/checklists,/api/checklists,,新增申辦流程,401,403,403,403,403,OK,OK,
+PUT,/api/checklists/<int:item_id>,/api/checklists/999999,,修改申辦流程,401,403,403,403,403,OK,OK,
+DELETE,/api/checklists/<int:item_id>,/api/checklists/999999,,刪除申辦流程,401,403,403,403,403,OK,OK,
 GET,/api/synonyms,/api/synonyms,,同義詞列表,OK,OK,OK,OK,OK,OK,OK,
 POST,/api/synonyms,/api/synonyms,,新增同義詞,401,403,403,403,403,OK,OK,
 DELETE,/api/synonyms/<int:synonym_id>,/api/synonyms/999999,,刪除同義詞,401,403,403,403,403,OK,OK,
@@ -370,4 +374,3 @@ POST,/api/user/seal,/api/user/seal,{},上傳電子印章,401,403,403,403,OK,OK,O
 GET,/api/admin/meetings,/api/admin/meetings,,全校會議歷史紀錄,401,403,403,403,403,403,OK,僅管理員可操作
 POST,/api/admin/meetings/<int:meeting_id>/cancel,/api/admin/meetings/999999/cancel,{},管理員取消會議,401,403,403,403,403,403,OK,僅管理員可操作
 GET,/api/admin/records/overview,/api/admin/records/overview,,全校歷史紀錄總覽,401,403,403,403,403,403,OK,僅管理員可操作
-GET,/api/admin/smart-insights,/api/admin/smart-insights,,智慧校園AI決策洞察,401,403,403,403,403,403,OK,僅管理員可操作

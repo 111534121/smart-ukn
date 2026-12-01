@@ -732,7 +732,7 @@ def _seed_sqlite_data(cur, conn):
         (9, 'parent2', pw_std, '家長', 'S112002', '李建國 (李美華家長)', None, 0, '', '查看'),
         (10, 'S112003', pw_std, '學生', 'S112003', '張建華', None, 0, '', '查看'),
         (20, 'dorm_demo', pw_std, '教職員', None, '宿舍管理示範員', None, 1, '學生事務處／住宿管理', '查看,建立,修改'),
-        (21, 'staff_admin', pw_std, '內容管理人員', None, '林怡君 (校務行政人員)', None, 0, '教務處', '查看,建立,修改')
+        (21, 'staff_admin', pw_std, '行政人員', None, '林怡君 (校務行政人員)', None, 0, '教務處', '查看,建立,修改')
     ]
     cur.executemany("INSERT OR REPLACE INTO users (user_id, username, password_hash, role, student_id, full_name, advised_class, can_manage_dorm, office, permissions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", users_data)
 
@@ -948,7 +948,7 @@ def init_mysql_schema():
         try:
             cur.execute("""
                 ALTER TABLE users
-                MODIFY COLUMN role ENUM('學生','家長','教職員','老師','管理員','系統管理員','內容管理人員','處室承辦','科助','住宿管理員','訪客') NOT NULL
+                MODIFY COLUMN role ENUM('學生','家長','教職員','老師','管理員','系統管理員','行政人員','內容管理人員','處室承辦','科助','住宿管理員','訪客') NOT NULL
             """)
         except Exception as e:
             print(f"⚠️ users.role enum 擴充略過（可能已是最新定義）：{e}")

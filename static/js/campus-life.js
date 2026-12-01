@@ -573,7 +573,7 @@ async function submitBookRoom(event, roomId) {
 async function loadMyBookings() {
     const box = document.getElementById('myBookingsBody');
     if (!isLoggedIn()) { box.innerHTML = ''; return; }
-    const admin = ['管理員', '教職員'].includes(currentUser.role);
+    const admin = ['管理員', '系統管理員', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助'].includes(currentUser.role);
     try {
         const items = (await api(`/api/campus/rooms/bookings${admin ? '?scope=all' : ''}`)).data;
         const tone = { '審核中': 'amber', '已核准': 'green', '未核准': 'red', '已取消': 'gray' };
@@ -1175,7 +1175,7 @@ async function loadEvents() {
     const params = new URLSearchParams();
     if (q) params.set('q', q);
     if (openOnly) params.set('open_only', '1');
-    document.getElementById('eventsCreateBtn').classList.toggle('hidden', !['管理員', '教職員', '老師'].includes(currentUser.role));
+    document.getElementById('eventsCreateBtn').classList.toggle('hidden', !['管理員', '系統管理員', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '老師'].includes(currentUser.role));
     try {
         const listRes = await api(`/api/campus/events?${params.toString()}`);
         eventsList = listRes.data;
@@ -1430,7 +1430,7 @@ function renderEventsList() {
 
 function eventCardHtml(e) {
     const myReg = myEventsList.find(r => r.event_id === e.id && r.status !== '已取消');
-    const isStaff = ['管理員', '教職員', '老師'].includes(currentUser.role);
+    const isStaff = ['管理員', '系統管理員', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '老師'].includes(currentUser.role);
     let actionHtml;
     if (e.cancelled) actionHtml = statusBadge('活動已取消', 'red');
     else if (myReg) actionHtml = statusBadge(myReg.status === '候補中' ? '已候補' : '已報名', myReg.status === '候補中' ? 'amber' : 'green');
