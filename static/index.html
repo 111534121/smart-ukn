@@ -3813,8 +3813,8 @@
                             <td class="py-1.5 pr-2 text-slate-500 whitespace-nowrap">${escapeHtml(r.category)}</td>
                             <td class="pr-2 font-semibold text-slate-800">${escapeHtml(r.name)}</td>
                             <td class="pr-2 whitespace-nowrap">${r.earned}/${r.credits}</td>
-                            <td class="pr-2 text-slate-600">${r.matched.map(m => `${escapeHtml(m.course_name)}（${escapeHtml(m.semester)}）`).join('、') || '—'}</td>
-                            <td class="whitespace-nowrap">${GRAD_STATUS[r.status][0]}</td>
+                            <td class="pr-2 text-slate-600">${r.matched.map(m => `${escapeHtml(m.course_name)}（${escapeHtml(m.semester)}）${m.is_retake ? '補修' : ''}`).join('、') || '—'}</td>
+                            <td class="whitespace-nowrap"><span class="px-1.5 py-0.5 rounded border text-[11px] font-semibold ${GRAD_STATUS[r.status][1]}">${GRAD_STATUS[r.status][0]}</span></td>
                         </tr>`).join('')}</tbody>
                 </table>`;
         }

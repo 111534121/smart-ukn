@@ -2307,9 +2307,18 @@ def graduation_audit():
         return jsonify({"status": "success", "available": False}), 200
 
     course_by_id = {c["course_id"]: c for c in load_course_map()}
+    credit_history = load_student_credits(student_id)
+    # 這門課在更早的學期被當過，後來這筆才過的話算補修 (用來在修課紀錄後面標「補修」)
+    earliest_fail_semester = {}
+    for r in credit_history:
+        if not r["is_passed"]:
+            cid = r["course_id"]
+            if cid not in earliest_fail_semester or r["semester"] < earliest_fail_semester[cid]:
+                earliest_fail_semester[cid] = r["semester"]
     passed = [{"course_name": course_by_id[r["course_id"]]["course_name"], "credits": course_by_id[r["course_id"]]["credits"],
-               "semester": r["semester"]}
-              for r in load_student_credits(student_id) if r["is_passed"] and r["course_id"] in course_by_id]
+               "semester": r["semester"],
+               "is_retake": r["course_id"] in earliest_fail_semester and earliest_fail_semester[r["course_id"]] < r["semester"]}
+              for r in credit_history if r["is_passed"] and r["course_id"] in course_by_id]
     current = [c["course_name"] for c in get_dashboard_source().list_schedule(stu["class_name"], student_id)]
     term = current_academic_term(datetime.now().date())
     result = audit_curriculum(curriculum, passed, current, f"{term['academic_year']}-{term['semester']}")

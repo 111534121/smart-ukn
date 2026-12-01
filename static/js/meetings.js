@@ -74,16 +74,43 @@ function meetingCard(m) {
         </article>`;
 }
 
+// 手機瀏覽器 (不分 iOS / Android) 都不支援網頁版螢幕分享，只有 Jitsi 原生 App 才能分享螢幕，
+// 所以手機改用自訂網址格式跳轉 App；沒裝 App 時瀏覽器會忽略這個網址，過一下沒反應就退回網頁版開新分頁
+function isMobileDevice() {
+    return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+}
+
+function jitsiAppDeepLink(joinUrl) {
+    try {
+        const u = new URL(joinUrl);
+        return `org.jitsi.meet://${u.host}${u.pathname}`;
+    } catch { return null; }
+}
+
+function openJitsiOnMobile(webUrl) {
+    const appUrl = jitsiAppDeepLink(webUrl);
+    if (!appUrl) { window.open(webUrl, '_blank', 'noopener'); return; }
+    toast('正在開啟 Jitsi Meet App 才能分享螢幕；還沒裝的話，幾秒後會自動改用瀏覽器開啟 (瀏覽器版本無法分享螢幕)');
+    const fallback = setTimeout(() => window.open(webUrl, '_blank', 'noopener'), 2000);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) clearTimeout(fallback);  // 畫面被切到背景代表 App 已經接手打開
+    }, { once: true });
+    window.location.href = appUrl;
+}
+
 async function enterMeeting(id) {
     const m = meetingData.data.find(x => x.id === id);
     if (!m || !m.join_url) return;
+    const mobile = isMobileDevice();
     // 先記出席 (會議紀錄裡的「實際出席」)；彈出視窗要在使用者點擊當下開，所以先開空白分頁再填網址
-    const tab = meetingData.jitsi.embed ? null : window.open('', '_blank');
+    const tab = (meetingData.jitsi.embed || mobile) ? null : window.open('', '_blank');
     try { await api(`/api/campus/meetings/${id}/enter`, { json: {} }); }
     catch (e) { if (tab) tab.close(); toast(e.message, 'error'); return; }
     const name = encodeURIComponent(JSON.stringify(currentUser.full_name || ''));
     const url = `${m.join_url}#userInfo.displayName=${name}&config.prejoinPageEnabled=true`;
-    if (meetingData.jitsi.embed) {
+    if (mobile) {
+        openJitsiOnMobile(url);
+    } else if (meetingData.jitsi.embed) {
         openModal(`🎥 ${m.title}`, `<iframe src="${esc(url)}" allow="camera; microphone; display-capture; fullscreen; autoplay" class="w-full h-[70vh] rounded border border-slate-200"></iframe>`, true);
     } else {
         if (tab) { tab.opener = null; tab.location.href = url; } else window.open(url, '_blank', 'noopener');
