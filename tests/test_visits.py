@@ -13,7 +13,7 @@ def _next_weekday(days_ahead=7):
 
 def _register_visitor(client, name="訪客甲", phone="0911000111"):
     res = client.post("/api/visitor/register", json={
-        "visitor_name": name, "phone": phone, "school_from": "測試高中", "purpose": "參觀校園",
+        "visitor_name": name, "phone": phone, "school_from": "其他國高中職學校", "purpose": "參觀校園",
     })
     assert res.status_code == 201, res.get_json()
 

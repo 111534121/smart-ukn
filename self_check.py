@@ -119,7 +119,7 @@ def t_logout(c):
 @check("訪客登記", "未來學生線上登記（正常）")
 def t_visitor_register(c):
     r = c.anon.post("/api/visitor/register", json={
-        "visitor_name": "自動檢測訪客", "phone": "0900000000", "school_from": "自動檢測高中",
+        "visitor_name": "自動檢測訪客", "phone": "0900000000", "school_from": "其他國高中職學校",
         "purpose": "參觀校園", "target_dept": "資訊管理科（五專）", "visitor_type": "未來學生",
     })
     assert r.status_code == 201, _j(r)

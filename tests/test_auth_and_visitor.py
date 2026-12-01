@@ -52,7 +52,7 @@ def test_login_success_clears_failure_count(client):
 
 def test_visitor_register_creates_visitor_session(client):
     res = client.post("/api/visitor/register", json={
-        "visitor_name": "測試訪客", "phone": "0912345678", "school_from": "南港高中",
+        "visitor_name": "測試訪客", "phone": "0912345678", "school_from": "台北市立南港高中",
         "purpose": "升學諮詢與科系探索", "visitor_type": "未來家長"
     })
     assert res.status_code == 201
@@ -68,7 +68,7 @@ def test_visitor_register_creates_visitor_session(client):
 
 def test_visitor_register_defaults_to_prospective_student(client):
     res = client.post("/api/visitor/register", json={
-        "visitor_name": "沒填身份", "phone": "0911111111", "school_from": "南港高中", "purpose": "校園參觀"
+        "visitor_name": "沒填身份", "phone": "0911111111", "school_from": "台北市立南港高中", "purpose": "校園參觀"
     })
     assert res.status_code == 201
     user = client.get("/api/auth/me").get_json()["user"]
@@ -78,7 +78,7 @@ def test_visitor_register_defaults_to_prospective_student(client):
 def test_visitor_register_accepts_general_visitor_type(client):
     """第三種身分「一般訪客」(不是準新生也不是未來家長，例如單純校外人士) 要能登記成功"""
     res = client.post("/api/visitor/register", json={
-        "visitor_name": "純參觀", "phone": "0933222111", "school_from": "無", "purpose": "校園參觀",
+        "visitor_name": "純參觀", "phone": "0933222111", "school_from": "其他國高中職學校", "purpose": "校園參觀",
         "visitor_type": "一般訪客",
     })
     assert res.status_code == 201
@@ -94,7 +94,7 @@ def test_anonymous_user_has_no_visitor_type(client):
 
 def test_visitor_register_rejects_bad_phone(client):
     res = client.post("/api/visitor/register", json={
-        "visitor_name": "亂填電話", "phone": "abc", "school_from": "南港高中", "purpose": "參觀校園",
+        "visitor_name": "亂填電話", "phone": "abc", "school_from": "台北市立南港高中", "purpose": "參觀校園",
     })
     assert res.status_code == 400
     assert "手機號碼" in res.get_json()["message"]
@@ -106,7 +106,7 @@ def test_visitor_register_requires_fields(client):
 
 def test_admin_visitor_logs_masks_phone_and_export_is_audited(client, login):
     client.post("/api/visitor/register", json={
-        "visitor_name": "匯出測試", "phone": "0987-654-321", "school_from": "安樂高中", "purpose": "校園環境參觀"
+        "visitor_name": "匯出測試", "phone": "0987-654-321", "school_from": "基隆市立安樂高中", "purpose": "校園環境參觀"
     })
     login("admin", "admin123")
     data = client.get("/api/admin/visitor-logs?days=7").get_json()
