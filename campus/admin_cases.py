@@ -173,6 +173,10 @@ def can_manage(item, user=None):
 
 
 def is_dorm_staff(user=None):
+    """can_manage_dorm 只代表「有宿舍管理權限」，實際是否視為專職宿舍人員 (隱藏一般假單/證照審核、
+    只看宿舍相關待辦) 還要看 assignments() 裡目前是不是真的被分派到宿舍辦公室——同一個帳號也可能
+    被臨時轉派去處理其他處室的案件 (見 test_admin_cases.py 的轉派情境)。正式環境這份 admin_offices
+    分工表曾經長期是空字典，導致這裡恆為 False；已經另外補上資料遷移，不是改這裡的邏輯。"""
     u = user or current_user()
     return (u['role'] in ('教職員', '行政人員') and bool(u.get('can_manage_dorm'))
             and catalog.canonical(assignments().get(u['username'])) == '學生事務處／住宿管理')

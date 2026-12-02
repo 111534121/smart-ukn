@@ -601,6 +601,10 @@ async function saveUser(e) {
         showAdminToast('防呆攔截：姓名不可為空且不可超過 50 個字元', 'error');
         return;
     }
+    if (!/^[A-Za-z一-鿿㐀-䶿·\s]+$/.test(fullName)) {
+        showAdminToast('防呆攔截：姓名只能是中文或英文字母，不可包含數字或符號', 'error');
+        return;
+    }
     if ((!id && !password) || (password && (password.length < 6 || password.length > 100))) {
         showAdminToast('請設定 6 ~ 100 字元的密碼', 'error');
         return;

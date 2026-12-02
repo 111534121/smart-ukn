@@ -4678,8 +4678,9 @@ def get_student_dashboard():
     # 請假逐級審核進度：待審核的才需要顯示目前卡在哪一關、總共幾關
     for r in data["leave"]["items"]:
         stages = leave_approval_stages(leave_days(r))
+        r["approval_stage"] = min(r.get("approval_stage", 1), len(stages))
         r["total_stages"] = len(stages)
-        r["stage_label"] = stages[min(r.get("approval_stage", 1), len(stages)) - 1][0]
+        r["stage_label"] = stages[r["approval_stage"] - 1][0]
     # 學生本人可查看從校方請假畫面手動匯入的歷史快照；不作為本平台請假審核資料。
     data["external_leave_snapshot"] = []
     if session.get("role") == "學生":
@@ -4901,13 +4902,18 @@ def list_leave_requests_for_review():
         rows = [r for r in rows
                 if leave_role_rank(role) >= min(r.get("approval_stage", 1), len(leave_approval_stages(leave_days(r))))]
     names = {s["student_id"]: s["full_name"] for s in list_students()}
+
+    def _with_stage_info(r):
+        stages = leave_approval_stages(leave_days(r))
+        clamped_stage = min(r.get("approval_stage", 1), len(stages))
+        return {**r, "full_name": names.get(r["student_id"], ""),
+                "approval_stage": clamped_stage, "total_stages": len(stages),
+                "stage_label": stages[clamped_stage - 1][0]}
+
     return jsonify({
         "status": "success",
         "scope": session.get("advised_class") if role == "老師" else "全校",
-        "data": [{**r, "full_name": names.get(r["student_id"], ""),
-                   "total_stages": len(leave_approval_stages(leave_days(r))),
-                   "stage_label": leave_approval_stages(leave_days(r))[min(r.get("approval_stage", 1), len(leave_approval_stages(leave_days(r)))) - 1][0]}
-                 for r in rows]
+        "data": [_with_stage_info(r) for r in rows]
     }), 200
 
 @app.route("/api/leave-requests/<int:leave_id>/review", methods=["POST"])
