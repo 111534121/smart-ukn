@@ -369,6 +369,8 @@ def create_user():
         return jsonify({"status": "error", "message": "帳號格式不正確：請使用 3～50 字元的英數字、底線、點或連字號"}), 400
     if len(full_name) > 50:
         return jsonify({"status": "error", "message": "姓名長度不可超過 50 字元"}), 400
+    if not re.match(r"^[A-Za-z一-鿿㐀-䶿·\s]+$", full_name):
+        return jsonify({"status": "error", "message": "姓名只能是中文或英文字母，不可包含數字或符號"}), 400
 
     # 防呆：嚴格檢查身分角色，非空且必須為系統合法角色，拒絕非法角色
     if not role_raw or not str(role_raw).strip():
@@ -475,6 +477,8 @@ def update_user(user_id):
         return jsonify({"status": "error", "message": "姓名不可為空白"}), 400
     if len(full_name) > 50:
         return jsonify({"status": "error", "message": "姓名長度不可超過 50 字元"}), 400
+    if not re.match(r"^[A-Za-z一-鿿㐀-䶿·\s]+$", full_name):
+        return jsonify({"status": "error", "message": "姓名只能是中文或英文字母，不可包含數字或符號"}), 400
 
     office = (data.get("office") if data.get("office") is not None else (before.get("office") or "")).strip()[:100]
     raw_perms = data.get("permissions") if data.get("permissions") is not None else before.get("permissions")

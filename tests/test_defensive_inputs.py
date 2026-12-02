@@ -12,7 +12,7 @@ def _next_weekday():
 def test_book_room_rejects_non_numeric_people(client, login):
     login("student1")
     res = client.post("/api/campus/rooms/book", json={
-        "room_id": "D201", "date": _next_weekday(), "period_start": 1, "period_end": 1,
+        "room_id": "LIB201", "date": _next_weekday(), "period_start": 1, "period_end": 1,
         "purpose": "討論", "people": "約5人",
     })
     assert res.status_code == 400

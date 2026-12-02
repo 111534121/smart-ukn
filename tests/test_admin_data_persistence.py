@@ -73,7 +73,7 @@ def test_admin_user_crud_and_persistence(client, monkeypatch):
     # 5. Update User via PUT /api/admin/users/<id>
     update_payload = {
         'role': '科助',
-        'full_name': '測試持久化人員(更新)',
+        'full_name': '測試持久化人員更新版',
         'office': '資訊管理科',
         'permissions': '查看,建立,修改',
         'is_active': 1
@@ -86,7 +86,7 @@ def test_admin_user_crud_and_persistence(client, monkeypatch):
     db_user_upd = admin_db.query_db("SELECT * FROM users WHERE user_id = %s", (user_id,))
     assert len(db_user_upd) == 1
     assert db_user_upd[0]['role'] == '科助'
-    assert db_user_upd[0]['full_name'] == '測試持久化人員(更新)'
+    assert db_user_upd[0]['full_name'] == '測試持久化人員更新版'
     assert db_user_upd[0]['office'] == '資訊管理科'
 
     # 6. Reset Password via Admin API

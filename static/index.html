@@ -12,6 +12,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="校園智慧官網">
     <title>校園智慧官網｜Smart UKN 康寧校園服務</title>
+    <!-- 隱私防護：越早載入越好，盡量縮短瀏覽器用上一頁/前進鍵還原舊畫面到被導回登入頁之間的時間 -->
+    <script src="/js/nav-guard.js?v=1"></script>
     <!-- Google Fonts & Tailwind CSS CDN -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1899,7 +1901,7 @@
                         <p class="text-xs sm:text-sm text-slate-500 mt-1">輸入教室代碼、處室或老師名字，地圖會標出在哪一棟。</p>
                     </div>
                     <div class="flex gap-2">
-                        <input type="search" id="mapSearch" placeholder="例如 A402、註冊組、彭賓鈺"
+                        <input type="search" id="mapSearch" placeholder="例如 C402、註冊組、彭賓鈺"
                             class="border border-slate-300 rounded px-3 py-2 text-sm w-56">
                         <button type="button" onclick="findOnMap()"
                             class="bg-ukn-800 hover:bg-ukn-900 text-white text-sm font-bold px-4 py-2 rounded">找</button>
@@ -1932,6 +1934,11 @@
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <h2 class="ukn-title text-xl font-bold text-slate-900">上學交通</h2>
                 <div id="transportBody"></div>
+                <div class="pt-2 border-t border-slate-100">
+                    <h3 class="font-bold text-slate-800 text-sm mb-2">交通位置圖</h3>
+                    <img src="/img/campus-traffic-map.png" alt="康寧大學台北校區交通位置圖" loading="lazy"
+                        class="w-full max-w-2xl mx-auto rounded border border-slate-200">
+                </div>
             </section>
         </div>
 
@@ -2221,11 +2228,19 @@
         let checklistsCache = [];
         let allCoursesCache = [];
 
-        // 登出後按瀏覽器上一頁：有些瀏覽器會從 bfcache 還原「登出前那一刻」的畫面，看起來像還是登入狀態
-        // (實際 session 已經失效，API 都會失敗，但畫面暫時沒更新很容易讓人誤會)。
-        // 偵測到是從 bfcache 還原就整頁重新載入一次，畫面才會照目前真正的登入狀態重新渲染。
-        window.addEventListener('pageshow', event => {
-            if (event.persisted) location.reload();
+        // 用瀏覽器上一頁/前進鍵回到這裡一律要求重新登入 (隱私防護)：見 /js/nav-guard.js
+
+        // LINE 等 App 內建瀏覽器常常不會真的關閉分頁，只是把它背景化保留在記憶體裡，不會觸發
+        // nav-guard.js 的 bfcache 偵測；同一支手機背景切換帳號登入後回到這個分頁，currentUser 可能還停在切換前那個人。
+        // 這裡在分頁恢復前景時重新跟伺服器核對一次目前登入的帳號，跟畫面上記住的不一樣就整頁重新載入。
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState !== 'visible') return;
+            try {
+                const res = await fetch('/api/auth/me');
+                const data = await res.json();
+                const liveUsername = data.is_authenticated ? data.user.username : null;
+                if (liveUsername !== (currentUser.username || null)) location.reload();
+            } catch (e) { /* 離線時不處理 */ }
         });
 
         document.addEventListener('DOMContentLoaded', async () => {
@@ -4669,8 +4684,8 @@
     <script src="/js/campus-shell.js?v=20261201-no-topbar"></script>
     <script src="/js/home-portal.js?v=54"></script>
     <script src="/js/campus-access.js?v=52"></script>
-    <script src="/js/campus-features.js?v=20261202-class-search"></script>
-    <script src="/js/campus-life.js?v=20261201-sch"></script>
+    <script src="/js/campus-features.js?v=20261202-nodupe"></script>
+    <script src="/js/campus-life.js?v=20261202-bldcode"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
     <script src="/js/applications.js"></script>

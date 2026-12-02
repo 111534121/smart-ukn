@@ -601,6 +601,10 @@ async function saveUser(e) {
         showAdminToast('防呆攔截：姓名不可為空且不可超過 50 個字元', 'error');
         return;
     }
+    if (!/^[A-Za-z一-鿿㐀-䶿·\s]+$/.test(fullName)) {
+        showAdminToast('防呆攔截：姓名只能是中文或英文字母，不可包含數字或符號', 'error');
+        return;
+    }
     if ((!id && !password) || (password && (password.length < 6 || password.length > 100))) {
         showAdminToast('請設定 6 ~ 100 字元的密碼', 'error');
         return;
@@ -3170,15 +3174,15 @@ function renderAdminMapOffices() {
     if (!tbody) return;
     const bMap = Object.fromEntries(_adminCampusMapCache.buildings.map(b => [b.code, b.name]));
     const list = _adminCampusMapCache.offices;
-    tbody.innerHTML = list.length ? list.map((o, idx) => `
+    tbody.innerHTML = list.length ? list.map(o => `
         <tr class="hover:bg-slate-50 transition">
             <td class="p-2.5 font-semibold text-slate-900">${escapeHtml(o.name)}</td>
             <td class="p-2.5 text-xs">${escapeHtml(bMap[o.building] || o.building)} (${escapeHtml(o.building)})</td>
             <td class="p-2.5 text-xs text-slate-600">${escapeHtml(o.location || '—')}</td>
             <td class="p-2.5 text-xs text-slate-600">${escapeHtml(o.phone || '—')}</td>
             <td class="p-2.5 text-center space-x-2 whitespace-nowrap">
-                <button type="button" onclick="editAdminMapOffice(${idx})" class="text-ukn-700 hover:underline text-xs font-semibold">編輯</button>
-                <button type="button" onclick="deleteAdminMapOffice(${idx})" class="text-rose-600 hover:underline text-xs font-semibold">刪除</button>
+                <button type="button" onclick="editAdminMapOffice(${o.id})" class="text-ukn-700 hover:underline text-xs font-semibold">編輯</button>
+                <button type="button" onclick="deleteAdminMapOffice(${o.id})" class="text-rose-600 hover:underline text-xs font-semibold">刪除</button>
             </td>
         </tr>`).join('') : '<tr><td colspan="5" class="p-4 text-center text-slate-400">尚無登錄地圖處室</td></tr>';
 }
@@ -3191,10 +3195,10 @@ function resetAdminMapOfficeForm() {
     if (title) title.textContent = '新增地圖行政處室';
 }
 
-function editAdminMapOffice(idx) {
-    const o = _adminCampusMapCache.offices[idx];
+function editAdminMapOffice(id) {
+    const o = _adminCampusMapCache.offices.find(x => x.id === id);
     if (!o) return;
-    document.getElementById('mapOfficeIdx').value = String(idx);
+    document.getElementById('mapOfficeIdx').value = String(id);
     document.getElementById('mapOfficeName').value = o.name || '';
     document.getElementById('mapOfficeBuilding').value = o.building || '';
     document.getElementById('mapOfficeLocation').value = o.location || '';
@@ -3206,7 +3210,7 @@ function editAdminMapOffice(idx) {
 
 async function saveAdminMapOffice(e) {
     e.preventDefault();
-    const idxStr = (document.getElementById('mapOfficeIdx')?.value || '').trim();
+    const officeIdStr = (document.getElementById('mapOfficeIdx')?.value || '').trim();
     const payload = {
         name: (document.getElementById('mapOfficeName')?.value || '').trim(),
         building: document.getElementById('mapOfficeBuilding')?.value || '',
@@ -3214,8 +3218,8 @@ async function saveAdminMapOffice(e) {
         phone: (document.getElementById('mapOfficePhone')?.value || '').trim()
     };
     try {
-        const res = await adminFetch(idxStr !== '' ? `/api/admin/campus-map/offices/${idxStr}` : '/api/admin/campus-map/offices', {
-            method: idxStr !== '' ? 'PUT' : 'POST',
+        const res = await adminFetch(officeIdStr !== '' ? `/api/admin/campus-map/offices/${officeIdStr}` : '/api/admin/campus-map/offices', {
+            method: officeIdStr !== '' ? 'PUT' : 'POST',
             body: JSON.stringify(payload)
         });
         showAdminToast(res.message || '地圖處室資料已更新', 'success');
@@ -3224,11 +3228,11 @@ async function saveAdminMapOffice(e) {
     } catch (err) { }
 }
 
-async function deleteAdminMapOffice(idx) {
-    const o = _adminCampusMapCache.offices[idx];
-    if (!confirm(`確定要刪除地圖處室「${o?.name || idx}」嗎？`)) return;
+async function deleteAdminMapOffice(id) {
+    const o = _adminCampusMapCache.offices.find(x => x.id === id);
+    if (!confirm(`確定要刪除地圖處室「${o?.name || id}」嗎？`)) return;
     try {
-        const res = await adminFetch(`/api/admin/campus-map/offices/${idx}`, { method: 'DELETE' });
+        const res = await adminFetch(`/api/admin/campus-map/offices/${id}`, { method: 'DELETE' });
         showAdminToast(res.message || '已刪除地圖處室', 'success');
         await loadAdminCampusMap();
     } catch (err) { }

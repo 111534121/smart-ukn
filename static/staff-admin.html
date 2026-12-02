@@ -5,6 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>康寧大學 行政人員校務管理後台 - UKN Staff Admin</title>
+    <!-- 隱私防護：瀏覽器上一頁/前進鍵回到這頁一律要求重新登入 -->
+    <script src="/js/nav-guard.js?v=1"></script>
     <link rel="icon" type="image/png" href="/img/icon-192.png">
     <!-- Fonts & Tailwind CSS -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2045,7 +2047,7 @@
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">原節次（例 3-4）*</span>
                                     <input id="ccOrigPeriods" type="text" required placeholder="3-4" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">原教室</span>
-                                    <input id="ccOrigRoom" type="text" maxlength="20" placeholder="選填，如 A302" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                    <input id="ccOrigRoom" type="text" maxlength="20" placeholder="選填，如 C302" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
                             </div>
                             <div id="ccNewFields" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">補／調課日期（調課必填）</span>
@@ -4177,7 +4179,7 @@
         }
     </script>
     <script src="/js/staff-hub.js?v=20261201-merge9"></script>
-    <script src="/js/admin-core.js?v=20261201-maint"></script>
+    <script src="/js/admin-core.js?v=20261202-namecheck"></script>
     <script src="/js/table-download.js?v=20261201"></script>
 </body>
 

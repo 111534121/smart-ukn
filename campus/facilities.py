@@ -26,18 +26,18 @@ PERIODS = PERIOD_TIMES
 # 廣場/戶外空間等非教學空間用較長代碼，避免跟教室代碼猜測規則混淆
 CAMPUS_BUILDINGS = [
 
-    {"code": "GRD", "name": "警衛室", "x": 3, "y": 8, "w": 8, "h": 8, "floors": 1, "desc": "校門口警衛室，門禁與訪客登記"},
-    {"code": "G", "name": "行政大樓", "x": 13, "y": 5, "w": 17, "h": 15, "floors": 3, "desc": "教務處課務組與註冊組、學務處生活輔導組、總務處"},
+    {"code": "GRD", "name": "警衛室", "x": 3, "y": 28, "w": 8, "h": 10, "floors": 1, "desc": "校門口警衛室，門禁與訪客登記"},
+    {"code": "A", "name": "行政大樓", "x": 13, "y": 5, "w": 17, "h": 15, "floors": 3, "desc": "教務處課務組與註冊組、學務處生活輔導組、總務處"},
     {"code": "KNP", "name": "康寧廣場", "x": 32, "y": 6, "w": 13, "h": 16, "floors": 1, "desc": "戶外廣場，升旗台所在，校慶與社團活動常用場地"},
-    {"code": "S", "name": "宿舍", "x": 47, "y": 4, "w": 14, "h": 17, "floors": 8, "desc": "男女宿舍、宿舍服務台"},
-    {"code": "C", "name": "餐廳", "x": 63, "y": 4, "w": 14, "h": 17, "floors": 1, "desc": "學生餐廳"},
+    {"code": "S", "name": "宿舍", "x": 47, "y": 4, "w": 14, "h": 17, "floors": 8, "desc": "男女宿舍、宿舍服務台", "hide_code": True},
+    {"code": "CAF", "name": "餐廳", "x": 63, "y": 4, "w": 14, "h": 17, "floors": 1, "desc": "學生餐廳"},
     {"code": "CIH", "name": "慈暉樓", "x": 79, "y": 3, "w": 10, "h": 22, "floors": 6, "desc": "多功能教學與活動空間"},
-    {"code": "PRK", "name": "停車場", "x": 3, "y": 28, "w": 8, "h": 10, "floors": 1, "desc": "校門口旁停車場"},
+    {"code": "PRK", "name": "停車場", "x": 3, "y": 8, "w": 8, "h": 8, "floors": 1, "desc": "校門口旁停車場"},
     {"code": "AGP", "name": "天使廣場", "x": 13, "y": 26, "w": 15, "h": 16, "floors": 1, "desc": "戶外廣場，鄰近停車場與第二教學大樓入口"},
     {"code": "B", "name": "第二教學大樓", "x": 30, "y": 27, "w": 16, "h": 18, "floors": 4, "desc": "通識教育中心、應用外語科、護理科教室"},
-    {"code": "D", "name": "圖書館", "x": 48, "y": 23, "w": 18, "h": 19, "floors": 5, "desc": "圖書館、研發處實習就業組、資圖討論室"},
+    {"code": "D", "name": "圖書館", "x": 48, "y": 23, "w": 18, "h": 19, "floors": 5, "desc": "圖書館、研發處實習就業組、資圖討論室", "hide_code": True},
     {"code": "YSP", "name": "于斆廣場", "x": 68, "y": 25, "w": 10, "h": 10, "floors": 1, "desc": "戶外廣場，鄰近野聲館"},
-    {"code": "A", "name": "第一教學大樓", "x": 30, "y": 47, "w": 18, "h": 15, "floors": 5, "desc": "資訊管理科教室、電腦教室"},
+    {"code": "C", "name": "第一教學大樓", "x": 30, "y": 47, "w": 18, "h": 15, "floors": 5, "desc": "資訊管理科教室、電腦教室"},
     {"code": "SAC", "name": "野聲館", "x": 50, "y": 44, "w": 20, "h": 18, "floors": 3, "desc": "學生活動中心，社團活動、體育課使用"},
     {"code": "BBC", "name": "籃球場", "x": 72, "y": 44, "w": 20, "h": 18, "floors": 1, "desc": "戶外籃球場"},
 
@@ -46,14 +46,14 @@ GATE = {"name": "大門 (康寧路三段十五巷)", "x": 2, "y": 40}
 
 ROOMS = [
 
-    {"room_id": "A301", "building": "A", "floor": 3, "name": "A301 普通教室", "capacity": 60, "equipment": ["投影機", "麥克風"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "一般授課教室，可借用辦講座或小型活動"},
-    {"room_id": "A302", "building": "A", "floor": 3, "name": "A302 普通教室", "capacity": 50, "equipment": ["投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "一般授課教室"},
-    {"room_id": "A303", "building": "A", "floor": 3, "name": "A303 普通教室", "capacity": 45, "equipment": ["投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "一般授課教室"},
-    {"room_id": "A305", "building": "A", "floor": 3, "name": "A305 電腦教室", "capacity": 48, "equipment": ["電腦 48 台", "廣播教學系統"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "資訊相關課程與體驗營上機教室"},
-    {"room_id": "A402", "building": "A", "floor": 4, "name": "A402 階梯教室", "capacity": 120, "equipment": ["投影機", "音響"], "managed_by": "教務處課務組", "apply_at": "行政大樓 2 樓 A201 課務組", "rentable": True, "desc": "大型階梯教室，適合講座、說明會與體驗營開幕"},
-    {"room_id": "D201", "building": "D", "floor": 2, "name": "資圖 D201 討論室", "capacity": 8, "equipment": ["白板", "大螢幕"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "小型討論室，適合分組報告"},
-    {"room_id": "D202", "building": "D", "floor": 2, "name": "資圖 D202 討論室", "capacity": 8, "equipment": ["白板"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "小型討論室"},
-    {"room_id": "D301", "building": "D", "floor": 3, "name": "資圖 D301 多媒體室", "capacity": 30, "equipment": ["投影機", "錄影設備"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "多媒體製作與放映空間"},
+    {"room_id": "C301", "building": "C", "floor": 3, "name": "C301 普通教室", "capacity": 60, "equipment": ["投影機", "麥克風"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "一般授課教室，可借用辦講座或小型活動"},
+    {"room_id": "C302", "building": "C", "floor": 3, "name": "C302 普通教室", "capacity": 50, "equipment": ["投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "一般授課教室"},
+    {"room_id": "C303", "building": "C", "floor": 3, "name": "C303 普通教室", "capacity": 45, "equipment": ["投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "一般授課教室"},
+    {"room_id": "C305", "building": "C", "floor": 3, "name": "C305 電腦教室", "capacity": 48, "equipment": ["電腦 48 台", "廣播教學系統"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "資訊相關課程與體驗營上機教室"},
+    {"room_id": "C402", "building": "C", "floor": 4, "name": "C402 階梯教室", "capacity": 120, "equipment": ["投影機", "音響"], "managed_by": "教務處課務組", "apply_at": "行政大樓 2 樓 A201 課務組", "rentable": True, "desc": "大型階梯教室，適合講座、說明會與體驗營開幕"},
+    {"room_id": "LIB201", "building": "LIB", "floor": 2, "name": "資圖 LIB201 討論室", "capacity": 8, "equipment": ["白板", "大螢幕"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "小型討論室，適合分組報告"},
+    {"room_id": "LIB202", "building": "LIB", "floor": 2, "name": "資圖 LIB202 討論室", "capacity": 8, "equipment": ["白板"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "小型討論室"},
+    {"room_id": "LIB301", "building": "LIB", "floor": 3, "name": "資圖 LIB301 多媒體室", "capacity": 30, "equipment": ["投影機", "錄影設備"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "多媒體製作與放映空間"},
     {"room_id": "B101", "building": "B", "floor": 1, "name": "B101 通識教室", "capacity": 80, "equipment": ["投影機"], "managed_by": "通識教育中心", "apply_at": "第二教學大樓 3 樓 B305", "rentable": True, "desc": "通識課程教室，可借用辦大型活動"},
     {"room_id": "B102", "building": "B", "floor": 1, "name": "B102 語言教室", "capacity": 40, "equipment": ["語言教學系統"], "managed_by": "應外科", "apply_at": "第二教學大樓 1 樓應外科辦", "rentable": False, "desc": "語言教學專用教室"},
     {"room_id": "B201", "building": "B", "floor": 2, "name": "B201 通識教室", "capacity": 60, "equipment": ["投影機"], "managed_by": "通識教育中心", "apply_at": "第二教學大樓 3 樓 B305", "rentable": True, "desc": "通識課程教室"},
@@ -66,11 +66,11 @@ ROOMS = [
 # 官網沒有公告位置的單位不放上地圖，聯絡方式見 app.py 的 CAMPUS_CONTACT_DIRECTORY
 OFFICES = [
 
-    {"name": "教務處課程與教學組 (課務組)", "building": "G", "location": "行政大樓 2 樓 教務處", "phone": "分機 323, 325"},
-    {"name": "教務處註冊組", "building": "G", "location": "行政大樓 2 樓 教務處", "phone": "分機 324, 312, 313"},
-    {"name": "學務處生活輔導組", "building": "G", "location": "行政大樓 1 樓 學務處", "phone": "分機 464, 412"},
-    {"name": "學生輔導中心", "building": "G", "location": "行政大樓 1 樓", "phone": "分機 432, 442"},
-    {"name": "宿舍 (生輔組舍監)", "building": "S", "location": "學生宿舍", "phone": "分機 480, 481"},
+    {"id": 1, "name": "教務處課程與教學組 (課務組)", "building": "A", "location": "行政大樓 2 樓 教務處", "phone": "分機 323, 325"},
+    {"id": 2, "name": "教務處註冊組", "building": "A", "location": "行政大樓 2 樓 教務處", "phone": "分機 324, 312, 313"},
+    {"id": 3, "name": "學務處生活輔導組", "building": "A", "location": "行政大樓 1 樓 學務處", "phone": "分機 464, 412"},
+    {"id": 4, "name": "學生輔導中心", "building": "A", "location": "行政大樓 1 樓", "phone": "分機 432, 442"},
+    {"id": 5, "name": "宿舍 (生輔組舍監)", "building": "S", "location": "學生宿舍", "phone": "分機 480, 481"},
 
 ]
 
@@ -78,27 +78,27 @@ OFFICES = [
 # teacher_directory 表 (或 JSON 示範模式) 第一次是空的時候灌入，之後由後台「老師辦公室」維護
 TEACHER_OFFICES = [
     # 資訊管理科 — 專任教師（第一教學大樓 A 棟，科辦分機 280 / 281 / 282 / 283）
-    {"name": "彭賓鈺", "title": "副教授 / 資管五忠導師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 284", "email": "yfpeng@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "13:20", "end": "15:10"}, {"weekday": 3, "start": "10:30", "end": "12:20"}]},
-    {"name": "周建羽", "title": "講師兼科副主任", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "分機 283", "email": "beckchou@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}, {"weekday": 4, "start": "13:20", "end": "15:10"}]},
-    {"name": "謝樹明", "title": "副教授 / 資管五孝導師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 281 / 289", "email": "stanleyh@ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "13:20", "end": "15:10"}, {"weekday": 5, "start": "10:30", "end": "12:20"}]},
-    {"name": "嚴竹華", "title": "副教授兼科主任", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "分機 280 / 286", "email": "echoyan@ukn.edu.tw", "office_hours": [{"weekday": 1, "start": "13:20", "end": "15:10"}]},
-    {"name": "朱錦文", "title": "副教授", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 294", "email": "winnie@ukn.edu.tw", "office_hours": [{"weekday": 5, "start": "10:30", "end": "12:20"}]},
-    {"name": "益西曲珍", "title": "助理教授級專業技術人員", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 280 / 289", "email": "amy0718@ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "10:30", "end": "12:20"}]},
-    {"name": "李栢松", "title": "專任教師兼資訊組組長", "dept": "資訊管理科", "unit": "資訊暨圖書中心", "office": "圖書館資訊組", "building": "D", "floor": 1, "ext": "分機 375", "email": "jacklee521@ukn.edu.tw", "office_hours": [{"weekday": 4, "start": "10:30", "end": "12:20"}]},
-    {"name": "楊景琦", "title": "副教授", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 289", "email": "yang@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}]},
-    {"name": "李岳倫", "title": "講師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 281", "email": "", "office_hours": []},
+    {"name": "彭賓鈺", "title": "副教授 / 資管五忠導師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 284", "email": "yfpeng@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "13:20", "end": "15:10"}, {"weekday": 3, "start": "10:30", "end": "12:20"}]},
+    {"name": "周建羽", "title": "講師兼科副主任", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "分機 283", "email": "beckchou@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}, {"weekday": 4, "start": "13:20", "end": "15:10"}]},
+    {"name": "謝樹明", "title": "副教授 / 資管五孝導師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 281 / 289", "email": "stanleyh@ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "13:20", "end": "15:10"}, {"weekday": 5, "start": "10:30", "end": "12:20"}]},
+    {"name": "嚴竹華", "title": "副教授兼科主任", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "分機 280 / 286", "email": "echoyan@ukn.edu.tw", "office_hours": [{"weekday": 1, "start": "13:20", "end": "15:10"}]},
+    {"name": "朱錦文", "title": "副教授", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 294", "email": "winnie@ukn.edu.tw", "office_hours": [{"weekday": 5, "start": "10:30", "end": "12:20"}]},
+    {"name": "益西曲珍", "title": "助理教授級專業技術人員", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 280 / 289", "email": "amy0718@ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "10:30", "end": "12:20"}]},
+    {"name": "李栢松", "title": "專任教師兼資訊組組長", "dept": "資訊管理科", "unit": "資訊暨圖書中心", "office": "圖書館資訊組", "building": "LIB", "floor": 1, "ext": "分機 375", "email": "jacklee521@ukn.edu.tw", "office_hours": [{"weekday": 4, "start": "10:30", "end": "12:20"}]},
+    {"name": "楊景琦", "title": "副教授", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 289", "email": "yang@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}]},
+    {"name": "李岳倫", "title": "講師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 281", "email": "", "office_hours": []},
     # 資訊管理科 — 兼任教師（聯絡窗口：資管科辦公室，分機 282）
-    {"name": "朱緯國", "title": "兼任副教授", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
-    {"name": "吳宗杰", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
-    {"name": "謝印展", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
-    {"name": "洪湘圍", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
-    {"name": "許惠雅", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
-    {"name": "羅堅泰", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
-    {"name": "張丕白", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
-    {"name": "李春南", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
-    {"name": "許巧諮", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
-    {"name": "秦宥林", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
-    {"name": "孫婉倩", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "朱緯國", "title": "兼任副教授", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "吳宗杰", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "謝印展", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "洪湘圍", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "許惠雅", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "羅堅泰", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "張丕白", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "李春南", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "許巧諮", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "秦宥林", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "孫婉倩", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
     # 護理科（第二教學大樓 B 棟，科辦分機 200 / 202）
     {"name": "葉美玉", "title": "教授兼護理健康學院院長、護理科主任", "dept": "護理科", "office": "B3 護理科主任室", "building": "B", "floor": 3, "ext": "分機 200", "email": "yehdiana@g.ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "13:20", "end": "15:10"}]},
     {"name": "劉璧瑜", "title": "副教授兼護理科副主任", "dept": "護理科", "office": "B3 護理科辦公室", "building": "B", "floor": 3, "ext": "分機 211", "email": "n4889159@g.ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "13:20", "end": "15:10"}]},
@@ -114,16 +114,16 @@ TEACHER_OFFICES = [
     {"name": "洪信惠", "title": "助理教授", "dept": "應用外語科", "office": "B1 應外科研究室", "building": "B", "floor": 1, "ext": "分機 260", "email": "shinhye@g.ukn.edu.tw", "office_hours": [{"weekday": 5, "start": "10:30", "end": "12:20"}]},
     # 通識教育中心（第二教學大樓 B 棟，分機 593）
     {"name": "李金瑛", "title": "副教授兼通識教育中心主任", "dept": "應用外語科", "unit": "通識教育中心", "office": "B3 通識教育中心", "building": "B", "floor": 3, "ext": "分機 593 / 567", "email": "cylee@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "13:20", "end": "15:10"}]},
-    {"name": "傅木龍", "title": "助理教授兼主任秘書", "dept": "通識教育中心", "office": "行政大樓秘書室", "building": "G", "floor": 2, "ext": "分機 103", "email": "", "office_hours": [{"weekday": 4, "start": "13:20", "end": "15:10"}]},
+    {"name": "傅木龍", "title": "助理教授兼主任秘書", "dept": "通識教育中心", "office": "行政大樓秘書室", "building": "A", "floor": 2, "ext": "分機 103", "email": "", "office_hours": [{"weekday": 4, "start": "13:20", "end": "15:10"}]},
     {"name": "蔡維岳", "title": "專任教師", "dept": "通識教育中心", "office": "B3 通識教育中心", "building": "B", "floor": 3, "ext": "分機 593", "email": "", "office_hours": [{"weekday": 3, "start": "13:20", "end": "15:10"}]},
     # 企業管理學系（第一教學大樓 A 棟，科辦分機 270 / 272）
-    {"name": "鍾珮珊", "title": "副教授兼企業管理科主任", "dept": "企業管理學系", "office": "企管科辦公室", "building": "A", "floor": 2, "ext": "分機 270", "email": "coral@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}]},
-    {"name": "連章宸", "title": "副教授", "dept": "企業管理學系", "office": "企管科教師研究室", "building": "A", "floor": 2, "ext": "分機 279", "email": "", "office_hours": [{"weekday": 4, "start": "10:30", "end": "12:20"}]},
-    {"name": "陳乃禎", "title": "助理教授", "dept": "企業管理學系", "office": "企管科教師研究室", "building": "A", "floor": 2, "ext": "分機 104", "email": "", "office_hours": [{"weekday": 3, "start": "13:20", "end": "15:10"}]},
+    {"name": "鍾珮珊", "title": "副教授兼企業管理科主任", "dept": "企業管理學系", "office": "企管科辦公室", "building": "C", "floor": 2, "ext": "分機 270", "email": "coral@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}]},
+    {"name": "連章宸", "title": "副教授", "dept": "企業管理學系", "office": "企管科教師研究室", "building": "C", "floor": 2, "ext": "分機 279", "email": "", "office_hours": [{"weekday": 4, "start": "10:30", "end": "12:20"}]},
+    {"name": "陳乃禎", "title": "助理教授", "dept": "企業管理學系", "office": "企管科教師研究室", "building": "C", "floor": 2, "ext": "分機 104", "email": "", "office_hours": [{"weekday": 3, "start": "13:20", "end": "15:10"}]},
     # 數位影視動畫科（第一教學大樓 A 棟，科辦分機 240 / 241）
-    {"name": "藍靜義", "title": "助理教授兼數位影視動畫科主任", "dept": "數位影視動畫科", "office": "動畫科辦公室", "building": "A", "floor": 2, "ext": "分機 240", "email": "chingyi@ukn.edu.tw", "office_hours": [{"weekday": 1, "start": "13:20", "end": "15:10"}]},
-    {"name": "楊士央", "title": "副教授", "dept": "數位影視動畫科", "office": "動畫科教師研究室", "building": "A", "floor": 2, "ext": "分機 292", "email": "shihyang@ukn.edu.tw", "office_hours": [{"weekday": 4, "start": "13:20", "end": "15:10"}]},
-    {"name": "王英龢", "title": "助理教授兼數位影視動畫科副主任", "dept": "數位影視動畫科", "office": "動畫科教師研究室", "building": "A", "floor": 2, "ext": "分機 243", "email": "", "office_hours": [{"weekday": 5, "start": "13:20", "end": "15:10"}]},
+    {"name": "藍靜義", "title": "助理教授兼數位影視動畫科主任", "dept": "數位影視動畫科", "office": "動畫科辦公室", "building": "C", "floor": 2, "ext": "分機 240", "email": "chingyi@ukn.edu.tw", "office_hours": [{"weekday": 1, "start": "13:20", "end": "15:10"}]},
+    {"name": "楊士央", "title": "副教授", "dept": "數位影視動畫科", "office": "動畫科教師研究室", "building": "C", "floor": 2, "ext": "分機 292", "email": "shihyang@ukn.edu.tw", "office_hours": [{"weekday": 4, "start": "13:20", "end": "15:10"}]},
+    {"name": "王英龢", "title": "助理教授兼數位影視動畫科副主任", "dept": "數位影視動畫科", "office": "動畫科教師研究室", "building": "C", "floor": 2, "ext": "分機 243", "email": "", "office_hours": [{"weekday": 5, "start": "13:20", "end": "15:10"}]},
     # 嬰幼兒保育學系（第二教學大樓 B 棟，系辦分機 220 / 221）
     {"name": "陳慧玲", "title": "副教授兼嬰幼兒保育學系主任", "dept": "嬰幼兒保育學系", "office": "B2 幼保系辦公室", "building": "B", "floor": 2, "ext": "分機 220 / 230", "email": "hlchen@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}]},
     {"name": "武藍蕙", "title": "副教授", "dept": "嬰幼兒保育學系", "office": "B2 幼保系研究室", "building": "B", "floor": 2, "ext": "分機 226", "email": "nicolewu@ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "10:30", "end": "12:20"}]},
@@ -136,8 +136,8 @@ TEACHER_OFFICES = [
 ]
 
 LOCKER_AREAS = [
-    {"area": "第一教學大樓 1F 走廊", "building": "A", "rows": 4, "cols": 10, "fee": 300},
-    {"area": "圖書館 B1", "building": "D", "rows": 3, "cols": 8, "fee": 200},
+    {"area": "第一教學大樓 1F 走廊", "building": "C", "rows": 4, "cols": 10, "fee": 300},
+    {"area": "圖書館 B1", "building": "LIB", "rows": 3, "cols": 8, "fee": 200},
 ]
 LOCKER_HOLD_DAYS = 3  # 線上保留後需在幾天內到現場繳費
 
@@ -904,27 +904,29 @@ def admin_create_office():
         if building not in bcodes:
             return error("請選擇有效的所在大樓")
         offices = load_offices()
-        item = {"name": name, "building": building, "location": location or f"{building} 棟", "phone": phone}
+        # 用穩定的流水號當識別碼，不要用陣列索引：索引會因為別人同時新增/刪除而跑掉，
+        # 導致管理員手上拿著的舊索引之後改到/刪到不同的處室 (詳見 teacher_admin.py 等其他地方已經用穩定 id 的做法)
+        office_id = max((o.get("id", 0) for o in offices), default=0) + 1
+        item = {"id": office_id, "name": name, "building": building, "location": location or f"{building} 棟", "phone": phone}
         offices.append(item)
-        idx = len(offices) - 1
         store.save()
-    deps.write_audit_log("campus_map_offices", str(idx), "新增", after=item)
-    return ok(message=f"已新增地圖處室「{name}」", data=item, index=idx)
+    deps.write_audit_log("campus_map_offices", str(office_id), "新增", after=item)
+    return ok(message=f"已新增地圖處室「{name}」", data=item)
 
 
-@bp.route("/api/admin/campus-map/offices/<int:idx>", methods=["PUT"])
+@bp.route("/api/admin/campus-map/offices/<int:office_id>", methods=["PUT"])
 @require("管理員", "教職員")
-def admin_update_office(idx):
+def admin_update_office(office_id):
     denied = _deny_dorm_only_map()
     if denied:
         return denied
     data = request.get_json(silent=True) or {}
     with store.lock:
         offices = load_offices()
-        if not (0 <= idx < len(offices)):
+        target = next((o for o in offices if o.get("id") == office_id), None)
+        if not target:
             return error("找不到該筆處室資料", 404)
         bcodes = {b["code"].upper() for b in load_buildings()}
-        target = offices[idx]
         before = dict(target)
         name = str(data.get("name", target["name"]) or "").strip()[:80]
         building = str(data.get("building", target["building"]) or "").strip().upper()[:10]
@@ -937,22 +939,24 @@ def admin_update_office(idx):
         target.update(name=name, building=building, location=location, phone=phone)
         after = dict(target)
         store.save()
-    deps.write_audit_log("campus_map_offices", str(idx), "修改", before=before, after=after)
+    deps.write_audit_log("campus_map_offices", str(office_id), "修改", before=before, after=after)
     return ok(message=f"已更新地圖處室「{name}」", data=after)
 
 
-@bp.route("/api/admin/campus-map/offices/<int:idx>", methods=["DELETE"])
+@bp.route("/api/admin/campus-map/offices/<int:office_id>", methods=["DELETE"])
 @require("管理員", "教職員")
-def admin_delete_office(idx):
+def admin_delete_office(office_id):
     denied = _deny_dorm_only_map()
     if denied:
         return denied
     with store.lock:
         offices = load_offices()
-        if not (0 <= idx < len(offices)):
+        target = next((o for o in offices if o.get("id") == office_id), None)
+        if not target:
             return error("找不到該筆處室資料", 404)
-        before = offices.pop(idx)
+        before = dict(target)
+        offices[:] = [o for o in offices if o.get("id") != office_id]
         store.save()
-    deps.write_audit_log("campus_map_offices", str(idx), "刪除", before=before)
+    deps.write_audit_log("campus_map_offices", str(office_id), "刪除", before=before)
     return ok(message=f"已刪除地圖處室「{before['name']}」")
 

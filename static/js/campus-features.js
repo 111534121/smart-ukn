@@ -222,6 +222,8 @@ function openAddEventModal(date) {
 async function submitMyEvent(event) {
     event.preventDefault();
     const f = new FormData(event.target);
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         await api('/api/campus/my-events', { json: { title: f.get('title'), start_date: f.get('start_date'), end_date: f.get('end_date') || f.get('start_date'), note: f.get('note') } });
         closeModal();
@@ -229,6 +231,7 @@ async function submitMyEvent(event) {
         refreshCalendar();
         loadHomeUpcoming();
     } catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 async function deleteMyEvent(id) {

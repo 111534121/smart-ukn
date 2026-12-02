@@ -4678,8 +4678,9 @@ def get_student_dashboard():
     # 請假逐級審核進度：待審核的才需要顯示目前卡在哪一關、總共幾關
     for r in data["leave"]["items"]:
         stages = leave_approval_stages(leave_days(r))
+        r["approval_stage"] = min(r.get("approval_stage", 1), len(stages))
         r["total_stages"] = len(stages)
-        r["stage_label"] = stages[min(r.get("approval_stage", 1), len(stages)) - 1][0]
+        r["stage_label"] = stages[r["approval_stage"] - 1][0]
     # 學生本人可查看從校方請假畫面手動匯入的歷史快照；不作為本平台請假審核資料。
     data["external_leave_snapshot"] = []
     if session.get("role") == "學生":
@@ -4856,6 +4857,14 @@ def submit_leave_request():
         return jsonify({"status": "error", "message": "請假事由請至少輸入 2 個字"}), 400
     if len(set(reason)) == 1:
         return jsonify({"status": "error", "message": "請假事由不能只是重複同一個字元"}), 400
+    # 擋重複：同一天已經有一張待審核或已核准的假單（已退回的不算，可以重新送）
+    for r in get_dashboard_source().list_leave_requests(session["student_id"]):
+        if r["status"] == "已退回":
+            continue
+        r_start = datetime.strptime(r["start_date"], "%Y-%m-%d").date()
+        r_end = datetime.strptime(r["end_date"], "%Y-%m-%d").date()
+        if start <= r_end and r_start <= end:
+            return jsonify({"status": "error", "message": f"{r_start.isoformat()}～{r_end.isoformat()} 已經有一張「{r['status']}」的{r['leave_type']}假單，不能重複請同樣的日期"}), 400
     attachment_url = attachment_name = None
     file_obj = request.files.get("attachment")
     if file_obj and file_obj.filename:
@@ -4901,13 +4910,18 @@ def list_leave_requests_for_review():
         rows = [r for r in rows
                 if leave_role_rank(role) >= min(r.get("approval_stage", 1), len(leave_approval_stages(leave_days(r))))]
     names = {s["student_id"]: s["full_name"] for s in list_students()}
+
+    def _with_stage_info(r):
+        stages = leave_approval_stages(leave_days(r))
+        clamped_stage = min(r.get("approval_stage", 1), len(stages))
+        return {**r, "full_name": names.get(r["student_id"], ""),
+                "approval_stage": clamped_stage, "total_stages": len(stages),
+                "stage_label": stages[clamped_stage - 1][0]}
+
     return jsonify({
         "status": "success",
         "scope": session.get("advised_class") if role == "老師" else "全校",
-        "data": [{**r, "full_name": names.get(r["student_id"], ""),
-                   "total_stages": len(leave_approval_stages(leave_days(r))),
-                   "stage_label": leave_approval_stages(leave_days(r))[min(r.get("approval_stage", 1), len(leave_approval_stages(leave_days(r)))) - 1][0]}
-                 for r in rows]
+        "data": [_with_stage_info(r) for r in rows]
     }), 200
 
 @app.route("/api/leave-requests/<int:leave_id>/review", methods=["POST"])
