@@ -1305,6 +1305,7 @@ const STUDY_TONE = { '很嚴重': 'bg-rose-600 text-white', '要注意': 'bg-amb
     '正常': 'bg-emerald-100 text-emerald-800', '沒有開放查看': 'bg-slate-100 text-slate-500' };
 let classOverviewData = null;
 let overviewFilter = '';
+let overviewSearch = '';
 
 async function loadClassOverview(className) {
     const body = document.getElementById('classOverviewBody');
@@ -1312,6 +1313,8 @@ async function loadClassOverview(className) {
     try {
         const d = await api('/api/teacher/class-overview' + (className ? `?class_name=${encodeURIComponent(className)}` : ''));
         classOverviewData = d;
+        overviewSearch = '';
+        document.getElementById('classOverviewSearch').value = '';
         document.getElementById('classOverviewTitle').textContent = `${currentUser.role === '老師' ? '我的導師班' : '班級總覽'}：${d.class_name}`;
         const picker = document.getElementById('classOverviewPicker');
         picker.classList.toggle('hidden', d.classes.length <= 1);
@@ -1333,7 +1336,9 @@ function renderClassOverview() {
     const tile = (key, label, value, sub, tone) => `<button type="button" onclick="overviewFilter = overviewFilter === '${key}' ? '' : '${key}'; renderClassOverview()"
         class="text-left rounded border p-4 ${tone} ${overviewFilter === key ? 'ring-2 ring-ukn-700 ring-offset-1' : 'hover:shadow'}">
         <div class="text-sm font-semibold">${label}</div><div class="text-2xl font-bold mt-1">${value}</div><div class="text-xs mt-0.5 opacity-80">${sub}</div></button>`;
-    const rows = d.students.filter(OVERVIEW_FILTERS[overviewFilter]);
+    const query = overviewSearch.trim().toLocaleLowerCase();
+    const rows = d.students.filter(x => OVERVIEW_FILTERS[overviewFilter](x)
+        && (!query || `${x.full_name} ${x.student_id}`.toLocaleLowerCase().includes(query)));
     const attendBadge = a => a.level === 'ok'
         ? `<span class="text-slate-500">${a.absent ? `曠課 ${a.absent}` : '正常'}</span>`
         : `<span class="inline-block text-sm font-bold rounded px-2 py-0.5 ${ATTEND_LEVEL[a.level].badge}">${ATTEND_LEVEL[a.level].text}</span>`;

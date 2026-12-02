@@ -2011,6 +2011,12 @@
                             class="hidden border border-slate-300 rounded px-3 py-2 text-sm bg-white"></select>
                     </div>
                 </div>
+                <label class="block max-w-sm text-sm font-semibold text-slate-700" for="classOverviewSearch">
+                    搜尋班級學生
+                    <input id="classOverviewSearch" type="search" autocomplete="off" placeholder="輸入姓名或學號"
+                        oninput="overviewSearch = this.value; renderClassOverview()"
+                        class="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-ukn-600 focus:outline-none focus:ring-1 focus:ring-ukn-600">
+                </label>
                 <div id="classOverviewBody"></div>
             </section>
         </div>
@@ -4663,7 +4669,7 @@
     <script src="/js/campus-shell.js?v=20261201-no-topbar"></script>
     <script src="/js/home-portal.js?v=54"></script>
     <script src="/js/campus-access.js?v=52"></script>
-    <script src="/js/campus-features.js?v=20261201-required"></script>
+    <script src="/js/campus-features.js?v=20261202-class-search"></script>
     <script src="/js/campus-life.js?v=20261201-sch"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
