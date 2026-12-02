@@ -1646,7 +1646,7 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "app.py",
-          "line": 4882,
+          "line": 4890,
           "function": "cancel_leave_request",
           "tables": [
             {
@@ -1878,7 +1878,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4882,
+              "line": 4890,
               "function": "cancel_leave_request"
             },
             {
@@ -1920,7 +1920,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4889,
+          "line": 4897,
           "function": "list_leave_requests_for_review",
           "tables": [
             {
@@ -2182,7 +2182,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4889,
+              "line": 4897,
               "function": "list_leave_requests_for_review"
             },
             {
@@ -2264,7 +2264,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4921,
+          "line": 4929,
           "function": "review_leave_request",
           "tables": [
             {
@@ -2549,7 +2549,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4921,
+              "line": 4929,
               "function": "review_leave_request"
             },
             {
@@ -14382,7 +14382,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5193,
+              "line": 5201,
               "function": "notify_student"
             },
             {
@@ -29643,7 +29643,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4980,
+          "line": 4988,
           "function": "staff_alerts",
           "tables": [
             {
@@ -29935,7 +29935,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4980,
+              "line": 4988,
               "function": "staff_alerts"
             },
             {
@@ -30183,7 +30183,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5218,
+              "line": 5226,
               "function": "term_of"
             },
             {
@@ -30430,7 +30430,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5218,
+              "line": 5226,
               "function": "term_of"
             },
             {
@@ -33039,7 +33039,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5193,
+              "line": 5201,
               "function": "notify_student"
             },
             {
@@ -35224,7 +35224,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5218,
+              "line": 5226,
               "function": "term_of"
             },
             {
@@ -35417,7 +35417,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5218,
+              "line": 5226,
               "function": "term_of"
             },
             {
@@ -35604,7 +35604,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5218,
+              "line": 5226,
               "function": "term_of"
             },
             {
@@ -35821,7 +35821,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5218,
+              "line": 5226,
               "function": "term_of"
             },
             {
@@ -36023,7 +36023,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5218,
+              "line": 5226,
               "function": "term_of"
             },
             {

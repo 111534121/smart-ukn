@@ -3,6 +3,7 @@
 campus 功能 (科上通知、證照、租借…) 的 data/campus_store.json 也改寫到暫存檔，且不連外網。
 執行：python -m pytest
 """
+import copy
 import os
 import shutil
 import sys
@@ -15,6 +16,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import app as app_module  # noqa: E402
 import admin_db  # noqa: E402
+
+# 示範模式的請假清單是模組層級的全域記憶體 (dashboard/sources.py 的 MemoryDashboardSource)，
+# 在這裡 (整個測試階段最早匯入 app 時) 先存一份原始內容的深層複製，每個測試開始前都重設回這份快照，
+# 不然某個測試核准完的假單是永久紀錄 (沒有「取消核准」這種 API)，會一直卡著擋到後面其他測試剛好
+# 選到同樣日期的假單 (新增的「同一天不能重複請假」檢查就是看這份清單)
+_PRISTINE_DEMO_LEAVE_REQUESTS = copy.deepcopy(app_module.DEMO_DASHBOARD_SOURCE._leave_requests)
 
 
 @pytest.fixture(scope="session")
@@ -69,6 +76,9 @@ def offline_db(monkeypatch, tmp_path, admin_sqlite_template):
     app_module._login_failures.clear()
     from campus import messaging as messaging_module
     messaging_module._join_class_attempts.clear()
+    # 示範模式的請假清單同樣是全域記憶體，每個測試開始前重設回原始快照 (見檔案開頭的說明)
+    monkeypatch.setattr(app_module.DEMO_DASHBOARD_SOURCE, "_leave_requests",
+                         copy.deepcopy(_PRISTINE_DEMO_LEAVE_REQUESTS))
     return sent
 
 

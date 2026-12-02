@@ -4857,6 +4857,14 @@ def submit_leave_request():
         return jsonify({"status": "error", "message": "請假事由請至少輸入 2 個字"}), 400
     if len(set(reason)) == 1:
         return jsonify({"status": "error", "message": "請假事由不能只是重複同一個字元"}), 400
+    # 擋重複：同一天已經有一張待審核或已核准的假單（已退回的不算，可以重新送）
+    for r in get_dashboard_source().list_leave_requests(session["student_id"]):
+        if r["status"] == "已退回":
+            continue
+        r_start = datetime.strptime(r["start_date"], "%Y-%m-%d").date()
+        r_end = datetime.strptime(r["end_date"], "%Y-%m-%d").date()
+        if start <= r_end and r_start <= end:
+            return jsonify({"status": "error", "message": f"{r_start.isoformat()}～{r_end.isoformat()} 已經有一張「{r['status']}」的{r['leave_type']}假單，不能重複請同樣的日期"}), 400
     attachment_url = attachment_name = None
     file_obj = request.files.get("attachment")
     if file_obj and file_obj.filename:

@@ -62,6 +62,37 @@ def test_submit_rejects_meaningless_reason(client, login):
     assert submit(client, reason="aaaaaaaaaa").status_code == 400  # 只重複同一個字元
 
 
+def test_submit_rejects_overlapping_dates(client, login):
+    """同一天已經有一張待審核/已核准的假單時不能重複請；已退回的不算，可以重新送；日期沒重疊就可以另外送
+
+    （demo 示範模式的假單清單是跨測試共用的全域記憶體，待審核的假單一定要撤回清掉，
+    不然會卡住後面其他測試自己要送的、剛好日期重疊的假單）"""
+    login("student1")
+    first = submit(client)
+    assert first.status_code == 201
+    # 完全重疊同一天
+    assert submit(client).status_code == 400
+    # 部分重疊 (涵蓋同一天的更大範圍)
+    end = (date.today() + timedelta(days=2)).isoformat()
+    res = submit(client, start_date=_TOMORROW, end_date=end)
+    assert res.status_code == 400
+    assert "不能重複請同樣的日期" in res.get_json()["message"]
+    # 日期完全不重疊，可以另外送
+    later_start = (date.today() + timedelta(days=60)).isoformat()
+    later = submit(client, start_date=later_start, end_date=later_start)
+    assert later.status_code == 201
+    client.delete(f"/api/student/leave-requests/{later.get_json()['data']['id']}")
+
+    # 已退回的假單不擋後續重新送
+    login("teacher1")
+    client.post(f"/api/leave-requests/{first.get_json()['data']['id']}/review",
+                json={"status": "已退回", "review_note": "請補證明"})
+    login("student1")
+    resubmit = submit(client)
+    assert resubmit.status_code == 201
+    client.delete(f"/api/student/leave-requests/{resubmit.get_json()['data']['id']}")
+
+
 def test_submit_accepts_full_leave_type_list(client, login, offline_db):
     # offline_db：避免連到本機真的有在跑的 MySQL，把測試資料寫進正式資料庫
     # 送出後馬上撤回：demo 示範模式的假單清單是跨測試共用的全域記憶體，
@@ -80,8 +111,10 @@ def test_only_students_can_submit(client, login):
 
 
 def test_submit_review_and_notify(client, login, offline_db):
+    """核准後無法撤回，是永久紀錄；用專屬日期避免跟其他測試的假單日期重疊"""
     login("student1")
-    res = submit(client)
+    own_date = (date.today() + timedelta(days=20)).isoformat()
+    res = submit(client, start_date=own_date, end_date=own_date)
     assert res.status_code == 201
     leave_id = res.get_json()["data"]["id"]
     leave = client.get("/api/student/dashboard").get_json()["leave"]
@@ -134,10 +167,11 @@ def test_review_requires_staff_role(client, login):
 
 
 def test_multiday_leave_escalates_through_approval_ladder(client, login, offline_db):
-    """3 天的事假依規定要老師過一關、行政人員再過一關才算核准 (對應學校請假辦法的逐級核准)"""
+    """3 天的事假依規定要老師過一關、行政人員再過一關才算核准 (對應學校請假辦法的逐級核准)
+    核准後無法撤回，是永久紀錄；用專屬日期避免跟其他測試的假單日期重疊"""
     login("student1")
-    start = _TOMORROW
-    end = (date.today() + timedelta(days=3)).isoformat()
+    start = (date.today() + timedelta(days=25)).isoformat()
+    end = (date.today() + timedelta(days=27)).isoformat()
     res = submit(client, leave_type="事假", start_date=start, end_date=end)
     assert res.status_code == 201
     assert "行政人員" in res.get_json()["message"]  # 送出時就提示要走幾關
@@ -170,10 +204,11 @@ def test_multiday_leave_escalates_through_approval_ladder(client, login, offline
 
 def test_long_leave_still_caps_at_two_stages(client, login):
     """請假審核不分假別、不分天數，最高就是老師+行政人員 2 關，不會再往上送到管理員/系統管理員；
-    較高層級身分 (如管理員) 仍可代替任一關直接核准定案"""
+    較高層級身分 (如管理員) 仍可代替任一關直接核准定案
+    核准後無法撤回，是永久紀錄；用專屬日期避免跟其他測試的假單日期重疊"""
     login("student1")
-    start = _TOMORROW
-    end = (date.today() + timedelta(days=10)).isoformat()  # 刻意拉長天數，確認不會多出第 3 關
+    start = (date.today() + timedelta(days=35)).isoformat()
+    end = (date.today() + timedelta(days=45)).isoformat()  # 刻意拉長天數，確認不會多出第 3 關
     res = submit(client, leave_type="事假", start_date=start, end_date=end)
     assert res.status_code == 201
     assert "系統管理員" not in res.get_json()["message"]
@@ -198,9 +233,11 @@ def test_long_leave_still_caps_at_two_stages(client, login):
 
 
 def test_higher_rank_can_override_and_finalize_immediately(client, login):
-    """行政人員層級比老師高，1 天的假 (本來只要老師過) 行政人員也能直接核准定案"""
+    """行政人員層級比老師高，1 天的假 (本來只要老師過) 行政人員也能直接核准定案
+    核准後無法撤回，是永久紀錄；用專屬日期避免跟其他測試的假單日期重疊"""
     login("student1")
-    leave_id = submit(client).get_json()["data"]["id"]  # LEAVE 預設就是 1 天
+    own_date = (date.today() + timedelta(days=50)).isoformat()
+    leave_id = submit(client, start_date=own_date, end_date=own_date).get_json()["data"]["id"]
     login("staff1")
     res = client.post(f"/api/leave-requests/{leave_id}/review", json={"status": "已核准", "review_note": "ok"})
     assert res.status_code == 200
