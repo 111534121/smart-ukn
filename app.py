@@ -4732,26 +4732,19 @@ LEAVE_REVIEW_ROLES = tuple(TEACHER_AND_STAFF_ROLES)
 LEAVE_NOTIFY_SUBJECT = "【康寧大學】請假審核結果通知"
 LEAVE_NOTIFY_BODY = "您的請假申請已有審核結果，請登入系統查看"
 
-# 依《康寧大學學生請假辦法》核准權責 (1 日導師、2 日教官、3 日生輔組長、4-6 日學務長、7 日以上校長)，
-# 系統目前沒有教官/生輔組長/學務長/校長這些獨立身分，改用現有審核身分逐級對應並分層級：
-# 老師(導師，第1級) → 行政人員等辦公室身分(第2級) → 管理員(第3級) → 系統管理員(第4級)，天數愈長要愈高層級核准。
+# 審核只分兩關：老師(導師，第1級) → 行政人員等辦公室身分(第2級)，不分假別、不分天數，最高就是這兩關，
+# 不會再往上送到管理員/系統管理員這些身分 (他們不參與這個審核流程，但身分上仍可直接核准/退回代替任一關的結果)。
 # 身分層級不是只能剛好符合，較高層級可以直接核准/退回較低層級就該結案的假單 (視為最終決定、不用逐關排隊)。
 LEAVE_APPROVAL_STAGES = (
     ("老師", {"老師"}),
     ("行政人員", OFFICE_STAFF_ROLES),
-    ("管理員", {"管理員"}),
-    ("系統管理員", {"系統管理員"}),
 )
-LEAVE_ROLE_RANK = {"老師": 1, "管理員": 3, "系統管理員": 4, **{r: 2 for r in OFFICE_STAFF_ROLES}}
+LEAVE_ROLE_RANK = {"老師": 1, "管理員": 2, "系統管理員": 2, **{r: 2 for r in OFFICE_STAFF_ROLES}}
 
 def leave_approval_stages(days):
-    """回傳這張假單依天數需要依序審核的關卡 (顯示名稱, 身分集合) 清單"""
-    if days >= 7:
-        return LEAVE_APPROVAL_STAGES
-    if days >= 4:
-        return LEAVE_APPROVAL_STAGES[:3]
+    """回傳這張假單依天數需要依序審核的關卡 (顯示名稱, 身分集合) 清單；不分假別、天數，最高就是 2 關"""
     if days >= 2:
-        return LEAVE_APPROVAL_STAGES[:2]
+        return LEAVE_APPROVAL_STAGES
     return LEAVE_APPROVAL_STAGES[:1]
 
 def leave_role_rank(role):
@@ -4830,11 +4823,16 @@ def submit_leave_request():
         end = datetime.strptime(end_date, "%Y-%m-%d").date()
     except ValueError:
         return jsonify({"status": "error", "message": "日期格式須為 YYYY-MM-DD"}), 400
-    # 只有病假可以當天請 (臨時生病)；其他假別都算可以事先規劃，至少要提前一天申請
-    earliest_start = date.today() if leave_type == "病假" else date.today() + timedelta(days=1)
-    if start < earliest_start:
-        message = "開始日期不能選今天以前的日期" if leave_type == "病假" else "病假以外的假別須提前至少一天申請，開始日期最早只能選明天"
-        return jsonify({"status": "error", "message": message}), 400
+    # 事假須提前規劃，至少要提前一天申請，且不開放事後補請（需跑實體流程）；
+    # 其他假別(病假等)屬於臨時狀況，開放補請假，開始日期最早可回溯 7 天
+    if leave_type == "事假":
+        earliest_start = date.today() + timedelta(days=1)
+        if start < earliest_start:
+            return jsonify({"status": "error", "message": "事假須提前至少一天申請，開始日期最早只能選明天；過去的事假請洽生輔組跑實體補假流程"}), 400
+    else:
+        earliest_start = date.today() - timedelta(days=7)
+        if start < earliest_start:
+            return jsonify({"status": "error", "message": "開始日期最早只能回溯 7 天內補請假，更早的請洽生輔組"}), 400
     if end < start:
         return jsonify({"status": "error", "message": "結束日期不可早於開始日期"}), 400
     if (end - start).days > 30:

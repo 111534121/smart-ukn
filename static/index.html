@@ -818,7 +818,7 @@
                                         <option>朝會未到</option>
                                         <option>其他</option>
                                     </select>
-                                    <span class="block text-[11px] text-slate-400 mt-0.5">只有病假能當天請，其他假別請提前至少一天申請</span></label>
+                                    <span class="block text-[11px] text-slate-400 mt-0.5">事假須提前至少一天申請；其他假別可回溯最多 7 天補請假，過去的事假請洽生輔組跑實體流程</span></label>
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">開始日期</span>
                                     <input id="leaveStart" type="date" required onchange="onLeaveStartChange()"
                                         class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
@@ -2623,7 +2623,8 @@
         // 只有病假可以當天請 (臨時生病)；其他假別都要提前一天 (跟後端的檢查規則一致)
         function leaveMinStartDate() {
             const base = new Date();
-            if (document.getElementById('leaveType').value !== '病假') base.setDate(base.getDate() + 1);
+            if (document.getElementById('leaveType').value === '事假') base.setDate(base.getDate() + 1);
+            else base.setDate(base.getDate() - 7);
             return base.toLocaleDateString('sv-SE');
         }
         function onLeaveTypeChange() {
