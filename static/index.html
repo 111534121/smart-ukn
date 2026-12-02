@@ -3905,7 +3905,7 @@
                     <div class="font-bold text-slate-900 text-sm">選修學分明細（${electiveRows.length} 門）</div>
                     <div class="text-slate-500">跨科選修最多採計 ${e.cross_dept_cap} 學分，目前 ${e.cross_dept_earned}・全部通過後預估 ${e.earned + progressCredits}${e.in_progress.some(i => !i.credits) ? ' 以上' : ''} / ${e.required} 學分</div>
                 </div>
-                <table class="w-full text-xs" data-download-name="選修學分明細">
+                <div class="overflow-x-auto"><table class="w-full text-xs" data-download-name="選修學分明細">
                     <thead><tr class="text-left text-slate-500 border-b border-slate-200"><th class="py-1.5 pr-2">課程</th><th class="pr-2">學分</th><th class="pr-2">學期</th><th class="pr-2">年級</th><th class="pr-2">類型</th><th>狀態</th></tr></thead>
                     <tbody>${electiveRows.map(i => `<tr class="border-b border-slate-100">
                         <td class="py-1.5 pr-2 font-semibold text-slate-800">${escapeHtml(i.course_name)}</td>
@@ -3914,10 +3914,10 @@
                         <td class="pr-2 whitespace-nowrap">${escapeHtml(termGrade(i.semester))}</td>
                         <td class="pr-2 whitespace-nowrap">${i.kind}</td>
                         <td class="whitespace-nowrap ${i.state === '修課中' ? 'text-ukn-800 font-semibold' : 'text-emerald-700'}">${i.state}</td></tr>`).join('')}</tbody>
-                </table>`;
+                </table></div>`;
 
             document.getElementById('gradAuditAll').innerHTML = `
-                <table class="w-full text-xs mt-2" data-download-name="必修科目對照">
+                <div class="overflow-x-auto"><table class="w-full text-xs mt-2" data-download-name="必修科目對照">
                     <thead><tr class="text-left text-slate-500 border-b border-slate-200"><th class="py-1.5 pr-2">類別</th><th class="pr-2">科目</th><th class="pr-2">學分</th><th class="pr-2">排定學期（年級）</th><th class="pr-2">對應到的修課紀錄（學期・年級）</th><th>狀態</th></tr></thead>
                     <tbody>${d.requirements.map(r => `
                         <tr class="border-b border-slate-100 align-top">
@@ -3928,7 +3928,7 @@
                             <td class="pr-2 text-slate-600">${r.matched.map(m => `${escapeHtml(m.course_name)}（${escapeHtml(termWithGrade(m.semester))}）${m.is_retake ? '補修' : ''}`).join('、') || '—'}</td>
                             <td class="whitespace-nowrap"><span class="px-1.5 py-0.5 rounded border text-[11px] font-semibold ${GRAD_STATUS[r.status][1]}">${GRAD_STATUS[r.status][0]}</span></td>
                         </tr>`).join('')}</tbody>
-                </table>`;
+                </table></div>`;
         }
 
         async function runWhatIfSimulation() {
