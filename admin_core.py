@@ -1907,6 +1907,41 @@ def resolve_password_reset_request(request_id):
     return jsonify({"status": "success", "message": "已標記為已處理"}), 200
 
 # -------------------------------------------------------------------------
+# 4c. 系統維護模式：開啟後一般帳號 (學生/老師/行政人員等) 都不能登入，
+#     只有系統管理員/管理員不受影響，才不會把自己也鎖在外面進不來關掉
+# -------------------------------------------------------------------------
+@bp.route("/api/admin/maintenance", methods=["GET"])
+@sys_admin_required
+def get_maintenance_mode():
+    from campus.common import store
+    info = store.data.get("maintenance_mode") or {"enabled": False, "message": ""}
+    return jsonify({"status": "success", "data": info}), 200
+
+@bp.route("/api/admin/maintenance", methods=["POST"])
+@sys_admin_required
+def set_maintenance_mode():
+    from campus.common import store
+    data = request.get_json(silent=True) or {}
+    enabled = bool(data.get("enabled"))
+    message = str(data.get("message", "")).strip()[:200]
+    actor_name, actor_role, actor_ip = _get_current_actor()
+    with store.lock:
+        before = dict(store.data.get("maintenance_mode") or {"enabled": False, "message": ""})
+        store.data["maintenance_mode"] = {
+            "enabled": enabled, "message": message, "updated_by": actor_name,
+            "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        }
+        store.save()
+    admin_db.log_audit_trail(
+        "system_settings", 0, "開啟系統維護模式" if enabled else "關閉系統維護模式",
+        before, store.data["maintenance_mode"], actor_name, actor_role, actor_ip
+    )
+    return jsonify({
+        "status": "success",
+        "message": f"系統維護模式已{'開啟，一般帳號現在都無法登入' if enabled else '關閉，恢復正常登入'}"
+    }), 200
+
+# -------------------------------------------------------------------------
 # 5. 學生歷年成績 (student_credits - 具法規佐證效力)
 # -------------------------------------------------------------------------
 @bp.route("/api/admin/student-credits", methods=["GET"])

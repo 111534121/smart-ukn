@@ -112,13 +112,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 1154,
+          "line": 1159,
           "function": "auth_logout",
           "tables": [],
           "files": [
             {
               "file": "app.py",
-              "line": 1154,
+              "line": 1159,
               "function": "auth_logout"
             }
           ],
@@ -130,13 +130,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 1161,
+          "line": 1166,
           "function": "auth_me",
           "tables": [],
           "files": [
             {
               "file": "app.py",
-              "line": 1161,
+              "line": 1166,
               "function": "auth_me"
             }
           ],
@@ -148,13 +148,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 1192,
+          "line": 1197,
           "function": "register_visitor",
           "tables": [
             {
               "name": "visitor_logs",
               "file": "app.py",
-              "line": 1213,
+              "line": 1221,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -170,12 +170,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 1192,
+              "line": 1197,
               "function": "register_visitor"
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -190,19 +190,19 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 2709
+          "line": 2716
         },
         {
           "file": "static/index.html",
-          "line": 2872
+          "line": 2879
         },
         {
           "file": "static/login.html",
-          "line": 467
+          "line": 422
         },
         {
           "file": "static/login.html",
-          "line": 520
+          "line": 475
         },
         {
           "file": "static/js/admin-core.js",
@@ -214,7 +214,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2512
+          "line": 2561
         },
         {
           "file": "static/js/admin-workbench.js",
@@ -246,7 +246,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4650,
+          "line": 4658,
           "function": "get_student_dashboard",
           "tables": [
             {
@@ -327,7 +327,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "course_map",
               "file": "app.py",
-              "line": 4455,
+              "line": 4463,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -342,7 +342,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 4633,
+              "line": 4641,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -583,12 +583,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4650,
+              "line": 4658,
               "function": "get_student_dashboard"
             },
             {
               "file": "app.py",
-              "line": 4436,
+              "line": 4444,
               "function": "get_attendance_source"
             },
             {
@@ -603,32 +603,32 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4591,
+              "line": 4599,
               "function": "moodle_error_message"
             },
             {
               "file": "app.py",
-              "line": 4752,
+              "line": 4753,
               "function": "leave_days"
             },
             {
               "file": "app.py",
-              "line": 4449,
+              "line": 4457,
               "function": "current_attendance_semester"
             },
             {
               "file": "app.py",
-              "line": 1254,
+              "line": 1262,
               "function": "current_academic_term"
             },
             {
               "file": "app.py",
-              "line": 4454,
+              "line": 4462,
               "function": "course_semester_hours"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -638,17 +638,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4445,
+              "line": 4453,
               "function": "course_weekly_hours"
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 4739,
+              "line": 4744,
               "function": "leave_approval_stages"
             },
             {
@@ -728,17 +728,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4632,
+              "line": 4640,
               "function": "student_class_name"
             },
             {
               "file": "app.py",
-              "line": 4600,
+              "line": 4608,
               "function": "moodle_status_for"
             },
             {
               "file": "app.py",
-              "line": 4576,
+              "line": 4584,
               "function": "get_dashboard_source"
             },
             {
@@ -758,12 +758,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4639,
+              "line": 4647,
               "function": "parse_dashboard_now"
             },
             {
               "file": "app.py",
-              "line": 2182,
+              "line": 2190,
               "function": "current_student_id"
             }
           ],
@@ -775,7 +775,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4707,
+          "line": 4715,
           "function": "mark_announcement_read",
           "tables": [
             {
@@ -1007,12 +1007,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4707,
+              "line": 4715,
               "function": "mark_announcement_read"
             },
             {
               "file": "app.py",
-              "line": 4576,
+              "line": 4584,
               "function": "get_dashboard_source"
             },
             {
@@ -1049,7 +1049,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4775,
+          "line": 4776,
           "function": "leave_request_day_schedule",
           "tables": [
             {
@@ -1280,7 +1280,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 4633,
+              "line": 4641,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -1296,12 +1296,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4775,
+              "line": 4776,
               "function": "leave_request_day_schedule"
             },
             {
               "file": "app.py",
-              "line": 4576,
+              "line": 4584,
               "function": "get_dashboard_source"
             },
             {
@@ -1321,12 +1321,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4632,
+              "line": 4640,
               "function": "student_class_name"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -1353,7 +1353,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4807,
+          "line": 4808,
           "function": "submit_leave_request",
           "tables": [
             {
@@ -1585,12 +1585,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4807,
+              "line": 4808,
               "function": "submit_leave_request"
             },
             {
               "file": "app.py",
-              "line": 4576,
+              "line": 4584,
               "function": "get_dashboard_source"
             },
             {
@@ -1620,7 +1620,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4739,
+              "line": 4744,
               "function": "leave_approval_stages"
             },
             {
@@ -1642,7 +1642,7 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "app.py",
-          "line": 4875,
+          "line": 4881,
           "function": "cancel_leave_request",
           "tables": [
             {
@@ -1874,12 +1874,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4875,
+              "line": 4881,
               "function": "cancel_leave_request"
             },
             {
               "file": "app.py",
-              "line": 4576,
+              "line": 4584,
               "function": "get_dashboard_source"
             },
             {
@@ -1916,13 +1916,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4882,
+          "line": 4888,
           "function": "list_leave_requests_for_review",
           "tables": [
             {
               "name": "students",
               "file": "app.py",
-              "line": 4442,
+              "line": 4450,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2162,7 +2162,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2662,
+              "line": 2670,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2178,32 +2178,32 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4882,
+              "line": 4888,
               "function": "list_leave_requests_for_review"
             },
             {
               "file": "app.py",
-              "line": 4752,
+              "line": 4753,
               "function": "leave_days"
             },
             {
               "file": "app.py",
-              "line": 4739,
+              "line": 4744,
               "function": "leave_approval_stages"
             },
             {
               "file": "app.py",
-              "line": 4749,
+              "line": 4750,
               "function": "leave_role_rank"
             },
             {
               "file": "app.py",
-              "line": 4441,
+              "line": 4449,
               "function": "list_students"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -2213,7 +2213,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4576,
+              "line": 4584,
               "function": "get_dashboard_source"
             },
             {
@@ -2233,12 +2233,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4757,
+              "line": 4758,
               "function": "reviewable_student_ids"
             },
             {
               "file": "app.py",
-              "line": 2661,
+              "line": 2669,
               "function": "_get_class_student_ids"
             },
             {
@@ -2260,7 +2260,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4909,
+          "line": 4915,
           "function": "review_leave_request",
           "tables": [
             {
@@ -2304,7 +2304,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2662,
+              "line": 2670,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2545,12 +2545,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4909,
+              "line": 4915,
               "function": "review_leave_request"
             },
             {
               "file": "app.py",
-              "line": 4763,
+              "line": 4764,
               "function": "notify_leave_result"
             },
             {
@@ -2575,12 +2575,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4749,
+              "line": 4750,
               "function": "leave_role_rank"
             },
             {
               "file": "app.py",
-              "line": 4752,
+              "line": 4753,
               "function": "leave_days"
             },
             {
@@ -2600,27 +2600,27 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4739,
+              "line": 4744,
               "function": "leave_approval_stages"
             },
             {
               "file": "app.py",
-              "line": 4757,
+              "line": 4758,
               "function": "reviewable_student_ids"
             },
             {
               "file": "app.py",
-              "line": 2661,
+              "line": 2669,
               "function": "_get_class_student_ids"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
               "file": "app.py",
-              "line": 4576,
+              "line": 4584,
               "function": "get_dashboard_source"
             },
             {
@@ -2659,31 +2659,31 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 2572
+          "line": 2578
         },
         {
           "file": "static/index.html",
-          "line": 2590
+          "line": 2596
         },
         {
           "file": "static/index.html",
-          "line": 2653
+          "line": 2660
         },
         {
           "file": "static/index.html",
-          "line": 2705
+          "line": 2712
         },
         {
           "file": "static/index.html",
-          "line": 2731
+          "line": 2738
         },
         {
           "file": "static/index.html",
-          "line": 2742
+          "line": 2749
         },
         {
           "file": "static/index.html",
-          "line": 2779
+          "line": 2786
         },
         {
           "file": "static/js/staff-hub.js",
@@ -2711,23 +2711,23 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 2209,
+          "line": 2217,
           "function": "get_all_courses",
           "tables": [],
           "files": [
             {
               "file": "app.py",
-              "line": 2209,
+              "line": 2217,
               "function": "get_all_courses"
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -2745,13 +2745,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 2218,
+          "line": 2226,
           "function": "check_courses_prerequisites",
           "tables": [
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 2174,
+              "line": 2182,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2767,17 +2767,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 2218,
+              "line": 2226,
               "function": "check_courses_prerequisites"
             },
             {
               "file": "app.py",
-              "line": 2171,
+              "line": 2179,
               "function": "load_student_credits"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -2787,22 +2787,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2190,
+              "line": 2198,
               "function": "hide_untaken_demo_courses"
             },
             {
               "file": "app.py",
-              "line": 2198,
+              "line": 2206,
               "function": "summarize_credits"
             },
             {
               "file": "app.py",
-              "line": 2182,
+              "line": 2190,
               "function": "current_student_id"
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             }
           ],
@@ -2814,13 +2814,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 2300,
+          "line": 2308,
           "function": "get_personalized_courses",
           "tables": [
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 2174,
+              "line": 2182,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2836,22 +2836,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 2300,
+              "line": 2308,
               "function": "get_personalized_courses"
             },
             {
               "file": "app.py",
-              "line": 2198,
+              "line": 2206,
               "function": "summarize_credits"
             },
             {
               "file": "app.py",
-              "line": 2171,
+              "line": 2179,
               "function": "load_student_credits"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -2861,12 +2861,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 2182,
+              "line": 2190,
               "function": "current_student_id"
             }
           ],
@@ -2878,23 +2878,23 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 2409,
+          "line": 2417,
           "function": "what_if_course_failed",
           "tables": [],
           "files": [
             {
               "file": "app.py",
-              "line": 2409,
+              "line": 2417,
               "function": "what_if_course_failed"
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -2909,15 +2909,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 2949
+          "line": 2956
         },
         {
           "file": "static/index.html",
-          "line": 2950
+          "line": 2957
         },
         {
           "file": "static/index.html",
-          "line": 3930
+          "line": 3937
         },
         {
           "file": "static/js/campus-features.js",
@@ -2943,7 +2943,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "notification_log",
               "file": "app.py",
-              "line": 3889,
+              "line": 3897,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2958,7 +2958,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "notification_log",
               "file": "app.py",
-              "line": 3898,
+              "line": 3906,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2973,7 +2973,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 2174,
+              "line": 2182,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -2988,7 +2988,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 4442,
+              "line": 4450,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3009,12 +3009,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 3887,
+              "line": 3895,
               "function": "already_notified"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -3024,12 +3024,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 3896,
+              "line": 3904,
               "function": "mark_notified"
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -3044,12 +3044,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 2171,
+              "line": 2179,
               "function": "load_student_credits"
             },
             {
@@ -3059,7 +3059,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4441,
+              "line": 4449,
               "function": "list_students"
             }
           ],
@@ -3077,7 +3077,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 2174,
+              "line": 2182,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3108,12 +3108,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -3123,7 +3123,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2171,
+              "line": 2179,
               "function": "load_student_credits"
             }
           ],
@@ -3133,15 +3133,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/admin-core.html",
-          "line": 1441
+          "line": 1457
         },
         {
           "file": "static/admin.html",
-          "line": 1548
+          "line": 1564
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2576
+          "line": 2625
         },
         {
           "file": "static/js/retake.js",
@@ -3175,7 +3175,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 2174,
+              "line": 2182,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3211,12 +3211,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -3241,12 +3241,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2171,
+              "line": 2179,
               "function": "load_student_credits"
             },
             {
               "file": "app.py",
-              "line": 2198,
+              "line": 2206,
               "function": "summarize_credits"
             }
           ],
@@ -3284,7 +3284,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 2174,
+              "line": 2182,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3310,12 +3310,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -3350,12 +3350,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2171,
+              "line": 2179,
               "function": "load_student_credits"
             },
             {
               "file": "app.py",
-              "line": 2198,
+              "line": 2206,
               "function": "summarize_credits"
             }
           ],
@@ -3375,7 +3375,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 2174,
+              "line": 2182,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3406,12 +3406,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -3441,12 +3441,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2171,
+              "line": 2179,
               "function": "load_student_credits"
             },
             {
               "file": "app.py",
-              "line": 2198,
+              "line": 2206,
               "function": "summarize_credits"
             }
           ],
@@ -3484,13 +3484,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 2372,
+          "line": 2380,
           "function": "graduation_audit",
           "tables": [
             {
               "name": "students",
               "file": "app.py",
-              "line": 2384,
+              "line": 2392,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3730,7 +3730,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2493,
+              "line": 2501,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3745,7 +3745,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "departments",
               "file": "app.py",
-              "line": 2493,
+              "line": 2501,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3760,7 +3760,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 2174,
+              "line": 2182,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3776,12 +3776,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 2372,
+              "line": 2380,
               "function": "graduation_audit"
             },
             {
               "file": "app.py",
-              "line": 4576,
+              "line": 4584,
               "function": "get_dashboard_source"
             },
             {
@@ -3801,12 +3801,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -3816,12 +3816,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 3997,
+              "line": 4005,
               "function": "teacher_can_view_student"
             },
             {
               "file": "app.py",
-              "line": 2492,
+              "line": 2500,
               "function": "_load_student_info"
             },
             {
@@ -3856,17 +3856,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1254,
+              "line": 1262,
               "function": "current_academic_term"
             },
             {
               "file": "app.py",
-              "line": 2171,
+              "line": 2179,
               "function": "load_student_credits"
             },
             {
               "file": "app.py",
-              "line": 2478,
+              "line": 2486,
               "function": "_resolve_graduation_target_student"
             }
           ],
@@ -3878,13 +3878,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 2612,
+          "line": 2620,
           "function": "student_graduation_dashboard",
           "tables": [
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 2174,
+              "line": 2182,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3899,7 +3899,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "graduation_requirements",
               "file": "app.py",
-              "line": 2524,
+              "line": 2532,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3914,7 +3914,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2503,
+              "line": 2511,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3929,7 +3929,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "certificates",
               "file": "app.py",
-              "line": 2504,
+              "line": 2512,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3944,7 +3944,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2504,
+              "line": 2512,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3959,7 +3959,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "certificates",
               "file": "app.py",
-              "line": 2511,
+              "line": 2519,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3974,7 +3974,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2511,
+              "line": 2519,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3988,217 +3988,8 @@ window.FEATURE_GUIDE = {
             },
             {
               "name": "students",
-              "file": "app.py",
-              "line": 2493,
-              "schema": [
-                {
-                  "file": "smart_ukn.sql",
-                  "line": 2329
-                },
-                {
-                  "file": "init_db.py",
-                  "line": 51
-                }
-              ]
-            },
-            {
-              "name": "departments",
-              "file": "app.py",
-              "line": 2493,
-              "schema": [
-                {
-                  "file": "smart_ukn.sql",
-                  "line": 1530
-                },
-                {
-                  "file": "init_db.py",
-                  "line": 41
-                }
-              ]
-            }
-          ],
-          "files": [
-            {
-              "file": "app.py",
-              "line": 2612,
-              "function": "student_graduation_dashboard"
-            },
-            {
-              "file": "app.py",
-              "line": 2601,
-              "function": "_graduation_target_or_error"
-            },
-            {
-              "file": "app.py",
-              "line": 2530,
-              "function": "_compute_graduation_dashboard"
-            },
-            {
-              "file": "app.py",
-              "line": 2165,
-              "function": "load_course_map"
-            },
-            {
-              "file": "app.py",
-              "line": 1718,
-              "function": "fetch_db_rows"
-            },
-            {
-              "file": "app.py",
-              "line": 220,
-              "function": "get_db_connection"
-            },
-            {
-              "file": "app.py",
-              "line": 2171,
-              "function": "load_student_credits"
-            },
-            {
-              "file": "app.py",
-              "line": 2523,
-              "function": "_load_dept_requirements"
-            },
-            {
               "file": "app.py",
               "line": 2501,
-              "function": "_load_cohort"
-            },
-            {
-              "file": "app.py",
-              "line": 2198,
-              "function": "summarize_credits"
-            },
-            {
-              "file": "app.py",
-              "line": 2492,
-              "function": "_load_student_info"
-            },
-            {
-              "file": "app.py",
-              "line": 2478,
-              "function": "_resolve_graduation_target_student"
-            }
-          ],
-          "storage": []
-        },
-        {
-          "url": "/api/student/graduation/export.csv",
-          "methods": [
-            "GET"
-          ],
-          "file": "app.py",
-          "line": 2620,
-          "function": "export_graduation_dashboard_csv",
-          "tables": [
-            {
-              "name": "student_credits",
-              "file": "app.py",
-              "line": 2174,
-              "schema": [
-                {
-                  "file": "smart_ukn.sql",
-                  "line": 2429
-                },
-                {
-                  "file": "init_db.py",
-                  "line": 104
-                }
-              ]
-            },
-            {
-              "name": "graduation_requirements",
-              "file": "app.py",
-              "line": 2524,
-              "schema": [
-                {
-                  "file": "smart_ukn.sql",
-                  "line": 1738
-                },
-                {
-                  "file": "init_db.py",
-                  "line": 299
-                }
-              ]
-            },
-            {
-              "name": "students",
-              "file": "app.py",
-              "line": 2503,
-              "schema": [
-                {
-                  "file": "smart_ukn.sql",
-                  "line": 2329
-                },
-                {
-                  "file": "init_db.py",
-                  "line": 51
-                }
-              ]
-            },
-            {
-              "name": "certificates",
-              "file": "app.py",
-              "line": 2504,
-              "schema": [
-                {
-                  "file": "smart_ukn.sql",
-                  "line": 675
-                },
-                {
-                  "file": "init_db.py",
-                  "line": 121
-                }
-              ]
-            },
-            {
-              "name": "students",
-              "file": "app.py",
-              "line": 2504,
-              "schema": [
-                {
-                  "file": "smart_ukn.sql",
-                  "line": 2329
-                },
-                {
-                  "file": "init_db.py",
-                  "line": 51
-                }
-              ]
-            },
-            {
-              "name": "certificates",
-              "file": "app.py",
-              "line": 2511,
-              "schema": [
-                {
-                  "file": "smart_ukn.sql",
-                  "line": 675
-                },
-                {
-                  "file": "init_db.py",
-                  "line": 121
-                }
-              ]
-            },
-            {
-              "name": "students",
-              "file": "app.py",
-              "line": 2511,
-              "schema": [
-                {
-                  "file": "smart_ukn.sql",
-                  "line": 2329
-                },
-                {
-                  "file": "init_db.py",
-                  "line": 51
-                }
-              ]
-            },
-            {
-              "name": "students",
-              "file": "app.py",
-              "line": 2493,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4213,7 +4004,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "departments",
               "file": "app.py",
-              "line": 2493,
+              "line": 2501,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4230,26 +4021,26 @@ window.FEATURE_GUIDE = {
             {
               "file": "app.py",
               "line": 2620,
-              "function": "export_graduation_dashboard_csv"
+              "function": "student_graduation_dashboard"
             },
             {
               "file": "app.py",
-              "line": 2601,
+              "line": 2609,
               "function": "_graduation_target_or_error"
             },
             {
               "file": "app.py",
-              "line": 2530,
+              "line": 2538,
               "function": "_compute_graduation_dashboard"
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -4259,50 +4050,50 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2171,
+              "line": 2179,
               "function": "load_student_credits"
             },
             {
               "file": "app.py",
-              "line": 2523,
+              "line": 2531,
               "function": "_load_dept_requirements"
             },
             {
               "file": "app.py",
-              "line": 2501,
+              "line": 2509,
               "function": "_load_cohort"
             },
             {
               "file": "app.py",
-              "line": 2198,
+              "line": 2206,
               "function": "summarize_credits"
             },
             {
               "file": "app.py",
-              "line": 2492,
+              "line": 2500,
               "function": "_load_student_info"
             },
             {
               "file": "app.py",
-              "line": 2478,
+              "line": 2486,
               "function": "_resolve_graduation_target_student"
             }
           ],
           "storage": []
         },
         {
-          "url": "/api/teacher/class-summary",
+          "url": "/api/student/graduation/export.csv",
           "methods": [
             "GET"
           ],
           "file": "app.py",
-          "line": 2669,
-          "function": "teacher_class_summary",
+          "line": 2628,
+          "function": "export_graduation_dashboard_csv",
           "tables": [
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 2174,
+              "line": 2182,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4317,7 +4108,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "graduation_requirements",
               "file": "app.py",
-              "line": 2524,
+              "line": 2532,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4332,7 +4123,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2503,
+              "line": 2511,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4347,7 +4138,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "certificates",
               "file": "app.py",
-              "line": 2504,
+              "line": 2512,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4362,7 +4153,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2504,
+              "line": 2512,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4377,7 +4168,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "certificates",
               "file": "app.py",
-              "line": 2511,
+              "line": 2519,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4392,7 +4183,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2511,
+              "line": 2519,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4407,7 +4198,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2493,
+              "line": 2501,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4422,7 +4213,216 @@ window.FEATURE_GUIDE = {
             {
               "name": "departments",
               "file": "app.py",
-              "line": 2493,
+              "line": 2501,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1530
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 41
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "app.py",
+              "line": 2628,
+              "function": "export_graduation_dashboard_csv"
+            },
+            {
+              "file": "app.py",
+              "line": 2609,
+              "function": "_graduation_target_or_error"
+            },
+            {
+              "file": "app.py",
+              "line": 2538,
+              "function": "_compute_graduation_dashboard"
+            },
+            {
+              "file": "app.py",
+              "line": 2173,
+              "function": "load_course_map"
+            },
+            {
+              "file": "app.py",
+              "line": 1726,
+              "function": "fetch_db_rows"
+            },
+            {
+              "file": "app.py",
+              "line": 220,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "app.py",
+              "line": 2179,
+              "function": "load_student_credits"
+            },
+            {
+              "file": "app.py",
+              "line": 2531,
+              "function": "_load_dept_requirements"
+            },
+            {
+              "file": "app.py",
+              "line": 2509,
+              "function": "_load_cohort"
+            },
+            {
+              "file": "app.py",
+              "line": 2206,
+              "function": "summarize_credits"
+            },
+            {
+              "file": "app.py",
+              "line": 2500,
+              "function": "_load_student_info"
+            },
+            {
+              "file": "app.py",
+              "line": 2486,
+              "function": "_resolve_graduation_target_student"
+            }
+          ],
+          "storage": []
+        },
+        {
+          "url": "/api/teacher/class-summary",
+          "methods": [
+            "GET"
+          ],
+          "file": "app.py",
+          "line": 2677,
+          "function": "teacher_class_summary",
+          "tables": [
+            {
+              "name": "student_credits",
+              "file": "app.py",
+              "line": 2182,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2429
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 104
+                }
+              ]
+            },
+            {
+              "name": "graduation_requirements",
+              "file": "app.py",
+              "line": 2532,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1738
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 299
+                }
+              ]
+            },
+            {
+              "name": "students",
+              "file": "app.py",
+              "line": 2511,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2329
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 51
+                }
+              ]
+            },
+            {
+              "name": "certificates",
+              "file": "app.py",
+              "line": 2512,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 675
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 121
+                }
+              ]
+            },
+            {
+              "name": "students",
+              "file": "app.py",
+              "line": 2512,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2329
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 51
+                }
+              ]
+            },
+            {
+              "name": "certificates",
+              "file": "app.py",
+              "line": 2519,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 675
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 121
+                }
+              ]
+            },
+            {
+              "name": "students",
+              "file": "app.py",
+              "line": 2519,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2329
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 51
+                }
+              ]
+            },
+            {
+              "name": "students",
+              "file": "app.py",
+              "line": 2501,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2329
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 51
+                }
+              ]
+            },
+            {
+              "name": "departments",
+              "file": "app.py",
+              "line": 2501,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4437,7 +4437,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2662,
+              "line": 2670,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4453,22 +4453,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 2669,
+              "line": 2677,
               "function": "teacher_class_summary"
             },
             {
               "file": "app.py",
-              "line": 2530,
+              "line": 2538,
               "function": "_compute_graduation_dashboard"
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -4478,32 +4478,32 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2171,
+              "line": 2179,
               "function": "load_student_credits"
             },
             {
               "file": "app.py",
-              "line": 2523,
+              "line": 2531,
               "function": "_load_dept_requirements"
             },
             {
               "file": "app.py",
-              "line": 2501,
+              "line": 2509,
               "function": "_load_cohort"
             },
             {
               "file": "app.py",
-              "line": 2198,
+              "line": 2206,
               "function": "summarize_credits"
             },
             {
               "file": "app.py",
-              "line": 2492,
+              "line": 2500,
               "function": "_load_student_info"
             },
             {
               "file": "app.py",
-              "line": 2661,
+              "line": 2669,
               "function": "_get_class_student_ids"
             },
             {
@@ -4527,23 +4527,23 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 3815
+          "line": 3822
         },
         {
           "file": "static/index.html",
-          "line": 4190
+          "line": 4197
         },
         {
           "file": "static/index.html",
-          "line": 4218
+          "line": 4225
         },
         {
           "file": "static/index.html",
-          "line": 4392
+          "line": 4399
         },
         {
           "file": "static/index.html",
-          "line": 4488
+          "line": 4495
         }
       ]
     },
@@ -4559,13 +4559,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 2703,
+          "line": 2711,
           "function": "teacher_class_attendance",
           "tables": [
             {
               "name": "course_map",
               "file": "app.py",
-              "line": 4455,
+              "line": 4463,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4805,7 +4805,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 4442,
+              "line": 4450,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4820,7 +4820,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2696,
+              "line": 2704,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4835,7 +4835,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2662,
+              "line": 2670,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4926,27 +4926,27 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 2703,
+              "line": 2711,
               "function": "teacher_class_attendance"
             },
             {
               "file": "app.py",
-              "line": 4449,
+              "line": 4457,
               "function": "current_attendance_semester"
             },
             {
               "file": "app.py",
-              "line": 1254,
+              "line": 1262,
               "function": "current_academic_term"
             },
             {
               "file": "app.py",
-              "line": 4454,
+              "line": 4462,
               "function": "course_semester_hours"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -4956,7 +4956,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4576,
+              "line": 4584,
               "function": "get_dashboard_source"
             },
             {
@@ -4976,7 +4976,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4441,
+              "line": 4449,
               "function": "list_students"
             },
             {
@@ -5001,17 +5001,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2695,
+              "line": 2703,
               "function": "_list_class_names"
             },
             {
               "file": "app.py",
-              "line": 2661,
+              "line": 2669,
               "function": "_get_class_student_ids"
             },
             {
               "file": "app.py",
-              "line": 4436,
+              "line": 4444,
               "function": "get_attendance_source"
             },
             {
@@ -5026,12 +5026,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4445,
+              "line": 4453,
               "function": "course_weekly_hours"
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
@@ -5053,7 +5053,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4460,
+          "line": 4468,
           "function": "get_my_attendance",
           "tables": [
             {
@@ -5134,7 +5134,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "course_map",
               "file": "app.py",
-              "line": 4455,
+              "line": 4463,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5150,12 +5150,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4460,
+              "line": 4468,
               "function": "get_my_attendance"
             },
             {
               "file": "app.py",
-              "line": 4436,
+              "line": 4444,
               "function": "get_attendance_source"
             },
             {
@@ -5170,22 +5170,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4449,
+              "line": 4457,
               "function": "current_attendance_semester"
             },
             {
               "file": "app.py",
-              "line": 1254,
+              "line": 1262,
               "function": "current_academic_term"
             },
             {
               "file": "app.py",
-              "line": 4454,
+              "line": 4462,
               "function": "course_semester_hours"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -5195,12 +5195,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4445,
+              "line": 4453,
               "function": "course_weekly_hours"
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
@@ -5225,7 +5225,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2182,
+              "line": 2190,
               "function": "current_student_id"
             }
           ],
@@ -5238,13 +5238,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4477,
+          "line": 4485,
           "function": "manage_attendance_records",
           "tables": [
             {
               "name": "students",
               "file": "app.py",
-              "line": 4442,
+              "line": 4450,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5373,22 +5373,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4477,
+              "line": 4485,
               "function": "manage_attendance_records"
             },
             {
               "file": "app.py",
-              "line": 4445,
+              "line": 4453,
               "function": "course_weekly_hours"
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -5413,12 +5413,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4441,
+              "line": 4449,
               "function": "list_students"
             },
             {
               "file": "app.py",
-              "line": 4532,
+              "line": 4540,
               "function": "notify_new_absence"
             },
             {
@@ -5438,7 +5438,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4436,
+              "line": 4444,
               "function": "get_attendance_source"
             },
             {
@@ -5470,7 +5470,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4549,
+          "line": 4557,
           "function": "notify_attendance_now",
           "tables": [
             {
@@ -5552,12 +5552,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4549,
+              "line": 4557,
               "function": "notify_attendance_now"
             },
             {
               "file": "app.py",
-              "line": 4436,
+              "line": 4444,
               "function": "get_attendance_source"
             },
             {
@@ -5612,27 +5612,27 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/admin-core.html",
-          "line": 3966
+          "line": 3982
         },
         {
           "file": "static/admin-core.html",
-          "line": 4009
+          "line": 4025
         },
         {
           "file": "static/admin-core.html",
-          "line": 4035
+          "line": 4051
         },
         {
           "file": "static/admin.html",
-          "line": 4810
+          "line": 4826
         },
         {
           "file": "static/admin.html",
-          "line": 4853
+          "line": 4869
         },
         {
           "file": "static/admin.html",
-          "line": 4879
+          "line": 4895
         },
         {
           "file": "static/index.html",
@@ -5640,7 +5640,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 2818
+          "line": 2825
         },
         {
           "file": "static/staff-admin.html",
@@ -5656,7 +5656,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1879
+          "line": 1926
         },
         {
           "file": "static/js/campus-features.js",
@@ -5680,13 +5680,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 2761,
+          "line": 2769,
           "function": "teacher_class_overview",
           "tables": [
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 2174,
+              "line": 2182,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5701,7 +5701,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_privacy_settings",
               "file": "app.py",
-              "line": 3057,
+              "line": 3065,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5716,7 +5716,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "course_map",
               "file": "app.py",
-              "line": 4455,
+              "line": 4463,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5731,7 +5731,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 4442,
+              "line": 4450,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5746,7 +5746,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2696,
+              "line": 2704,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5836,7 +5836,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2662,
+              "line": 2670,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -5852,22 +5852,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 2761,
+              "line": 2769,
               "function": "teacher_class_overview"
             },
             {
               "file": "app.py",
-              "line": 3141,
+              "line": 3149,
               "function": "compute_early_warning"
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -5877,37 +5877,37 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2198,
+              "line": 2206,
               "function": "summarize_credits"
             },
             {
               "file": "app.py",
-              "line": 2171,
+              "line": 2179,
               "function": "load_student_credits"
             },
             {
               "file": "app.py",
-              "line": 3054,
+              "line": 3062,
               "function": "load_privacy_settings"
             },
             {
               "file": "app.py",
-              "line": 4449,
+              "line": 4457,
               "function": "current_attendance_semester"
             },
             {
               "file": "app.py",
-              "line": 1254,
+              "line": 1262,
               "function": "current_academic_term"
             },
             {
               "file": "app.py",
-              "line": 4454,
+              "line": 4462,
               "function": "course_semester_hours"
             },
             {
               "file": "app.py",
-              "line": 4441,
+              "line": 4449,
               "function": "list_students"
             },
             {
@@ -5932,12 +5932,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2695,
+              "line": 2703,
               "function": "_list_class_names"
             },
             {
               "file": "app.py",
-              "line": 4436,
+              "line": 4444,
               "function": "get_attendance_source"
             },
             {
@@ -5952,12 +5952,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4445,
+              "line": 4453,
               "function": "course_weekly_hours"
             },
             {
               "file": "app.py",
-              "line": 2661,
+              "line": 2669,
               "function": "_get_class_student_ids"
             },
             {
@@ -5979,13 +5979,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 2830,
+          "line": 2838,
           "function": "teacher_student_profile",
           "tables": [
             {
               "name": "students",
               "file": "app.py",
-              "line": 2822,
+              "line": 2830,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -6300,7 +6300,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 2174,
+              "line": 2182,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -6315,7 +6315,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_privacy_settings",
               "file": "app.py",
-              "line": 3057,
+              "line": 3065,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -6330,7 +6330,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "course_map",
               "file": "app.py",
-              "line": 4455,
+              "line": 4463,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -6345,7 +6345,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "graduation_requirements",
               "file": "app.py",
-              "line": 2524,
+              "line": 2532,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -6360,7 +6360,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2503,
+              "line": 2511,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -6375,7 +6375,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "certificates",
               "file": "app.py",
-              "line": 2504,
+              "line": 2512,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -6390,7 +6390,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2504,
+              "line": 2512,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -6405,7 +6405,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "certificates",
               "file": "app.py",
-              "line": 2511,
+              "line": 2519,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -6420,7 +6420,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2511,
+              "line": 2519,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -6435,7 +6435,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2493,
+              "line": 2501,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -6450,7 +6450,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "departments",
               "file": "app.py",
-              "line": 2493,
+              "line": 2501,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -6466,17 +6466,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 2830,
+              "line": 2838,
               "function": "teacher_student_profile"
             },
             {
               "file": "app.py",
-              "line": 2821,
+              "line": 2829,
               "function": "_student_parent_phone"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -6486,7 +6486,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4576,
+              "line": 4584,
               "function": "get_dashboard_source"
             },
             {
@@ -6506,7 +6506,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4436,
+              "line": 4444,
               "function": "get_attendance_source"
             },
             {
@@ -6521,67 +6521,67 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 3141,
+              "line": 3149,
               "function": "compute_early_warning"
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 2198,
+              "line": 2206,
               "function": "summarize_credits"
             },
             {
               "file": "app.py",
-              "line": 2171,
+              "line": 2179,
               "function": "load_student_credits"
             },
             {
               "file": "app.py",
-              "line": 3054,
+              "line": 3062,
               "function": "load_privacy_settings"
             },
             {
               "file": "app.py",
-              "line": 4449,
+              "line": 4457,
               "function": "current_attendance_semester"
             },
             {
               "file": "app.py",
-              "line": 1254,
+              "line": 1262,
               "function": "current_academic_term"
             },
             {
               "file": "app.py",
-              "line": 4454,
+              "line": 4462,
               "function": "course_semester_hours"
             },
             {
               "file": "app.py",
-              "line": 4445,
+              "line": 4453,
               "function": "course_weekly_hours"
             },
             {
               "file": "app.py",
-              "line": 2530,
+              "line": 2538,
               "function": "_compute_graduation_dashboard"
             },
             {
               "file": "app.py",
-              "line": 2523,
+              "line": 2531,
               "function": "_load_dept_requirements"
             },
             {
               "file": "app.py",
-              "line": 2501,
+              "line": 2509,
               "function": "_load_cohort"
             },
             {
               "file": "app.py",
-              "line": 2492,
+              "line": 2500,
               "function": "_load_student_info"
             },
             {
@@ -6625,19 +6625,19 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1313
+          "line": 1314
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1429
+          "line": 1434
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1440
+          "line": 1445
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1581
+          "line": 1586
         }
       ]
     },
@@ -6710,7 +6710,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -6874,7 +6874,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -6884,7 +6884,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -7049,7 +7049,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -7059,7 +7059,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -7188,7 +7188,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -7258,7 +7258,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1582
+          "line": 1587
         }
       ]
     },
@@ -7274,13 +7274,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 3200,
+          "line": 3208,
           "function": "get_student_early_warning",
           "tables": [
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 2174,
+              "line": 2182,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -7295,7 +7295,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2493,
+              "line": 2501,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -7310,7 +7310,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "departments",
               "file": "app.py",
-              "line": 2493,
+              "line": 2501,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -7325,7 +7325,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "users",
               "file": "app.py",
-              "line": 3136,
+              "line": 3144,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -7340,7 +7340,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_privacy_settings",
               "file": "app.py",
-              "line": 3057,
+              "line": 3065,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -7356,22 +7356,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 3200,
+              "line": 3208,
               "function": "get_student_early_warning"
             },
             {
               "file": "app.py",
-              "line": 3141,
+              "line": 3149,
               "function": "compute_early_warning"
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -7381,27 +7381,27 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2198,
+              "line": 2206,
               "function": "summarize_credits"
             },
             {
               "file": "app.py",
-              "line": 2171,
+              "line": 2179,
               "function": "load_student_credits"
             },
             {
               "file": "app.py",
-              "line": 2492,
+              "line": 2500,
               "function": "_load_student_info"
             },
             {
               "file": "app.py",
-              "line": 3134,
+              "line": 3142,
               "function": "find_class_advisor"
             },
             {
               "file": "app.py",
-              "line": 3054,
+              "line": 3062,
               "function": "load_privacy_settings"
             }
           ],
@@ -7411,15 +7411,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 4437
+          "line": 4444
         },
         {
           "file": "static/index.html",
-          "line": 4461
+          "line": 4468
         },
         {
           "file": "static/index.html",
-          "line": 4466
+          "line": 4473
         }
       ]
     },
@@ -7436,13 +7436,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4010,
+          "line": 4018,
           "function": "manage_certificates",
           "tables": [
             {
               "name": "certificates",
               "file": "app.py",
-              "line": 4096,
+              "line": 4104,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -7457,7 +7457,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "certificates",
               "file": "app.py",
-              "line": 4038,
+              "line": 4046,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -7472,7 +7472,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "certificates",
               "file": "app.py",
-              "line": 4106,
+              "line": 4114,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -7487,7 +7487,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2493,
+              "line": 2501,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -7502,7 +7502,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "departments",
               "file": "app.py",
-              "line": 2493,
+              "line": 2501,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -7518,22 +7518,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4010,
+              "line": 4018,
               "function": "manage_certificates"
             },
             {
               "file": "app.py",
-              "line": 3997,
+              "line": 4005,
               "function": "teacher_can_view_student"
             },
             {
               "file": "app.py",
-              "line": 2492,
+              "line": 2500,
               "function": "_load_student_info"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -7543,12 +7543,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4003,
+              "line": 4011,
               "function": "portfolio_row_dates"
             },
             {
               "file": "app.py",
-              "line": 3658,
+              "line": 3666,
               "function": "_date_str"
             },
             {
@@ -7570,13 +7570,13 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "app.py",
-          "line": 4139,
+          "line": 4147,
           "function": "delete_certificate",
           "tables": [
             {
               "name": "certificates",
               "file": "app.py",
-              "line": 4151,
+              "line": 4159,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -7591,7 +7591,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "certificates",
               "file": "app.py",
-              "line": 4159,
+              "line": 4167,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -7607,7 +7607,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4139,
+              "line": 4147,
               "function": "delete_certificate"
             },
             {
@@ -7625,13 +7625,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4183,
+          "line": 4191,
           "function": "manage_competitions",
           "tables": [
             {
               "name": "students",
               "file": "app.py",
-              "line": 2493,
+              "line": 2501,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -7646,7 +7646,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "departments",
               "file": "app.py",
-              "line": 2493,
+              "line": 2501,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -7662,22 +7662,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4183,
+              "line": 4191,
               "function": "manage_competitions"
             },
             {
               "file": "app.py",
-              "line": 3997,
+              "line": 4005,
               "function": "teacher_can_view_student"
             },
             {
               "file": "app.py",
-              "line": 2492,
+              "line": 2500,
               "function": "_load_student_info"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -7687,12 +7687,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4003,
+              "line": 4011,
               "function": "portfolio_row_dates"
             },
             {
               "file": "app.py",
-              "line": 3658,
+              "line": 3666,
               "function": "_date_str"
             },
             {
@@ -7714,13 +7714,13 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "app.py",
-          "line": 4286,
+          "line": 4294,
           "function": "delete_competition",
           "tables": [],
           "files": [
             {
               "file": "app.py",
-              "line": 4286,
+              "line": 4294,
               "function": "delete_competition"
             },
             {
@@ -7819,7 +7819,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -7849,7 +7849,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             }
           ],
@@ -7960,7 +7960,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -7990,7 +7990,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             }
           ],
@@ -8101,7 +8101,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -8131,7 +8131,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -8257,7 +8257,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -8287,7 +8287,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             }
           ],
@@ -8389,7 +8389,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -8419,7 +8419,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             }
           ],
@@ -8568,7 +8568,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -8598,7 +8598,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -8724,7 +8724,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -8754,7 +8754,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             }
           ],
@@ -8850,7 +8850,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -8880,7 +8880,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             }
           ],
@@ -9018,7 +9018,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -9525,7 +9525,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -9550,7 +9550,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -9674,7 +9674,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -9684,7 +9684,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -9813,7 +9813,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -9823,7 +9823,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -9944,7 +9944,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -10060,7 +10060,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -10080,7 +10080,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -10218,7 +10218,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -10248,7 +10248,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -10373,7 +10373,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -10413,7 +10413,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -10428,27 +10428,27 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/admin-core.html",
-          "line": 3108
+          "line": 3124
         },
         {
           "file": "static/admin-core.html",
-          "line": 3174
+          "line": 3190
         },
         {
           "file": "static/admin-core.html",
-          "line": 3185
+          "line": 3201
         },
         {
           "file": "static/admin.html",
-          "line": 3884
+          "line": 3900
         },
         {
           "file": "static/admin.html",
-          "line": 3950
+          "line": 3966
         },
         {
           "file": "static/admin.html",
-          "line": 3961
+          "line": 3977
         },
         {
           "file": "static/staff-admin.html",
@@ -10464,35 +10464,35 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2406
+          "line": 2453
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2454
+          "line": 2501
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2642
+          "line": 2691
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2753
+          "line": 2802
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2768
+          "line": 2817
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2787
+          "line": 2836
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2889
+          "line": 2938
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2903
+          "line": 2952
         },
         {
           "file": "static/js/campus-features.js",
@@ -10504,7 +10504,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1579
+          "line": 1584
         },
         {
           "file": "static/js/campus-life.js",
@@ -10562,7 +10562,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "unmatched_queries",
               "file": "app.py",
-              "line": 1753,
+              "line": 1761,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -10577,7 +10577,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "synonym_dictionary",
               "file": "app.py",
-              "line": 3397,
+              "line": 3405,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -10592,7 +10592,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "knowledge_base",
               "file": "app.py",
-              "line": 3461,
+              "line": 3469,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -10607,7 +10607,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "knowledge_categories",
               "file": "app.py",
-              "line": 3461,
+              "line": 3469,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -10622,7 +10622,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "checklist_items",
               "file": "app.py",
-              "line": 2936,
+              "line": 2944,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -10637,7 +10637,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "search_logs",
               "file": "app.py",
-              "line": 1704,
+              "line": 1712,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -10688,12 +10688,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1749,
+              "line": 1757,
               "function": "record_unmatched_query"
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -10703,22 +10703,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 3395,
+              "line": 3403,
               "function": "load_synonyms"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
               "file": "app.py",
-              "line": 3458,
+              "line": 3466,
               "function": "load_rules"
             },
             {
               "file": "app.py",
-              "line": 2934,
+              "line": 2942,
               "function": "load_checklists"
             },
             {
@@ -10728,7 +10728,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1698,
+              "line": 1706,
               "function": "log_search"
             },
             {
@@ -10825,7 +10825,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -10873,13 +10873,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 2981,
+          "line": 2989,
           "function": "manage_checklist_progress",
           "tables": [
             {
               "name": "checklist_progress",
               "file": "app.py",
-              "line": 2948,
+              "line": 2956,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -10894,7 +10894,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "checklist_items",
               "file": "app.py",
-              "line": 2936,
+              "line": 2944,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -10909,7 +10909,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "checklist_progress",
               "file": "app.py",
-              "line": 2963,
+              "line": 2971,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -10925,17 +10925,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 2981,
+              "line": 2989,
               "function": "manage_checklist_progress"
             },
             {
               "file": "app.py",
-              "line": 2945,
+              "line": 2953,
               "function": "load_checklist_progress"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -10945,17 +10945,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2934,
+              "line": 2942,
               "function": "load_checklists"
             },
             {
               "file": "app.py",
-              "line": 2958,
+              "line": 2966,
               "function": "save_checklist_step"
             },
             {
               "file": "app.py",
-              "line": 2182,
+              "line": 2190,
               "function": "current_student_id"
             }
           ],
@@ -10967,13 +10967,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 3016,
+          "line": 3024,
           "function": "get_my_applications",
           "tables": [
             {
               "name": "checklist_items",
               "file": "app.py",
-              "line": 2936,
+              "line": 2944,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -10988,7 +10988,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "checklist_progress",
               "file": "app.py",
-              "line": 2948,
+              "line": 2956,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11004,17 +11004,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 3016,
+              "line": 3024,
               "function": "get_my_applications"
             },
             {
               "file": "app.py",
-              "line": 2934,
+              "line": 2942,
               "function": "load_checklists"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -11024,12 +11024,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2945,
+              "line": 2953,
               "function": "load_checklist_progress"
             },
             {
               "file": "app.py",
-              "line": 2182,
+              "line": 2190,
               "function": "current_student_id"
             }
           ],
@@ -11042,13 +11042,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 3268,
+          "line": 3276,
           "function": "manage_checklists",
           "tables": [
             {
               "name": "checklist_items",
               "file": "app.py",
-              "line": 3301,
+              "line": 3309,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11063,7 +11063,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "checklist_items",
               "file": "app.py",
-              "line": 2936,
+              "line": 2944,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11117,17 +11117,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 3268,
+              "line": 3276,
               "function": "manage_checklists"
             },
             {
               "file": "app.py",
-              "line": 2934,
+              "line": 2942,
               "function": "load_checklists"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -11137,7 +11137,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -11170,13 +11170,13 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "app.py",
-          "line": 3321,
+          "line": 3329,
           "function": "update_or_delete_checklist",
           "tables": [
             {
               "name": "checklist_items",
               "file": "app.py",
-              "line": 3323,
+              "line": 3331,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11191,7 +11191,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "checklist_items",
               "file": "app.py",
-              "line": 3378,
+              "line": 3386,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11206,7 +11206,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "checklist_items",
               "file": "app.py",
-              "line": 3336,
+              "line": 3344,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11260,12 +11260,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 3321,
+              "line": 3329,
               "function": "update_or_delete_checklist"
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -11285,7 +11285,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -11349,7 +11349,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -11418,7 +11418,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -11428,7 +11428,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             }
           ],
@@ -11461,19 +11461,19 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/admin-core.html",
-          "line": 2912
+          "line": 2928
         },
         {
           "file": "static/admin.html",
-          "line": 3549
+          "line": 3565
         },
         {
           "file": "static/admin.html",
-          "line": 3633
+          "line": 3649
         },
         {
           "file": "static/admin.html",
-          "line": 3646
+          "line": 3662
         },
         {
           "file": "static/index.html",
@@ -11481,23 +11481,23 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 3982
+          "line": 3989
         },
         {
           "file": "static/index.html",
-          "line": 3986
+          "line": 3993
         },
         {
           "file": "static/index.html",
-          "line": 3988
+          "line": 3995
         },
         {
           "file": "static/index.html",
-          "line": 4088
+          "line": 4095
         },
         {
           "file": "static/index.html",
-          "line": 4126
+          "line": 4133
         },
         {
           "file": "static/staff-admin.html",
@@ -11545,23 +11545,23 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 1310,
+          "line": 1318,
           "function": "get_current_week",
           "tables": [],
           "files": [
             {
               "file": "app.py",
-              "line": 1310,
+              "line": 1318,
               "function": "get_current_week"
             },
             {
               "file": "app.py",
-              "line": 1282,
+              "line": 1290,
               "function": "calendar_highlights"
             },
             {
               "file": "app.py",
-              "line": 1254,
+              "line": 1262,
               "function": "current_academic_term"
             }
           ],
@@ -11574,13 +11574,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 1386,
+          "line": 1394,
           "function": "manage_deadlines",
           "tables": [
             {
               "name": "deadlines",
               "file": "app.py",
-              "line": 1394,
+              "line": 1402,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11595,7 +11595,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "deadlines",
               "file": "app.py",
-              "line": 1434,
+              "line": 1442,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11649,27 +11649,27 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 1386,
+              "line": 1394,
               "function": "manage_deadlines"
             },
             {
               "file": "app.py",
-              "line": 1338,
+              "line": 1346,
               "function": "_compute_deadline_status"
             },
             {
               "file": "app.py",
-              "line": 1328,
+              "line": 1336,
               "function": "_deadline_visible_to_role"
             },
             {
               "file": "app.py",
-              "line": 1376,
+              "line": 1384,
               "function": "normalize_deadline_row"
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -11679,7 +11679,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -11712,13 +11712,13 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "app.py",
-          "line": 1451,
+          "line": 1459,
           "function": "update_or_delete_deadline",
           "tables": [
             {
               "name": "deadlines",
               "file": "app.py",
-              "line": 1453,
+              "line": 1461,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11733,7 +11733,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "deadlines",
               "file": "app.py",
-              "line": 1505,
+              "line": 1513,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11748,7 +11748,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "deadlines",
               "file": "app.py",
-              "line": 1466,
+              "line": 1474,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11802,17 +11802,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 1451,
+              "line": 1459,
               "function": "update_or_delete_deadline"
             },
             {
               "file": "app.py",
-              "line": 1338,
+              "line": 1346,
               "function": "_compute_deadline_status"
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -11822,7 +11822,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1376,
+              "line": 1384,
               "function": "normalize_deadline_row"
             },
             {
@@ -11837,7 +11837,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -11859,13 +11859,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 1580,
+          "line": 1588,
           "function": "get_calendar_now",
           "tables": [
             {
               "name": "academic_calendar",
               "file": "app.py",
-              "line": 1537,
+              "line": 1545,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11880,7 +11880,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "academic_calendar",
               "file": "app.py",
-              "line": 1541,
+              "line": 1549,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11896,17 +11896,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 1580,
+              "line": 1588,
               "function": "get_calendar_now"
             },
             {
               "file": "app.py",
-              "line": 1530,
+              "line": 1538,
               "function": "fetch_calendar_events"
             },
             {
               "file": "app.py",
-              "line": 1522,
+              "line": 1530,
               "function": "normalize_calendar_row"
             },
             {
@@ -11924,13 +11924,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 1608,
+          "line": 1616,
           "function": "manage_academic_calendar",
           "tables": [
             {
               "name": "academic_calendar",
               "file": "app.py",
-              "line": 1621,
+              "line": 1629,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11945,7 +11945,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "academic_calendar",
               "file": "app.py",
-              "line": 1537,
+              "line": 1545,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -11960,7 +11960,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "academic_calendar",
               "file": "app.py",
-              "line": 1541,
+              "line": 1549,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -12014,17 +12014,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 1608,
+              "line": 1616,
               "function": "manage_academic_calendar"
             },
             {
               "file": "app.py",
-              "line": 1530,
+              "line": 1538,
               "function": "fetch_calendar_events"
             },
             {
               "file": "app.py",
-              "line": 1522,
+              "line": 1530,
               "function": "normalize_calendar_row"
             },
             {
@@ -12044,7 +12044,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1550,
+              "line": 1558,
               "function": "parse_calendar_payload"
             },
             {
@@ -12067,13 +12067,28 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "app.py",
-          "line": 1641,
+          "line": 1649,
           "function": "update_or_delete_academic_calendar",
           "tables": [
             {
               "name": "academic_calendar",
               "file": "app.py",
-              "line": 1652,
+              "line": 1660,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 30
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 403
+                }
+              ]
+            },
+            {
+              "name": "academic_calendar",
+              "file": "app.py",
+              "line": 1674,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -12103,22 +12118,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "academic_calendar",
               "file": "app.py",
-              "line": 1658,
-              "schema": [
-                {
-                  "file": "smart_ukn.sql",
-                  "line": 30
-                },
-                {
-                  "file": "init_db.py",
-                  "line": 403
-                }
-              ]
-            },
-            {
-              "name": "academic_calendar",
-              "file": "app.py",
-              "line": 1661,
+              "line": 1669,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -12172,7 +12172,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 1641,
+              "line": 1649,
               "function": "update_or_delete_academic_calendar"
             },
             {
@@ -12192,12 +12192,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1522,
+              "line": 1530,
               "function": "normalize_calendar_row"
             },
             {
               "file": "app.py",
-              "line": 1550,
+              "line": 1558,
               "function": "parse_calendar_payload"
             },
             {
@@ -12219,13 +12219,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4356,
+          "line": 4364,
           "function": "get_school_calendar",
           "tables": [
             {
               "name": "checklist_items",
               "file": "app.py",
-              "line": 2936,
+              "line": 2944,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -12241,17 +12241,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4356,
+              "line": 4364,
               "function": "get_school_calendar"
             },
             {
               "file": "app.py",
-              "line": 3564,
+              "line": 3572,
               "function": "load_quick_links"
             },
             {
               "file": "app.py",
-              "line": 4328,
+              "line": 4336,
               "function": "_calendar_event_detail"
             },
             {
@@ -12261,12 +12261,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2934,
+              "line": 2942,
               "function": "load_checklists"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -12283,13 +12283,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4379,
+          "line": 4387,
           "function": "sync_school_calendar",
           "tables": [],
           "files": [
             {
               "file": "app.py",
-              "line": 4379,
+              "line": 4387,
               "function": "sync_school_calendar"
             },
             {
@@ -12635,7 +12635,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "academic_calendar",
               "file": "app.py",
-              "line": 1537,
+              "line": 1545,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -12650,7 +12650,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "academic_calendar",
               "file": "app.py",
-              "line": 1541,
+              "line": 1549,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -12741,7 +12741,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4576,
+              "line": 4584,
               "function": "get_dashboard_source"
             },
             {
@@ -12766,7 +12766,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -12786,7 +12786,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -12796,12 +12796,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1530,
+              "line": 1538,
               "function": "fetch_calendar_events"
             },
             {
               "file": "app.py",
-              "line": 1522,
+              "line": 1530,
               "function": "normalize_calendar_row"
             },
             {
@@ -12880,7 +12880,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -12900,7 +12900,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -13006,7 +13006,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -13021,7 +13021,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -13043,15 +13043,11 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/admin-core.html",
-          "line": 2681
+          "line": 2697
         },
         {
           "file": "static/admin-core.html",
-          "line": 2938
-        },
-        {
-          "file": "static/admin-core.html",
-          "line": 3786
+          "line": 2954
         },
         {
           "file": "static/admin-core.html",
@@ -13059,35 +13055,35 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/admin-core.html",
-          "line": 3816
+          "line": 3818
         },
         {
           "file": "static/admin-core.html",
-          "line": 3882
+          "line": 3832
         },
         {
           "file": "static/admin-core.html",
-          "line": 3902
+          "line": 3898
+        },
+        {
+          "file": "static/admin-core.html",
+          "line": 3918
         },
         {
           "file": "static/admin.html",
-          "line": 3323
+          "line": 3339
         },
         {
           "file": "static/admin.html",
-          "line": 3656
+          "line": 3672
         },
         {
           "file": "static/admin.html",
-          "line": 3717
+          "line": 3733
         },
         {
           "file": "static/admin.html",
-          "line": 3729
-        },
-        {
-          "file": "static/admin.html",
-          "line": 4628
+          "line": 3745
         },
         {
           "file": "static/admin.html",
@@ -13095,15 +13091,19 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/admin.html",
-          "line": 4658
+          "line": 4660
         },
         {
           "file": "static/admin.html",
-          "line": 4724
+          "line": 4674
         },
         {
           "file": "static/admin.html",
-          "line": 4744
+          "line": 4740
+        },
+        {
+          "file": "static/admin.html",
+          "line": 4760
         },
         {
           "file": "static/index.html",
@@ -13115,23 +13115,23 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 2396
+          "line": 2402
         },
         {
           "file": "static/index.html",
-          "line": 2927
+          "line": 2934
         },
         {
           "file": "static/index.html",
-          "line": 3160
+          "line": 3167
         },
         {
           "file": "static/index.html",
-          "line": 3197
+          "line": 3204
         },
         {
           "file": "static/index.html",
-          "line": 4584
+          "line": 4591
         },
         {
           "file": "static/staff-admin.html",
@@ -13203,13 +13203,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 3825,
+          "line": 3833,
           "function": "match_scholarships",
           "tables": [
             {
               "name": "scholarships",
               "file": "app.py",
-              "line": 3662,
+              "line": 3670,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -13224,7 +13224,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "departments",
               "file": "app.py",
-              "line": 3700,
+              "line": 3708,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -13239,7 +13239,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 3691,
+              "line": 3699,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -13254,7 +13254,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 3670,
+              "line": 3678,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -13270,42 +13270,42 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 3825,
+              "line": 3833,
               "function": "match_scholarships"
             },
             {
               "file": "app.py",
-              "line": 3655,
+              "line": 3663,
               "function": "_split_list"
             },
             {
               "file": "app.py",
-              "line": 3742,
+              "line": 3750,
               "function": "evaluate_scholarship"
             },
             {
               "file": "app.py",
-              "line": 3738,
+              "line": 3746,
               "function": "_fmt"
             },
             {
               "file": "app.py",
-              "line": 3661,
+              "line": 3669,
               "function": "load_scholarships"
             },
             {
               "file": "app.py",
-              "line": 3651,
+              "line": 3659,
               "function": "_num"
             },
             {
               "file": "app.py",
-              "line": 3658,
+              "line": 3666,
               "function": "_date_str"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -13315,27 +13315,27 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 3699,
+              "line": 3707,
               "function": "department_names"
             },
             {
               "file": "app.py",
-              "line": 3689,
+              "line": 3697,
               "function": "latest_semester_fails"
             },
             {
               "file": "app.py",
-              "line": 3668,
+              "line": 3676,
               "function": "load_scholarship_profile"
             },
             {
               "file": "app.py",
-              "line": 1254,
+              "line": 1262,
               "function": "current_academic_term"
             },
             {
               "file": "app.py",
-              "line": 2182,
+              "line": 2190,
               "function": "current_student_id"
             }
           ],
@@ -13347,13 +13347,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 3928,
+          "line": 3936,
           "function": "notify_scholarship_and_warning",
           "tables": [
             {
               "name": "notification_log",
               "file": "app.py",
-              "line": 3889,
+              "line": 3897,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -13368,7 +13368,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "notification_log",
               "file": "app.py",
-              "line": 3898,
+              "line": 3906,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -13383,7 +13383,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 3691,
+              "line": 3699,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -13398,7 +13398,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 2174,
+              "line": 2182,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -13413,7 +13413,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 3670,
+              "line": 3678,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -13428,7 +13428,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "users",
               "file": "app.py",
-              "line": 3881,
+              "line": 3889,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -13443,7 +13443,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_privacy_settings",
               "file": "app.py",
-              "line": 3057,
+              "line": 3065,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -13458,7 +13458,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 4442,
+              "line": 4450,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -13473,7 +13473,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "scholarships",
               "file": "app.py",
-              "line": 3662,
+              "line": 3670,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -13488,7 +13488,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "departments",
               "file": "app.py",
-              "line": 3700,
+              "line": 3708,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -13504,22 +13504,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 3928,
+              "line": 3936,
               "function": "notify_scholarship_and_warning"
             },
             {
               "file": "app.py",
-              "line": 3742,
+              "line": 3750,
               "function": "evaluate_scholarship"
             },
             {
               "file": "app.py",
-              "line": 3738,
+              "line": 3746,
               "function": "_fmt"
             },
             {
               "file": "app.py",
-              "line": 3655,
+              "line": 3663,
               "function": "_split_list"
             },
             {
@@ -13529,17 +13529,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 3913,
+              "line": 3921,
               "function": "_notify_once"
             },
             {
               "file": "app.py",
-              "line": 3887,
+              "line": 3895,
               "function": "already_notified"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -13549,72 +13549,72 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 3896,
+              "line": 3904,
               "function": "mark_notified"
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
               "file": "app.py",
-              "line": 3904,
+              "line": 3912,
               "function": "_send_once"
             },
             {
               "file": "app.py",
-              "line": 3689,
+              "line": 3697,
               "function": "latest_semester_fails"
             },
             {
               "file": "app.py",
-              "line": 3141,
+              "line": 3149,
               "function": "compute_early_warning"
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 2198,
+              "line": 2206,
               "function": "summarize_credits"
             },
             {
               "file": "app.py",
-              "line": 2171,
+              "line": 2179,
               "function": "load_student_credits"
             },
             {
               "file": "app.py",
-              "line": 3668,
+              "line": 3676,
               "function": "load_scholarship_profile"
             },
             {
               "file": "app.py",
-              "line": 1254,
+              "line": 1262,
               "function": "current_academic_term"
             },
             {
               "file": "app.py",
-              "line": 3651,
+              "line": 3659,
               "function": "_num"
             },
             {
               "file": "app.py",
-              "line": 3879,
+              "line": 3887,
               "function": "find_parent_accounts"
             },
             {
               "file": "app.py",
-              "line": 3054,
+              "line": 3062,
               "function": "load_privacy_settings"
             },
             {
               "file": "app.py",
-              "line": 4441,
+              "line": 4449,
               "function": "list_students"
             },
             {
@@ -13634,17 +13634,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 3661,
+              "line": 3669,
               "function": "load_scholarships"
             },
             {
               "file": "app.py",
-              "line": 3658,
+              "line": 3666,
               "function": "_date_str"
             },
             {
               "file": "app.py",
-              "line": 3699,
+              "line": 3707,
               "function": "department_names"
             },
             {
@@ -13770,7 +13770,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -13785,7 +13785,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -13881,7 +13881,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -13896,7 +13896,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -14016,7 +14016,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -14031,7 +14031,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -14117,7 +14117,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -14132,7 +14132,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -14203,7 +14203,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -14218,7 +14218,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -14333,7 +14333,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -14348,7 +14348,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -14378,7 +14378,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5181,
+              "line": 5187,
               "function": "notify_student"
             },
             {
@@ -14474,7 +14474,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -14489,7 +14489,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             }
           ],
@@ -14499,11 +14499,11 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/admin-core.html",
-          "line": 4055
+          "line": 4071
         },
         {
           "file": "static/admin.html",
-          "line": 4899
+          "line": 4915
         },
         {
           "file": "static/index.html",
@@ -15419,7 +15419,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -15491,7 +15491,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -15793,35 +15793,35 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/admin-core.html",
-          "line": 2692
+          "line": 2708
         },
         {
           "file": "static/admin-core.html",
-          "line": 2709
+          "line": 2725
         },
         {
           "file": "static/admin-core.html",
-          "line": 2740
+          "line": 2756
         },
         {
           "file": "static/admin-core.html",
-          "line": 2755
+          "line": 2771
         },
         {
           "file": "static/admin.html",
-          "line": 3334
+          "line": 3350
         },
         {
           "file": "static/admin.html",
-          "line": 3351
+          "line": 3367
         },
         {
           "file": "static/admin.html",
-          "line": 3382
+          "line": 3398
         },
         {
           "file": "static/admin.html",
-          "line": 3397
+          "line": 3413
         },
         {
           "file": "static/staff-admin.html",
@@ -15927,7 +15927,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -16014,7 +16014,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -17006,31 +17006,31 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/js/admin-core.js",
-          "line": 2927
+          "line": 2976
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 3019
+          "line": 3068
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 3032
+          "line": 3081
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 3100
+          "line": 3149
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 3113
+          "line": 3162
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 3168
+          "line": 3217
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 3182
+          "line": 3231
         },
         {
           "file": "static/js/campus-life.js",
@@ -17063,7 +17063,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 3600,
+          "line": 3608,
           "function": "manage_quick_links",
           "tables": [
             {
@@ -17108,22 +17108,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 3600,
+              "line": 3608,
               "function": "manage_quick_links"
             },
             {
               "file": "app.py",
-              "line": 3570,
+              "line": 3578,
               "function": "save_quick_links"
             },
             {
               "file": "app.py",
-              "line": 3577,
+              "line": 3585,
               "function": "parse_link_payload"
             },
             {
               "file": "app.py",
-              "line": 3564,
+              "line": 3572,
               "function": "load_quick_links"
             },
             {
@@ -17161,7 +17161,7 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "app.py",
-          "line": 3617,
+          "line": 3625,
           "function": "update_or_delete_quick_link",
           "tables": [
             {
@@ -17206,7 +17206,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 3617,
+              "line": 3625,
               "function": "update_or_delete_quick_link"
             },
             {
@@ -17226,17 +17226,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 3570,
+              "line": 3578,
               "function": "save_quick_links"
             },
             {
               "file": "app.py",
-              "line": 3577,
+              "line": 3585,
               "function": "parse_link_payload"
             },
             {
               "file": "app.py",
-              "line": 3564,
+              "line": 3572,
               "function": "load_quick_links"
             },
             {
@@ -17256,27 +17256,27 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/admin-core.html",
-          "line": 3684
+          "line": 3700
         },
         {
           "file": "static/admin-core.html",
-          "line": 3751
+          "line": 3767
         },
         {
           "file": "static/admin-core.html",
-          "line": 3771
+          "line": 3787
         },
         {
           "file": "static/admin.html",
-          "line": 4515
+          "line": 4531
         },
         {
           "file": "static/admin.html",
-          "line": 4592
+          "line": 4608
         },
         {
           "file": "static/admin.html",
-          "line": 4613
+          "line": 4629
         },
         {
           "file": "static/index.html",
@@ -17284,7 +17284,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 2319
+          "line": 2325
         },
         {
           "file": "static/staff-admin.html",
@@ -17386,7 +17386,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -17406,7 +17406,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -17462,7 +17462,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -17482,7 +17482,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -17616,7 +17616,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -17626,7 +17626,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -17870,7 +17870,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -17885,7 +17885,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -18112,7 +18112,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -18132,7 +18132,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -18343,7 +18343,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -18363,7 +18363,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -18524,7 +18524,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -18534,7 +18534,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -18760,7 +18760,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -18780,7 +18780,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -19054,7 +19054,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -19074,7 +19074,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -19165,7 +19165,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -19314,7 +19314,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -19349,7 +19349,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -19498,7 +19498,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -19508,7 +19508,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -19589,7 +19589,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -19627,27 +19627,27 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1365
+          "line": 1370
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1371
+          "line": 1376
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1407
+          "line": 1412
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1409
+          "line": 1414
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1416
+          "line": 1421
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1583
+          "line": 1588
         },
         {
           "file": "static/js/campus-life.js",
@@ -19740,13 +19740,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 3067,
+          "line": 3075,
           "function": "manage_privacy_consent",
           "tables": [
             {
               "name": "student_privacy_settings",
               "file": "app.py",
-              "line": 3088,
+              "line": 3096,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -19761,7 +19761,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_privacy_settings",
               "file": "app.py",
-              "line": 3057,
+              "line": 3065,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -19815,17 +19815,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 3067,
+              "line": 3075,
               "function": "manage_privacy_consent"
             },
             {
               "file": "app.py",
-              "line": 3054,
+              "line": 3062,
               "function": "load_privacy_settings"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -19845,12 +19845,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
               "file": "app.py",
-              "line": 2182,
+              "line": 2190,
               "function": "current_student_id"
             },
             {
@@ -19873,13 +19873,13 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "app.py",
-          "line": 3105,
+          "line": 3113,
           "function": "manage_emergency_contact",
           "tables": [
             {
               "name": "students",
               "file": "app.py",
-              "line": 3126,
+              "line": 3134,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -19894,7 +19894,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 3119,
+              "line": 3127,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -19910,12 +19910,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 3105,
+              "line": 3113,
               "function": "manage_emergency_contact"
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -19925,12 +19925,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
               "file": "app.py",
-              "line": 2182,
+              "line": 2190,
               "function": "current_student_id"
             }
           ],
@@ -19942,13 +19942,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 3704,
+          "line": 3712,
           "function": "list_departments_with_intro",
           "tables": [
             {
               "name": "departments",
               "file": "app.py",
-              "line": 3706,
+              "line": 3714,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -19964,12 +19964,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 3704,
+              "line": 3712,
               "function": "list_departments_with_intro"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -20064,7 +20064,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -20084,7 +20084,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -20104,15 +20104,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 4539
+          "line": 4546
         },
         {
           "file": "static/index.html",
-          "line": 4548
+          "line": 4555
         },
         {
           "file": "static/index.html",
-          "line": 4563
+          "line": 4570
         },
         {
           "file": "static/js/campus-shell.js",
@@ -20184,7 +20184,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -20263,7 +20263,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -20278,7 +20278,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -20352,7 +20352,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -20464,7 +20464,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -20592,7 +20592,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -20602,7 +20602,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -20735,7 +20735,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -20770,7 +20770,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -20785,35 +20785,35 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/admin-core.html",
-          "line": 3205
+          "line": 3221
         },
         {
           "file": "static/admin-core.html",
-          "line": 3262
+          "line": 3278
         },
         {
           "file": "static/admin-core.html",
-          "line": 3274
+          "line": 3290
         },
         {
           "file": "static/admin-core.html",
-          "line": 3308
+          "line": 3324
         },
         {
           "file": "static/admin.html",
-          "line": 3981
+          "line": 3997
         },
         {
           "file": "static/admin.html",
-          "line": 4053
+          "line": 4069
         },
         {
           "file": "static/admin.html",
-          "line": 4066
+          "line": 4082
         },
         {
           "file": "static/admin.html",
-          "line": 4100
+          "line": 4116
         },
         {
           "file": "static/staff-admin.html",
@@ -20929,19 +20929,19 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/admin-core.html",
-          "line": 2716
+          "line": 2732
         },
         {
           "file": "static/admin-core.html",
-          "line": 2733
+          "line": 2749
         },
         {
           "file": "static/admin.html",
-          "line": 3358
+          "line": 3374
         },
         {
           "file": "static/admin.html",
-          "line": 3375
+          "line": 3391
         },
         {
           "file": "static/staff-admin.html",
@@ -21087,7 +21087,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 2174,
+              "line": 2182,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -21128,12 +21128,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2171,
+              "line": 2179,
               "function": "load_student_credits"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -21196,7 +21196,7 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 3726
+          "line": 3733
         },
         {
           "file": "static/js/campus-features.js",
@@ -21527,7 +21527,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -21547,12 +21547,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
               "file": "app.py",
-              "line": 4576,
+              "line": 4584,
               "function": "get_dashboard_source"
             },
             {
@@ -21689,7 +21689,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -21806,7 +21806,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -21875,7 +21875,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -22559,7 +22559,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -22579,7 +22579,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -22818,7 +22818,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -22833,7 +22833,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -23082,7 +23082,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -23097,7 +23097,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -23283,7 +23283,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -23303,7 +23303,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -23494,7 +23494,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -23514,7 +23514,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -23710,7 +23710,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -23765,7 +23765,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -24039,7 +24039,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -24054,7 +24054,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -24277,7 +24277,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -24297,7 +24297,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -24463,7 +24463,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -24483,7 +24483,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -24796,7 +24796,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -24811,7 +24811,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -24967,7 +24967,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -25121,7 +25121,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -25156,7 +25156,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -25311,7 +25311,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -25356,7 +25356,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -25496,7 +25496,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -28458,18 +28458,64 @@ window.FEATURE_GUIDE = {
           "storage": []
         },
         {
+          "url": "/api/admin/maintenance",
+          "methods": [
+            "GET"
+          ],
+          "file": "admin_core.py",
+          "line": 1915,
+          "function": "get_maintenance_mode",
+          "tables": [],
+          "files": [
+            {
+              "file": "admin_core.py",
+              "line": 1915,
+              "function": "get_maintenance_mode"
+            }
+          ],
+          "storage": []
+        },
+        {
+          "url": "/api/admin/maintenance",
+          "methods": [
+            "POST"
+          ],
+          "file": "admin_core.py",
+          "line": 1922,
+          "function": "set_maintenance_mode",
+          "tables": [],
+          "files": [
+            {
+              "file": "admin_core.py",
+              "line": 1922,
+              "function": "set_maintenance_mode"
+            },
+            {
+              "file": "admin_core.py",
+              "line": 149,
+              "function": "_get_current_actor"
+            },
+            {
+              "file": "admin_core.py",
+              "line": 135,
+              "function": "_get_effective_role"
+            }
+          ],
+          "storage": []
+        },
+        {
           "url": "/api/admin/student-credits",
           "methods": [
             "GET"
           ],
           "file": "admin_core.py",
-          "line": 1914,
+          "line": 1949,
           "function": "list_student_credits",
           "tables": [
             {
               "name": "student_credits",
               "file": "admin_core.py",
-              "line": 1920,
+              "line": 1955,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -28484,7 +28530,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "admin_core.py",
-              "line": 1920,
+              "line": 1955,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -28499,7 +28545,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "course_map",
               "file": "admin_core.py",
-              "line": 1920,
+              "line": 1955,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -28515,7 +28561,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "admin_core.py",
-              "line": 1914,
+              "line": 1949,
               "function": "list_student_credits"
             }
           ],
@@ -28527,13 +28573,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "admin_core.py",
-          "line": 1969,
+          "line": 2004,
           "function": "list_attendance_records",
           "tables": [
             {
               "name": "attendance_records",
               "file": "admin_core.py",
-              "line": 1974,
+              "line": 2009,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -28548,7 +28594,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "admin_core.py",
-              "line": 1974,
+              "line": 2009,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -28564,7 +28610,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "admin_core.py",
-              "line": 1969,
+              "line": 2004,
               "function": "list_attendance_records"
             }
           ],
@@ -28576,13 +28622,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "admin_core.py",
-          "line": 2015,
+          "line": 2050,
           "function": "list_student_records",
           "tables": [
             {
               "name": "student_records",
               "file": "admin_core.py",
-              "line": 2021,
+              "line": 2056,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -28597,7 +28643,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "admin_core.py",
-              "line": 2021,
+              "line": 2056,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -28613,7 +28659,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "admin_core.py",
-              "line": 2015,
+              "line": 2050,
               "function": "list_student_records"
             }
           ],
@@ -28625,13 +28671,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "admin_core.py",
-          "line": 2067,
+          "line": 2102,
           "function": "admin_list_meetings",
           "tables": [],
           "files": [
             {
               "file": "admin_core.py",
-              "line": 2067,
+              "line": 2102,
               "function": "admin_list_meetings"
             }
           ],
@@ -28643,13 +28689,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "admin_core.py",
-          "line": 2198,
+          "line": 2233,
           "function": "admin_cancel_meeting",
           "tables": [],
           "files": [
             {
               "file": "admin_core.py",
-              "line": 2198,
+              "line": 2233,
               "function": "admin_cancel_meeting"
             },
             {
@@ -28671,13 +28717,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "admin_core.py",
-          "line": 2224,
+          "line": 2259,
           "function": "admin_records_overview",
           "tables": [
             {
               "name": "audit_logs",
               "file": "admin_core.py",
-              "line": 2233,
+              "line": 2268,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -28696,7 +28742,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "visitor_logs",
               "file": "admin_core.py",
-              "line": 2234,
+              "line": 2269,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -28711,7 +28757,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "attendance_records",
               "file": "admin_core.py",
-              "line": 2235,
+              "line": 2270,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -28727,7 +28773,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "admin_core.py",
-              "line": 2224,
+              "line": 2259,
               "function": "admin_records_overview"
             }
           ],
@@ -28739,13 +28785,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 1941,
+          "line": 1949,
           "function": "get_missed_queries",
           "tables": [
             {
               "name": "search_logs",
               "file": "app.py",
-              "line": 1943,
+              "line": 1951,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -28760,7 +28806,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "search_feedback",
               "file": "app.py",
-              "line": 1944,
+              "line": 1952,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -28776,12 +28822,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 1941,
+              "line": 1949,
               "function": "get_missed_queries"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -28808,13 +28854,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 1973,
+          "line": 1981,
           "function": "get_search_stats",
           "tables": [
             {
               "name": "search_logs",
               "file": "app.py",
-              "line": 1978,
+              "line": 1986,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -28830,12 +28876,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 1973,
+              "line": 1981,
               "function": "get_search_stats"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -28862,13 +28908,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 1998,
+          "line": 2006,
           "function": "get_unmatched_queries",
           "tables": [
             {
               "name": "unmatched_queries",
               "file": "app.py",
-              "line": 1778,
+              "line": 1786,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -28884,17 +28930,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 1998,
+              "line": 2006,
               "function": "get_unmatched_queries"
             },
             {
               "file": "app.py",
-              "line": 1777,
+              "line": 1785,
               "function": "load_unmatched_queries"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -28921,13 +28967,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 2004,
+          "line": 2012,
           "function": "convert_unmatched_to_synonym",
           "tables": [
             {
               "name": "unmatched_queries",
               "file": "app.py",
-              "line": 2024,
+              "line": 2032,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -28942,7 +28988,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "synonym_dictionary",
               "file": "app.py",
-              "line": 3404,
+              "line": 3412,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -28996,12 +29042,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 2004,
+              "line": 2012,
               "function": "convert_unmatched_to_synonym"
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -29011,7 +29057,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 3400,
+              "line": 3408,
               "function": "add_synonym"
             },
             {
@@ -29043,13 +29089,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 2039,
+          "line": 2047,
           "function": "get_audit_logs",
           "tables": [
             {
               "name": "audit_logs",
               "file": "app.py",
-              "line": 2041,
+              "line": 2049,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -29069,12 +29115,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 2039,
+              "line": 2047,
               "function": "get_audit_logs"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -29101,13 +29147,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 2058,
+          "line": 2066,
           "function": "run_self_check",
           "tables": [],
           "files": [
             {
               "file": "app.py",
-              "line": 2058,
+              "line": 2066,
               "function": "run_self_check"
             },
             {
@@ -29129,13 +29175,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 2088,
+          "line": 2096,
           "function": "get_visitor_logs",
           "tables": [
             {
               "name": "visitor_logs",
               "file": "app.py",
-              "line": 2068,
+              "line": 2076,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -29151,22 +29197,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 2088,
+              "line": 2096,
               "function": "get_visitor_logs"
             },
             {
               "file": "app.py",
-              "line": 2075,
+              "line": 2083,
               "function": "mask_phone"
             },
             {
               "file": "app.py",
-              "line": 2065,
+              "line": 2073,
               "function": "load_visitor_logs"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -29176,7 +29222,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2080,
+              "line": 2088,
               "function": "_visitor_days"
             },
             {
@@ -29198,7 +29244,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 2112,
+          "line": 2120,
           "function": "export_visitor_logs",
           "tables": [
             {
@@ -29242,7 +29288,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "visitor_logs",
               "file": "app.py",
-              "line": 2068,
+              "line": 2076,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -29258,7 +29304,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 2112,
+              "line": 2120,
               "function": "export_visitor_logs"
             },
             {
@@ -29278,17 +29324,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2065,
+              "line": 2073,
               "function": "load_visitor_logs"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
               "file": "app.py",
-              "line": 2080,
+              "line": 2088,
               "function": "_visitor_days"
             },
             {
@@ -29310,13 +29356,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 2127,
+          "line": 2135,
           "function": "get_search_feedback_stats",
           "tables": [
             {
               "name": "search_feedback",
               "file": "app.py",
-              "line": 2129,
+              "line": 2137,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -29332,12 +29378,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 2127,
+              "line": 2135,
               "function": "get_search_feedback_stats"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -29364,13 +29410,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 3734,
+          "line": 3742,
           "function": "list_visitor_faq",
           "tables": [],
           "files": [
             {
               "file": "app.py",
-              "line": 3734,
+              "line": 3742,
               "function": "list_visitor_faq"
             }
           ],
@@ -29382,13 +29428,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4396,
+          "line": 4404,
           "function": "health_check",
           "tables": [],
           "files": [
             {
               "file": "app.py",
-              "line": 4396,
+              "line": 4404,
               "function": "health_check"
             },
             {
@@ -29410,13 +29456,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4416,
+          "line": 4424,
           "function": "get_stats",
           "tables": [
             {
               "name": "unmatched_queries",
               "file": "app.py",
-              "line": 1778,
+              "line": 1786,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -29431,7 +29477,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "checklist_items",
               "file": "app.py",
-              "line": 2936,
+              "line": 2944,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -29446,7 +29492,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "synonym_dictionary",
               "file": "app.py",
-              "line": 3397,
+              "line": 3405,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -29461,7 +29507,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "knowledge_base",
               "file": "app.py",
-              "line": 3461,
+              "line": 3469,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -29476,7 +29522,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "knowledge_categories",
               "file": "app.py",
-              "line": 3461,
+              "line": 3469,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -29492,7 +29538,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4416,
+              "line": 4424,
               "function": "get_stats"
             },
             {
@@ -29507,27 +29553,27 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1777,
+              "line": 1785,
               "function": "load_unmatched_queries"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
               "file": "app.py",
-              "line": 2934,
+              "line": 2942,
               "function": "load_checklists"
             },
             {
               "file": "app.py",
-              "line": 3395,
+              "line": 3403,
               "function": "load_synonyms"
             },
             {
               "file": "app.py",
-              "line": 3458,
+              "line": 3466,
               "function": "load_rules"
             }
           ],
@@ -29540,13 +29586,13 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "app.py",
-          "line": 4609,
+          "line": 4617,
           "function": "link_moodle",
           "tables": [],
           "files": [
             {
               "file": "app.py",
-              "line": 4609,
+              "line": 4617,
               "function": "link_moodle"
             },
             {
@@ -29593,13 +29639,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4968,
+          "line": 4974,
           "function": "staff_alerts",
           "tables": [
             {
               "name": "student_privacy_settings",
               "file": "app.py",
-              "line": 3057,
+              "line": 3065,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -29614,7 +29660,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "student_credits",
               "file": "app.py",
-              "line": 2174,
+              "line": 2182,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -29854,7 +29900,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 4442,
+              "line": 4450,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -29869,7 +29915,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 2662,
+              "line": 2670,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -29885,17 +29931,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4968,
+              "line": 4974,
               "function": "staff_alerts"
             },
             {
               "file": "app.py",
-              "line": 3054,
+              "line": 3062,
               "function": "load_privacy_settings"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -29905,27 +29951,27 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 3141,
+              "line": 3149,
               "function": "compute_early_warning"
             },
             {
               "file": "app.py",
-              "line": 2165,
+              "line": 2173,
               "function": "load_course_map"
             },
             {
               "file": "app.py",
-              "line": 2198,
+              "line": 2206,
               "function": "summarize_credits"
             },
             {
               "file": "app.py",
-              "line": 2171,
+              "line": 2179,
               "function": "load_student_credits"
             },
             {
               "file": "app.py",
-              "line": 4576,
+              "line": 4584,
               "function": "get_dashboard_source"
             },
             {
@@ -29945,17 +29991,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4441,
+              "line": 4449,
               "function": "list_students"
             },
             {
               "file": "app.py",
-              "line": 4757,
+              "line": 4758,
               "function": "reviewable_student_ids"
             },
             {
               "file": "app.py",
-              "line": 2661,
+              "line": 2669,
               "function": "_get_class_student_ids"
             },
             {
@@ -30009,7 +30055,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -30087,7 +30133,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 4442,
+              "line": 4450,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30113,7 +30159,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -30133,12 +30179,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5206,
+              "line": 5212,
               "function": "term_of"
             },
             {
               "file": "app.py",
-              "line": 1254,
+              "line": 1262,
               "function": "current_academic_term"
             },
             {
@@ -30163,7 +30209,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4441,
+              "line": 4449,
               "function": "list_students"
             },
             {
@@ -30299,7 +30345,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 4442,
+              "line": 4450,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30325,7 +30371,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -30365,7 +30411,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -30380,12 +30426,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5206,
+              "line": 5212,
               "function": "term_of"
             },
             {
               "file": "app.py",
-              "line": 1254,
+              "line": 1262,
               "function": "current_academic_term"
             },
             {
@@ -30410,7 +30456,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4441,
+              "line": 4449,
               "function": "list_students"
             },
             {
@@ -30425,227 +30471,227 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/admin-core.html",
-          "line": 1441
+          "line": 1457
         },
         {
           "file": "static/admin-core.html",
-          "line": 2761
+          "line": 2777
         },
         {
           "file": "static/admin-core.html",
-          "line": 2813
+          "line": 2829
         },
         {
           "file": "static/admin-core.html",
-          "line": 2831
+          "line": 2847
         },
         {
           "file": "static/admin-core.html",
-          "line": 2992
+          "line": 3008
         },
         {
           "file": "static/admin-core.html",
-          "line": 3080
+          "line": 3096
         },
         {
           "file": "static/admin-core.html",
-          "line": 3086
+          "line": 3102
         },
         {
           "file": "static/admin-core.html",
-          "line": 3095
+          "line": 3111
         },
         {
           "file": "static/admin-core.html",
-          "line": 3108
+          "line": 3124
         },
         {
           "file": "static/admin-core.html",
-          "line": 3174
+          "line": 3190
         },
         {
           "file": "static/admin-core.html",
-          "line": 3185
+          "line": 3201
         },
         {
           "file": "static/admin-core.html",
-          "line": 3205
+          "line": 3221
         },
         {
           "file": "static/admin-core.html",
-          "line": 3262
+          "line": 3278
         },
         {
           "file": "static/admin-core.html",
-          "line": 3274
+          "line": 3290
         },
         {
           "file": "static/admin-core.html",
-          "line": 3308
+          "line": 3324
         },
         {
           "file": "static/admin-core.html",
-          "line": 3320
+          "line": 3336
         },
         {
           "file": "static/admin-core.html",
-          "line": 3352
+          "line": 3368
         },
         {
           "file": "static/admin-core.html",
-          "line": 3412
+          "line": 3428
         },
         {
           "file": "static/admin-core.html",
-          "line": 3444
+          "line": 3460
         },
         {
           "file": "static/admin-core.html",
-          "line": 3802
+          "line": 3818
         },
         {
           "file": "static/admin-core.html",
-          "line": 3912
+          "line": 3928
         },
         {
           "file": "static/admin-core.html",
-          "line": 3926
+          "line": 3942
         },
         {
           "file": "static/admin-core.html",
+          "line": 3982
+        },
+        {
+          "file": "static/admin-core.html",
+          "line": 4025
+        },
+        {
+          "file": "static/admin-core.html",
+          "line": 4051
+        },
+        {
+          "file": "static/admin-core.html",
+          "line": 4071
+        },
+        {
+          "file": "static/admin.html",
+          "line": 1564
+        },
+        {
+          "file": "static/admin.html",
+          "line": 3419
+        },
+        {
+          "file": "static/admin.html",
+          "line": 3482
+        },
+        {
+          "file": "static/admin.html",
+          "line": 3502
+        },
+        {
+          "file": "static/admin.html",
+          "line": 3784
+        },
+        {
+          "file": "static/admin.html",
+          "line": 3872
+        },
+        {
+          "file": "static/admin.html",
+          "line": 3878
+        },
+        {
+          "file": "static/admin.html",
+          "line": 3887
+        },
+        {
+          "file": "static/admin.html",
+          "line": 3900
+        },
+        {
+          "file": "static/admin.html",
           "line": 3966
         },
         {
-          "file": "static/admin-core.html",
-          "line": 4009
-        },
-        {
-          "file": "static/admin-core.html",
-          "line": 4035
-        },
-        {
-          "file": "static/admin-core.html",
-          "line": 4055
+          "file": "static/admin.html",
+          "line": 3977
         },
         {
           "file": "static/admin.html",
-          "line": 1548
+          "line": 3997
         },
         {
           "file": "static/admin.html",
-          "line": 3403
+          "line": 4069
         },
         {
           "file": "static/admin.html",
-          "line": 3466
+          "line": 4082
         },
         {
           "file": "static/admin.html",
-          "line": 3486
+          "line": 4116
         },
         {
           "file": "static/admin.html",
-          "line": 3768
+          "line": 4128
         },
         {
           "file": "static/admin.html",
-          "line": 3856
+          "line": 4160
         },
         {
           "file": "static/admin.html",
-          "line": 3862
+          "line": 4220
         },
         {
           "file": "static/admin.html",
-          "line": 3871
+          "line": 4252
         },
         {
           "file": "static/admin.html",
-          "line": 3884
+          "line": 4502
         },
         {
           "file": "static/admin.html",
-          "line": 3950
+          "line": 4504
         },
         {
           "file": "static/admin.html",
-          "line": 3961
+          "line": 4660
         },
         {
           "file": "static/admin.html",
-          "line": 3981
+          "line": 4770
         },
         {
           "file": "static/admin.html",
-          "line": 4053
+          "line": 4784
         },
         {
           "file": "static/admin.html",
-          "line": 4066
+          "line": 4826
         },
         {
           "file": "static/admin.html",
-          "line": 4100
+          "line": 4869
         },
         {
           "file": "static/admin.html",
-          "line": 4112
+          "line": 4895
         },
         {
           "file": "static/admin.html",
-          "line": 4144
-        },
-        {
-          "file": "static/admin.html",
-          "line": 4204
-        },
-        {
-          "file": "static/admin.html",
-          "line": 4236
-        },
-        {
-          "file": "static/admin.html",
-          "line": 4486
-        },
-        {
-          "file": "static/admin.html",
-          "line": 4488
-        },
-        {
-          "file": "static/admin.html",
-          "line": 4644
-        },
-        {
-          "file": "static/admin.html",
-          "line": 4754
-        },
-        {
-          "file": "static/admin.html",
-          "line": 4768
-        },
-        {
-          "file": "static/admin.html",
-          "line": 4810
-        },
-        {
-          "file": "static/admin.html",
-          "line": 4853
-        },
-        {
-          "file": "static/admin.html",
-          "line": 4879
-        },
-        {
-          "file": "static/admin.html",
-          "line": 4899
+          "line": 4915
         },
         {
           "file": "static/index.html",
-          "line": 3104
+          "line": 3111
         },
         {
           "file": "static/index.html",
-          "line": 3129
+          "line": 3136
         },
         {
           "file": "static/staff-admin.html",
@@ -30793,99 +30839,103 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 905
+          "line": 902
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1018
+          "line": 937
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1021
+          "line": 952
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1038
+          "line": 1065
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1077
+          "line": 1068
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1221
+          "line": 1085
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1224
+          "line": 1124
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1242
+          "line": 1268
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1257
+          "line": 1271
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1359
+          "line": 1289
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1362
+          "line": 1304
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1374
+          "line": 1406
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1389
+          "line": 1409
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1493
+          "line": 1421
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1496
+          "line": 1436
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1513
+          "line": 1540
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1533
+          "line": 1543
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1615
+          "line": 1560
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1618
+          "line": 1580
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1630
+          "line": 1662
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1654
+          "line": 1665
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1765
+          "line": 1677
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1824
+          "line": 1701
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1879
+          "line": 1812
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 1871
         },
         {
           "file": "static/js/admin-core.js",
@@ -30893,79 +30943,83 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 1977
+          "line": 1973
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2066
+          "line": 2024
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2406
+          "line": 2113
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2454
+          "line": 2453
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2576
+          "line": 2501
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2642
+          "line": 2625
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2753
+          "line": 2691
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2768
+          "line": 2802
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2787
+          "line": 2817
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2889
+          "line": 2836
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2903
+          "line": 2938
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 2927
+          "line": 2952
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 3019
+          "line": 2976
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 3032
+          "line": 3068
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 3100
+          "line": 3081
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 3113
+          "line": 3149
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 3168
+          "line": 3162
         },
         {
           "file": "static/js/admin-core.js",
-          "line": 3182
+          "line": 3217
+        },
+        {
+          "file": "static/js/admin-core.js",
+          "line": 3231
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1580
+          "line": 1585
         },
         {
           "file": "static/js/campus-life.js",
@@ -31094,13 +31148,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 1790,
+          "line": 1798,
           "function": "search_knowledge",
           "tables": [
             {
               "name": "synonym_dictionary",
               "file": "app.py",
-              "line": 1804,
+              "line": 1812,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31115,7 +31169,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "knowledge_base",
               "file": "app.py",
-              "line": 1808,
+              "line": 1816,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31130,7 +31184,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "knowledge_categories",
               "file": "app.py",
-              "line": 1808,
+              "line": 1816,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31145,7 +31199,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "search_logs",
               "file": "app.py",
-              "line": 1704,
+              "line": 1712,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31160,7 +31214,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "unmatched_queries",
               "file": "app.py",
-              "line": 1753,
+              "line": 1761,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31175,7 +31229,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "checklist_items",
               "file": "app.py",
-              "line": 2936,
+              "line": 2944,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31191,7 +31245,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 1790,
+              "line": 1798,
               "function": "search_knowledge"
             },
             {
@@ -31201,7 +31255,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1698,
+              "line": 1706,
               "function": "log_search"
             },
             {
@@ -31211,22 +31265,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1749,
+              "line": 1757,
               "function": "record_unmatched_query"
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
               "file": "app.py",
-              "line": 2934,
+              "line": 2942,
               "function": "load_checklists"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             }
           ],
@@ -31238,13 +31292,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 1898,
+          "line": 1906,
           "function": "submit_search_feedback",
           "tables": [
             {
               "name": "search_feedback",
               "file": "app.py",
-              "line": 1920,
+              "line": 1928,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31260,7 +31314,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 1898,
+              "line": 1906,
               "function": "submit_search_feedback"
             },
             {
@@ -31277,13 +31331,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 1898,
+          "line": 1906,
           "function": "submit_search_feedback",
           "tables": [
             {
               "name": "search_feedback",
               "file": "app.py",
-              "line": 1920,
+              "line": 1928,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31299,7 +31353,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 1898,
+              "line": 1906,
               "function": "submit_search_feedback"
             },
             {
@@ -31316,13 +31370,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 3263,
+          "line": 3271,
           "function": "get_categories",
           "tables": [
             {
               "name": "knowledge_categories",
               "file": "app.py",
-              "line": 3259,
+              "line": 3267,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31338,17 +31392,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 3263,
+              "line": 3271,
               "function": "get_categories"
             },
             {
               "file": "app.py",
-              "line": 3257,
+              "line": 3265,
               "function": "load_knowledge_categories"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -31366,13 +31420,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 3417,
+          "line": 3425,
           "function": "manage_synonyms",
           "tables": [
             {
               "name": "synonym_dictionary",
               "file": "app.py",
-              "line": 3397,
+              "line": 3405,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31387,7 +31441,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "synonym_dictionary",
               "file": "app.py",
-              "line": 3404,
+              "line": 3412,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31441,17 +31495,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 3417,
+              "line": 3425,
               "function": "manage_synonyms"
             },
             {
               "file": "app.py",
-              "line": 3395,
+              "line": 3403,
               "function": "load_synonyms"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -31461,7 +31515,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 3400,
+              "line": 3408,
               "function": "add_synonym"
             },
             {
@@ -31476,7 +31530,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -31498,13 +31552,13 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "app.py",
-          "line": 3440,
+          "line": 3448,
           "function": "delete_synonym",
           "tables": [
             {
               "name": "synonym_dictionary",
               "file": "app.py",
-              "line": 3446,
+              "line": 3454,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31519,7 +31573,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "synonym_dictionary",
               "file": "app.py",
-              "line": 3397,
+              "line": 3405,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31573,17 +31627,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 3440,
+              "line": 3448,
               "function": "delete_synonym"
             },
             {
               "file": "app.py",
-              "line": 3395,
+              "line": 3403,
               "function": "load_synonyms"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -31593,7 +31647,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -31626,13 +31680,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 3495,
+          "line": 3503,
           "function": "manage_rules",
           "tables": [
             {
               "name": "knowledge_base",
               "file": "app.py",
-              "line": 3506,
+              "line": 3514,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31647,7 +31701,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "knowledge_base",
               "file": "app.py",
-              "line": 3461,
+              "line": 3469,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31662,7 +31716,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "knowledge_categories",
               "file": "app.py",
-              "line": 3461,
+              "line": 3469,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31715,7 +31769,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "knowledge_categories",
               "file": "app.py",
-              "line": 3259,
+              "line": 3267,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31731,17 +31785,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 3495,
+              "line": 3503,
               "function": "manage_rules"
             },
             {
               "file": "app.py",
-              "line": 3458,
+              "line": 3466,
               "function": "load_rules"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -31751,7 +31805,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -31766,12 +31820,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 3465,
+              "line": 3473,
               "function": "parse_rule_payload"
             },
             {
               "file": "app.py",
-              "line": 3257,
+              "line": 3265,
               "function": "load_knowledge_categories"
             },
             {
@@ -31794,13 +31848,13 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "app.py",
-          "line": 3522,
+          "line": 3530,
           "function": "update_or_delete_rule",
           "tables": [
             {
               "name": "knowledge_base",
               "file": "app.py",
-              "line": 3531,
+              "line": 3539,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31815,7 +31869,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "knowledge_base",
               "file": "app.py",
-              "line": 3544,
+              "line": 3552,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31830,7 +31884,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "knowledge_base",
               "file": "app.py",
-              "line": 3461,
+              "line": 3469,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31845,7 +31899,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "knowledge_categories",
               "file": "app.py",
-              "line": 3461,
+              "line": 3469,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31898,7 +31952,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "knowledge_categories",
               "file": "app.py",
-              "line": 3259,
+              "line": 3267,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31914,17 +31968,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 3522,
+              "line": 3530,
               "function": "update_or_delete_rule"
             },
             {
               "file": "app.py",
-              "line": 3458,
+              "line": 3466,
               "function": "load_rules"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -31934,7 +31988,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -31949,12 +32003,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 3465,
+              "line": 3473,
               "function": "parse_rule_payload"
             },
             {
               "file": "app.py",
-              "line": 3257,
+              "line": 3265,
               "function": "load_knowledge_categories"
             },
             {
@@ -31982,7 +32036,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "checklist_items",
               "file": "app.py",
-              "line": 2936,
+              "line": 2944,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -32013,12 +32067,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2934,
+              "line": 2942,
               "function": "load_checklists"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -32087,7 +32141,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -32145,7 +32199,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "checklist_items",
               "file": "app.py",
-              "line": 2936,
+              "line": 2944,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -32274,7 +32328,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -32294,7 +32348,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 2934,
+              "line": 2942,
               "function": "load_checklists"
             },
             {
@@ -32319,7 +32373,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -32449,7 +32503,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -32509,7 +32563,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -32603,7 +32657,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -32715,7 +32769,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -32745,7 +32799,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             }
           ],
@@ -32834,7 +32888,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -32941,7 +32995,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -32981,7 +33035,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5181,
+              "line": 5187,
               "function": "notify_student"
             },
             {
@@ -33021,7 +33075,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -33110,7 +33164,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -33260,7 +33314,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -33367,7 +33421,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -34642,7 +34696,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -34728,7 +34782,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -34819,7 +34873,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -34925,7 +34979,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -35166,12 +35220,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5206,
+              "line": 5212,
               "function": "term_of"
             },
             {
               "file": "app.py",
-              "line": 1254,
+              "line": 1262,
               "function": "current_academic_term"
             },
             {
@@ -35191,7 +35245,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -35234,7 +35288,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "app.py",
-              "line": 4442,
+              "line": 4450,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -35255,12 +35309,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4441,
+              "line": 4449,
               "function": "list_students"
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -35359,12 +35413,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5206,
+              "line": 5212,
               "function": "term_of"
             },
             {
               "file": "app.py",
-              "line": 1254,
+              "line": 1262,
               "function": "current_academic_term"
             },
             {
@@ -35384,7 +35438,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -35546,12 +35600,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5206,
+              "line": 5212,
               "function": "term_of"
             },
             {
               "file": "app.py",
-              "line": 1254,
+              "line": 1262,
               "function": "current_academic_term"
             },
             {
@@ -35571,7 +35625,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -35606,7 +35660,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -35763,12 +35817,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5206,
+              "line": 5212,
               "function": "term_of"
             },
             {
               "file": "app.py",
-              "line": 1254,
+              "line": 1262,
               "function": "current_academic_term"
             },
             {
@@ -35788,7 +35842,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -35808,7 +35862,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -35965,12 +36019,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5206,
+              "line": 5212,
               "function": "term_of"
             },
             {
               "file": "app.py",
-              "line": 1254,
+              "line": 1262,
               "function": "current_academic_term"
             },
             {
@@ -35990,7 +36044,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1718,
+              "line": 1726,
               "function": "fetch_db_rows"
             },
             {
@@ -36025,7 +36079,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 1734,
+              "line": 1742,
               "function": "db_execute"
             },
             {
@@ -36040,7 +36094,7 @@ window.FEATURE_GUIDE = {
       "frontend": []
     }
   ],
-  "routeCount": 328,
+  "routeCount": 330,
   "schemaCount": 65,
   "schema": {
     "academic_calendar": [

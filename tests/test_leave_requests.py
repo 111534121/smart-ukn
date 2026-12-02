@@ -26,10 +26,25 @@ def test_submit_requires_end_date(client, login):
     assert submit(client, end_date="").status_code == 400
 
 
-def test_submit_rejects_past_start_date(client, login):
+def test_submit_rejects_past_start_date_for_personal_leave(client, login):
+    """事假不開放補請，過去的事假要跑實體流程"""
     login("student1")
     yesterday = (date.today() - timedelta(days=1)).isoformat()
-    assert submit(client, start_date=yesterday, end_date=yesterday).status_code == 400
+    assert submit(client, leave_type="事假", start_date=yesterday, end_date=yesterday).status_code == 400
+
+
+def test_submit_allows_retroactive_leave_within_a_week(client, login):
+    """病假等假別可以事後補請，開始日期最早可回溯 7 天"""
+    login("student1")
+    five_days_ago = (date.today() - timedelta(days=5)).isoformat()
+    res = submit(client, start_date=five_days_ago, end_date=five_days_ago)
+    assert res.status_code == 201
+
+
+def test_submit_rejects_start_date_beyond_retroactive_window(client, login):
+    login("student1")
+    eight_days_ago = (date.today() - timedelta(days=8)).isoformat()
+    assert submit(client, start_date=eight_days_ago, end_date=eight_days_ago).status_code == 400
 
 
 def test_only_sick_leave_can_start_today(client, login, offline_db):
@@ -151,6 +166,35 @@ def test_multiday_leave_escalates_through_approval_ladder(client, login, offline
     assert data["status"] == "已核准"
     assert len(data["stage_history"]) == 2
     assert [h["role"] for h in data["stage_history"]] == ["老師", "行政人員"]
+
+
+def test_long_leave_still_caps_at_two_stages(client, login):
+    """請假審核不分假別、不分天數，最高就是老師+行政人員 2 關，不會再往上送到管理員/系統管理員；
+    較高層級身分 (如管理員) 仍可代替任一關直接核准定案"""
+    login("student1")
+    start = _TOMORROW
+    end = (date.today() + timedelta(days=10)).isoformat()  # 刻意拉長天數，確認不會多出第 3 關
+    res = submit(client, leave_type="事假", start_date=start, end_date=end)
+    assert res.status_code == 201
+    assert "系統管理員" not in res.get_json()["message"]
+    assert "管理員" not in res.get_json()["message"]
+    leave_id = res.get_json()["data"]["id"]
+
+    login("teacher1")
+    res = client.post(f"/api/leave-requests/{leave_id}/review", json={"status": "已核准"})
+    assert res.get_json()["data"]["approval_stage"] == 2
+
+    login("admin")  # demo 資料裡唯一的管理層級帳號，角色是「管理員」
+    pending = client.get("/api/leave-requests/review").get_json()["data"]
+    match = next(r for r in pending if r["id"] == leave_id)
+    assert match["stage_label"] == "行政人員"
+    assert match["total_stages"] == 2
+    res = client.post(f"/api/leave-requests/{leave_id}/review", json={"status": "已核准", "review_note": "核准"})
+    assert res.status_code == 200
+    data = res.get_json()["data"]
+    assert data["status"] == "已核准"
+    assert [h["role"] for h in data["stage_history"]] == ["老師", "管理員"]
+    assert [h["stage_label"] for h in data["stage_history"]] == ["老師", "行政人員"]
 
 
 def test_higher_rank_can_override_and_finalize_immediately(client, login):

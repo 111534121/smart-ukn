@@ -24,17 +24,17 @@ ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "docs" / "檔案位置總覽_依使用者分類.md"
 MARKER = ".build_role_folders"
 
-# 文件的章節編號 → 資料夾名稱；0 (架構) 與 10 (老師常問) 放在最外層的「總覽.md」
+# 文件的章節編號 → 資料夾名稱；0 (架構) 與 9 (老師常問) 放在最外層的「總覽.md」
+# 「教職員」原本是獨立的第 4 章，因為跟行政人員是同一套權限/同一批身分，已經併進第 4 章「行政人員後台」裡
 FOLDERS = {
     "1": "1_學生",
     "2": "2_家長",
     "3": "3_老師",
-    "4": "4_教職員",
-    "5": "5_行政人員後台",
-    "6": "6_系統管理員",
-    "7": "7_訪客",
-    "8": "8_所有人共用",
-    "9": "9_資料庫測試與工具",
+    "4": "4_行政人員後台",
+    "5": "5_系統管理員",
+    "6": "6_訪客",
+    "7": "7_所有人共用",
+    "8": "8_資料庫測試與工具",
 }
 LINK = re.compile(r"\]\((?!https?:)([^)#\s]+)(#L\d+)?\)")
 
@@ -168,7 +168,7 @@ def build(out_dir):
         # 第 9 章 (資料庫、測試、工具、文件) 用小標題分資料夾；其他章每一列 (一個功能) 一個資料夾
         groups = {}
         for sub, cells, line in table_rows(body):
-            key = sub if num == "9" else clean_name(cells[0])
+            key = sub if num == "8" else clean_name(cells[0])
             groups.setdefault(key, {"cells": [], "lines": [], "header": None})
             groups[key]["lines"].append(line)
             groups[key]["cells"].append(cells)
@@ -206,8 +206,8 @@ def build(out_dir):
                                                   unlink(body)]), encoding="utf-8")
         summary.append(f"- [{folder}]({folder}/說明.md)：{title}（{len(groups)} 個功能、{total} 個檔案）")
         print(f"{folder}: {len(groups)} 個功能、{total} 個檔案")
-    if "10" in sections:
-        summary += ["", unlink(sections["10"])]
+    if "9" in sections:
+        summary += ["", unlink(sections["9"])]
     summary += ["", "> 這些都是副本，只是方便查看。要改程式請改原本專案資料夾裡的檔案。"]
     (out_dir / "總覽.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
     print(f"完成：{out_dir}")

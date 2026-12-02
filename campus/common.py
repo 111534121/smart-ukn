@@ -66,6 +66,16 @@ class JsonStore:
 store = JsonStore(os.path.join(DATA_DIR, "campus_store.json"))
 
 
+def is_maintenance_mode():
+    """系統維護模式：開啟時一般帳號不能登入，只有系統管理員/管理員不受影響 (否則會把自己鎖在外面)"""
+    return bool((store.data.get("maintenance_mode") or {}).get("enabled"))
+
+
+def maintenance_message():
+    msg = (store.data.get("maintenance_mode") or {}).get("message", "").strip()
+    return msg or "網站系統維護中，請稍後再試。"
+
+
 def next_id(items, key="id"):
     return max((i[key] for i in items), default=0) + 1
 

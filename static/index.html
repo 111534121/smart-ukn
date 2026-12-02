@@ -818,7 +818,7 @@
                                         <option>朝會未到</option>
                                         <option>其他</option>
                                     </select>
-                                    <span class="block text-[11px] text-slate-400 mt-0.5">只有病假能當天請，其他假別請提前至少一天申請</span></label>
+                                    <span class="block text-[11px] text-slate-400 mt-0.5">事假須提前至少一天申請；其他假別可回溯最多 7 天補請假，過去的事假請洽生輔組跑實體流程</span></label>
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">開始日期</span>
                                     <input id="leaveStart" type="date" required onchange="onLeaveStartChange()"
                                         class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
@@ -2011,6 +2011,12 @@
                             class="hidden border border-slate-300 rounded px-3 py-2 text-sm bg-white"></select>
                     </div>
                 </div>
+                <label class="block max-w-sm text-sm font-semibold text-slate-700" for="classOverviewSearch">
+                    搜尋班級學生
+                    <input id="classOverviewSearch" type="search" autocomplete="off" placeholder="輸入姓名或學號"
+                        oninput="overviewSearch = this.value; renderClassOverview()"
+                        class="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-ukn-600 focus:outline-none focus:ring-1 focus:ring-ukn-600">
+                </label>
                 <div id="classOverviewBody"></div>
             </section>
         </div>
@@ -2623,7 +2629,8 @@
         // 只有病假可以當天請 (臨時生病)；其他假別都要提前一天 (跟後端的檢查規則一致)
         function leaveMinStartDate() {
             const base = new Date();
-            if (document.getElementById('leaveType').value !== '病假') base.setDate(base.getDate() + 1);
+            if (document.getElementById('leaveType').value === '事假') base.setDate(base.getDate() + 1);
+            else base.setDate(base.getDate() - 7);
             return base.toLocaleDateString('sv-SE');
         }
         function onLeaveTypeChange() {
@@ -3898,7 +3905,7 @@
                     <div class="font-bold text-slate-900 text-sm">選修學分明細（${electiveRows.length} 門）</div>
                     <div class="text-slate-500">跨科選修最多採計 ${e.cross_dept_cap} 學分，目前 ${e.cross_dept_earned}・全部通過後預估 ${e.earned + progressCredits}${e.in_progress.some(i => !i.credits) ? ' 以上' : ''} / ${e.required} 學分</div>
                 </div>
-                <table class="w-full text-xs" data-download-name="選修學分明細">
+                <div class="overflow-x-auto"><table class="w-full text-xs" data-download-name="選修學分明細">
                     <thead><tr class="text-left text-slate-500 border-b border-slate-200"><th class="py-1.5 pr-2">課程</th><th class="pr-2">學分</th><th class="pr-2">學期</th><th class="pr-2">年級</th><th class="pr-2">類型</th><th>狀態</th></tr></thead>
                     <tbody>${electiveRows.map(i => `<tr class="border-b border-slate-100">
                         <td class="py-1.5 pr-2 font-semibold text-slate-800">${escapeHtml(i.course_name)}</td>
@@ -3907,10 +3914,10 @@
                         <td class="pr-2 whitespace-nowrap">${escapeHtml(termGrade(i.semester))}</td>
                         <td class="pr-2 whitespace-nowrap">${i.kind}</td>
                         <td class="whitespace-nowrap ${i.state === '修課中' ? 'text-ukn-800 font-semibold' : 'text-emerald-700'}">${i.state}</td></tr>`).join('')}</tbody>
-                </table>`;
+                </table></div>`;
 
             document.getElementById('gradAuditAll').innerHTML = `
-                <table class="w-full text-xs mt-2" data-download-name="必修科目對照">
+                <div class="overflow-x-auto"><table class="w-full text-xs mt-2" data-download-name="必修科目對照">
                     <thead><tr class="text-left text-slate-500 border-b border-slate-200"><th class="py-1.5 pr-2">類別</th><th class="pr-2">科目</th><th class="pr-2">學分</th><th class="pr-2">排定學期（年級）</th><th class="pr-2">對應到的修課紀錄（學期・年級）</th><th>狀態</th></tr></thead>
                     <tbody>${d.requirements.map(r => `
                         <tr class="border-b border-slate-100 align-top">
@@ -3921,7 +3928,7 @@
                             <td class="pr-2 text-slate-600">${r.matched.map(m => `${escapeHtml(m.course_name)}（${escapeHtml(termWithGrade(m.semester))}）${m.is_retake ? '補修' : ''}`).join('、') || '—'}</td>
                             <td class="whitespace-nowrap"><span class="px-1.5 py-0.5 rounded border text-[11px] font-semibold ${GRAD_STATUS[r.status][1]}">${GRAD_STATUS[r.status][0]}</span></td>
                         </tr>`).join('')}</tbody>
-                </table>`;
+                </table></div>`;
         }
 
         async function runWhatIfSimulation() {
@@ -4662,7 +4669,7 @@
     <script src="/js/campus-shell.js?v=20261201-no-topbar"></script>
     <script src="/js/home-portal.js?v=54"></script>
     <script src="/js/campus-access.js?v=52"></script>
-    <script src="/js/campus-features.js?v=20261201-required"></script>
+    <script src="/js/campus-features.js?v=20261202-class-search"></script>
     <script src="/js/campus-life.js?v=20261201-sch"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>

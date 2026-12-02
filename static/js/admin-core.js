@@ -893,6 +893,53 @@ async function resolveForgotPwdRequest(requestId) {
     } catch (e) {}
 }
 
+// 系統維護模式：開啟後一般帳號 (不含系統管理員/管理員) 都無法登入，訪客登記也會暫停
+let maintenanceModeState = null;
+async function loadMaintenanceMode() {
+    const card = document.getElementById('maintenanceModeCard');
+    if (!card) return;
+    try {
+        const res = await adminFetch('/api/admin/maintenance');
+        maintenanceModeState = res.data || { enabled: false, message: '' };
+        renderMaintenanceMode();
+    } catch (e) {}
+}
+
+function renderMaintenanceMode() {
+    const info = maintenanceModeState || { enabled: false, message: '' };
+    const badge = document.getElementById('maintenanceStatusBadge');
+    const btn = document.getElementById('maintenanceToggleBtn');
+    const infoText = document.getElementById('maintenanceInfoText');
+    btn.disabled = false;
+    if (info.enabled) {
+        badge.textContent = '維護中，一般帳號無法登入';
+        badge.className = 'text-[10px] px-1.5 py-0.5 rounded-full border font-semibold bg-rose-100 text-rose-800 border-rose-300';
+        btn.textContent = '關閉維護模式';
+        btn.className = 'shrink-0 bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded text-xs font-bold transition cursor-pointer';
+        infoText.textContent = `${info.updated_by ? info.updated_by + '　' : ''}${info.updated_at || ''}${info.message ? '　提示訊息：' + info.message : ''}`;
+    } else {
+        badge.textContent = '正常運作中';
+        badge.className = 'text-[10px] px-1.5 py-0.5 rounded-full border font-semibold bg-emerald-100 text-emerald-800 border-emerald-300';
+        btn.textContent = '開啟維護模式';
+        btn.className = 'shrink-0 bg-rose-700 hover:bg-rose-800 text-white px-4 py-2 rounded text-xs font-bold transition cursor-pointer';
+        infoText.textContent = '';
+    }
+}
+
+async function toggleMaintenanceMode() {
+    const enabling = !(maintenanceModeState && maintenanceModeState.enabled);
+    let message = '';
+    if (enabling) {
+        if (!confirm('確定要開啟系統維護模式嗎？開啟後除了系統管理員／管理員以外的帳號都無法登入，訪客登記也會暫停，請確認是真的要進行系統維護。')) return;
+        message = prompt('要顯示給無法登入使用者看的提示訊息（選填，留空則用預設訊息）：', '') || '';
+    } else if (!confirm('確定要關閉系統維護模式，恢復正常登入嗎？')) return;
+    try {
+        const res = await adminFetch('/api/admin/maintenance', { method: 'POST', body: JSON.stringify({ enabled: enabling, message }) });
+        showAdminToast(res.message, 'success');
+        loadMaintenanceMode();
+    } catch (e) {}
+}
+
 // ==========================================
 // 3. 科系與學院架構 (departments)
 // ==========================================
@@ -2486,10 +2533,12 @@ async function loadPageInitialData() {
         loadAuditLogs();
         loadAdminMeetings();
         loadSysAdminTeacherReviews();
+        loadMaintenanceMode();
     } else {
         // 既有 admin-core.html 相容模式
         if (isCurrentSysAdmin()) {
             loadUsers();
+            loadMaintenanceMode();
         }
         loadDepartments();
         loadCourseMap();

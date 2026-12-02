@@ -200,13 +200,9 @@ def test_sysadmin_core_functions_and_db_persistence(client):
 
 
 def test_staff_admin_account_direct_backend_and_dorm_staff_separation(client):
-    """驗證新建立之行政人員帳號 staff_admin 登入直達 /staff-admin，且與宿舍行政人員 (dorm_demo / 住宿管理員) 嚴格區分"""
-    # 1. 登入頁同時呈現獨立的「行政人員：校務後台 (staff_admin)」與「宿舍行政人員 (dorm_demo)」
-    login_html = client.get("/login").get_data(as_text=True)
-    assert "staff_admin" in login_html
-    assert "dorm_demo" in login_html
-
-    # 2. staff_admin 登入後 workbench_url 直達 /staff-admin，訪問 / 也直接重導至 /staff-admin
+    """驗證新建立之行政人員帳號 staff_admin 登入直達 /staff-admin，且與宿舍行政人員 (dorm_demo / 住宿管理員) 嚴格區分
+    (快捷填入測試帳號的按鈕已從登入頁移除，帳號清單改放 demo_accounts.txt，這裡只驗證帳號本身的行為)"""
+    # 1. staff_admin 登入後 workbench_url 直達 /staff-admin，訪問 / 也直接重導至 /staff-admin
     r_login = client.post("/api/auth/login", json={"username": "staff_admin", "password": "123456"})
     assert r_login.status_code == 200, r_login.get_json()
     u = r_login.get_json()["user"]
