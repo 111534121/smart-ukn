@@ -234,6 +234,9 @@ def evaluate_plan(chosen_ids, passed, failed):
     earned = sum(all_courses[c]["credits"] for c in passed if c in all_courses)
     projected = earned + planned_credits
     remaining = max(0, threshold - projected)
+    if projected > threshold:
+        issues.append({"type": "over_graduation_cap", "level": "error", "offering_ids": [],
+                       "message": f"已修 {earned} 學分 + 本次規劃 {planned_credits} 學分，合計 {projected} 學分會超過畢業學分上限 {threshold}，請減少選課學分數"})
 
     # 評分：以畢業 220 學分為 100 分，加上本學期選課健康度
     progress_score = round(min(100, projected / threshold * 100), 1)
