@@ -12,6 +12,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="校園智慧官網">
     <title>校園智慧官網｜Smart UKN 康寧校園服務</title>
+    <!-- 隱私防護：越早載入越好，盡量縮短瀏覽器用上一頁/前進鍵還原舊畫面到被導回登入頁之間的時間 -->
+    <script src="/js/nav-guard.js?v=1"></script>
     <!-- Google Fonts & Tailwind CSS CDN -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2226,15 +2228,10 @@
         let checklistsCache = [];
         let allCoursesCache = [];
 
-        // 登出後按瀏覽器上一頁：有些瀏覽器會從 bfcache 還原「登出前那一刻」的畫面，看起來像還是登入狀態
-        // (實際 session 已經失效，API 都會失敗，但畫面暫時沒更新很容易讓人誤會)。
-        // 偵測到是從 bfcache 還原就整頁重新載入一次，畫面才會照目前真正的登入狀態重新渲染。
-        window.addEventListener('pageshow', event => {
-            if (event.persisted) location.reload();
-        });
+        // 用瀏覽器上一頁/前進鍵回到這裡一律要求重新登入 (隱私防護)：見 /js/nav-guard.js
 
-        // LINE 等 App 內建瀏覽器常常不會真的關閉分頁，只是把它背景化保留在記憶體裡，不會觸發上面的
-        // bfcache 偵測；同一支手機背景切換帳號登入後回到這個分頁，currentUser 可能還停在切換前那個人。
+        // LINE 等 App 內建瀏覽器常常不會真的關閉分頁，只是把它背景化保留在記憶體裡，不會觸發
+        // nav-guard.js 的 bfcache 偵測；同一支手機背景切換帳號登入後回到這個分頁，currentUser 可能還停在切換前那個人。
         // 這裡在分頁恢復前景時重新跟伺服器核對一次目前登入的帳號，跟畫面上記住的不一樣就整頁重新載入。
         document.addEventListener('visibilitychange', async () => {
             if (document.visibilityState !== 'visible') return;
