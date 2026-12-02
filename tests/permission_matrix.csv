@@ -386,8 +386,8 @@ POST,/api/admin/campus-map/rooms,/api/admin/campus-map/rooms,{},動態新增校�
 PUT,/api/admin/campus-map/rooms/<room_id>,/api/admin/campus-map/rooms/NONE,{},動態修改校園教室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
 DELETE,/api/admin/campus-map/rooms/<room_id>,/api/admin/campus-map/rooms/NONE,,動態刪除校園教室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
 POST,/api/admin/campus-map/offices,/api/admin/campus-map/offices,{},動態新增地圖處室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
-PUT,/api/admin/campus-map/offices/<int:idx>,/api/admin/campus-map/offices/999999,{},動態修改地圖處室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
-DELETE,/api/admin/campus-map/offices/<int:idx>,/api/admin/campus-map/offices/999999,,動態刪除地圖處室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+PUT,/api/admin/campus-map/offices/<int:office_id>,/api/admin/campus-map/offices/999999,{},動態修改地圖處室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+DELETE,/api/admin/campus-map/offices/<int:office_id>,/api/admin/campus-map/offices/999999,,動態刪除地圖處室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
 GET,/api/admin/schedules,/api/admin/schedules,,老師授課班級與教室課表查詢,401,403,403,403,403,OK,OK,管理員與一般行政人員維護（改班級／改教室）
 POST,/api/admin/schedules,/api/admin/schedules,{},老師授課班級與教室課表新增,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
 PUT,/api/admin/schedules/<int:schedule_id>,/api/admin/schedules/999999,{},老師授課班級與教室課表修改,401,403,403,403,403,OK,OK,管理員與一般行政人員維護

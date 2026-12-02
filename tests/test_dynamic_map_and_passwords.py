@@ -100,8 +100,8 @@ def test_dynamic_campus_map_crud_reflects_immediately(client, login):
         "name": "產學合作中心", "building": "E", "location": "創新教學館 1 樓", "phone": "分機 777",
     })
     assert r_off.status_code == 200
-    off_idx = r_off.get_json()["index"]
-    assert client.put(f"/api/admin/campus-map/offices/{off_idx}", json={"phone": "分機 778"}).status_code == 200
+    off_id = r_off.get_json()["data"]["id"]
+    assert client.put(f"/api/admin/campus-map/offices/{off_id}", json={"phone": "分機 778"}).status_code == 200
 
     # 4. 驗證前台地圖、地圖搜尋、教室借用清單與老師大樓選項即時同步
     m = client.get("/api/campus/map").get_json()
@@ -121,7 +121,7 @@ def test_dynamic_campus_map_crud_reflects_immediately(client, login):
     # 5. 有關聯教室／處室時刪除大樓應防呆阻擋 (409)，移除後即可刪除
     assert client.delete("/api/admin/campus-map/buildings/E").status_code == 409
     assert client.delete("/api/admin/campus-map/rooms/E201").status_code == 200
-    assert client.delete(f"/api/admin/campus-map/offices/{off_idx}").status_code == 200
+    assert client.delete(f"/api/admin/campus-map/offices/{off_id}").status_code == 200
     assert client.delete("/api/admin/campus-map/buildings/E").status_code == 200
 
 

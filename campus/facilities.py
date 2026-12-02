@@ -66,11 +66,11 @@ ROOMS = [
 # 官網沒有公告位置的單位不放上地圖，聯絡方式見 app.py 的 CAMPUS_CONTACT_DIRECTORY
 OFFICES = [
 
-    {"name": "教務處課程與教學組 (課務組)", "building": "G", "location": "行政大樓 2 樓 教務處", "phone": "分機 323, 325"},
-    {"name": "教務處註冊組", "building": "G", "location": "行政大樓 2 樓 教務處", "phone": "分機 324, 312, 313"},
-    {"name": "學務處生活輔導組", "building": "G", "location": "行政大樓 1 樓 學務處", "phone": "分機 464, 412"},
-    {"name": "學生輔導中心", "building": "G", "location": "行政大樓 1 樓", "phone": "分機 432, 442"},
-    {"name": "宿舍 (生輔組舍監)", "building": "S", "location": "學生宿舍", "phone": "分機 480, 481"},
+    {"id": 1, "name": "教務處課程與教學組 (課務組)", "building": "G", "location": "行政大樓 2 樓 教務處", "phone": "分機 323, 325"},
+    {"id": 2, "name": "教務處註冊組", "building": "G", "location": "行政大樓 2 樓 教務處", "phone": "分機 324, 312, 313"},
+    {"id": 3, "name": "學務處生活輔導組", "building": "G", "location": "行政大樓 1 樓 學務處", "phone": "分機 464, 412"},
+    {"id": 4, "name": "學生輔導中心", "building": "G", "location": "行政大樓 1 樓", "phone": "分機 432, 442"},
+    {"id": 5, "name": "宿舍 (生輔組舍監)", "building": "S", "location": "學生宿舍", "phone": "分機 480, 481"},
 
 ]
 
@@ -904,27 +904,29 @@ def admin_create_office():
         if building not in bcodes:
             return error("請選擇有效的所在大樓")
         offices = load_offices()
-        item = {"name": name, "building": building, "location": location or f"{building} 棟", "phone": phone}
+        # 用穩定的流水號當識別碼，不要用陣列索引：索引會因為別人同時新增/刪除而跑掉，
+        # 導致管理員手上拿著的舊索引之後改到/刪到不同的處室 (詳見 teacher_admin.py 等其他地方已經用穩定 id 的做法)
+        office_id = max((o.get("id", 0) for o in offices), default=0) + 1
+        item = {"id": office_id, "name": name, "building": building, "location": location or f"{building} 棟", "phone": phone}
         offices.append(item)
-        idx = len(offices) - 1
         store.save()
-    deps.write_audit_log("campus_map_offices", str(idx), "新增", after=item)
-    return ok(message=f"已新增地圖處室「{name}」", data=item, index=idx)
+    deps.write_audit_log("campus_map_offices", str(office_id), "新增", after=item)
+    return ok(message=f"已新增地圖處室「{name}」", data=item)
 
 
-@bp.route("/api/admin/campus-map/offices/<int:idx>", methods=["PUT"])
+@bp.route("/api/admin/campus-map/offices/<int:office_id>", methods=["PUT"])
 @require("管理員", "教職員")
-def admin_update_office(idx):
+def admin_update_office(office_id):
     denied = _deny_dorm_only_map()
     if denied:
         return denied
     data = request.get_json(silent=True) or {}
     with store.lock:
         offices = load_offices()
-        if not (0 <= idx < len(offices)):
+        target = next((o for o in offices if o.get("id") == office_id), None)
+        if not target:
             return error("找不到該筆處室資料", 404)
         bcodes = {b["code"].upper() for b in load_buildings()}
-        target = offices[idx]
         before = dict(target)
         name = str(data.get("name", target["name"]) or "").strip()[:80]
         building = str(data.get("building", target["building"]) or "").strip().upper()[:10]
@@ -937,22 +939,24 @@ def admin_update_office(idx):
         target.update(name=name, building=building, location=location, phone=phone)
         after = dict(target)
         store.save()
-    deps.write_audit_log("campus_map_offices", str(idx), "修改", before=before, after=after)
+    deps.write_audit_log("campus_map_offices", str(office_id), "修改", before=before, after=after)
     return ok(message=f"已更新地圖處室「{name}」", data=after)
 
 
-@bp.route("/api/admin/campus-map/offices/<int:idx>", methods=["DELETE"])
+@bp.route("/api/admin/campus-map/offices/<int:office_id>", methods=["DELETE"])
 @require("管理員", "教職員")
-def admin_delete_office(idx):
+def admin_delete_office(office_id):
     denied = _deny_dorm_only_map()
     if denied:
         return denied
     with store.lock:
         offices = load_offices()
-        if not (0 <= idx < len(offices)):
+        target = next((o for o in offices if o.get("id") == office_id), None)
+        if not target:
             return error("找不到該筆處室資料", 404)
-        before = offices.pop(idx)
+        before = dict(target)
+        offices[:] = [o for o in offices if o.get("id") != office_id]
         store.save()
-    deps.write_audit_log("campus_map_offices", str(idx), "刪除", before=before)
+    deps.write_audit_log("campus_map_offices", str(office_id), "刪除", before=before)
     return ok(message=f"已刪除地圖處室「{before['name']}」")
 

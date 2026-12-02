@@ -301,8 +301,11 @@ function dormProgressHtml(a) {
 async function submitDorm(event) {
     event.preventDefault();
     const f = Object.fromEntries(new FormData(event.target));
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try { const r = await api('/api/campus/dorm/apply', { json: f }); toast(r.message); loadDorm(); }
     catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 let dormApps = [];
@@ -422,11 +425,14 @@ async function submitDormAction(event, id, reject) {
     const f = Object.fromEntries(new FormData(event.target));
     const note = (f.note || '').trim();
     if (reject && !note) { toast('不通過請填寫原因', 'error'); return; }
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         await api(`/api/campus/dorm/applications/${id}`, { json: { action: reject ? 'reject' : 'advance', note, bed: reject ? '' : dormSelectedBed } });
         dormBedCatalog = null; // 占用狀態變了，下次打開重新抓
         loadDormAdmin();
     } catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 // =====================================================================
@@ -496,6 +502,8 @@ async function checkAffairs() {
 
 async function submitAffairs(event) {
     event.preventDefault();
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         const res = await fetch('/api/campus/affairs/submit', { method: 'POST', body: new FormData(event.target) });
         const data = await res.json();
@@ -503,6 +511,7 @@ async function submitAffairs(event) {
         toast(data.message);
         loadAffairs();
     } catch (e) { toast(e.message, 'error'); checkAffairs(); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 // =====================================================================
@@ -572,10 +581,13 @@ function openBookRoom(roomId, period) {
 async function submitBookRoom(event, roomId) {
     event.preventDefault();
     const f = Object.fromEntries(new FormData(event.target));
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         const r = await api('/api/campus/rooms/book', { json: { ...f, room_id: roomId, date: roomsData.date } });
         closeModal(); toast(r.message); loadRooms();
     } catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 async function loadMyBookings() {
@@ -1278,23 +1290,29 @@ function openEditEventModal(id) {
 async function submitCreateEvent(event) {
     event.preventDefault();
     const f = Object.fromEntries(new FormData(event.target));
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         await api('/api/campus/events', { method: 'POST', json: f });
         toast('活動已建立');
         closeModal();
         loadEvents();
     } catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 async function submitEditEvent(event, id) {
     event.preventDefault();
     const f = Object.fromEntries(new FormData(event.target));
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         await api(`/api/campus/events/${id}`, { method: 'PUT', json: f });
         toast('活動已更新');
         closeModal();
         loadEvents();
     } catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 async function openEventRegistrationsModal(id, title) {
@@ -1358,6 +1376,8 @@ async function submitEventCheckin(event, id) {
     event.preventDefault();
     const code = document.getElementById('eventCheckinCode').value.trim();
     const resultEl = document.getElementById('eventCheckinResult');
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         const r = await api(`/api/campus/events/${id}/checkin`, { method: 'POST', json: { checkin_code: code } });
         resultEl.textContent = `✅ ${r.message}`;
@@ -1366,7 +1386,7 @@ async function submitEventCheckin(event, id) {
     } catch (e) {
         resultEl.textContent = `⚠ ${e.message}`;
         resultEl.className = 'text-xs w-full text-rose-700 font-semibold';
-    }
+    } finally { if (btn) btn.disabled = false; }
 }
 
 // ---------- 團體名單匯入 (教職員/管理員)：貼上多人名單 → 預覽 → 逐筆送進既有的代登記 API，
@@ -1519,12 +1539,15 @@ function eventRegisterFormHtml(e) {
 async function submitEventRegister(event, id) {
     event.preventDefault();
     const f = Object.fromEntries(new FormData(event.target));
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         const r = await api(`/api/campus/events/${id}/register`, { method: 'POST', json: f });
         toast(r.message, r.data.notified === false ? 'error' : 'ok');
         eventsOpenRegisterId = null;
         loadEvents();
     } catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 function renderMyEvents() {
@@ -1620,12 +1643,15 @@ function eventFeedbackFormHtml(eventId) {
 async function submitEventFeedback(event, eventId) {
     event.preventDefault();
     const f = Object.fromEntries(new FormData(event.target));
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         const r = await api(`/api/campus/events/${eventId}/feedback`, { method: 'POST', json: f });
         toast(r.message);
         eventsFeedbackOpenId = null;
         loadEvents();
     } catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 async function sendBroadcast(event) {
