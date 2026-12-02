@@ -560,6 +560,7 @@ SCHOLARSHIPS = [
 
 
 def auto_answers(student_id):
+    """獎助學金條件的系統判斷：依學生上學期成績平均、證照、有無不及格自動判斷符不符合 (前台顯示「系統判斷：符合／不符合」)"""
     records = deps.load_student_credits(student_id)
     if records:
         last_sem = max(r["semester"] for r in records)
