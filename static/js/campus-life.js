@@ -689,7 +689,7 @@ function renderMap(infoHtml) {
                 <path d="M2 42 L2 64" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="1 1"/>
                 ${b.map(x => {
                     const on = mapHighlight === x.code;
-                    const sub = x.floors >= 2 ? `${x.code} 棟 · ${x.floors}F` : '戶外空間';
+                    const sub = x.floors < 2 ? '戶外空間' : (x.hide_code ? `${x.floors}F` : `${x.code} 棟 · ${x.floors}F`);
                     return `<g role="button" tabindex="0" onclick="selectBuilding('${esc(x.code)}')" onkeydown="if(event.key==='Enter')selectBuilding('${esc(x.code)}')" style="cursor:pointer">
                         <rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" rx="1.2" fill="${on ? '#ff5511' : '#003c9d'}" fill-opacity="${on ? 0.9 : 0.14}" stroke="${on ? '#c2410c' : '#003c9d'}" stroke-width="${on ? 0.6 : 0.3}"/>
                         <text x="${x.x + x.w / 2}" y="${x.y + x.h / 2 - 0.5}" text-anchor="middle" font-size="2.3" font-weight="700" fill="${on ? '#fff' : '#00295f'}">${esc(x.name)}</text>
@@ -705,7 +705,7 @@ function renderMap(infoHtml) {
             </div>
         </div>
         <div id="mapInfo" class="space-y-3">${infoHtml || `<div class="text-sm text-slate-500">點地圖上的建築物，或在上方搜尋教室代碼、班級、處室、老師。</div>
-            <div class="text-xs text-slate-600 space-y-1"><div class="font-bold">教室代碼怎麼看？</div><div>第一個字母是大樓，第一個數字是樓層：A402 = 第一教學大樓 (A) 4 樓。</div></div>`}</div>`;
+            <div class="text-xs text-slate-600 space-y-1"><div class="font-bold">教室代碼怎麼看？</div><div>第一個字母是大樓，第一個數字是樓層：C402 = 第一教學大樓 (C) 4 樓。</div></div>`}</div>`;
 }
 
 function selectBuilding(code) {
@@ -715,8 +715,9 @@ function selectBuilding(code) {
     const rooms = mapData.rooms.filter(r => r.building === code);
     const offices = mapData.offices.filter(o => o.building === code);
     const teachers = mapData.teachers.filter(t => t.building === code);
+    const buildingLabel = x.hide_code ? `${esc(x.name)}（${x.floors} 層）` : `${esc(x.name)}（${esc(x.code)} 棟，${x.floors} 層）`;
     renderMap(`
-        <div class="rounded border border-accent-500/40 bg-accent-50 p-3"><div class="font-bold text-slate-900">${esc(x.name)}（${esc(x.code)} 棟，${x.floors} 層）</div><div class="text-xs text-slate-600 mt-1">${esc(x.desc)}</div></div>
+        <div class="rounded border border-accent-500/40 bg-accent-50 p-3"><div class="font-bold text-slate-900">${buildingLabel}</div><div class="text-xs text-slate-600 mt-1">${esc(x.desc)}</div></div>
         ${offices.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">處室</div>${offices.map(o => `<div class="text-sm">${esc(o.name)}<span class="text-xs text-slate-500"> · ${esc(o.location)}${o.phone ? ` · ${esc(o.phone)}` : ''}</span></div>`).join('')}</div>` : ''}
         ${rooms.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">教室（${rooms.length}）</div>${rooms.map(r => `<div class="text-sm">${esc(r.name)}<span class="text-xs text-slate-500"> · ${r.floor}F · ${r.capacity || 0}人${r.desc ? ` · ${esc(r.desc)}` : ''}</span></div>`).join('')}</div>` : ''}
         ${teachers.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">老師研究室（${teachers.length}）</div><div class="space-y-1.5 max-h-64 overflow-y-auto pr-1">${teachers.map(t => {
@@ -739,7 +740,7 @@ async function findOnMap(text) {
     if (!mapData) await loadMap();
     try {
         const results = (await api(`/api/campus/map/find?q=${encodeURIComponent(q)}`)).data;
-        if (!results.length) { renderMap(`<div class="text-sm text-slate-500">找不到「${esc(q)}」，試試教室代碼（例如 A402）或處室名稱。</div>`); mapHighlight = null; return; }
+        if (!results.length) { renderMap(`<div class="text-sm text-slate-500">找不到「${esc(q)}」，試試教室代碼（例如 C402）或處室名稱。</div>`); mapHighlight = null; return; }
         mapHighlight = results[0].building;
         renderMap(`<div class="text-xs font-bold text-slate-600">搜尋「${esc(q)}」</div>` + results.map(r => `
             <button type="button" onclick="selectBuilding('${esc(r.building)}')" class="w-full text-left rounded border border-slate-200 px-3 py-2 hover:border-ukn-400">

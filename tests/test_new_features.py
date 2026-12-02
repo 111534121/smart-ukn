@@ -298,10 +298,10 @@ def test_smart_search_finds_places_on_map(client):
     def places(q):
         return client.post("/api/assistant/ask", json={"question": q}).get_json()["places"]
     p = places("註冊組在哪裡")
-    assert p and p[0]["name"] == "教務處註冊組" and p[0]["building"] == "G"
+    assert p and p[0]["name"] == "教務處註冊組" and p[0]["building"] == "A"
     assert any(x["name"] == "彭賓鈺 老師" for x in places("彭老師辦公室在哪"))   # 只有姓氏也列出可能的老師
-    assert places("A305 在哪")[0]["query"] == "A305"
-    assert places("A999 在哪") == []                                          # 沒有 9 樓
+    assert places("C305 在哪")[0]["query"] == "C305"
+    assert places("C999 在哪") == []                                          # 沒有 9 樓
     assert places("圖書館怎麼去")[0]["type"] == "建築物"
     assert places("宿舍怎麼申請") == []                                       # 沒有問位置就不列地點
 

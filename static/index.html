@@ -1899,7 +1899,7 @@
                         <p class="text-xs sm:text-sm text-slate-500 mt-1">輸入教室代碼、處室或老師名字，地圖會標出在哪一棟。</p>
                     </div>
                     <div class="flex gap-2">
-                        <input type="search" id="mapSearch" placeholder="例如 A402、註冊組、彭賓鈺"
+                        <input type="search" id="mapSearch" placeholder="例如 C402、註冊組、彭賓鈺"
                             class="border border-slate-300 rounded px-3 py-2 text-sm w-56">
                         <button type="button" onclick="findOnMap()"
                             class="bg-ukn-800 hover:bg-ukn-900 text-white text-sm font-bold px-4 py-2 rounded">找</button>
@@ -1932,6 +1932,11 @@
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <h2 class="ukn-title text-xl font-bold text-slate-900">上學交通</h2>
                 <div id="transportBody"></div>
+                <div class="pt-2 border-t border-slate-100">
+                    <h3 class="font-bold text-slate-800 text-sm mb-2">交通位置圖</h3>
+                    <img src="/img/campus-traffic-map.png" alt="康寧大學台北校區交通位置圖" loading="lazy"
+                        class="w-full max-w-2xl mx-auto rounded border border-slate-200">
+                </div>
             </section>
         </div>
 
@@ -4683,7 +4688,7 @@
     <script src="/js/home-portal.js?v=54"></script>
     <script src="/js/campus-access.js?v=52"></script>
     <script src="/js/campus-features.js?v=20261202-nodupe"></script>
-    <script src="/js/campus-life.js?v=20261202-nodupe"></script>
+    <script src="/js/campus-life.js?v=20261202-bldcode"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
     <script src="/js/applications.js"></script>
