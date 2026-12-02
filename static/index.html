@@ -2228,6 +2228,19 @@
             if (event.persisted) location.reload();
         });
 
+        // LINE 等 App 內建瀏覽器常常不會真的關閉分頁，只是把它背景化保留在記憶體裡，不會觸發上面的
+        // bfcache 偵測；同一支手機背景切換帳號登入後回到這個分頁，currentUser 可能還停在切換前那個人。
+        // 這裡在分頁恢復前景時重新跟伺服器核對一次目前登入的帳號，跟畫面上記住的不一樣就整頁重新載入。
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState !== 'visible') return;
+            try {
+                const res = await fetch('/api/auth/me');
+                const data = await res.json();
+                const liveUsername = data.is_authenticated ? data.user.username : null;
+                if (liveUsername !== (currentUser.username || null)) location.reload();
+            } catch (e) { /* 離線時不處理 */ }
+        });
+
         document.addEventListener('DOMContentLoaded', async () => {
             // 網址是 #announcements 時先跳過去，不用等下面兩個非同步請求跑完
             // (homeNewsSection 本來就在靜態 HTML 裡，不需要 currentUser/科系資料才能捲過去)
