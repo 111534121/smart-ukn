@@ -87,7 +87,7 @@ function cdRender() {
                             <div class="rounded border px-3 py-2 text-center min-w-[5.5rem] ${b.points < 0 ? 'border-rose-200 bg-rose-50' : b.points > 0 && i > 0 ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-slate-50'}">
                                 <div class="text-[11px] text-slate-500">${escapeHtml(b.label)}</div>
                                 <div class="font-bold tabular-nums ${b.points < 0 ? 'text-rose-700' : 'text-slate-900'}">${i === 0 ? b.points : cdSigned(b.points)}</div>
-                                ${b.pending ? '<div class="text-[10px] text-amber-700">導師尚未評分</div>' : ''}
+                                ${b.pending ? `<div class="text-[10px] text-amber-700">${escapeHtml(b.note || '尚未評分')}</div>` : (b.note ? `<div class="text-[10px] text-emerald-700">${escapeHtml(b.note)}</div>` : '')}
                             </div>`).join('')}
                         <span class="self-center text-slate-400">=</span>
                         <div class="rounded border-2 border-ukn-600 px-3 py-2 text-center min-w-[5.5rem]">
@@ -119,13 +119,14 @@ function cdRender() {
                     </div>
                     <div class="rounded border border-slate-200 p-4 space-y-2">
                         <h3 class="text-xs font-bold text-slate-600">缺曠扣分</h3>
-                        <div class="text-[11px] text-slate-500">曠課每節 −${r.attendance_deduct['曠課']}、遲到每次 −${r.attendance_deduct['遲到']}；請假核准的不扣分。</div>
+                        <div class="text-[11px] text-slate-500">曠課每節 −${r.attendance_deduct['曠課']}、遲到或早退每次 −${r.attendance_deduct['遲到']}；事假超過 ${r.leave_allowance?.['事假']?.free ?? 24} 節、病假超過 ${r.leave_allowance?.['病假']?.free ?? 40} 節才開始扣；公假不扣。</div>
+                        ${Object.entries(sem.attendance.leaves || {}).filter(([, v]) => v.count).map(([t, v]) => `<div class="text-xs ${v.deduct ? 'text-rose-700' : 'text-slate-600'}">${escapeHtml(t)} ${v.count} 節（${v.free} 節內不扣）${v.deduct ? `，超過部分扣 ${v.deduct} 分` : ''}</div>`).join('')}
                         <ul class="divide-y divide-slate-100 text-sm">
                             ${sem.attendance.items.length ? sem.attendance.items.map(a => `
                                 <li class="py-1.5 flex justify-between gap-2 text-xs">
                                     <span><span class="${a.type === '曠課' ? 'text-rose-700 font-semibold' : 'text-amber-700'}">${escapeHtml(a.type)}</span> ${escapeHtml(a.date)} · ${escapeHtml(a.course_name)}</span>
                                     <span class="tabular-nums text-rose-700">${a.points}</span>
-                                </li>`).join('') : '<li class="py-2 text-xs text-slate-400">這學期沒有曠課或遲到，很棒！</li>'}
+                                </li>`).join('') : '<li class="py-2 text-xs text-slate-400">這學期沒有曠課、遲到或早退，很棒！</li>'}
                         </ul>
                     </div>
                 </div>
@@ -136,11 +137,13 @@ function cdRender() {
                 <details class="text-xs text-slate-600 rounded border border-slate-200 p-3">
                     <summary class="cursor-pointer font-semibold text-ukn-700">操行成績計算規則</summary>
                     <ul class="list-disc pl-5 mt-2 space-y-1">
-                        <li>基本分 ${r.base_score} 分，導師依平時表現加減 −${r.advisor_range} 到 +${r.advisor_range} 分。</li>
-                        <li>獎懲：${Object.entries(r.merit_points).map(([t, p]) => `${t} ${cdSigned(p)}`).join('、')}（每次）。</li>
-                        <li>缺曠：曠課每節 −${r.attendance_deduct['曠課']}、遲到每次 −${r.attendance_deduct['遲到']}。</li>
-                        <li>等第：${r.grades.map(g => `${g.label} ${g.min} 分以上`).join('、')}；${r.pass_score} 分以上及格。最高 100 分、最低 0 分。</li>
-                        <li>實際規定以本校「學生操行成績評量辦法」為準。</li>
+                        <li>基本分 ${r.base_score} 分，加減教師評分：導師 ±${r.advisor_range} 分、教官 ±${r.instructor_range ?? 3} 分（第 3 條）。</li>
+                        <li>獎懲：${Object.entries(r.merit_points).map(([t, p]) => `${t === '警告' ? '申誡（警告）' : t} ${cdSigned(p)}`).join('、')}（每次，第 8、9 條）。</li>
+                        <li>缺曠：曠課每節 −${r.attendance_deduct['曠課']}；遲到、早退每次 −${r.attendance_deduct['遲到']}；事假超過 24 節每節 −0.2、病假超過 40 節每節 −0.1；公假不扣（第 7 條）。</li>
+                        <li>全勤：除公假外全學期沒有請假、曠課、遲到、早退，加 ${r.full_attendance_bonus ?? 3} 分（第 6 條）。</li>
+                        <li>功過相抵後仍有申誡不得評優等、有記過不得評甲等以上、有大過不得評乙等以上（第 4 條）；累計 2 大過 2 小過以上，總分最高 60 分（第 5 條）。</li>
+                        <li>等第：${r.grades.map(g => `${g.label} ${g.min} 分以上`).join('、')}；${r.pass_score} 分以上及格，滿分 ${r.max_score ?? 99} 分（第 2、3 條）。</li>
+                        <li>依本校「學生操行成績評定辦法」（112 年 6 月 28 日學生事務會議修正）。</li>
                     </ul>
                 </details>
             </div>
@@ -155,7 +158,8 @@ function cdTips(sem) {
     const penalties = sem.merits.filter(m => m.points < 0);
     if (penalties.length) tips.push('有警告或小過時，可以到學務處生輔組 (行政大樓 1 樓，分機 464、412) 詢問「愛校服務銷過」，銷過後不再扣分。');
     if (sem.attendance.counts['曠課'] >= 3) tips.push(`這學期已曠課 ${sem.attendance.counts['曠課']} 節，生病或有事記得在 3 日內線上請假，請過假就不會被扣操行。`);
-    if (sem.is_current && sem.breakdown.find(b => b.key === 'advisor').pending) tips.push('導師評分通常在期末給，現在的分數還沒加上這一項。');
+    (sem.notes || []).forEach(n => tips.push(n));
+    if (sem.is_current && sem.breakdown.find(b => b.key === 'advisor')?.pending) tips.push('導師與教官評分通常在期末給，現在的分數還沒加上這兩項。');
     return tips.length ? `<div class="rounded bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 space-y-1">${tips.map(t => `<div>💡 ${escapeHtml(t)}</div>`).join('')}</div>` : '';
 }
 

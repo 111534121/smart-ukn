@@ -30111,13 +30111,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "conduct/__init__.py",
-          "line": 430,
+          "line": 496,
           "function": "get_settings",
           "tables": [
             {
               "name": "conduct_settings",
               "file": "conduct/__init__.py",
-              "line": 84,
+              "line": 89,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30133,12 +30133,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "conduct/__init__.py",
-              "line": 430,
+              "line": 496,
               "function": "get_settings"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 82,
+              "line": 87,
               "function": "load_rules"
             },
             {
@@ -30153,12 +30153,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 421,
+              "line": 487,
               "function": "_settings_guard"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 67,
+              "line": 72,
               "function": "_error"
             }
           ],
@@ -30170,13 +30170,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "conduct/__init__.py",
-          "line": 439,
+          "line": 505,
           "function": "preview_settings",
           "tables": [
             {
               "name": "conduct_settings",
               "file": "conduct/__init__.py",
-              "line": 84,
+              "line": 89,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30191,7 +30191,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_evaluations",
               "file": "conduct/__init__.py",
-              "line": 181,
+              "line": 191,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30206,7 +30206,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_records",
               "file": "conduct/__init__.py",
-              "line": 171,
+              "line": 181,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30237,12 +30237,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "conduct/__init__.py",
-              "line": 439,
+              "line": 505,
               "function": "preview_settings"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 82,
+              "line": 87,
               "function": "load_rules"
             },
             {
@@ -30257,13 +30257,33 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 403,
+              "line": 469,
               "function": "compare_rules"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 190,
+              "line": 219,
               "function": "build_report"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 76,
+              "function": "_semester_key"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 206,
+              "function": "grade_cap"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 81,
+              "function": "grade_of"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 200,
+              "function": "merit_offset"
             },
             {
               "file": "app.py",
@@ -30277,22 +30297,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 76,
-              "function": "grade_of"
-            },
-            {
-              "file": "conduct/__init__.py",
-              "line": 71,
-              "function": "_semester_key"
-            },
-            {
-              "file": "conduct/__init__.py",
-              "line": 179,
+              "line": 189,
               "function": "load_evaluations"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 169,
+              "line": 179,
               "function": "load_records"
             },
             {
@@ -30302,22 +30312,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 67,
+              "line": 72,
               "function": "_error"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 119,
+              "line": 124,
               "function": "validate_rules"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 109,
+              "line": 114,
               "function": "_number"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 421,
+              "line": 487,
               "function": "_settings_guard"
             }
           ],
@@ -30329,13 +30339,13 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "conduct/__init__.py",
-          "line": 452,
+          "line": 518,
           "function": "update_settings",
           "tables": [
             {
               "name": "conduct_settings",
               "file": "conduct/__init__.py",
-              "line": 84,
+              "line": 89,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30388,7 +30398,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_settings",
               "file": "conduct/__init__.py",
-              "line": 161,
+              "line": 171,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30403,7 +30413,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_evaluations",
               "file": "conduct/__init__.py",
-              "line": 181,
+              "line": 191,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30418,7 +30428,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_records",
               "file": "conduct/__init__.py",
-              "line": 171,
+              "line": 181,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30449,12 +30459,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "conduct/__init__.py",
-              "line": 452,
+              "line": 518,
               "function": "update_settings"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 82,
+              "line": 87,
               "function": "load_rules"
             },
             {
@@ -30469,17 +30479,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 67,
+              "line": 72,
               "function": "_error"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 119,
+              "line": 124,
               "function": "validate_rules"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 109,
+              "line": 114,
               "function": "_number"
             },
             {
@@ -30494,7 +30504,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 157,
+              "line": 167,
               "function": "save_rules"
             },
             {
@@ -30504,13 +30514,33 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 403,
+              "line": 469,
               "function": "compare_rules"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 190,
+              "line": 219,
               "function": "build_report"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 76,
+              "function": "_semester_key"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 206,
+              "function": "grade_cap"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 81,
+              "function": "grade_of"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 200,
+              "function": "merit_offset"
             },
             {
               "file": "app.py",
@@ -30524,22 +30554,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 76,
-              "function": "grade_of"
-            },
-            {
-              "file": "conduct/__init__.py",
-              "line": 71,
-              "function": "_semester_key"
-            },
-            {
-              "file": "conduct/__init__.py",
-              "line": 179,
+              "line": 189,
               "function": "load_evaluations"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 169,
+              "line": 179,
               "function": "load_records"
             },
             {
@@ -30549,7 +30569,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 421,
+              "line": 487,
               "function": "_settings_guard"
             }
           ],
@@ -35236,13 +35256,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "conduct/__init__.py",
-          "line": 278,
+          "line": 344,
           "function": "my_conduct",
           "tables": [
             {
               "name": "conduct_evaluations",
               "file": "conduct/__init__.py",
-              "line": 181,
+              "line": 191,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -35257,7 +35277,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_records",
               "file": "conduct/__init__.py",
-              "line": 171,
+              "line": 181,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -35272,7 +35292,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_settings",
               "file": "conduct/__init__.py",
-              "line": 84,
+              "line": 89,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -35288,23 +35308,43 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "conduct/__init__.py",
-              "line": 278,
+              "line": 344,
               "function": "my_conduct"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 258,
+              "line": 324,
               "function": "_payload"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 249,
+              "line": 315,
               "function": "can_manage"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 190,
+              "line": 219,
               "function": "build_report"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 76,
+              "function": "_semester_key"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 206,
+              "function": "grade_cap"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 81,
+              "function": "grade_of"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 200,
+              "function": "merit_offset"
             },
             {
               "file": "app.py",
@@ -35318,17 +35358,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 76,
-              "function": "grade_of"
-            },
-            {
-              "file": "conduct/__init__.py",
-              "line": 71,
-              "function": "_semester_key"
-            },
-            {
-              "file": "conduct/__init__.py",
-              "line": 179,
+              "line": 189,
               "function": "load_evaluations"
             },
             {
@@ -35343,22 +35373,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 169,
+              "line": 179,
               "function": "load_records"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 82,
+              "line": 87,
               "function": "load_rules"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 239,
+              "line": 305,
               "function": "viewer_student_id"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 67,
+              "line": 72,
               "function": "_error"
             }
           ],
@@ -35370,7 +35400,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "conduct/__init__.py",
-          "line": 286,
+          "line": 352,
           "function": "manageable_students",
           "tables": [
             {
@@ -35392,7 +35422,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "conduct/__init__.py",
-              "line": 286,
+              "line": 352,
               "function": "manageable_students"
             },
             {
@@ -35412,12 +35442,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 266,
+              "line": 332,
               "function": "_role_guard"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 67,
+              "line": 72,
               "function": "_error"
             }
           ],
@@ -35429,13 +35459,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "conduct/__init__.py",
-          "line": 300,
+          "line": 366,
           "function": "student_conduct",
           "tables": [
             {
               "name": "conduct_evaluations",
               "file": "conduct/__init__.py",
-              "line": 181,
+              "line": 191,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -35450,7 +35480,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_records",
               "file": "conduct/__init__.py",
-              "line": 171,
+              "line": 181,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -35465,7 +35495,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_settings",
               "file": "conduct/__init__.py",
-              "line": 84,
+              "line": 89,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -35481,23 +35511,43 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "conduct/__init__.py",
-              "line": 300,
+              "line": 366,
               "function": "student_conduct"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 258,
+              "line": 324,
               "function": "_payload"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 249,
+              "line": 315,
               "function": "can_manage"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 190,
+              "line": 219,
               "function": "build_report"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 76,
+              "function": "_semester_key"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 206,
+              "function": "grade_cap"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 81,
+              "function": "grade_of"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 200,
+              "function": "merit_offset"
             },
             {
               "file": "app.py",
@@ -35511,17 +35561,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 76,
-              "function": "grade_of"
-            },
-            {
-              "file": "conduct/__init__.py",
-              "line": 71,
-              "function": "_semester_key"
-            },
-            {
-              "file": "conduct/__init__.py",
-              "line": 179,
+              "line": 189,
               "function": "load_evaluations"
             },
             {
@@ -35536,22 +35576,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 169,
+              "line": 179,
               "function": "load_records"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 82,
+              "line": 87,
               "function": "load_rules"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 67,
+              "line": 72,
               "function": "_error"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 266,
+              "line": 332,
               "function": "_role_guard"
             }
           ],
@@ -35563,13 +35603,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "conduct/__init__.py",
-          "line": 313,
+          "line": 379,
           "function": "add_record",
           "tables": [
             {
               "name": "conduct_records",
               "file": "conduct/__init__.py",
-              "line": 339,
+              "line": 405,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -35584,7 +35624,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_evaluations",
               "file": "conduct/__init__.py",
-              "line": 181,
+              "line": 191,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -35599,7 +35639,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_records",
               "file": "conduct/__init__.py",
-              "line": 171,
+              "line": 181,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -35614,7 +35654,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_settings",
               "file": "conduct/__init__.py",
-              "line": 84,
+              "line": 89,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -35668,23 +35708,43 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "conduct/__init__.py",
-              "line": 313,
+              "line": 379,
               "function": "add_record"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 258,
+              "line": 324,
               "function": "_payload"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 249,
+              "line": 315,
               "function": "can_manage"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 190,
+              "line": 219,
               "function": "build_report"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 76,
+              "function": "_semester_key"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 206,
+              "function": "grade_cap"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 81,
+              "function": "grade_of"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 200,
+              "function": "merit_offset"
             },
             {
               "file": "app.py",
@@ -35698,17 +35758,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 76,
-              "function": "grade_of"
-            },
-            {
-              "file": "conduct/__init__.py",
-              "line": 71,
-              "function": "_semester_key"
-            },
-            {
-              "file": "conduct/__init__.py",
-              "line": 179,
+              "line": 189,
               "function": "load_evaluations"
             },
             {
@@ -35723,17 +35773,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 169,
+              "line": 179,
               "function": "load_records"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 82,
+              "line": 87,
               "function": "load_rules"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 67,
+              "line": 72,
               "function": "_error"
             },
             {
@@ -35753,7 +35803,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 266,
+              "line": 332,
               "function": "_role_guard"
             }
           ],
@@ -35765,13 +35815,13 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "conduct/__init__.py",
-          "line": 352,
+          "line": 418,
           "function": "delete_record",
           "tables": [
             {
               "name": "conduct_records",
               "file": "conduct/__init__.py",
-              "line": 356,
+              "line": 422,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -35786,7 +35836,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_records",
               "file": "conduct/__init__.py",
-              "line": 364,
+              "line": 430,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -35801,7 +35851,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_evaluations",
               "file": "conduct/__init__.py",
-              "line": 181,
+              "line": 191,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -35816,7 +35866,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_records",
               "file": "conduct/__init__.py",
-              "line": 171,
+              "line": 181,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -35831,7 +35881,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_settings",
               "file": "conduct/__init__.py",
-              "line": 84,
+              "line": 89,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -35885,23 +35935,43 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "conduct/__init__.py",
-              "line": 352,
+              "line": 418,
               "function": "delete_record"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 258,
+              "line": 324,
               "function": "_payload"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 249,
+              "line": 315,
               "function": "can_manage"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 190,
+              "line": 219,
               "function": "build_report"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 76,
+              "function": "_semester_key"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 206,
+              "function": "grade_cap"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 81,
+              "function": "grade_of"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 200,
+              "function": "merit_offset"
             },
             {
               "file": "app.py",
@@ -35915,17 +35985,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 76,
-              "function": "grade_of"
-            },
-            {
-              "file": "conduct/__init__.py",
-              "line": 71,
-              "function": "_semester_key"
-            },
-            {
-              "file": "conduct/__init__.py",
-              "line": 179,
+              "line": 189,
               "function": "load_evaluations"
             },
             {
@@ -35940,12 +36000,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 169,
+              "line": 179,
               "function": "load_records"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 82,
+              "line": 87,
               "function": "load_rules"
             },
             {
@@ -35955,7 +36015,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 67,
+              "line": 72,
               "function": "_error"
             },
             {
@@ -35970,7 +36030,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 266,
+              "line": 332,
               "function": "_role_guard"
             }
           ],
@@ -35982,13 +36042,13 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "conduct/__init__.py",
-          "line": 370,
+          "line": 436,
           "function": "save_evaluation",
           "tables": [
             {
               "name": "conduct_evaluations",
               "file": "conduct/__init__.py",
-              "line": 392,
+              "line": 458,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -36003,7 +36063,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_evaluations",
               "file": "conduct/__init__.py",
-              "line": 181,
+              "line": 191,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -36018,7 +36078,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_records",
               "file": "conduct/__init__.py",
-              "line": 171,
+              "line": 181,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -36033,7 +36093,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "conduct_settings",
               "file": "conduct/__init__.py",
-              "line": 84,
+              "line": 89,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -36087,23 +36147,43 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "conduct/__init__.py",
-              "line": 370,
+              "line": 436,
               "function": "save_evaluation"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 258,
+              "line": 324,
               "function": "_payload"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 249,
+              "line": 315,
               "function": "can_manage"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 190,
+              "line": 219,
               "function": "build_report"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 76,
+              "function": "_semester_key"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 206,
+              "function": "grade_cap"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 81,
+              "function": "grade_of"
+            },
+            {
+              "file": "conduct/__init__.py",
+              "line": 200,
+              "function": "merit_offset"
             },
             {
               "file": "app.py",
@@ -36117,17 +36197,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 76,
-              "function": "grade_of"
-            },
-            {
-              "file": "conduct/__init__.py",
-              "line": 71,
-              "function": "_semester_key"
-            },
-            {
-              "file": "conduct/__init__.py",
-              "line": 179,
+              "line": 189,
               "function": "load_evaluations"
             },
             {
@@ -36142,17 +36212,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 169,
+              "line": 179,
               "function": "load_records"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 82,
+              "line": 87,
               "function": "load_rules"
             },
             {
               "file": "conduct/__init__.py",
-              "line": 67,
+              "line": 72,
               "function": "_error"
             },
             {
@@ -36172,7 +36242,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "conduct/__init__.py",
-              "line": 266,
+              "line": 332,
               "function": "_role_guard"
             }
           ],
