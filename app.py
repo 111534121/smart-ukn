@@ -5324,6 +5324,24 @@ def start_ngrok_tunnel(port):
         return
 
     import subprocess
+    import urllib.request
+    fixed_url = (os.getenv("PUBLIC_SITE_URL") or "").strip().rstrip("/")  # .env 裡的 ngrok 固定網址
+
+    def fetch_tunnels():
+        with urllib.request.urlopen("http://127.0.0.1:4040/api/tunnels", timeout=1) as resp:
+            return json.loads(resp.read().decode("utf-8")).get("tunnels", [])
+
+    def https_tunnel():
+        """(公開網址, 轉到本機哪個 port)；ngrok 還沒好時回傳 (None, None)"""
+        try:
+            for t in fetch_tunnels():
+                if t["public_url"].startswith("https://"):
+                    addr = str(t.get("config", {}).get("addr", ""))
+                    return t["public_url"], addr.rsplit(":", 1)[-1]
+        except Exception:
+            pass
+        return None, None
+
     try:
         # ngrok 免費帳號同時間只能開一個連線，已經有人開著 (自己手動開、或其他視窗) 就不要再開一個，
         # 避免把既有的通道擠掉；用行程清單判斷比較可靠，ngrok 本機 API 不一定每台電腦都能連到
@@ -5331,35 +5349,32 @@ def start_ngrok_tunnel(port):
         already_running = "ngrok.exe" in result.stdout
     except Exception:
         already_running = False
-    if already_running:
-        print("ℹ️ 偵測到 ngrok 已經在執行中，不會另外開一個 (免費帳號同時間只能開一個連線)")
-        print("   要讓「加入主畫面」等分享功能抓到目前的公開網址，請設定環境變數 PUBLIC_SITE_URL 為該網址")
-        return
 
-    try:
-        subprocess.Popen(["ngrok", "http", str(port)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except Exception as e:
-        print(f"⚠️ 自動開啟 ngrok 失敗（不影響本機伺服器）：{e}")
-        return
-
-    import urllib.request
-
-    def fetch_tunnel_url():
-        with urllib.request.urlopen("http://127.0.0.1:4040/api/tunnels", timeout=1) as resp:
-            tunnels = json.loads(resp.read().decode("utf-8")).get("tunnels", [])
-        return next((t["public_url"] for t in tunnels if t["public_url"].startswith("https://")), None)
+    if not already_running:
+        # 有設固定網址就指定它 (--url)，每次重開都是同一個網址，印出來的 QR code 不會失效
+        cmd = ["ngrok", "http", str(port)] + (["--url", fixed_url] if fixed_url.startswith("https://") else [])
+        try:
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception as e:
+            print(f"⚠️ 自動開啟 ngrok 失敗（不影響本機伺服器）：{e}")
+            print("🔒 公開狀態：未公開，手機只能在同一個 Wi-Fi 下掃 QR code")
+            return
 
     for _ in range(15):  # ngrok 啟動需要一點時間，重試最多 15 秒
-        time.sleep(1)
-        try:
-            url = fetch_tunnel_url()
-        except Exception:
-            url = None
+        url, fwd_port = https_tunnel()
         if url:
-            os.environ["PUBLIC_SITE_URL"] = url
-            print(f"🌍 ngrok 公開網址已自動開啟：{url}")
-            return
-    print("⚠️ ngrok 已啟動，但還沒抓到公開網址，可能要再等一下 (可自行查看 http://127.0.0.1:4040)")
+            break
+        time.sleep(1)
+    if not url:
+        print("⚠️ ngrok 已啟動，但還沒抓到公開網址 (可自行查看 http://127.0.0.1:4040)")
+        print("🔒 公開狀態：未確認")
+        return
+    os.environ["PUBLIC_SITE_URL"] = url
+    if fwd_port and fwd_port != str(port):
+        print(f"⚠️ 公開狀態：ngrok 轉到 port {fwd_port}，但網站開在 port {port}，QR code 打不開！"
+              f"請用 PORT={fwd_port} 重開網站，或關掉 ngrok 讓網站自己開")
+        return
+    print(f"🌍 公開狀態：已公開 {url} → 本機 port {port}，手機用行動網路掃 QR code 也打得開")
 
 
 if __name__ == "__main__":
@@ -5368,22 +5383,22 @@ if __name__ == "__main__":
     os.makedirs("static/forms", exist_ok=True)
     print("=" * 65)
     print("🚀 Smart UKN 康寧大學智慧校園服務平台 (7 大升級模組完成版)")
-    print("🌐 前台門戶入口:       http://127.0.0.1:8000")
-    print("🔑 統一登入頁面:       http://127.0.0.1:8000/login")
-    print("⚙️ 管理員後台控制台:   http://127.0.0.1:8000/admin")
-    print("🎓 個人化課程地圖 API: http://127.0.0.1:8000/api/student/courses/personalized")
-    print("📅 校曆與可辦雷達 API: http://127.0.0.1:8000/api/calendar/current-week")
-    print("💾 申辦進度保存 API:   http://127.0.0.1:8000/api/checklist/progress")
-    print("🔍 詞庫自動成長 API:   http://127.0.0.1:8000/api/admin/unmatched-queries")
-    print("🎲 骨牌被當試算 API:   http://127.0.0.1:8000/api/courses/what-if")
-    print("🛡️ 個資授權預警 API:   http://127.0.0.1:8000/api/student/early-warning")
+    print("🌐 前台門戶入口:       http://127.0.0.1:8080")
+    print("🔑 統一登入頁面:       http://127.0.0.1:8080/login")
+    print("⚙️ 管理員後台控制台:   http://127.0.0.1:8080/admin")
+    print("🎓 個人化課程地圖 API: http://127.0.0.1:8080/api/student/courses/personalized")
+    print("📅 校曆與可辦雷達 API: http://127.0.0.1:8080/api/calendar/current-week")
+    print("💾 申辦進度保存 API:   http://127.0.0.1:8080/api/checklist/progress")
+    print("🔍 詞庫自動成長 API:   http://127.0.0.1:8080/api/admin/unmatched-queries")
+    print("🎲 骨牌被當試算 API:   http://127.0.0.1:8080/api/courses/what-if")
+    print("🛡️ 個資授權預警 API:   http://127.0.0.1:8080/api/student/early-warning")
     print("=" * 65)
 
     # debug 模式的除錯頁可執行任意程式碼，只在本機開發時以 FLASK_DEBUG=1 開啟
     debug = os.getenv("FLASK_DEBUG") == "1"
     if debug:
         print("⚠️ FLASK_DEBUG=1：除錯模式已開啟，請勿在對外開放的伺服器使用")
-    port = int(os.getenv("PORT", 8000))
+    port = int(os.getenv("PORT", 8080))  # 跟 ngrok 固定網址轉的 port 一致，QR code 才打得開
     # debug 模式下 Flask 重載器會把這支程式跑兩次，只在真正要監聽的那次開 ngrok，避免開出兩個通道
     if not debug or os.getenv("WERKZEUG_RUN_MAIN") == "true":
         start_ngrok_tunnel(port)

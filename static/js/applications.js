@@ -408,7 +408,9 @@ async function openPhoneSignModal() {
                 <button type="button" onclick="navigator.clipboard?.writeText(document.getElementById('signLinkUrl').value).then(() => toast('已複製網址'))" class="shrink-0 text-xs border border-slate-300 rounded px-2.5 py-1.5 hover:border-ukn-500">複製</button>
             </div>
             <p id="signLinkStatus" class="text-xs text-ukn-800">⏳ 等待手機簽名…（${escapeHtml(link.expires_at)} 前有效，只能簽一次）</p>
-            <p class="text-[11px] text-slate-400">手機要和這台電腦連同一個 Wi-Fi；網站上線後用正式網址就沒有這個限制。</p>
+            <p class="text-[11px] ${link.public ? 'text-emerald-600' : 'text-slate-400'}">${link.public
+                ? '🌍 已公開：手機用行動網路也能開（第一次若出現 ngrok 提示頁，按「Visit Site」）'
+                : '手機要和這台電腦連同一個 Wi-Fi；網站上線後用正式網址就沒有這個限制。'}</p>
         </div>`);
     signPollTimer = setInterval(async () => {
         const statusEl = document.getElementById('signLinkStatus');

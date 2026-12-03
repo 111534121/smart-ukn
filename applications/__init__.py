@@ -15,6 +15,7 @@
 app.py 呼叫 applications.init_app(app, deps) 註冊；deps 提供 fetch_db_rows、db_execute、write_audit_log、
 load_checklists、load_student、class_student_ids、notify_student、forms_folder、upload_dir、seal_dir。
 """
+import base64
 import calendar
 import hashlib
 import json
@@ -786,8 +787,13 @@ def signed_form(app_id):
     fields = [(f["label"], app["fields"].get(f["key"], "")) for f in tpl["fields"]]
     fields += [(k, v) for k, v in app["fields"].items() if k not in known and k != "phone" and not k.startswith("_") and v]
     approved = {h["stage"]: h for h in app["history"] if h["action"] == "核准"}
+    stamps = stamps_of(app)
+    # 每顆章一個查驗 QR code：任何人用手機掃描就能打開公開查驗頁 (不用登入)
+    verify_qrs = {i: {"url": _verify_url(st["code"]),
+                      "img": "data:image/svg+xml;base64," + base64.b64encode(_qr_svg(_verify_url(st["code"]))).decode()}
+                  for i, st in stamps.items() if st.get("code")}
     return render_template("application_signed.html", app=describe(app, student), tpl=tpl, fields=fields,
-                           student=student or {}, stamps=stamps_of(app), approved=approved,
+                           student=student or {}, stamps=stamps, approved=approved, verify_qrs=verify_qrs,
                            signers=list(enumerate(app["stages"]))[1:-1], name_seal=name_seal_svg)
 
 
@@ -811,21 +817,37 @@ def stamp_seal_image(app_id, stage):
     return send_from_directory(deps.seal_dir, os.path.basename(path))
 
 
-@bp.route("/api/applications/stamp/<code>", methods=["GET"])
-def verify_stamp(code):
-    """任何人拿到蓋章的申請表都能查；只回傳遮蔽後的姓名，不回傳學號與申請內容"""
-    code = code.strip().upper()
+def lookup_stamp(code):
+    """查驗電子章；只回傳遮蔽後的姓名，不回傳學號與申請內容"""
+    code = (code or "").strip().upper()
     for app in load_applications():
         for stage, stamp in stamps_of(app).items():
             if stamp.get("code") != code:
                 continue
             if stamp_code(app, stage, stamp["by"], stamp["at"], stamp.get("seal")) != code:
-                return jsonify({"status": "success", "valid": False, "message": "申請內容在蓋章後被變更過，這個章已失效"}), 200
+                return {"valid": False, "code": code, "message": "申請內容在蓋章後被變更過，這個章已失效"}
             name = (deps.load_student(app["student_id"]) or {}).get("full_name") or ""
             masked = name[:1] + "○" * max(len(name) - 2, 0) + (name[-1:] if len(name) > 1 else "")
-            return jsonify({"status": "success", "valid": True, "business_name": app["business_name"], "stage": stamp["name"],
-                            "by": stamp["by"], "at": stamp["at"], "student_name": masked}), 200
-    return jsonify({"status": "success", "valid": False, "message": "查無此驗證碼"}), 200
+            return {"valid": True, "code": code, "business_name": app["business_name"], "stage": stamp["name"],
+                    "by": stamp["by"], "at": stamp["at"], "student_name": masked}
+    return {"valid": False, "code": code, "message": "查無此驗證碼"}
+
+
+def _verify_url(code):
+    from campus.meetings import share_base  # 有設 PUBLIC_SITE_URL (ngrok) 就用公開網址，手機掃了才打得開
+    return f"{share_base()}/verify/stamp/{quote(code)}"
+
+
+@bp.route("/api/applications/stamp/<code>", methods=["GET"])
+def verify_stamp(code):
+    """任何人拿到蓋章的申請表都能查"""
+    return jsonify({"status": "success", **lookup_stamp(code)}), 200
+
+
+@bp.route("/verify/stamp/<code>", methods=["GET"])
+def verify_stamp_page(code):
+    """申請表上的 QR code 打開的公開查驗頁 (不用登入)"""
+    return render_template("stamp_verify.html", r=lookup_stamp(code))
 
 
 # ---------- 老師 / 行政人員：我的印章 ----------
@@ -951,7 +973,9 @@ def create_sign_link():
         return denied
     now = datetime.now().timestamp()
     token, info = seal_store().new_sign_token(session["username"], session.get("full_name") or session["username"], now)
-    return jsonify({"status": "success", "token": token, "url": _sign_url(token),
+    url = _sign_url(token)
+    return jsonify({"status": "success", "token": token, "url": url,
+                    "public": url.startswith("https://") and ".local" not in url,  # 公開網址：手機用行動網路也打得開
                     "qr_url": f"/api/seals/sign-link/{token}/qr.svg",
                     "expires_at": datetime.fromtimestamp(info["expires"]).strftime("%H:%M")}), 201
 
