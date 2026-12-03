@@ -26,13 +26,18 @@ bp = Blueprint("conduct", __name__)
 deps = SimpleNamespace()
 
 MERIT_TYPES = ("大功", "小功", "嘉獎", "警告", "小過", "大過")   # 與 conduct_records.type 的 enum 一致
-ATTENDANCE_TYPES = ("曠課", "遲到")                              # 會扣操行的缺曠種類；病假等已核准的假不扣分
-# 以下數字僅為預設範例，請依學校「學生操行成績評量辦法」在後台調整
+ATTENDANCE_TYPES = ("曠課", "遲到", "早退")                      # 每節 / 每次都扣操行的缺曠種類
+# 依「康寧大學學生操行成績評定辦法」(112.06.28 學生事務會議修正)
+# https://ukn05.ukn.edu.tw/var/file/3/1003/img/699497148.pdf ；生輔組可在後台「操行計分規則」調整
 DEFAULT_RULES = {
-    "base_score": 82,
-    "merit_points": {"大功": 9, "小功": 3, "嘉獎": 1, "警告": -1, "小過": -3, "大過": -9},
-    "attendance_deduct": {"曠課": 0.5, "遲到": 0.1},
-    "advisor_range": 5,
+    "base_score": 82,                                                # 第 3 條第 3 款
+    "max_score": 99,                                                 # 第 3 條：以 99 分為滿分
+    "merit_points": {"大功": 9, "小功": 3, "嘉獎": 1, "警告": -1, "小過": -3, "大過": -9},  # 第 8、9 條 (警告 = 申誡)
+    "attendance_deduct": {"曠課": 0.5, "遲到": 0.1, "早退": 0.1},     # 第 7 條第 1、3 款
+    "leave_allowance": {"事假": {"free": 24, "per": 0.2}, "病假": {"free": 40, "per": 0.1}},  # 第 7 條第 2 款：超過節數才扣
+    "full_attendance_bonus": 3,                                      # 第 6 條：專科班全學期全勤加 3 分
+    "advisor_range": 5,                                              # 第 3 條第 4 款：導師 ±5
+    "instructor_range": 3,                                           # 第 3 條第 4 款：教官 ±3
     "pass_score": 60,
     "grades": [{"min": 90, "label": "優"}, {"min": 80, "label": "甲"}, {"min": 70, "label": "乙"},
                {"min": 60, "label": "丙"}, {"min": 0, "label": "丁"}],
@@ -96,7 +101,7 @@ def load_rules():
     rules = copy.deepcopy(DEFAULT_RULES)
     if saved:
         # 只取認得的欄位，日後新增規則項目時舊設定仍可用
-        for key in ("base_score", "advisor_range", "pass_score", "grades"):
+        for key in ("base_score", "max_score", "advisor_range", "instructor_range", "pass_score", "grades", "full_attendance_bonus", "leave_allowance"):
             if key in saved:
                 rules[key] = saved[key]
         for key in ("merit_points", "attendance_deduct"):
@@ -135,7 +140,12 @@ def validate_rules(data):
             raise ValueError(f"「{t}」是懲處，分數不能是正的 (請填 0 或負數)")
     deduct = data.get("attendance_deduct") or {}
     for t in ATTENDANCE_TYPES:
-        rules["attendance_deduct"][t] = _number(deduct.get(t), f"{t}每節扣分", 0, 10)
+        rules["attendance_deduct"][t] = _number(deduct.get(t, DEFAULT_RULES["attendance_deduct"][t]), f"{t}每節扣分", 0, 10)
+    # 辦法新增的項目：後台沒送就用辦法的預設值
+    rules["max_score"] = _number(data.get("max_score", DEFAULT_RULES["max_score"]), "滿分", 1, 100)
+    rules["instructor_range"] = _number(data.get("instructor_range", DEFAULT_RULES["instructor_range"]), "教官評分範圍", 0, 20)
+    rules["full_attendance_bonus"] = _number(data.get("full_attendance_bonus", DEFAULT_RULES["full_attendance_bonus"]), "全勤加分", 0, 10)
+    rules["leave_allowance"] = copy.deepcopy(data.get("leave_allowance") or DEFAULT_RULES["leave_allowance"])
 
     grades = []
     for g in data.get("grades") or []:
@@ -187,16 +197,39 @@ def load_evaluations(student_id):
 
 # ---------- 計算 ----------
 
+def merit_offset(merits, rules):
+    """功過相抵 (第 4、5 條)：獎懲分數加總後，若還是負的，回傳剩下的懲處分數 (以申誡 1 分為單位)"""
+    net = sum(r["points"] for r in merits)
+    return round(-net, 2) if net < 0 else 0
+
+
+def grade_cap(remaining, rules):
+    """第 4 條：功過相抵後仍有申誡 → 不得評優等；有記過 → 不得評甲等以上；有大過 → 不得評乙等以上。回傳 (最高等第, 說明)"""
+    mp = rules["merit_points"]
+    labels = [g["label"] for g in rules["grades"]]  # 由高到低：優、甲、乙、丙、丁
+    if remaining <= 0 or len(labels) < 4:
+        return None, ""
+    if remaining >= abs(mp["大過"]):
+        return labels[3], "功過相抵後仍有大過，等第最高評丙等（辦法第 4 條）"
+    if remaining >= abs(mp["小過"]):
+        return labels[2], "功過相抵後仍有記過，等第最高評乙等（辦法第 4 條）"
+    return labels[1], "功過相抵後仍有申誡（警告），等第不得評優等（辦法第 4 條）"
+
+
 def build_report(student_id, rules=None):
-    """每學期的操行成績與明細 (新到舊)；本學期一定會列出"""
+    """每學期的操行成績與明細 (新到舊)；本學期一定會列出。
+    依「學生操行成績評定辦法」：基本分 82 ± 導師評分 (±5) ± 教官評分 (±3) + 獎懲 + 缺曠/請假扣分 + 全勤加分，滿分 99"""
     rules = rules or load_rules()
     deduct = rules["attendance_deduct"]
+    allowance = rules.get("leave_allowance") or {}
     current = deps.current_semester()
     records, evaluations = load_records(student_id, rules), load_evaluations(student_id)
-    absences = {}
+    absences, all_att = {}, {}
     for r in deps.attendance_records(student_id):
+        term = deps.term_of(r["date"])
+        all_att.setdefault(term, []).append(r)
         if r["type"] in deduct:
-            absences.setdefault(deps.term_of(r["date"]), []).append(r)
+            absences.setdefault(term, []).append(r)
 
     semesters = sorted({current, *evaluations, *(r["semester"] for r in records), *absences},
                        key=_semester_key, reverse=True)
@@ -204,32 +237,65 @@ def build_report(student_id, rules=None):
     report = []
     for sem in semesters:
         merits = [r for r in records if r["semester"] == sem]
-        merit_total = sum(r["points"] for r in merits)
+        merit_total = round(sum(r["points"] for r in merits), 2)
         ev = evaluations.get(sem)
         advisor = ev["advisor_adjust"] if ev else 0
+        instructor = float(ev.get("instructor_adjust") or 0) if ev else 0
         att = absences.get(sem, [])
-        counts = {t: sum(1 for r in att if r["type"] == t) for t in deduct}
-        attendance_total = -round(sum(deduct[t] * n for t, n in counts.items()), 1)
-        merit_total = round(merit_total, 2)
-        score = round(max(0, min(100, rules["base_score"] + advisor + merit_total + attendance_total)), 1)
+        periods = lambda r: float(r.get("hours") or 1) if r["type"] != "遲到" else 1  # 一筆紀錄的節數 (遲到、早退以次計)
+        counts = {t: round(sum(periods(r) for r in att if r["type"] == t), 1) for t in deduct}
+        counts = {t: int(n) if n == int(n) else n for t, n in counts.items()}
+        # 第 7 條第 2 款：事假超過 24 節、病假超過 40 節的部分才扣
+        leaves = {}
+        for t, rule in allowance.items():
+            n = sum(float(r.get("hours") or 1) for r in all_att.get(sem, []) if r["type"] == t)
+            n = int(n) if n == int(n) else n
+            over = max(0, n - rule["free"])
+            leaves[t] = {"count": n, "free": rule["free"], "per": rule["per"], "deduct": round(over * rule["per"], 2)}
+        attendance_total = round(-(sum(deduct[t] * n for t, n in counts.items()) + sum(v["deduct"] for v in leaves.values())), 1) + 0.0  # + 0.0：避免顯示 -0.0
+        # 第 6 條：除公假外全學期沒有任何請假與缺曠紀錄 → 全勤加分
+        full_attendance = not any(r["type"] not in ("公假",) for r in all_att.get(sem, []))
+        bonus = rules.get("full_attendance_bonus", 0) if full_attendance else 0
+        max_score = rules.get("max_score", 99)
+        score = round(max(0, min(max_score, rules["base_score"] + advisor + instructor + merit_total + attendance_total + bonus)), 1)
+        notes = []
+        remaining = merit_offset(merits, rules)
+        mp = rules["merit_points"]
+        if remaining >= 2 * abs(mp["大過"]) + 2 * abs(mp["小過"]) and score > 60:  # 第 5 條
+            score = 60
+            notes.append("功過相抵後累計 2 大過 2 小過以上，操行總分最高 60 分（辦法第 5 條）")
+        grade = grade_of(score, rules)
+        cap, cap_note = grade_cap(remaining, rules)
+        labels = [g["label"] for g in rules["grades"]]
+        if cap and labels.index(grade) < labels.index(cap):
+            grade = cap
+            notes.append(cap_note)
+        breakdown = [
+            {"key": "base", "label": "基本分", "points": rules["base_score"]},
+            {"key": "advisor", "label": "導師評分", "points": advisor, "pending": ev is None, "note": "導師尚未評分"},
+            {"key": "instructor", "label": "教官評分", "points": instructor, "pending": not (ev and ev.get("instructor_adjust") is not None),
+             "note": "教官尚未評分"},
+            {"key": "merits", "label": "獎懲", "points": merit_total},
+            {"key": "attendance", "label": "缺曠扣分", "points": attendance_total},
+        ]
+        if bonus:
+            breakdown.append({"key": "bonus", "label": "全勤加分", "points": bonus,
+                              "note": "目前全勤，期末確認" if sem == current else "全學期全勤"})
         report.append({
             "semester": sem,
             "is_current": sem == current,
             "score": score,
-            "grade": grade_of(score, rules),
+            "grade": grade,
             "passed": score >= rules["pass_score"],
-            "breakdown": [
-                {"key": "base", "label": "基本分", "points": rules["base_score"]},
-                {"key": "advisor", "label": "導師評分", "points": advisor, "pending": ev is None},
-                {"key": "merits", "label": "獎懲", "points": merit_total},
-                {"key": "attendance", "label": "缺曠扣分", "points": attendance_total},
-            ],
+            "breakdown": breakdown,
+            "notes": notes,
+            "full_attendance": full_attendance,
             "evaluation": ev,
             "merits": merits,
             "merit_summary": {t: sum(r["count"] for r in merits if r["type"] == t) for t in MERIT_TYPES},
-            "attendance": {"counts": counts,
+            "attendance": {"counts": counts, "leaves": leaves,
                            "items": [{"date": r["date"], "course_name": r["course_name"], "type": r["type"],
-                                      "points": -deduct[r["type"]]} for r in sorted(att, key=lambda r: r["date"], reverse=True)]},
+                                      "points": round(-deduct[r["type"]] * periods(r), 2)} for r in sorted(att, key=lambda r: r["date"], reverse=True)]},
         })
     return report
 
