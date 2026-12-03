@@ -679,6 +679,12 @@ async function loadMap() {
     }
 }
 
+// 手動按「重新整理地圖」：資料沒變時畫面可能看起來一模一樣，加個提示讓使用者確定有按到、有重新抓資料
+async function refreshMap() {
+    await loadMap();
+    toast('地圖已重新整理');
+}
+
 function renderMap(infoHtml) {
     const b = mapData.buildings;
     document.getElementById('mapBody').innerHTML = `
@@ -701,7 +707,7 @@ function renderMap(infoHtml) {
             </svg>
             <div class="flex items-center justify-between mt-1">
                 <p class="text-[11px] text-slate-400">校園配置示意圖（由後台動態維護），點建築物可查看教室、處室與老師資料。</p>
-                <button type="button" onclick="loadMap()" class="text-[11px] text-ukn-700 hover:underline font-semibold">↻ 重新整理地圖</button>
+                <button type="button" onclick="refreshMap()" class="text-[11px] text-ukn-700 hover:underline font-semibold">↻ 重新整理地圖</button>
             </div>
         </div>
         <div id="mapInfo" class="space-y-3">${infoHtml || `<div class="text-sm text-slate-500">點地圖上的建築物，或在上方搜尋教室代碼、班級、處室、老師。</div>
