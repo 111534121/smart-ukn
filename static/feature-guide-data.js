@@ -21169,7 +21169,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/services.py",
-          "line": 617,
+          "line": 618,
           "function": "scholarships",
           "tables": [
             {
@@ -21191,22 +21191,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/services.py",
-              "line": 617,
+              "line": 618,
               "function": "scholarships"
             },
             {
               "file": "campus/services.py",
-              "line": 597,
+              "line": 598,
               "function": "scholarship_items"
             },
             {
               "file": "campus/services.py",
-              "line": 587,
+              "line": 588,
               "function": "favorite_scholarships"
             },
             {
               "file": "campus/services.py",
-              "line": 593,
+              "line": 594,
               "function": "scholarship_checks"
             },
             {
@@ -21241,13 +21241,13 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "campus/services.py",
-          "line": 625,
+          "line": 626,
           "function": "save_scholarship_checks",
           "tables": [],
           "files": [
             {
               "file": "campus/services.py",
-              "line": 625,
+              "line": 626,
               "function": "save_scholarship_checks"
             }
           ],
@@ -21261,18 +21261,18 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/services.py",
-          "line": 645,
+          "line": 646,
           "function": "toggle_scholarship_favorite",
           "tables": [],
           "files": [
             {
               "file": "campus/services.py",
-              "line": 645,
+              "line": 646,
               "function": "toggle_scholarship_favorite"
             },
             {
               "file": "campus/services.py",
-              "line": 587,
+              "line": 588,
               "function": "favorite_scholarships"
             }
           ],
