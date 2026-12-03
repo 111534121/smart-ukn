@@ -728,14 +728,13 @@ function selectBuilding(code) {
         ${rooms.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">教室（${rooms.length}）</div>${rooms.map(r => `<div class="text-sm">${esc(r.name)}<span class="text-xs text-slate-500"> · ${r.floor}F · ${r.capacity || 0}人${r.desc ? ` · ${esc(r.desc)}` : ''}</span></div>`).join('')}</div>` : ''}
         ${teachers.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">老師研究室（${teachers.length}）</div><div class="space-y-1.5 max-h-64 overflow-y-auto pr-1">${teachers.map(t => {
             const safeName = JSON.stringify(t.name).replace(/"/g, '&quot;');
-            const clsInfo = (t.classes && t.classes.length) ? `<span class="text-[11px] bg-ukn-50 text-ukn-800 px-1.5 py-0.5 rounded">班級：${esc(t.classes.join('、'))}</span>` : '';
             const roomInfo = (t.classrooms && t.classrooms.length) ? `<span class="text-[11px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">教室：${esc(t.classrooms.join('、'))}</span>` : '';
             return `<div class="text-sm border-b border-slate-100 pb-1 last:border-0">
                 <div class="flex items-center justify-between gap-2">
                     <div><span class="font-semibold text-slate-900">${esc(t.name)} 老師</span><span class="text-xs text-slate-500"> · ${esc(t.office)}${t.ext ? ` · ${esc(t.ext)}` : ''}</span></div>
                     <button type="button" onclick="showTeacherTimetable(${safeName})" class="text-[11px] text-ukn-700 hover:underline shrink-0">課表</button>
                 </div>
-                ${(clsInfo || roomInfo) ? `<div class="flex flex-wrap gap-1 mt-0.5">${clsInfo}${roomInfo}</div>` : ''}
+                ${roomInfo ? `<div class="flex flex-wrap gap-1 mt-0.5">${roomInfo}</div>` : ''}
             </div>`;
         }).join('')}</div></div>` : ''}`);
 }
