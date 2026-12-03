@@ -60,3 +60,29 @@ def test_audit_log_does_not_keep_content(client, login):
     import app as app_module
     logs = [l for l in app_module.DEMO_AUDIT_LOGS if l.get("table_name") == "counseling_records"] if hasattr(app_module, "DEMO_AUDIT_LOGS") else []
     assert all("家裡經濟" not in str(l) for l in logs)
+
+
+def test_student_sees_notice_but_not_content(client, login):
+    """學生自己可以在鈴鐺知道「有老師記錄了關懷」，但看不到主題/內容 (個人隱私)"""
+    login("teacher1")
+    res = add(client, "S112001", topic="生活", content="家裡經濟狀況不好，需要轉介獎助學金")
+    assert res.status_code == 200
+    rid = res.get_json()["data"]["id"]
+
+    login("student1")
+    assert client.get("/api/campus/counseling").status_code == 403
+
+    data = client.get("/api/campus/counseling/mine").get_json()
+    assert data["status"] == "success"
+    mine = next(r for r in data["recent_records"] if r["id"] == rid)
+    assert mine["talk_date"] == "2026-10-12" and mine["counselor_name"] == "彭賓鈺 老師"
+    assert "topic" not in mine and "content" not in mine and "method" not in mine
+    assert all("家裡經濟" not in str(r) and "生活" != r.get("topic") for r in data["recent_records"])
+
+
+def test_other_students_do_not_see_each_others_notices(client, login):
+    login("teacher1")
+    add(client, "S112001")
+    login("student2")
+    data = client.get("/api/campus/counseling/mine").get_json()
+    assert data["recent_records"] == []

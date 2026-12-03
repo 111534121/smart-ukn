@@ -2263,6 +2263,7 @@
             await loadPersonalizedCourses();
             await loadMyApplications();
             loadMyAttendance();
+            loadMyCounseling();
             setupGraduationDashboard();
             await loadEarlyWarning();
             loadSchoolCalendar();
@@ -2888,6 +2889,27 @@
             }
         }
 
+        // 老師新增導生關懷紀錄後，學生鈴鐺知道「有這件事」就好 (只有日期跟記錄老師，主題/內容屬個人隱私不顯示)
+        async function loadMyCounseling() {
+            if (!isStudentLoggedIn()) return;
+            try {
+                const res = await fetch('/api/campus/counseling/mine');
+                const data = await res.json();
+                if (data.status !== 'success') return;
+                const prevIds = new Set((notifSources.counseling?.recent_records || []).map(r => r.id));
+                const fresh = notifSources.counseling
+                    ? (data.recent_records || []).filter(r => r.id != null && !prevIds.has(r.id)) : [];
+                notifSources.counseling = data;
+                renderNotifications();
+                if (fresh.length) toast(`💬 ${fresh[0].counselor_name} 老師跟你記錄了一次關懷`);
+            } catch (e) { /* 離線時不處理 */ }
+        }
+
+        // 學生每 2 分鐘重抓一次：老師剛記了一筆，不用重新整理就會收到通知
+        setInterval(() => {
+            if (isStudentLoggedIn() && document.visibilityState === 'visible') loadMyCounseling();
+        }, 120000);
+
         // 1. 載入當前使用者身分
         async function loadCurrentUser() {
             try {
@@ -3428,6 +3450,7 @@
         const NOTIF_ABSENCE_DAYS = 3;
         const NOTIF_APP_DAYS = 14;
         const NOTIF_CALENDAR_DAYS = 7;
+        const NOTIF_COUNSELING_DAYS = 7;
         const NOTIF_STYLES = {
             urgent: 'bg-rose-50 text-rose-700 border-rose-200',
             warning: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -3541,6 +3564,16 @@
                     title: `${absent ? '被記曠課' : '被記遲到'}：${r.course_name}`,
                     desc: `${String(r.date).slice(5, 10).replace('-', '/')}${r.hours ? `，${r.hours} 小時` : ''}。如果你其實有請假或到課，請儘快找任課老師或生輔組確認。`,
                     time: relativeDayLabel(String(r.date).slice(0, 10)), anchor: 'homeAttendance'
+                });
+            });
+            // 導生關懷紀錄：老師剛記的 (7 天內)，只通知「有這件事」，不顯示主題/內容 (個人隱私)
+            (notifSources.counseling?.recent_records || []).forEach(r => {
+                if (daysAgo(r.talk_date) > NOTIF_COUNSELING_DAYS) return;
+                list.push({
+                    id: `counsel-${r.id}`, level: 'info', icon: '💬',
+                    title: `${r.counselor_name} 老師記錄了一次關懷`,
+                    desc: `${String(r.talk_date).slice(5, 10).replace('-', '/')}，想聊聊可以主動找老師約時間。`,
+                    time: relativeDayLabel(r.talk_date)
                 });
             });
             if (att) {
@@ -4685,7 +4718,7 @@
     <script src="/js/home-portal.js?v=54"></script>
     <script src="/js/campus-access.js?v=52"></script>
     <script src="/js/campus-features.js?v=20261202-nodupe"></script>
-    <script src="/js/campus-life.js?v=20261202-bldcode"></script>
+    <script src="/js/campus-life.js?v=20261203-noclass"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
     <script src="/js/applications.js"></script>
