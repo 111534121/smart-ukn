@@ -2,7 +2,7 @@
 """
 test_sql_merge.py
 驗證 smart_ukn.sql 完整性與 31-1121.sql 資料庫整合驗證：
-1. 資料表數量達到 62 張 (含新增之 course_changes 臨時停課／調課通知表)。
+1. 資料表數量達到 63 張 (含新增之 course_changes 臨時停課／調課通知表、online_systems 學校線上系統清單)。
 2. course_changes 具備完整 15 個欄位、主鍵與班級/日期索引。
 3. 全數 36 條 Foreign Key 外鍵約束 100% 合法，無任何孤立外鍵引用。
 4. 核心業務數據完整性（75 位學生、922 筆學分、161 筆學生紀錄、會議中樞）。
@@ -21,7 +21,7 @@ def test_smart_ukn_sql_structure_and_tables():
     with open(sql_path, "r", encoding="utf-8") as f:
         content = f.read()
 
-    # 1. 驗證資料表總數 62
+    # 1. 驗證資料表總數 63
     create_table_regex = re.compile(
         r'CREATE TABLE (?:IF NOT EXISTS )?`([a-zA-Z0-9_]+)`\s*\((.*?)\)\s*ENGINE',
         re.DOTALL | re.IGNORECASE
@@ -37,7 +37,7 @@ def test_smart_ukn_sql_structure_and_tables():
                 cols.append(line.split("`")[1])
         tables[tbl] = cols
 
-    assert len(tables) == 62, f"預期 62 張資料表，實際為 {len(tables)}"
+    assert len(tables) == 63, f"預期 63 張資料表，實際為 {len(tables)}"
     assert "course_changes" in tables, "smart_ukn.sql 缺少 course_changes 資料表"
 
     # 2. 驗證 course_changes 欄位與索引

@@ -158,6 +158,24 @@ def init_database():
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         """)
 
+        # 7-1. 學校線上系統清單 online_systems (資料用 tools/import_campus_data.py 從校園資料 Excel 匯入)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS `online_systems` (
+              `id` int(11) NOT NULL AUTO_INCREMENT,
+              `name` varchar(100) NOT NULL COMMENT '系統名稱',
+              `office` varchar(100) NOT NULL DEFAULT '' COMMENT '負責單位',
+              `purpose` varchar(255) NOT NULL DEFAULT '' COMMENT '用途',
+              `description` text DEFAULT NULL COMMENT '說明',
+              `url` varchar(500) NOT NULL DEFAULT '' COMMENT '系統網址',
+              `host` varchar(255) NOT NULL DEFAULT '' COMMENT '主機（網域）',
+              `related_feature` varchar(255) NOT NULL DEFAULT '' COMMENT '對應專題功能',
+              `source_url` varchar(500) NOT NULL DEFAULT '' COMMENT '資料來源頁',
+              `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+              PRIMARY KEY (`id`),
+              UNIQUE KEY `uq_online_systems_name` (`name`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        """)
+
         # 8. 建立校規知識庫 knowledge_base
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS `knowledge_base` (

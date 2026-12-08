@@ -78,9 +78,13 @@ def test_submit_rejects_overlapping_dates(client, login):
     assert res.status_code == 400
     assert "不能重複請同樣的日期" in res.get_json()["message"]
     # 日期完全不重疊，可以另外送
-    later_start = (date.today() + timedelta(days=60)).isoformat()
-    later = submit(client, start_date=later_start, end_date=later_start)
-    assert later.status_code == 201
+    # 往後找一天有上課的日子：固定 +60 天可能剛好碰到寒暑假或春節 (例如 12/8 跑 → 2027-02-06 春節)，會被擋成「學校沒有課」
+    for days in range(14, 120):
+        later_start = (date.today() + timedelta(days=days)).isoformat()
+        later = submit(client, start_date=later_start, end_date=later_start)
+        if later.status_code != 400 or "學校沒有課" not in later.get_json()["message"]:
+            break
+    assert later.status_code == 201, later.get_json()
     client.delete(f"/api/student/leave-requests/{later.get_json()['data']['id']}")
 
     # 已退回的假單不擋後續重新送

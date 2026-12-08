@@ -1807,7 +1807,10 @@ INSERT INTO `knowledge_categories` (`category_id`, `category_name`, `icon`, `sor
 (1, '教務學則與選課', '📖', 1),
 (2, '學務生輔與請假', '📝', 2),
 (3, '證照抵免與獎助', '🏆', 3),
-(4, '總務校園與設施', '🏢', 4);
+(4, '總務校園與設施', '🏢', 4),
+(5, '行政法規與秘書', '🏛️', 5),
+(6, '資訊與圖書', '💻', 6),
+(7, '研發與系科', '🔬', 7);
 
 -- --------------------------------------------------------
 
@@ -2050,6 +2053,28 @@ INSERT INTO `notification_log` (`id`, `student_id`, `notify_type`, `ref_key`, `r
 (10, 'S112004', 'scholarship', '10', 'student', '2026-10-14 07:41:55'),
 (11, 'S112005', 'scholarship', '7', 'student', '2026-10-14 07:41:55'),
 (12, 'S112005', 'early_warning', 'critical:113-1', 'student', '2026-10-14 07:41:56');
+
+-- --------------------------------------------------------
+
+--
+-- 資料表結構 `online_systems`
+-- 學校線上系統清單；資料用 tools/import_campus_data.py 從校園資料 Excel 匯入
+--
+
+CREATE TABLE `online_systems` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) NOT NULL COMMENT '系統名稱',
+  `office` varchar(100) NOT NULL DEFAULT '' COMMENT '負責單位',
+  `purpose` varchar(255) NOT NULL DEFAULT '' COMMENT '用途',
+  `description` text DEFAULT NULL COMMENT '說明',
+  `url` varchar(500) NOT NULL DEFAULT '' COMMENT '系統網址',
+  `host` varchar(255) NOT NULL DEFAULT '' COMMENT '主機（網域）',
+  `related_feature` varchar(255) NOT NULL DEFAULT '' COMMENT '對應專題功能',
+  `source_url` varchar(500) NOT NULL DEFAULT '' COMMENT '資料來源頁',
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_online_systems_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='學校線上系統清單 (校園資料 Excel 匯入)';
 
 -- --------------------------------------------------------
 
@@ -4517,7 +4542,7 @@ ALTER TABLE `knowledge_base`
 -- 使用資料表自動遞增(AUTO_INCREMENT) `knowledge_categories`
 --
 ALTER TABLE `knowledge_categories`
-  MODIFY `category_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `category_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- 使用資料表自動遞增(AUTO_INCREMENT) `leave_requests`

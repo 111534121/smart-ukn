@@ -293,6 +293,7 @@ GET,/api/applications/review,/api/applications/review,,線上申請待審清單,
 POST,/api/applications/<int:app_id>/review,/api/applications/999999/review,,審核線上申請 (核准即蓋電子章並送交下一關),401,403,403,403,OK,OK,OK,
 GET,/applications/<int:app_id>/signed,/applications/999999/signed,,蓋好電子章的線上申請表,401,403,OK,OK,OK,OK,OK,學生/家長只能看自己的，老師只能看導師班的 (其他回 404)
 GET,/api/applications/stamp/<code>,/api/applications/stamp/ABC,,線上申請電子章查驗,OK,OK,OK,OK,OK,OK,OK,公開查驗；只回遮蔽後姓名
+GET,/verify/stamp/<code>,/verify/stamp/ABC,,電子章查驗頁 (申請表上的 QR code),OK,OK,OK,OK,OK,OK,OK,公開查驗頁；只顯示遮蔽後姓名，不顯示學號與申請內容
 GET,/api/applications/upload-options,/api/applications/upload-options,,上傳申請表可選的申請項目,OK,OK,OK,OK,OK,OK,OK,
 POST,/api/applications/upload,/api/applications/upload,,上傳自己的申請表（選申請項目，關卡自動排好）,401,403,OK,403,403,403,403,只有學生本人能送出
 GET,/api/applications/<int:app_id>/files/<int:index>,/api/applications/999999/files/0,,下載學生上傳的申請表,401,403,OK,OK,OK,OK,OK,學生/家長只能看自己的，老師只能看導師班的 (其他回 404)

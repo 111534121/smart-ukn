@@ -5401,5 +5401,12 @@ if __name__ == "__main__":
     port = int(os.getenv("PORT", 8080))  # 跟 ngrok 固定網址轉的 port 一致，QR code 才打得開
     # debug 模式下 Flask 重載器會把這支程式跑兩次，只在真正要監聽的那次開 ngrok，避免開出兩個通道
     if not debug or os.getenv("WERKZEUG_RUN_MAIN") == "true":
+        # 組員 pull 下來別人新增的資料表 / 共用資料 (db_migrations/) 自動補進自己的 MySQL，套用前先備份；設 DISABLE_DB_SYNC=1 可關掉
+        if os.getenv("DISABLE_DB_SYNC") != "1":
+            try:
+                import db_sync
+                db_sync.sync()
+            except Exception as e:
+                print(f"⚠️ 資料庫同步失敗（不影響網站啟動）：{e}")
         start_ngrok_tunnel(port)
     app.run(host=os.getenv("HOST", "0.0.0.0"), port=port, debug=debug)

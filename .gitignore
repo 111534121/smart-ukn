@@ -26,3 +26,6 @@ tools/weekly_log_draft.json
 
 # 執行時產生的 log 檔 (只留在自己電腦)
 *.log
+
+# 匯入校園資料的紀錄檔 (含新增的 id，用來復原本機資料，不用上傳)
+tools/import_logs/

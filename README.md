@@ -15,6 +15,8 @@
          前端用 fetch('/api/...') 呼叫後端
 ③ 資料：MySQL 資料庫 smart_ukn（結構在 smart_ukn.sql、init_db.py）
          MySQL 沒開時自動改用示範資料；部分新功能存在 data/campus_store.json
+         組員改的資料庫放 db_migrations/，開 app.py 時自動補進自己的 MySQL
+         （改資料庫一定要加更新檔，見 docs/資料庫示範匯入說明.md）
 ```
 
 **怎麼從畫面追到程式**：
