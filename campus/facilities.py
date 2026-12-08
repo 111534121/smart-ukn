@@ -51,9 +51,9 @@ ROOMS = [
     {"room_id": "C303", "building": "C", "floor": 3, "name": "C303 普通教室", "capacity": 45, "equipment": ["投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "一般授課教室"},
     {"room_id": "C305", "building": "C", "floor": 3, "name": "C305 電腦教室", "capacity": 48, "equipment": ["電腦 48 台", "廣播教學系統"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "資訊相關課程與體驗營上機教室"},
     {"room_id": "C402", "building": "C", "floor": 4, "name": "C402 階梯教室", "capacity": 120, "equipment": ["投影機", "音響"], "managed_by": "教務處課務組", "apply_at": "行政大樓 2 樓 A201 課務組", "rentable": True, "desc": "大型階梯教室，適合講座、說明會與體驗營開幕"},
-    {"room_id": "LIB201", "building": "LIB", "floor": 2, "name": "資圖 LIB201 討論室", "capacity": 8, "equipment": ["白板", "大螢幕"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "小型討論室，適合分組報告"},
-    {"room_id": "LIB202", "building": "LIB", "floor": 2, "name": "資圖 LIB202 討論室", "capacity": 8, "equipment": ["白板"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "小型討論室"},
-    {"room_id": "LIB301", "building": "LIB", "floor": 3, "name": "資圖 LIB301 多媒體室", "capacity": 30, "equipment": ["投影機", "錄影設備"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "多媒體製作與放映空間"},
+    {"room_id": "LIB201", "building": "D", "floor": 2, "name": "資圖 LIB201 討論室", "capacity": 8, "equipment": ["白板", "大螢幕"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "小型討論室，適合分組報告"},
+    {"room_id": "LIB202", "building": "D", "floor": 2, "name": "資圖 LIB202 討論室", "capacity": 8, "equipment": ["白板"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "小型討論室"},
+    {"room_id": "LIB301", "building": "D", "floor": 3, "name": "資圖 LIB301 多媒體室", "capacity": 30, "equipment": ["投影機", "錄影設備"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "多媒體製作與放映空間"},
     {"room_id": "B101", "building": "B", "floor": 1, "name": "B101 通識教室", "capacity": 80, "equipment": ["投影機"], "managed_by": "通識教育中心", "apply_at": "第二教學大樓 3 樓 B305", "rentable": True, "desc": "通識課程教室，可借用辦大型活動"},
     {"room_id": "B102", "building": "B", "floor": 1, "name": "B102 語言教室", "capacity": 40, "equipment": ["語言教學系統"], "managed_by": "應外科", "apply_at": "第二教學大樓 1 樓應外科辦", "rentable": False, "desc": "語言教學專用教室"},
     {"room_id": "B201", "building": "B", "floor": 2, "name": "B201 通識教室", "capacity": 60, "equipment": ["投影機"], "managed_by": "通識教育中心", "apply_at": "第二教學大樓 3 樓 B305", "rentable": True, "desc": "通識課程教室"},
@@ -84,7 +84,7 @@ TEACHER_OFFICES = [
     {"name": "嚴竹華", "title": "副教授兼科主任", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "分機 280 / 286", "email": "echoyan@ukn.edu.tw", "office_hours": [{"weekday": 1, "start": "13:20", "end": "15:10"}]},
     {"name": "朱錦文", "title": "副教授", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 294", "email": "winnie@ukn.edu.tw", "office_hours": [{"weekday": 5, "start": "10:30", "end": "12:20"}]},
     {"name": "益西曲珍", "title": "助理教授級專業技術人員", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 280 / 289", "email": "amy0718@ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "10:30", "end": "12:20"}]},
-    {"name": "李栢松", "title": "專任教師兼資訊組組長", "dept": "資訊管理科", "unit": "資訊暨圖書中心", "office": "圖書館資訊組", "building": "LIB", "floor": 1, "ext": "分機 375", "email": "jacklee521@ukn.edu.tw", "office_hours": [{"weekday": 4, "start": "10:30", "end": "12:20"}]},
+    {"name": "李栢松", "title": "專任教師兼資訊組組長", "dept": "資訊管理科", "unit": "資訊暨圖書中心", "office": "圖書館資訊組", "building": "D", "floor": 1, "ext": "分機 375", "email": "jacklee521@ukn.edu.tw", "office_hours": [{"weekday": 4, "start": "10:30", "end": "12:20"}]},
     {"name": "楊景琦", "title": "副教授", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 289", "email": "yang@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}]},
     {"name": "李岳倫", "title": "講師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 281", "email": "", "office_hours": []},
     # 資訊管理科 — 兼任教師（聯絡窗口：資管科辦公室，分機 282）
@@ -137,7 +137,7 @@ TEACHER_OFFICES = [
 
 LOCKER_AREAS = [
     {"area": "第一教學大樓 1F 走廊", "building": "C", "rows": 4, "cols": 10, "fee": 300},
-    {"area": "圖書館 B1", "building": "LIB", "rows": 3, "cols": 8, "fee": 200},
+    {"area": "圖書館 B1", "building": "D", "rows": 3, "cols": 8, "fee": 200},
 ]
 LOCKER_HOLD_DAYS = 3  # 線上保留後需在幾天內到現場繳費
 
