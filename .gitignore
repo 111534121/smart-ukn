@@ -29,3 +29,5 @@ tools/weekly_log_draft.json
 
 # 匯入校園資料的紀錄檔 (含新增的 id，用來復原本機資料，不用上傳)
 tools/import_logs/
+# db_migrations/data 是資料庫更新檔要用的資料，一定要上傳 (上面的 data/ 規則會誤擋)
+!db_migrations/data/
