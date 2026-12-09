@@ -1607,7 +1607,6 @@ def delete_synonym(synonym_id):
 # 1. 系統安全稽核日誌 (audit_logs)
 # -------------------------------------------------------------------------
 @bp.route("/api/admin/core/audit-logs", methods=["GET"])
-@bp.route("/api/admin/audit-logs", methods=["GET"])
 @admin_required
 def list_audit_logs():
     table_filter = request.args.get("table_name")
@@ -1699,7 +1698,6 @@ def list_search_logs():
 # 3. 未匹配紀錄 (unmatched_queries)
 # -------------------------------------------------------------------------
 @bp.route("/api/admin/core/unmatched-queries", methods=["GET"])
-@bp.route("/api/admin/unmatched-queries", methods=["GET"])
 @staff_admin_required
 def list_unmatched_queries():
     status = request.args.get("status")
@@ -1713,7 +1711,6 @@ def list_unmatched_queries():
     return jsonify({"status": "success", "data": queries, "total": len(queries)}), 200
 
 @bp.route("/api/admin/core/unmatched-queries/convert-synonym", methods=["POST"])
-@bp.route("/api/admin/unmatched-queries/convert-synonym", methods=["POST"])
 @staff_admin_required
 def convert_unmatched_to_synonym():
     data = request.get_json() or {}
@@ -1809,7 +1806,6 @@ def update_unmatched_status(query_id):
 # 4. 訪客登記日誌 (visitor_logs)
 # -------------------------------------------------------------------------
 @bp.route("/api/admin/core/visitor-logs", methods=["GET"])
-@bp.route("/api/admin/visitor-logs", methods=["GET"])
 @staff_admin_required
 def list_visitor_logs():
     try:
@@ -1830,7 +1826,6 @@ def list_visitor_logs():
     return jsonify({"status": "success", "data": logs, "total": len(logs)}), 200
 
 @bp.route("/api/admin/core/visitor-logs/export.csv", methods=["GET"])
-@bp.route("/api/admin/visitor-logs/export.csv", methods=["GET"])
 @staff_admin_required
 def export_visitor_logs():
     logs = admin_db.query_db("SELECT * FROM visitor_logs ORDER BY log_id DESC")

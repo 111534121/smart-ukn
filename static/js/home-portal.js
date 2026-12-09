@@ -69,7 +69,7 @@ async function searchPortal(event) {
     const matches = text => String(text || '').toLocaleLowerCase().includes(q);
     // Fetch on demand; never persist search results or personal announcements in browser storage.
     const responses = await Promise.allSettled([
-        api('/api/campus/announcements'), api('/api/links'), api('/api/search',{json:{query}})
+        api('/api/campus/announcements'), api('/api/links?with_systems=1'), api('/api/search',{json:{query}})
     ]);
     if (sequence !== portalSearchSequence) return;
     const blocks = [];

@@ -7,7 +7,7 @@
 檢查項目：
   1. 目前分支與未存檔的修改
   2. Python 語法 (所有 .py 能不能編譯)
-  3. JavaScript 語法 (static/ 底下的 .js，電腦有裝 Node.js 才檢查)
+  3. JavaScript 語法 (static/ 底下的 .js；沒裝 Node.js 時借用 VS Code 內建的)
   4. 合併前常見錯誤：殘留的衝突標記 (<<<<<<<)、.env 被加入 git、改了網頁卻沒更新 sw.js 快取版本
   5. pytest 自動測試 (tests/ 底下全部)
   6. 全站功能檢測 self_check.py (60 項，--quick 時略過)
@@ -89,10 +89,11 @@ def check_python_syntax():
 
 
 def check_js_syntax():
-    node = shutil.which("node")
+    from js_runtime import find_node
+    node = find_node()
     js = list(files(".js", "static"))
     if not node:
-        return {"name": "JavaScript 語法", "ok": None, "summary": "電腦沒有安裝 Node.js，略過", "details": []}
+        return {"name": "JavaScript 語法", "ok": None, "summary": "電腦沒有安裝 Node.js 也沒有 VS Code，略過", "details": []}
     bad = []
     for path in js:
         code, out = run([node, "--check", path], timeout=60)

@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const elements = new Map();
-const el = id => {if(!elements.has(id)) elements.set(id,{textContent:'',innerHTML:'',disabled:true,hidden:false,addEventListener(){},showModal(){this.open=true},close(){this.open=false}});return elements.get(id)};
+const el = id => {if(!elements.has(id)) elements.set(id,{textContent:'',innerHTML:'',disabled:true,hidden:false,classList:{add(){},remove(){},toggle(){},contains(){return false}},setAttribute(){},addEventListener(){},showModal(){this.open=true},close(){this.open=false}});return elements.get(id)};
 const events={};
 const ctx=vm.createContext({console,window:{addEventListener:(name,fn)=>events[name]=fn,matchMedia:()=>({matches:false})},navigator:{userAgent:'iPhone',platform:'iPhone'},document:{getElementById:el},escapeHtml:s=>String(s??'').replaceAll('<','&lt;').replaceAll('"','&quot;'),api:async()=>({ready:false})});
 vm.runInContext(fs.readFileSync('static/js/campus-access.js','utf8'),ctx);

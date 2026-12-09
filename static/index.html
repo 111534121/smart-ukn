@@ -2338,7 +2338,7 @@
         async function loadStudentLinks() {
             const grid = document.getElementById('studentLinksGrid');
             try {
-                const res = await fetch('/api/links');
+                const res = await fetch('/api/links?with_systems=1');
                 const data = await res.json();
                 if (!res.ok || data.status === 'error') throw new Error(data.message || '連結讀取失敗');
                 studentLinksCache = data.data || [];

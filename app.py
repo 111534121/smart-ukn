@@ -3603,12 +3603,69 @@ def parse_link_payload(data, categories):
         "todo": str(data.get("todo", "")).strip()
     }, None
 
+# 校方「線上系統」清單 (db_migrations 匯入的 online_systems 表，33 個) 併進「常用系統」，
+# 兩邊網址相同的只留 links.json 那筆 (那邊有手寫說明)；連不到 MySQL 時改讀同一份匯入資料，示範模式也看得到。
+# 這些是唯讀的：id 從 OFFICIAL_LINK_ID_BASE 起跳，後台編輯/刪除只針對 links.json。
+OFFICIAL_LINK_ID_BASE = 10000
+OFFICIAL_SYSTEMS_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "db_migrations", "data", "0002_campus_data.json")
+
+
+def _official_link_category(row):
+    text = f"{row.get('name', '')} {row.get('office', '')} {row.get('purpose', '')} {row.get('description', '')}"
+    for words, key in ((("新生",), "freshman"), (("宿舍", "住宿"), "dorm"), (("實習", "證照", "證書", "工讀", "競賽"), "career"),
+                       (("會計", "付款", "學雜費", "減免", "助學"), "finance"), (("請假", "學務", "遺失", "報修", "總務", "勞作", "服務學習", "班會"), "life")):
+        if any(w in text for w in words):
+            return key
+    return "study"
+
+
+def _link_key(url):
+    return re.sub(r"^https?://", "", str(url or "").strip().lower()).rstrip("/")
+
+
+def load_official_systems():
+    rows = None
+    conn = get_db_connection()
+    if conn:
+        try:
+            cursor = conn.cursor(dictionary=True)
+            cursor.execute("SELECT id, name, office, purpose, description, url FROM online_systems ORDER BY id")
+            rows = cursor.fetchall()
+        except Exception:
+            rows = None  # 還沒套用 db_migrations 的資料庫沒有這張表
+        finally:
+            conn.close()
+    if rows is None:
+        try:
+            with open(OFFICIAL_SYSTEMS_JSON, encoding="utf-8") as f:
+                rows = [{"id": i, **r} for i, r in enumerate(json.load(f).get("online_systems", []), start=1)]
+        except (OSError, ValueError):
+            rows = []
+    return rows
+
+
+def merged_quick_links(data):
+    seen = {_link_key(l.get("url")) for l in data["links"]}
+    merged = list(data["links"])
+    for row in load_official_systems():
+        key = _link_key(row.get("url"))
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        desc = " · ".join(v for v in (row.get("office"), row.get("purpose"), row.get("description")) if v)
+        merged.append({"id": OFFICIAL_LINK_ID_BASE + int(row["id"]), "category": _official_link_category(row), "title": row["name"],
+                       "description": desc, "url": row["url"], "group": "", "official": True})
+    return merged
+
+
 @app.route("/api/links", methods=["GET", "POST"])
 @write_roles_required("管理員", "行政人員")
 def manage_quick_links():
     if request.method == "GET":
         data = load_quick_links()
-        return jsonify({"status": "success", "categories": data["categories"], "data": data["links"]}), 200
+        # ?with_systems=1：學生「常用系統」與首頁搜尋用，多併入校方線上系統清單；後台編輯頁不帶，只看得到可以改的 links.json
+        links = merged_quick_links(data) if request.args.get("with_systems") == "1" else data["links"]
+        return jsonify({"status": "success", "categories": data["categories"], "data": links}), 200
     with links_lock:
         data = load_quick_links()
         item, error = parse_link_payload(request.get_json(silent=True) or {}, data["categories"])
@@ -5312,6 +5369,28 @@ app.register_blueprint(admin_core_bp)
 # 14. 伺服器主入口
 # ==========================================
 
+def acquire_single_instance(port):
+    """同一個 port 只准開一個網站。
+    兩個視窗同時跑 app.py 時 (例如 VS Code 按了執行、終端機又打了一次)，Windows 會讓兩個都佔住 8080，
+    還會各開一個 ngrok 搶同一個固定網址，ngrok 就對所有人回 400 (ERR_NGROK_6030)，QR code 全部打不開。
+    用一個檔案鎖擋掉第二個：拿不到鎖就印出原因並結束。成功時回傳鎖的檔案物件，要一直留著不能關。"""
+    data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    os.makedirs(data_dir, exist_ok=True)
+    lock = open(os.path.join(data_dir, f".app_{port}.lock"), "a+")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        lock.close()
+        return None
+    return lock
+
+
 def start_ngrok_tunnel(port):
     """自動開 ngrok 公開通道，並把網址寫進 PUBLIC_SITE_URL，讓「加入主畫面」等分享功能自動抓到最新公開網址。
     找不到 ngrok 執行檔、已經有人開著、或連不上時都安靜略過，絕不影響本機伺服器正常啟動。
@@ -5401,6 +5480,11 @@ if __name__ == "__main__":
     port = int(os.getenv("PORT", 8080))  # 跟 ngrok 固定網址轉的 port 一致，QR code 才打得開
     # debug 模式下 Flask 重載器會把這支程式跑兩次，只在真正要監聽的那次開 ngrok，避免開出兩個通道
     if not debug or os.getenv("WERKZEUG_RUN_MAIN") == "true":
+        _instance_lock = acquire_single_instance(port)
+        if _instance_lock is None:
+            print(f"⛔ port {port} 已經有一個 Smart UKN 在跑了，這個視窗不再重複開 (重複開會讓公開網址 QR code 全部變成 400)")
+            print("   要重開請先關掉原本那個視窗；真的要同時開第二個，請改用 PORT=別的號碼")
+            sys.exit(1)
         # 組員 pull 下來別人新增的資料表 / 共用資料 (db_migrations/) 自動補進自己的 MySQL，套用前先備份；設 DISABLE_DB_SYNC=1 可關掉
         if os.getenv("DISABLE_DB_SYNC") != "1":
             try:
