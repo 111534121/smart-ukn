@@ -232,7 +232,7 @@ def checklist_detail(c):
         "office_location": c.get("office_location", ""),
         "office_hours": c.get("office_hours", ""),
         "contact_phone": c.get("contact_phone", ""),
-        "required_docs": [d.strip() for d in re.split(r"[、,，;；]", c.get("required_docs") or "") if d.strip()],
+        "required_docs": [d.strip() for d in re.split(r"[、,，;；]", str(c.get("required_docs") or "")) if d.strip()],
         "steps": c.get("steps_json") or [],
         "form_download_url": c.get("form_download_url") or "",
         "system_url": c.get("system_url") or "",

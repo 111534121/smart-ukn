@@ -4229,6 +4229,7 @@
                 auditCache = data.data || [];
                 // 篩選選單只列出有紀錄的資料類別
                 const filter = document.getElementById('auditTableFilter');
+                if (!filter) return;  // 這段是舊版，實際由 /js/admin-core.js 的 loadAuditLogs 接手
                 const current = filter.value;
                 const tables = [...new Set(auditCache.map(l => l.table_name))];
                 filter.innerHTML = '<option value="">全部資料</option>' + tables.map(t =>
@@ -4352,8 +4353,8 @@
         }
 
         function renderAuditLogs() {
-            const tableFilter = document.getElementById('auditTableFilter').value;
-            const actionFilter = document.getElementById('auditActionFilter').value;
+            const tableFilter = document.getElementById('auditTableFilter')?.value || '';
+            const actionFilter = document.getElementById('auditActionFilter')?.value || '';
             const rows = auditCache.filter(l => (!tableFilter || l.table_name === tableFilter) && (!actionFilter || l.action === actionFilter));
             const tbody = document.getElementById('auditTableBody');
             if (!rows.length) {

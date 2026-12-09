@@ -358,10 +358,10 @@ def list_users():
 def create_user():
     import re
     data = request.get_json(silent=True) or {}
-    username = (data.get("username") or "").strip()
-    password = (data.get("password") or "").strip()
+    username = str(data.get("username") or "").strip()
+    password = str(data.get("password") or "").strip()
     role_raw = data.get("role")
-    full_name = (data.get("full_name") or "").strip()
+    full_name = str(data.get("full_name") or "").strip()
 
     if not username or not full_name:
         return jsonify({"status": "error", "message": "帳號名稱與姓名為必填欄位"}), 400
@@ -382,7 +382,7 @@ def create_user():
             "message": f"不支援或非法的身分角色類型：{role}。合法角色為：系統管理員、行政人員、住宿管理員、老師、學生、家長"
         }), 400
 
-    office = (data.get("office") or "").strip()[:100]
+    office = str(data.get("office") or "").strip()[:100]
     permissions = _sanitize_permissions(role, data.get("permissions"))
     is_active = 0 if data.get("is_active") in (0, "0", False, "false") else 1
     
@@ -712,7 +712,7 @@ def query_user_credentials():
 def reset_user_password(user_id):
     """管理員重設使用者密碼：可選擇一鍵恢復系統預設密碼 (123456) 或指定新密碼（6～100 字元）。"""
     data = request.get_json(silent=True) or {}
-    custom_pwd = (data.get("new_password") or "").strip()
+    custom_pwd = str(data.get("new_password") or "").strip()
     mode = data.get("mode", "custom" if custom_pwd else "default")
 
     target = admin_db.query_one("SELECT user_id, username, role, full_name, is_active FROM users WHERE user_id = %s", (user_id,))
@@ -851,9 +851,9 @@ def list_departments():
 def create_department():
     import re
     data = request.get_json(silent=True) or {}
-    dept_id = (data.get("dept_id") or "").strip().upper()
-    dept_name = (data.get("dept_name") or "").strip()
-    college_name = (data.get("college_name") or "").strip()
+    dept_id = str(data.get("dept_id") or "").strip().upper()
+    dept_name = str(data.get("dept_name") or "").strip()
+    college_name = str(data.get("college_name") or "").strip()
 
     if not dept_id or not dept_name or not college_name:
         return jsonify({"status": "error", "message": "科系代碼、科系名稱與學院名稱皆為必填"}), 400
@@ -1016,8 +1016,8 @@ def list_course_map():
 def create_course():
     import re
     data = request.get_json(silent=True) or {}
-    course_id = (data.get("course_id") or "").strip().upper()
-    course_name = (data.get("course_name") or "").strip()
+    course_id = str(data.get("course_id") or "").strip().upper()
+    course_name = str(data.get("course_name") or "").strip()
     try:
         credits = int(data.get("credits") if data.get("credits") is not None else 2)
         semester_hours = float(data.get("semester_hours") if data.get("semester_hours") is not None else credits)
@@ -1029,9 +1029,9 @@ def create_course():
 
     prerequisite_id = (str(data.get("prerequisite_id")).strip().upper() or None) if data.get("prerequisite_id") is not None else None
     is_required = 1 if data.get("is_required", True) else 0
-    course_type = (data.get("course_type") or "專業必修").strip()
-    dept_id = (data.get("dept_id") or "CS").strip().upper()
-    semester_suggest = (data.get("semester_suggest") or "大一上").strip()
+    course_type = str(data.get("course_type") or "專業必修").strip()
+    dept_id = str(data.get("dept_id") or "CS").strip().upper()
+    semester_suggest = str(data.get("semester_suggest") or "大一上").strip()
     description = (str(data.get("description")).strip() or None) if data.get("description") is not None else None
 
     if not course_id or not course_name:
@@ -1111,9 +1111,9 @@ def update_course(course_id):
             return jsonify({"status": "error", "message": f"找不到指定的先修科目代碼「{prerequisite_id}」"}), 400
 
     is_required = 1 if data.get("is_required", before["is_required"]) else 0
-    course_type = (data.get("course_type") or before["course_type"]).strip()
-    dept_id = (data.get("dept_id") or before["dept_id"]).strip().upper()
-    semester_suggest = (data.get("semester_suggest") or before["semester_suggest"]).strip()
+    course_type = str(data.get("course_type") or before["course_type"]).strip()
+    dept_id = str(data.get("dept_id") or before["dept_id"]).strip().upper()
+    semester_suggest = str(data.get("semester_suggest") or before["semester_suggest"]).strip()
     description = (str(data.get("description")).strip() or None) if data.get("description") is not None else before.get("description")
 
     admin_db.execute_db("""
@@ -1201,7 +1201,7 @@ def _validate_grad_req_values(data, defaults=None):
     if (major_required + major_elective + general_req) > total_credits:
         return None, f"防呆檢查：專業必修({major_required}) + 專業選修({major_elective}) + 通識學分({general_req}) 的加總({major_required + major_elective + general_req}) 不可大於畢業總學分要求({total_credits})"
 
-    english_name = (data.get("english_threshold_name") if data.get("english_threshold_name") is not None else defaults.get("english_threshold_name", "多益 550 分或通過進階英文檢定")).strip()
+    english_name = str(data.get("english_threshold_name") if data.get("english_threshold_name") is not None else defaults.get("english_threshold_name", "多益 550 分或通過進階英文檢定")).strip()
     if not english_name:
         return None, "語文檢定門檻說明不可為空白"
 
@@ -1230,7 +1230,7 @@ def list_graduation_requirements():
 @staff_admin_required
 def create_graduation_requirement():
     data = request.get_json(silent=True) or {}
-    dept_id = (data.get("dept_id") or "").strip().upper()
+    dept_id = str(data.get("dept_id") or "").strip().upper()
     if not dept_id:
         return jsonify({"status": "error", "message": "必須選擇所屬科系"}), 400
 
@@ -1292,7 +1292,7 @@ def update_graduation_requirement(req_id):
     if not before:
         return jsonify({"status": "error", "message": "找不到該畢業門檻設定"}), 404
 
-    dept_id = (data.get("dept_id") or before["dept_id"]).strip().upper()
+    dept_id = str(data.get("dept_id") or before["dept_id"]).strip().upper()
     vals, err = _validate_grad_req_values(data, before)
     if err:
         return jsonify({"status": "error", "message": err}), 400
@@ -1355,8 +1355,8 @@ def list_knowledge_categories():
 @staff_admin_required
 def create_knowledge_category():
     data = request.get_json(silent=True) or {}
-    category_name = (data.get("category_name") or "").strip()
-    icon = (data.get("icon") or "📖").strip() or "📖"
+    category_name = str(data.get("category_name") or "").strip()
+    icon = str(data.get("icon") or "📖").strip() or "📖"
     try:
         sort_order = int(data.get("sort_order", 1))
     except (ValueError, TypeError):
@@ -1397,8 +1397,8 @@ def update_knowledge_category(category_id):
     if not before:
         return jsonify({"status": "error", "message": "找不到該規章分類"}), 404
 
-    category_name = (data.get("category_name") if data.get("category_name") is not None else before["category_name"]).strip()
-    icon = (data.get("icon") if data.get("icon") is not None else before["icon"]).strip() or "📖"
+    category_name = str(data.get("category_name") if data.get("category_name") is not None else before["category_name"]).strip()
+    icon = str(data.get("icon") if data.get("icon") is not None else before["icon"]).strip() or "📖"
     try:
         sort_order = int(data.get("sort_order", before["sort_order"]))
     except (ValueError, TypeError):
@@ -1494,8 +1494,8 @@ def list_synonyms():
 @staff_admin_required
 def create_synonym():
     data = request.get_json(silent=True) or {}
-    user_keyword = (data.get("user_keyword") or "").strip()
-    official_term = (data.get("official_term") or "").strip()
+    user_keyword = str(data.get("user_keyword") or "").strip()
+    official_term = str(data.get("official_term") or "").strip()
     category_id = data.get("category_id")
     if category_id:
         try:
@@ -1546,8 +1546,8 @@ def update_synonym(synonym_id):
     if not before:
         return jsonify({"status": "error", "message": "找不到該同義詞項目"}), 404
 
-    user_keyword = (data.get("user_keyword") if data.get("user_keyword") is not None else before["user_keyword"]).strip()
-    official_term = (data.get("official_term") if data.get("official_term") is not None else before["official_term"]).strip()
+    user_keyword = str(data.get("user_keyword") if data.get("user_keyword") is not None else before["user_keyword"]).strip()
+    official_term = str(data.get("official_term") if data.get("official_term") is not None else before["official_term"]).strip()
     category_id = data.get("category_id", before["category_id"])
     if category_id:
         try: category_id = int(category_id)
@@ -1715,8 +1715,8 @@ def list_unmatched_queries():
 def convert_unmatched_to_synonym():
     data = request.get_json() or {}
     query_id = data.get("query_id")
-    user_keyword = data.get("user_keyword", "").strip()
-    official_term = data.get("official_term", "").strip()
+    user_keyword = str(data.get("user_keyword") or "").strip()
+    official_term = str(data.get("official_term") or "").strip()
     category_id = data.get("category_id")
     if category_id:
         try: category_id = int(category_id)
@@ -1778,7 +1778,7 @@ def convert_unmatched_to_synonym():
 @staff_admin_required
 def update_unmatched_status(query_id):
     data = request.get_json() or {}
-    new_status = data.get("status", "待處理").strip()
+    new_status = str(data.get("status") or "待處理").strip()
     if new_status == "已新增法規":
         new_status = "已建條文"
     allowed_statuses = {"待處理", "已轉同義詞", "已建條文", "已忽略"}

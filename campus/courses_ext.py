@@ -130,7 +130,8 @@ def my_plan():
 @require("學生")
 def save_my_plan():
     """儲存前再檢查一次：有擋修、已及格、衝堂、同一門課兩班、超過學分上限就不給存"""
-    ids = [str(x) for x in (request.get_json(silent=True) or {}).get("offering_ids") or []]
+    raw = (request.get_json(silent=True) or {}).get("offering_ids")
+    ids = [str(x) for x in raw] if isinstance(raw, list) else []
     if not ids:
         return error("請至少選擇一門課")
     passed, failed, _ = student_passed_ids()
@@ -163,7 +164,8 @@ def block_reason(o, passed):
 def check_plan():
     """檢查選課清單。登入學生自動帶入已修成績；未登入可傳 passed_course_ids 模擬。"""
     data = request.get_json(silent=True) or {}
-    chosen_ids = [str(x) for x in data.get("offering_ids", [])]
+    raw = data.get("offering_ids")
+    chosen_ids = [str(x) for x in raw] if isinstance(raw, list) else []
     if not chosen_ids:
         return error("請至少選擇一門課")
     passed, failed, from_record = student_passed_ids()

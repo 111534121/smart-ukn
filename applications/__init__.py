@@ -484,7 +484,8 @@ def submit_application():
             return _error("找不到該申辦項目", 404)
         code, tpl = template_for_item(item)
 
-    given = data.get("fields") or {}
+    given = data.get("fields")
+    given = given if isinstance(given, dict) else {}
     fields, missing = {}, []
     for f in [c for c in COMMON_FIELDS if not c.get("auto")] + tpl["fields"]:
         value = str(given.get(f["key"]) or "").strip()

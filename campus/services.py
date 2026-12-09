@@ -106,7 +106,8 @@ def prefs():
         if request.method == "PUT":
             # 只更新有送來的欄位，置頂與網站導覽分開存不會互相蓋掉
             if "pinned" in data:
-                mine["pinned"] = [str(p)[:40] for p in data["pinned"] or []][:12]
+                pinned = data["pinned"] if isinstance(data["pinned"], list) else []
+                mine["pinned"] = [str(p)[:40] for p in pinned][:12]
             if "tour_seen" in data:
                 mine["tour_seen"] = bool(data["tour_seen"])
             store.save()
@@ -483,6 +484,8 @@ def affairs_mine():
 def affairs_check():
     data = request.get_json(silent=True) or {}
     kind = data.get("kind")
+    if not isinstance(kind, str):
+        return error("請選擇計畫與表單類型")
     project = next((p for p in DEMO_PROJECTS if p["project_id"] == data.get("project_id")
                     and p["owner"] == current_user()["student_id"]), None)
     if kind not in FORM_FIELDS or not project:

@@ -526,7 +526,8 @@ def _init_sqlite_schema_internal(conn):
     try:
         cur.execute("ALTER TABLE deadlines ADD COLUMN semester_week INTEGER DEFAULT 1")
     except Exception as e:
-        print(f"⚠️ 略過（deadlines.semester_week 欄位可能已存在）：{e}")
+        if "duplicate column" not in str(e).lower():  # 欄位已經有了是正常的
+            print(f"⚠️ 略過（deadlines.semester_week）：{e}")
 
     # 18. academic_calendar (學期校曆事項)
     cur.execute("""

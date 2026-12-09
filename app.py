@@ -2235,7 +2235,8 @@ def check_courses_prerequisites():
     if request.method == "POST":
         mode = "manual"
         data = request.get_json(silent=True) or {}
-        passed_ids = {str(cid) for cid in data.get("passed_course_ids", [])}
+        raw_ids = data.get("passed_course_ids")
+        passed_ids = {str(cid) for cid in raw_ids} if isinstance(raw_ids, list) else set()
     else:
         student_id = current_student_id()
         if not student_id:

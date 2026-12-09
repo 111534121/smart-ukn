@@ -43,7 +43,7 @@ URL_PATTERN = re.compile(r"(https?://|www\.|\.(com|net|org|tw|io|xyz)\b)", re.IG
 
 
 def normalize_lang(lang):
-    lang = (lang or "").lower()[:2]
+    lang = (lang if isinstance(lang, str) else "").lower()[:2]
     return lang if lang in LANGS else "zh"
 
 

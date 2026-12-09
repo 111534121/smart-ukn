@@ -2641,6 +2641,11 @@
         </div>
     </div>
     <script>
+        // 首頁統計卡改版後有幾張被拿掉了；找不到格子就略過，不要讓整個載入流程中斷 (後面的列表會畫不出來)
+        function setStatText(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value;
+        }
         let rulesCache = [];
         let synonymsCache = [];
         let checklistsCache = [];
@@ -2849,7 +2854,7 @@
                 const res = await fetch('/api/admin/search-feedback/stats');
                 const data = await res.json();
                 if (data.status === 'success') {
-                    document.getElementById('statSatisfaction').textContent = `${data.satisfaction_rate}%`;
+                    setStatText('statSatisfaction', `${data.satisfaction_rate}%`);
                     const tbody = document.getElementById('feedbackAdminTableBody');
                     tbody.innerHTML = '';
                     (data.recent_feedbacks || []).forEach(f => {
@@ -2875,7 +2880,7 @@
                 const res = await fetch('/api/rules');
                 const data = await res.json();
                 rulesCache = data.data || [];
-                document.getElementById('statRules').textContent = rulesCache.length;
+                setStatText('statRules', rulesCache.length);
                 const tbody = document.getElementById('ruleTableBody');
                 tbody.innerHTML = '';
                 rulesCache.forEach(r => {
@@ -2930,7 +2935,7 @@
                 const res = await fetch('/api/checklists');
                 const data = await res.json();
                 checklistsCache = data.data || [];
-                document.getElementById('statChecklists').textContent = checklistsCache.length;
+                setStatText('statChecklists', checklistsCache.length);
                 const tbody = document.getElementById('checklistTableBody');
                 tbody.innerHTML = '';
                 checklistsCache.forEach(c => {
@@ -2956,7 +2961,7 @@
                 const res = await fetch('/api/deadlines');
                 const data = await res.json();
                 deadlinesCache = data.data || [];
-                document.getElementById('statDeadlines').textContent = deadlinesCache.length;
+                setStatText('statDeadlines', deadlinesCache.length);
                 const tbody = document.getElementById('deadlineTableBody');
                 tbody.innerHTML = '';
                 deadlinesCache.forEach(d => {
@@ -3437,6 +3442,7 @@
                 auditCache = data.data || [];
                 // 篩選選單只列出有紀錄的資料類別
                 const filter = document.getElementById('auditTableFilter');
+                if (!filter) return;  // 這段是舊版，實際由 /js/admin-core.js 的 loadAuditLogs 接手
                 const current = filter.value;
                 const tables = [...new Set(auditCache.map(l => l.table_name))];
                 filter.innerHTML = '<option value="">全部資料</option>' + tables.map(t =>
@@ -3560,8 +3566,8 @@
         }
 
         function renderAuditLogs() {
-            const tableFilter = document.getElementById('auditTableFilter').value;
-            const actionFilter = document.getElementById('auditActionFilter').value;
+            const tableFilter = document.getElementById('auditTableFilter')?.value || '';
+            const actionFilter = document.getElementById('auditActionFilter')?.value || '';
             const rows = auditCache.filter(l => (!tableFilter || l.table_name === tableFilter) && (!actionFilter || l.action === actionFilter));
             const tbody = document.getElementById('auditTableBody');
             if (!rows.length) {
@@ -3671,9 +3677,9 @@
 
         async function saveSynonym(e) {
             e.preventDefault();
-            const uk = document.getElementById('sKeyword').value.trim();
-            const ot = document.getElementById('sOfficial').value.trim();
-            const cid = document.getElementById('sCategory').value;
+            const uk = (document.getElementById('sKeyword')?.value || '').trim();
+            const ot = (document.getElementById('sOfficial')?.value || '').trim();
+            const cid = document.getElementById('sCategory')?.value || '';
 
             try {
                 await adminWrite('/api/synonyms', 'POST', { user_keyword: uk, official_term: ot, category_id: cid });
@@ -3930,10 +3936,10 @@
                 const res = await fetch('/api/admin/search-stats');
                 const data = await res.json();
                 if (data.status !== 'success') return;
-                document.getElementById('statWeekSearches').textContent = data.week_search_count;
-                document.getElementById('statWeekSince').textContent = `自 ${data.week_start}（週一）起算`;
-                document.getElementById('statUnmatchedRate').textContent = data.unmatched_rate === null ? '—' : `${data.unmatched_rate}%`;
-                document.getElementById('statUnmatchedDetail').textContent = `查無結果 ${data.week_unmatched_count} / ${data.week_search_count} 次`;
+                setStatText('statWeekSearches', data.week_search_count);
+                setStatText('statWeekSince', `自 ${data.week_start}（週一）起算`);
+                setStatText('statUnmatchedRate', data.unmatched_rate === null ? '—' : `${data.unmatched_rate}%`);
+                setStatText('statUnmatchedDetail', `查無結果 ${data.week_unmatched_count} / ${data.week_search_count} 次`);
             } catch (e) {
                 console.error(e);
             }
@@ -3970,8 +3976,11 @@
         // 以索引取值，避免查詢文字含引號時破壞 onclick 屬性
         function addMissedAsSynonym(idx) {
             openSynonymModal();
-            document.getElementById('sKeyword').value = missedCache[idx].query;
-            document.getElementById('sOfficial').focus();
+            // 同義詞表單改版後欄位叫 mSynUserKeyword / mSynOfficialTerm (舊的 sKeyword 已經不在頁面上，會直接當掉)
+            const kw = document.getElementById('mSynUserKeyword') || document.getElementById('sKeyword');
+            const off = document.getElementById('mSynOfficialTerm') || document.getElementById('sOfficial');
+            if (kw) kw.value = missedCache[idx].query;
+            off?.focus();
         }
 
         function addMissedAsRule(idx) {

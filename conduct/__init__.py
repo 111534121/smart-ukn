@@ -129,7 +129,8 @@ def validate_rules(data):
         "pass_score": _number(data.get("pass_score"), "及格分數", 0, 100),
         "merit_points": {}, "attendance_deduct": {},
     }
-    merits = data.get("merit_points") or {}
+    merits = data.get("merit_points")
+    merits = merits if isinstance(merits, dict) else {}
     for t in MERIT_TYPES:
         rules["merit_points"][t] = _number(merits.get(t), f"{t}每次分數", -30, 30)
     for t in MERIT_TYPES[:3]:
@@ -138,7 +139,8 @@ def validate_rules(data):
     for t in MERIT_TYPES[3:]:
         if rules["merit_points"][t] > 0:
             raise ValueError(f"「{t}」是懲處，分數不能是正的 (請填 0 或負數)")
-    deduct = data.get("attendance_deduct") or {}
+    deduct = data.get("attendance_deduct")
+    deduct = deduct if isinstance(deduct, dict) else {}
     for t in ATTENDANCE_TYPES:
         rules["attendance_deduct"][t] = _number(deduct.get(t, DEFAULT_RULES["attendance_deduct"][t]), f"{t}每節扣分", 0, 10)
     # 辦法新增的項目：後台沒送就用辦法的預設值

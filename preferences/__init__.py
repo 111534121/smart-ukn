@@ -98,6 +98,8 @@ def preferences():
         data = request.get_json(silent=True) or {}
         dept_id = data.get("dept_id") or None
         scope = data.get("content_scope", "all")
+        if (dept_id is not None and not isinstance(dept_id, str)) or not isinstance(scope, str):
+            return jsonify({"status": "error", "message": "科系或內容範圍格式不正確"}), 400
         if dept_id is not None and dept_id not in names:
             return jsonify({"status": "error", "message": "查無此科系"}), 400
         if scope not in SCOPES:

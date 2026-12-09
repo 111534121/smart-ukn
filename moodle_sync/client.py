@@ -26,9 +26,9 @@ def _post(url, fields):
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:
             return json.loads(resp.read().decode("utf-8"))
-    except (urllib.error.URLError, TimeoutError) as e:
+    except OSError as e:  # URLError、逾時、連線被中斷 (ConnectionResetError) 都算網路問題
         raise MoodleError(f"無法連線 Moodle：{e}", "network")
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, UnicodeDecodeError):
         raise MoodleError("Moodle 回傳的資料格式無法解析", "badresponse")
 
 
