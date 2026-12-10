@@ -167,13 +167,73 @@ def build(book):
     return checklist, kb, systems, warn
 
 
+# ---------- 規章內容寫成一句話 (智慧搜尋直接把 content 念給使用者聽) ----------
+# 2026-12-10 以前匯入時是把欄位串成「單位：學務處\n類型：專區頁面\n適用對象：在校生\n對應功能：knowledge_base」，
+# 搜尋結果看起來像資料庫內部格式；db_migrations/0003 會用 prose_from_old() 把舊格式改寫成這裡的一句話。
+FIELD_PREFIXES = ("單位", "類型", "適用對象", "編號", "版本日期", "對應功能")
+# 「對應功能」是 Excel 給工程師看的資料表名稱，只有本站真的有對應功能的才翻成人話告訴使用者
+FEATURE_HINTS = {
+    "leave_requests": "也可以直接在本站「線上請假」辦理。",
+    "facility_booking": "借教室可以直接在本站「教室與櫃子租借」線上看空教室、送出申請。",
+    "online_applications": "本站「行政申請流程」有整理要準備什麼、去哪裡辦。",
+    "checklist_items": "本站「行政申請流程」有整理要準備什麼、去哪裡辦。",
+}
+
+
+def _sentence(text):
+    text = str(text or "").strip()
+    return text if not text or text[-1] in "。！？.!?）)」" else text + "。"
+
+
+def kb_prose(name, unit="", typ="", who="", note="", code="", ver="", feature=""):
+    unit_txt = unit or "承辦單位"
+    if typ == "法規" and not (code or ver) and "｜" in str(note or ""):  # 各處室法規的說明欄常寫「學01-01｜110.11.24」
+        code, _, ver = str(note).partition("｜")
+        code, ver, note = code.strip(), ver.strip(), ""
+    who_txt = f"，適用{who}" if who else ""
+    if code or ver:  # 教務處法規 (有編號、版本日期)
+        extra = "，".join(x for x in (f"編號 {code}" if code else "", f"{ver} 版" if ver else "") if x)
+        text = f"「{name}」是{unit_txt}的{'規定' if typ == '法規' else '法規'}（{extra}）{who_txt}。全文請點下方「原文」。"
+    elif typ == "專區頁面":
+        text = f"「{name}」由{unit_txt}負責{who_txt}。{_sentence(note)}詳細內容請點下方「原文」查看{unit_txt}的專區頁面。"
+    elif typ == "系統":
+        text = f"「{name}」是{unit_txt}的線上系統{who_txt}。{_sentence(note)}請點下方「原文」進入系統。"
+    elif typ == "法規":
+        text = f"「{name}」是{unit_txt}的規定{who_txt}。{_sentence(note)}全文請點下方「原文」。"
+    elif note:  # 辦理須知等：先講怎麼辦，再講誰受理
+        text = f"{_sentence(note)}「{name}」由{unit_txt}受理{who_txt}。"
+    else:
+        text = f"「{name}」由{unit_txt}受理{who_txt}。詳細內容請點下方「原文」。"
+    hints = {FEATURE_HINTS[f] for f in str(feature or "").replace("／", "/").split("/") if f.strip() in FEATURE_HINTS}
+    return text + "".join(sorted(hints))
+
+
+def prose_from_old(content, name):
+    """舊格式 (欄位一行一個) → 一句話；不是舊格式的原樣回傳"""
+    lines = [l.strip() for l in str(content or "").split("\n") if l.strip()]
+    fields, rest = {}, []
+    for line in lines:
+        key, sep, value = line.partition("：")
+        if sep and key in FIELD_PREFIXES:
+            fields[key] = value.strip()
+        else:
+            rest.append(line)
+    if not fields.get("單位") and "對應功能" not in fields:
+        return content
+    if not any(k in fields for k in ("類型", "適用對象", "編號", "版本日期", "對應功能")):
+        # 常見問答：「答案\n單位：xx」→「答案（承辦：xx）」
+        return f"{_sentence(' '.join(rest))}（承辦：{fields['單位']}）" if rest else content
+    return kb_prose(name, fields.get("單位", ""), fields.get("類型", ""), fields.get("適用對象", ""), " ".join(rest),
+                    fields.get("編號", ""), fields.get("版本日期", ""), fields.get("對應功能", ""))
+
+
 def kb_row(category_id, subcategory, name, parts, url, warn, sheet, doc_name=None):
     return {
         "category_id": category_id,
         "subcategory": cut(subcategory, 50, warn, "knowledge_base.subcategory 超過 50 字"),
         "keyword": cut(name, 255, warn, "knowledge_base.keyword 超過 255 字"),
         "official_term": cut(name, 255, warn, "knowledge_base.official_term 超過 255 字"),
-        "content": "\n".join(p for p in parts if p) or name,
+        "content": prose_from_old("\n".join(p for p in parts if p), name) or name,
         "doc_name": cut(doc_name or name, 255, warn, "knowledge_base.doc_name 超過 255 字"),
         "url": cut(url or "", 500, warn, "knowledge_base.url 超過 500 字"),
         "_sheet": sheet,

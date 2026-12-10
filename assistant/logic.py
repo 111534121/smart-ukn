@@ -253,13 +253,20 @@ def local_answer(flows, rules):
         # 沒有對應的申辦流程時，直接把最相關的規定講出來
         main = regs[0]
         content = str(main.get("content") or "")
-        parts.append(f"相關規定是「{main.get('official_term') or main.get('keyword')}」：{content[:150]}{'…' if len(content) > 150 else ''}"
-                     f"（出處《{main.get('doc_name')}》）")
+        title = main.get("official_term") or main.get("keyword") or ""
+        body = f"{content[:150]}{'…' if len(content) > 150 else ''}"
+        # 內容本身已經是「「就學貸款」由學務處負責…」這種完整句子時，不要再加「相關規定是「就學貸款」：」重複一次
+        head = "" if f"「{title}」" in content[:len(title) + 4] else f"相關規定是「{title}」："
+        source = "" if main.get("doc_name") in (None, "", title) else f"（出處《{main.get('doc_name')}》）"
+        parts.append(f"{head}{body}{source}")
     elif regs:
         parts.append(f"相關規定可參考《{regs[0].get('doc_name')}》。")
     if features:
         names = "、".join(f"「{f['official_term']}」" for f in features)
         parts.append(f"也可以直接到本站的{names}辦理或查看。" if (flows or regs) else
                      f"可以直接到本站的{names}：{features[0].get('content')}")
-    parts.append("詳細內容請看下方。" if not flows else "詳細步驟與要準備的文件請看下方。")
+    if flows:
+        parts.append("詳細步驟與要準備的文件請看下方。")
+    elif "請點下方" not in "".join(parts):  # 規章內容已經說了「請點下方「原文」」就不再重複
+        parts.append("詳細內容請看下方。")
     return "".join(parts)

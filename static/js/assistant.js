@@ -225,10 +225,12 @@ function renderAssistantAnswers() {
                     <a href="${escapeHtml(r.url)}" class="block text-xs rounded bg-ukn-50 border border-ukn-200 px-3 py-2 hover:bg-ukn-100"><span class="font-semibold text-ukn-800">${escapeHtml(r.title)} →</span>
                         <p class="text-slate-600 mt-0.5">${escapeHtml(r.excerpt)}</p></a>`).join('')}</div>` : ''}
                 ${a.rules.some(r => !r.feature) ? `<div class="space-y-1.5"><h3 class="text-xs font-bold text-slate-600">相關規章</h3>${a.rules.filter(r => !r.feature).map(r => `
-                    <div class="text-xs rounded bg-slate-50 border border-slate-200 px-3 py-2"><span class="font-semibold text-slate-800">${escapeHtml(r.title)}</span>
-                        <span class="text-slate-500">《${escapeHtml(r.doc_name || '')}》${r.page ? ` 第 ${escapeHtml(r.page)} 頁` : ''}</span>
-                        <p class="text-slate-600 mt-0.5">${escapeHtml(r.excerpt)}</p>
-                        ${r.url ? `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" class="text-ukn-700 hover:underline">原文 ↗</a>` : ''}</div>`).join('')}</div>` : ''}
+                    <div class="flex items-center justify-between gap-2 text-xs rounded bg-slate-50 border border-slate-200 px-3 py-2">
+                        <div class="min-w-0"><span class="font-semibold text-slate-900">${escapeHtml(r.title)}</span>
+                            ${r.doc_name && r.doc_name !== r.title ? `<span class="text-[10px] text-slate-500 border border-slate-200 rounded px-1 ml-1">《${escapeHtml(r.doc_name)}》${r.page > 1 ? ` 第 ${escapeHtml(r.page)} 頁` : ''}</span>` : ''}
+                            <div class="text-slate-600">${escapeHtml(r.excerpt)}</div></div>
+                        ${r.url ? `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2 py-1 rounded bg-ukn-800 text-white font-semibold hover:bg-ukn-900">${/\.pdf($|\?)/i.test(r.url) ? '看 PDF' : '打開原文'} ↗</a>` : ''}
+                    </div>`).join('')}</div>` : ''}
                 ${a.contacts.length ? `<div class="space-y-2 rounded border border-amber-200 bg-amber-50 p-3">
                     <h3 class="text-xs font-bold text-amber-900">🙋 轉交承辦處室</h3>
                     ${a.office_suggested ? `<div class="rounded bg-white border border-amber-300 px-3 py-2 text-sm">
