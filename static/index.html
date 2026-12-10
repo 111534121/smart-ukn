@@ -2493,15 +2493,21 @@
                 c.status = now >= at(c.end_time) ? 'done' : now >= at(c.start_time) ? 'ongoing' : 'upcoming';
             });
         }
-        setInterval(() => {
+        function tickDashboardClock() {
             if (!lastDashboardData || document.hidden) return;
+            // 頁面開著過了一天 (例如昨天打開、今天切回來看)：整份重抓，不然會一直顯示昨天的課表狀態
+            const today = new Date().toLocaleDateString('sv-SE');  // YYYY-MM-DD (本機時間)
+            if (lastDashboardData.now && lastDashboardData.now.slice(0, 10) !== today) { lastDashboardData = null; loadDashboard(); return; }
             const before = lastDashboardData.schedule.classes.map(c => c.status).join();
             refreshClassStatus(lastDashboardData.schedule);
             if (lastDashboardData.schedule.classes.map(c => c.status).join() === before) return;
             // 今天的課全部上完：重新跟伺服器要一次 (會改顯示下一個有課的日子)
             if (lastDashboardData.schedule.is_today && lastDashboardData.schedule.classes.every(c => c.status === 'done')) loadDashboard();
             else renderDashboard(lastDashboardData);
-        }, 30000);
+        }
+        setInterval(tickDashboardClock, 30000);
+        // 手機切到別的 App 再切回來：馬上更新，不用等 30 秒
+        document.addEventListener('visibilitychange', tickDashboardClock);
 
         function renderDashboard(d) {
             lastDashboardData = d;
