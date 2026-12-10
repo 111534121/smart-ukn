@@ -153,8 +153,8 @@ def _rule_payload(score, r):
 def ask():
     data = request.get_json(silent=True) or {}
     question = str(data.get("question", "")).strip()
-    if len(question) < 2:
-        return jsonify({"status": "error", "message": "請描述一下你的狀況，例如「生病不能去上課怎麼辦」"}), 400
+    if not question:
+        return jsonify({"status": "error", "message": "請輸入要找的關鍵字，一個字也可以，例如「假」「獎學」"}), 400
     if len(question) > MAX_QUESTION_LEN:
         return jsonify({"status": "error", "message": f"問題請在 {MAX_QUESTION_LEN} 字以內"}), 400
     # 只有會呼叫 Claude (依用量計費) 時才限制次數；純資料庫比對不花錢，展示時怎麼問都可以
@@ -176,6 +176,8 @@ def ask():
         mode = "claude" if answer else "local"
     if not answer:
         answer = local_answer(flows, rules) if (flows or rules) else ""
+    if found.get("fallback"):
+        answer = f"沒有完全符合「{question}」的項目，下面是名稱最接近的幾個，看看是不是你要找的。" + answer
     if places:
         where = "；".join(f"{p['name']}在{p['where']}" for p in places[:3])
         more = f"（共找到 {len(places)} 個地點）" if len(places) > 3 else ""
@@ -198,6 +200,7 @@ def ask():
         "contacts": [] if matched else contacts,
         "office_suggested": (not matched) and office_hit,
         "places": places,
+        "fallback": bool(found.get("fallback")),
     }), 200
 
 

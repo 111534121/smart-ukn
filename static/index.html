@@ -611,6 +611,10 @@
                     <button type="button" id="campusAccessFab" hidden
                         class="items-center gap-1 text-xs border border-slate-300 text-slate-600 hover:border-ukn-700 hover:text-ukn-800 px-2.5 py-1.5 rounded whitespace-nowrap"
                         title="分享與加入手機主畫面" aria-label="展開分享與加入主畫面">📲<span class="hidden sm:inline">加入主畫面</span></button>
+                    <!-- 重新看網站導覽 (原本在上方工具列，工具列拿掉後導覽說明還寫「上方的 🧭 導覽」，補回入口) -->
+                    <button type="button" id="tourReplayBtn" onclick="startSiteTour()"
+                        class="text-xs border border-slate-300 text-slate-600 hover:border-ukn-700 hover:text-ukn-800 px-2.5 py-1.5 rounded whitespace-nowrap"
+                        title="重新觀看網站導覽" aria-label="重新觀看網站導覽">🧭<span class="hidden sm:inline"> 導覽</span></button>
                     <!-- 字級調整 (無障礙功能，原本在上方工具列，頁首改版後補回入口) -->
                     <button type="button" id="fontSizeBtn" onclick="cycleFontSize()"
                         class="text-xs border border-slate-300 text-slate-600 hover:border-ukn-700 hover:text-ukn-800 px-2.5 py-1.5 rounded whitespace-nowrap"
@@ -2478,7 +2482,30 @@
                 </button>`;
         }
 
+        // 課表的「上課中 / 已下課」原本只在打開頁面時由伺服器算一次，頁面開著就一直停在那個狀態
+        // (上課前打開，上課了還顯示沒標記；下課了也不會變)。改成每 30 秒用現在時間重算一次。
+        let lastDashboardData = null;
+        function refreshClassStatus(schedule) {
+            if (!schedule?.date) return;
+            const now = new Date();
+            const at = hm => new Date(`${schedule.date}T${hm}:00`);
+            schedule.classes.forEach(c => {
+                c.status = now >= at(c.end_time) ? 'done' : now >= at(c.start_time) ? 'ongoing' : 'upcoming';
+            });
+        }
+        setInterval(() => {
+            if (!lastDashboardData || document.hidden) return;
+            const before = lastDashboardData.schedule.classes.map(c => c.status).join();
+            refreshClassStatus(lastDashboardData.schedule);
+            if (lastDashboardData.schedule.classes.map(c => c.status).join() === before) return;
+            // 今天的課全部上完：重新跟伺服器要一次 (會改顯示下一個有課的日子)
+            if (lastDashboardData.schedule.is_today && lastDashboardData.schedule.classes.every(c => c.status === 'done')) loadDashboard();
+            else renderDashboard(lastDashboardData);
+        }, 30000);
+
         function renderDashboard(d) {
+            lastDashboardData = d;
+            refreshClassStatus(d.schedule);
             const hour = Number(d.now.slice(11, 13));
             document.getElementById('dashGreeting').textContent = `${greetingByHour(hour)}，${currentUser.role === '家長' ? '家長' : currentUser.full_name}`;
             document.getElementById('dashSubtitle').textContent =
@@ -4718,7 +4745,7 @@
     <script src="/js/home-portal.js?v=54"></script>
     <script src="/js/campus-access.js?v=52"></script>
     <script src="/js/campus-features.js?v=20261202-nodupe"></script>
-    <script src="/js/campus-life.js?v=20261203-noclass"></script>
+    <script src="/js/campus-life.js?v=20261210-apply"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
     <script src="/js/applications.js"></script>

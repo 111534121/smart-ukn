@@ -179,7 +179,6 @@ function renderScholarships() {
         <button type="button" onclick="filterScholarshipCategory('')" class="text-xs font-bold px-3 py-1.5 rounded-full ${!scholarshipCategory ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">全部</button>
         ${cats.map(c => `<button type="button" onclick="filterScholarshipCategory('${esc(c)}')" class="text-xs font-bold px-3 py-1.5 rounded-full ${scholarshipCategory === c ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${esc(c)}</button>`).join('')}
         </div>` : '';
-    const applyLink = (typeof studentLinksCache !== 'undefined' ? studentLinksCache : []).find(l => l.title.includes('獎助學金線上申請'));
     body.innerHTML = catBar + (scholarshipAuto?.avg != null ? `<div class="md:col-span-2 text-xs text-slate-600 bg-ukn-50 border border-ukn-100 rounded px-3 py-2">已依你的成績自動判斷部分條件（上學期平均 ${scholarshipAuto.avg} 分），其他請自己勾選。</div>` : '') +
         shown.map(s => `
         <div class="rounded border ${s.expired ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-slate-200 bg-white'} p-4 space-y-3" data-sch="${s.id}" id="sch-card-${esc(s.id)}">
@@ -198,7 +197,7 @@ function renderScholarships() {
             <div data-sch-result class="text-sm font-semibold"></div>
             ${s.can_check ? '' : `<div class="text-[11px] text-slate-500">🔒 ${s.expired ? '已截止，條件不能再勾選' : (isLoggedIn() ? '只有學生本人可以勾選條件' : '登入學生帳號才能勾選條件，勾過的會幫你保存')}</div>`}
             ${(s.prepare || []).length ? `<div class="text-xs text-slate-600"><span class="font-semibold text-slate-700">📋 要準備：</span>${s.prepare.map(esc).join('、')}</div>` : ''}
-            ${!s.expired && applyLink && applyLink.url !== '#' ? `<a href="${esc(applyLink.url)}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs bg-ukn-800 text-white rounded px-3 py-1.5">前往線上申請 ↗</a>` : ''}
+            ${!s.expired && (s.apply_url || s.internal_id) ? `<div class="text-[11px] text-slate-500">申請管道：${s.internal_id ? '本系統線上申請（上傳證明文件）' : esc(s.apply_label || '官方申請頁')}</div>` : ''}
         </div>`).join('') +
         '<p class="md:col-span-2 text-[11px] text-slate-400">獎助學金項目為示範資料，實際條件與金額以生輔組或各主辦機關最新公告為準。</p>';
     shown.forEach(s => updateScholarship(s.id));
@@ -231,6 +230,23 @@ async function toggleScholarshipFav(id, on) {
     if (typeof loadScholarshipFavsForHome === 'function') loadScholarshipFavsForHome();
 }
 
+function scholarshipApplyButton(s) {
+    const cls = 'ml-2 inline-flex items-center gap-1 align-middle text-xs font-bold bg-ukn-800 hover:bg-ukn-900 text-white rounded px-3 py-1.5';
+    if (s.internal_id) return `<button type="button" onclick="openInternalScholarshipApply(${Number(s.internal_id)})" class="${cls}">📎 線上申請</button>`;
+    if (s.apply_url) return `<a href="${esc(s.apply_url)}" target="_blank" rel="noopener noreferrer" class="${cls}" title="${esc(s.apply_label || '')}">前往申請 ↗</a>`;
+    return '';
+}
+
+// 本系統可線上申請的獎學金：申請表在本頁上方「系統自動比對」區 (要先通過系統的資格比對才能送件)
+function openInternalScholarshipApply(internalId) {
+    if (!isLoggedIn() || currentUser.role !== '學生') return toast('請先用學生帳號登入，才能線上申請', 'error');
+    const form = document.querySelector(`#scholarshipMatchBody form[onsubmit*="submitScholarshipApply(event, ${internalId})"]`);
+    if (!form) return toast('系統比對你目前還不符合這項獎學金的送件資格 (或已截止)，請看上方「系統自動比對」的說明', 'error');
+    const box = form.closest('details');
+    box.open = true;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
 function updateScholarship(id, save) {
     const card = document.querySelector(`[data-sch="${id}"]`);
     const boxes = [...card.querySelectorAll('[data-crit]')];
@@ -239,6 +255,8 @@ function updateScholarship(id, save) {
     const s = scholarshipData.find(x => String(x.id) === String(id));
     el.className = `text-sm font-semibold ${s && s.expired ? 'text-slate-500' : miss ? 'text-amber-800' : 'text-emerald-700'}`;
     el.textContent = s && s.expired ? (miss ? `已截止（當時還有 ${miss} 項沒勾）` : '已截止') : miss ? `還有 ${miss} 項條件不符合或還沒確認` : '✓ 條件都符合，可以申請！';
+    // 條件都符合：旁邊直接放「前往申請」，不用自己再去找申請入口
+    if (s && !s.expired && !miss) el.insertAdjacentHTML('beforeend', scholarshipApplyButton(s));
     if (!save || !s || !s.can_check) return;
     // 保存勾選：重新整理或重新登入後還在
     const checks = boxes.map(b => b.checked);

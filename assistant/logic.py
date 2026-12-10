@@ -158,11 +158,52 @@ def score_rule(rule, question, terms):
     return score
 
 
+# 只打一兩個字 (「假」「獎學」) 也要找得到東西：名稱 / 內容「包含」這幾個字就算數，
+# 全部都對不上時再退一步，看名稱裡有幾個字跟問題一樣，列出最接近的，不要只回「找不到」讓使用者自己找。
+SHORT_QUERY_LEN = 4
+
+
+def search_core(question):
+    """拿掉「請問、怎麼、申請…」之後剩下的字；全部被拿掉 (例如只打「辦」) 就用原本的字"""
+    q = normalize(question)
+    core = q
+    for w in FILLER:
+        core = core.replace(w, "")
+    return core or q
+
+
+def _flow_text(f):
+    return normalize(f.get("business_name")), normalize(f"{f.get('category_name') or ''}{_steps_text(f)}{f.get('required_docs') or ''}")
+
+
+def _rule_text(r):
+    return (normalize(f"{r.get('keyword') or ''}{r.get('official_term') or ''}{r.get('subcategory') or ''}"),
+            normalize(f"{r.get('content') or ''}{r.get('doc_name') or ''}"))
+
+
+def contains_bonus(title, body, core):
+    """短關鍵字出現在名稱 → 一定列出且排前面；出現在內容 → 也列出"""
+    if not core or len(core) > SHORT_QUERY_LEN:
+        return 0
+    if core in title:
+        return MIN_SCORE + 30 - min(len(title), 20)  # 名稱越短越接近使用者要找的 (「請假」比「請假後補登」前面)
+    if core in body:
+        return MIN_SCORE
+    return 0
+
+
+def char_overlap(title, core):
+    """名稱裡有幾個「問題裡的字」(最後一層備援用)"""
+    return sum(1 for ch in set(core) if ch in title)
+
+
 def retrieve(question, flows, rules, synonyms):
-    """回傳 {terms, flows: [(score, flow)], rules: [(score, rule)]}，皆已依分數排序並過濾"""
+    """回傳 {terms, flows: [(score, flow)], rules: [(score, rule)], fallback}，皆已依分數排序並過濾。
+    fallback=True 表示是「名稱有相同的字」找出來的最接近結果，不是很確定"""
     question = fix_typos(question)
     terms = expand_terms(question, synonyms)
-    scored_rules = sorted(((score_rule(r, question, terms), r) for r in rules), key=lambda x: -x[0])
+    core = search_core(question)
+    scored_rules = sorted(((score_rule(r, question, terms) + contains_bonus(*_rule_text(r), core), r) for r in rules), key=lambda x: -x[0])
     scored_rules = [(s, r) for s, r in scored_rules if s >= MIN_SCORE]
     # 規章與本站功能分開取，兩邊都盡量列出所有可能相關的
     scored_rules = ([x for x in scored_rules if not x[1].get("feature")][:TOP_RULES]
@@ -171,13 +212,24 @@ def retrieve(question, flows, rules, synonyms):
 
     scored_flows = []
     for f in flows:
-        s = score_flow(f, question, terms)
+        s = score_flow(f, question, terms) + contains_bonus(*_flow_text(f), core)
         if f.get("related_kb_id") in matched_rule_ids:
             s += 30  # 命中的規章有對應的申辦流程
         scored_flows.append((s, f))
     scored_flows = sorted(scored_flows, key=lambda x: -x[0])
     scored_flows = [(s, f) for s, f in scored_flows if s >= MIN_SCORE][:TOP_FLOWS]
-    return {"terms": terms, "flows": scored_flows, "rules": scored_rules}
+    fallback = False
+    if not scored_flows and not scored_rules and core and len(core) <= 3:
+        # 最後一層 (只給 1～3 個字的短關鍵字)：名稱裡「每個字都有」就列出來，順序不用一樣。
+        # 「停車」不能配到只有「停」的「停修」；長句子 (「學生證掉了怎麼辦」) 不走這層，
+        # 改由呼叫端建議承辦處室，免得只因為都有「學生」兩個字就列出一堆不相關的
+        need = len(set(core))
+        near_flows = sorted(((char_overlap(_flow_text(f)[0], core), f) for f in flows), key=lambda x: -x[0])
+        near_rules = sorted(((char_overlap(_rule_text(r)[0], core), r) for r in rules), key=lambda x: -x[0])
+        scored_flows = [(n, f) for n, f in near_flows if n >= need][:TOP_FLOWS]
+        scored_rules = [(n, r) for n, r in near_rules if n >= need][:TOP_RULES]
+        fallback = bool(scored_flows or scored_rules)
+    return {"terms": terms, "flows": scored_flows, "rules": scored_rules, "fallback": fallback}
 
 
 def local_answer(flows, rules):

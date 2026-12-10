@@ -247,7 +247,7 @@ def test_assistant_validation_and_rate_limit(client, monkeypatch):
     # 啟用 Claude (依用量計費) 時才限制次數
     monkeypatch.setattr(assistant, "claude_enabled", lambda: True)
     monkeypatch.setattr(assistant, "ask_claude", lambda q, f, r: None)
-    assert client.post("/api/assistant/ask", json={"question": "a"}).status_code == 400
+    assert client.post("/api/assistant/ask", json={"question": "   "}).status_code == 400  # 空白不行；一個字可以 (見 test_short_keyword_search)
     assert client.post("/api/assistant/ask", json={"question": "字" * 201}).status_code == 400
     codes = [client.post("/api/assistant/ask", json={"question": "請假"}).status_code for _ in range(assistant.RATE_LIMIT + 1)]
     assert codes[-1] == 429 and codes[0] == 200
@@ -370,3 +370,18 @@ def test_course_plan_treats_official_names_as_same_course():
     p = Passed({"5341519", "5341519B", "5341521", "5344109"}, course_map)
     assert all(c in p for c in ("EN101", "EN102", "CS101", "CS302"))
     assert "CS301" not in p
+
+
+def test_short_keyword_search(client):
+    """只打一兩個字也要找得到東西，不能叫使用者自己找"""
+    for q in ("假", "宿", "退", "休學", "宿舍"):
+        data = client.post("/api/assistant/ask", json={"question": q}).get_json()
+        assert data["status"] == "success" and data["matched"], q
+        assert data["flows"] or data["rules"], q
+    # 「假」：名稱有「假」的 (請假) 要排在前面
+    data = client.post("/api/assistant/ask", json={"question": "假"}).get_json()
+    names = [f["business_name"] for f in data["flows"]] + [r["title"] for r in data["rules"]]
+    assert any("假" in n for n in names[:3])
+    # 兩個字不能只對上一個字就亂配 (「停車」不能找出只有「停」的「停修」)
+    data = client.post("/api/assistant/ask", json={"question": "停車"}).get_json()
+    assert not any("停修" in f["business_name"] for f in data["flows"])
