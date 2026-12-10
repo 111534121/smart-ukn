@@ -4,6 +4,8 @@ import os
 
 import db_sync
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 
 def test_migration_files_are_numbered_and_unique():
     files = db_sync.migration_files()
@@ -50,3 +52,37 @@ def test_sync_skips_quietly_when_mysql_is_down(monkeypatch):
     logs = []
     assert db_sync.sync(log=logs.append) is None
     assert "MySQL 沒開" in logs[0]
+
+
+def _importer():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("import_campus_data", os.path.join(ROOT, "tools", "import_campus_data.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_kb_prose_reads_like_a_sentence():
+    """匯入的規章內容要是一句人話，不能出現「對應功能：knowledge_base」這種內部欄位"""
+    m = _importer()
+    text = m.prose_from_old("單位：學務處\n類型：專區頁面\n適用對象：在校生\n對應功能：knowledge_base", "就學貸款")
+    assert text.startswith("「就學貸款」由學務處負責") and "knowledge_base" not in text and "對應功能" not in text
+    # 只給教職員的規章不提示學生用的本站功能；Excel 內部備註拿掉
+    staff = m.prose_from_old("單位：人事室\n類型：法規\n適用對象：教職員\n教職員請假，可參考做老師／行政人員請假功能\n對應功能：knowledge_base／leave_requests", "教職員工請假辦法")
+    assert "線上請假" not in staff and "可參考做" not in staff
+    student = m.prose_from_old("單位：學務處\n類型：法規\n適用對象：學生\n生輔-07｜115.01.08\n對應功能：knowledge_base／leave_requests", "學生請假辦法")
+    assert "編號 生輔-07，115.01.08 版" in student and "線上請假" in student
+    assert "見本頁下方" not in m.prose_from_old("單位：人事室\n類型：專區頁面\n適用對象：教職員\n已逐筆展開，見本頁下方", "保險表單")
+    # 不是舊格式的內容原樣保留
+    assert m.prose_from_old("一般的規章內容", "x") == "一般的規章內容"
+
+
+def test_migration_data_files_are_consistent():
+    """0002 的資料檔已經是最新格式；0004 要改的每一筆，改完的內容都在 0002 資料檔裡"""
+    with open(os.path.join(ROOT, "db_migrations", "data", "0002_campus_data.json"), encoding="utf-8") as f:
+        kb = json.load(f)["knowledge_base"]
+    with open(os.path.join(ROOT, "db_migrations", "data", "0004_kb_content_cleanup.json"), encoding="utf-8") as f:
+        changes = json.load(f)["changes"]
+    contents = {(k["keyword"], k["url"]): k["content"] for k in kb}
+    assert not any("對應功能：" in k["content"] for k in kb)
+    assert all(contents[(c["keyword"], c["url"])] == c["to"] for c in changes)

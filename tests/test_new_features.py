@@ -385,3 +385,17 @@ def test_short_keyword_search(client):
     # 兩個字不能只對上一個字就亂配 (「停車」不能找出只有「停」的「停修」)
     data = client.post("/api/assistant/ask", json={"question": "停車"}).get_json()
     assert not any("停修" in f["business_name"] for f in data["flows"])
+
+
+def test_regulation_lookup_does_not_drag_in_features_by_synonym():
+    """找某條規章 (「學生事務會議」) 時，不能因為同義詞「會議→線上會議」就推薦本站的視訊會議"""
+    from assistant import logic
+    rules = [{"id": 1, "keyword": "學生事務會議設置辦法", "official_term": "學生事務會議設置辦法", "subcategory": "法規",
+              "content": "「學生事務會議設置辦法」是學務處的規定。", "doc_name": "學生事務會議設置辦法"},
+             {"id": 2, "feature": True, "keyword": "線上會議", "official_term": "線上會議", "subcategory": "本站功能",
+              "content": "開視訊會議、邀請同學和老師", "doc_name": "本站功能"}]
+    synonyms = {"會議": "線上會議"}
+    found = logic.retrieve("學生事務會議", [], rules, synonyms)
+    assert [r["id"] for _, r in found["rules"]] == [1]
+    # 直接問「會議」還是要推薦線上會議
+    assert 2 in [r["id"] for _, r in logic.retrieve("我要開會議", [], rules, synonyms)["rules"]]

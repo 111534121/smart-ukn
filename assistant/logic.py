@@ -205,6 +205,10 @@ def retrieve(question, flows, rules, synonyms):
     core = search_core(question)
     scored_rules = sorted(((score_rule(r, question, terms) + contains_bonus(*_rule_text(r), core), r) for r in rules), key=lambda x: -x[0])
     scored_rules = [(s, r) for s, r in scored_rules if s >= MIN_SCORE]
+    # 在找某一條規章 (打的字就是規章名稱的一段，例如「學生事務會議」) 時，本站功能不能只靠同義詞配進來：
+    # 同義詞「會議 → 線上會議」會讓所有「XX會議」的規章都冒出「可以到本站線上會議辦理」
+    if len(core) >= 4 and any(core in normalize(f"{r.get('keyword')}{r.get('official_term')}") for _, r in scored_rules if not r.get("feature")):
+        scored_rules = [(s, r) for s, r in scored_rules if not r.get("feature") or score_rule(r, question, []) >= MIN_SCORE]
     # 規章與本站功能分開取，兩邊都盡量列出所有可能相關的
     scored_rules = ([x for x in scored_rules if not x[1].get("feature")][:TOP_RULES]
                     + [x for x in scored_rules if x[1].get("feature")][:TOP_FEATURES])
@@ -261,6 +265,8 @@ def local_answer(flows, rules):
         parts.append(f"{head}{body}{source}")
     elif regs:
         parts.append(f"相關規定可參考《{regs[0].get('doc_name')}》。")
+    said = "".join(parts)
+    features = [f for f in features if f"「{f['official_term']}」" not in said]  # 規章內容已經提過的功能不再講一次
     if features:
         names = "、".join(f"「{f['official_term']}」" for f in features)
         parts.append(f"也可以直接到本站的{names}辦理或查看。" if (flows or regs) else

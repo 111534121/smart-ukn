@@ -180,6 +180,21 @@ FEATURE_HINTS = {
 }
 
 
+# Excel 裡給組員看的整理備註，不是給使用者看的 (例如「已逐筆展開，見本頁下方」「可能可串接或參考」)
+INTERNAL_NOTE_WORDS = ("本頁下方", "已逐筆", "已展開", "可串接", "可參考做", "待確認")
+
+
+def clean_note(note):
+    parts = re.split(r"(?<=[。；;])|，(?=已逐筆|已展開|見本頁|可能可串接)", str(note or ""))
+    return "".join(p for p in parts if p and not any(w in p for w in INTERNAL_NOTE_WORDS)).strip("，、；; ")
+
+
+def for_students(who):
+    """適用對象有學生 (或全校) 才提示本站功能；本站的線上請假、行政申請流程都是給學生用的"""
+    who = str(who or "")
+    return not who or "生" in who or any(w in who for w in ("全校", "校內", "不限"))
+
+
 def _sentence(text):
     text = str(text or "").strip()
     return text if not text or text[-1] in "。！？.!?）)」" else text + "。"
@@ -187,6 +202,7 @@ def _sentence(text):
 
 def kb_prose(name, unit="", typ="", who="", note="", code="", ver="", feature=""):
     unit_txt = unit or "承辦單位"
+    note = clean_note(note)
     if typ == "法規" and not (code or ver) and "｜" in str(note or ""):  # 各處室法規的說明欄常寫「學01-01｜110.11.24」
         code, _, ver = str(note).partition("｜")
         code, ver, note = code.strip(), ver.strip(), ""
@@ -204,7 +220,8 @@ def kb_prose(name, unit="", typ="", who="", note="", code="", ver="", feature=""
         text = f"{_sentence(note)}「{name}」由{unit_txt}受理{who_txt}。"
     else:
         text = f"「{name}」由{unit_txt}受理{who_txt}。詳細內容請點下方「原文」。"
-    hints = {FEATURE_HINTS[f] for f in str(feature or "").replace("／", "/").split("/") if f.strip() in FEATURE_HINTS}
+    hints = {FEATURE_HINTS[f.strip()] for f in str(feature or "").replace("／", "/").split("/")
+             if f.strip() in FEATURE_HINTS} if for_students(who) else set()
     return text + "".join(sorted(hints))
 
 
