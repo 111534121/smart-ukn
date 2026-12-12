@@ -57,6 +57,13 @@ def visits_route():
             return error(f"只能預約未來 {MAX_DAYS_AHEAD} 天內的日期")
         if day.isoweekday() in CLOSED_WEEKDAYS:
             return error("週末不開放校園參觀，請選平日")
+        try:
+            from .calendar_ext import load_holidays
+            holiday = load_holidays(day.year).get(day.isoformat())
+        except Exception:
+            holiday = None
+        if holiday and holiday.get("is_holiday"):
+            return error(f"{day.isoformat()} 是「{holiday.get('name')}」，學校放假不開放參觀，請選其他日期")
         slot = data.get("slot")
         if slot not in SLOTS:
             return error("請選擇時段")
@@ -66,7 +73,10 @@ def visits_route():
             return error("人數須為數字")
         if party_size < 1 or party_size > MAX_PARTY_SIZE:
             return error(f"人數請填 1-{MAX_PARTY_SIZE} 之間的數字")
-        contact_name = str(data.get("contact_name", "")).strip()[:50] or u.get("full_name", "")
+        # 表單沒有另外填聯絡人時用登入 (訪客登記) 的姓名；兩個都是空白才擋
+        contact_name = (str(data.get("contact_name", "")).strip() or str(u.get("full_name") or "").strip())[:50]
+        if not contact_name:
+            return error("請填寫聯絡人姓名")
         contact_phone = str(data.get("contact_phone", "")).strip()[:30]
         digits = re.sub(r"\D", "", contact_phone)
         if not contact_phone or not PHONE_RE.match(contact_phone) or not (8 <= len(digits) <= 15):

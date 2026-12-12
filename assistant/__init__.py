@@ -187,6 +187,10 @@ def ask():
         c = contacts[0]
         answer = (f"資料庫還沒有這件事的申辦流程，這類問題通常由「{c['office']}」承辦（{c['location']}，{c['phone']}），"
                   f"建議直接洽詢。你的問題已經記錄下來，管理員會補上答案。")
+    if not answer:
+        # 不要回空白泡泡：明確說找不到，並提示怎麼換個說法
+        answer = (f"找不到和「{question}」相關的資料，可以換個說法試試看，例如加上「申請」「辦法」「在哪」，"
+                  "或改用更短的關鍵字。你的問題已經記錄下來，管理員會補上答案。")
 
     return jsonify({
         "status": "success",

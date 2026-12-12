@@ -38,6 +38,15 @@ def test_login_rate_limited_after_repeated_failures(client):
     assert still_blocked.status_code == 429
 
 
+def test_login_lockout_only_blocks_that_account(client):
+    """ngrok 公開網址下所有人 IP 相同：一個人把某帳號打錯到上限，其他帳號仍要能登入"""
+    for _ in range(app_module.LOGIN_RATE_LIMIT):
+        client.post("/api/auth/login", json={"username": "student1", "password": "wrong"})
+    assert client.post("/api/auth/login", json={"username": "student1", "password": "123456"}).status_code == 429
+    other = client.post("/api/auth/login", json={"username": "teacher1", "password": "123456"})
+    assert other.status_code == 200, other.get_json()
+
+
 def test_login_success_clears_failure_count(client):
     client.post("/api/auth/login", json={"username": "student1", "password": "wrong"})
     client.post("/api/auth/login", json={"username": "student1", "password": "wrong"})

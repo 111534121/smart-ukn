@@ -2932,7 +2932,7 @@
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">校內分機</label>
-                        <input type="text" id="chkContactPhone" value="(02) 2632-1181 分機 310"
+                        <input type="text" id="chkContactPhone" value="02-2632-1181"
                             class="w-full border rounded p-2">
                     </div>
                     <div>
@@ -3426,20 +3426,20 @@
 
                 const tbody = document.getElementById('unmatchedTableBody');
                 tbody.innerHTML = '';
-                unmatchedCache.forEach(u => {
+                unmatchedCache.forEach((u, idx) => {
                     const tr = document.createElement('tr');
                     tr.className = 'hover:bg-slate-50 transition';
                     tr.innerHTML = `
-                        <td class="p-3 font-mono">${u.query_id}</td>
-                        <td class="p-3 font-bold text-slate-900">${u.query_text}</td>
-                        <td class="p-3"><span class="bg-rose-100 text-rose-800 font-semibold px-2 py-0.5 rounded text-xs">${u.search_count} 次搜尋</span></td>
-                        <td class="p-3 text-xs text-slate-400">${u.last_searched_at || '剛剛'}</td>
-                        <td class="p-3"><span class="text-xs ${u.status === '待處理' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'} font-semibold px-2 py-0.5 rounded">${u.status}</span></td>
+                        <td class="p-3 font-mono">${escapeHtml(u.query_id)}</td>
+                        <td class="p-3 font-bold text-slate-900">${escapeHtml(u.query_text)}</td>
+                        <td class="p-3"><span class="bg-rose-100 text-rose-800 font-semibold px-2 py-0.5 rounded text-xs">${escapeHtml(u.search_count)} 次搜尋</span></td>
+                        <td class="p-3 text-xs text-slate-400">${escapeHtml(u.last_searched_at || '剛剛')}</td>
+                        <td class="p-3"><span class="text-xs ${u.status === '待處理' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'} font-semibold px-2 py-0.5 rounded">${escapeHtml(u.status)}</span></td>
                         <td class="p-3 text-center space-x-1.5">
-                            <button onclick="openConvertModal(${u.query_id}, '${u.query_text}')" class="bg-ukn-800 hover:bg-ukn-700 text-white font-bold px-2.5 py-1 rounded text-xs">
+                            <button onclick="openConvertModal(${Number(u.query_id)}, unmatchedCache[${idx}].query_text)" class="bg-ukn-800 hover:bg-ukn-700 text-white font-bold px-2.5 py-1 rounded text-xs">
                                 轉同義詞
                             </button>
-                            <button onclick="openAddRuleWithKeyword('${u.query_text}')" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold px-2.5 py-1 rounded text-xs">
+                            <button onclick="openAddRuleWithKeyword(unmatchedCache[${idx}].query_text)" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold px-2.5 py-1 rounded text-xs">
                                 新增法規
                             </button>
                         </td>
@@ -3511,7 +3511,7 @@
                         const tr = document.createElement('tr');
                         tr.className = 'hover:bg-slate-50 transition';
                         tr.innerHTML = `
-                            <td class="p-3 font-mono">${f.feedback_id}</td>
+                            <td class="p-3 font-mono">${escapeHtml(f.feedback_id)}</td>
                             <td class="p-3 font-bold text-slate-900">${escapeHtml(f.query_text)}</td>
                             <td class="p-3">${f.is_helpful ? '<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-xs font-semibold">👍 有幫助</span>' : '<span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded text-xs font-semibold">👎 沒幫助</span>'}</td>
                             <td class="p-3 text-xs text-slate-600 cell-wrap">${escapeHtml(f.comment || '（無附加文字）')}</td>
@@ -3539,7 +3539,7 @@
                     const tr = document.createElement('tr');
                     tr.className = 'hover:bg-slate-50 transition';
                     tr.innerHTML = `
-                        <td class="p-3 font-mono">${r.id}</td>
+                        <td class="p-3 font-mono">${escapeHtml(r.id)}</td>
                         <td class="p-3 font-bold text-slate-900">${escapeHtml(r.subcategory)} / <span class="text-slate-600">${escapeHtml(r.keyword)}</span></td>
                         <td class="p-3 text-slate-700 font-semibold">${escapeHtml(r.official_term)}</td>
                         <td class="p-3 text-xs text-slate-500 max-w-xs truncate">${escapeHtml(r.content)}</td>
@@ -3580,7 +3580,7 @@
                         <td class="p-3 font-bold text-ukn-700">${escapeHtml(c.category_name)}</td>
                         <td class="p-3 font-bold text-slate-900">${escapeHtml(c.business_name)}</td>
                         <td class="p-3 text-xs text-slate-600">${escapeHtml(loc)}</td>
-                        <td class="p-3 text-xs text-slate-600">${escapeHtml(c.contact_phone || '分機 310')}</td>
+                        <td class="p-3 text-xs text-slate-600">${escapeHtml(c.contact_phone || '—')}</td>
                         <td class="p-3 text-xs text-slate-600 font-semibold">${escapeHtml(c.deadline_week_info || '受理中')}</td>
                         <td class="p-3 text-center space-x-2 whitespace-nowrap">
                             <button onclick="openChecklistModal(${id})" class="text-ukn-700 hover:underline font-semibold">編輯</button>
@@ -3611,7 +3611,7 @@
                     document.getElementById('chkSteps').value = steps.join('\n');
                     document.getElementById('chkRequiredDocs').value = c.required_docs || '';
                     document.getElementById('chkOfficeLocation').value = c.office_location || '行政大樓 2 樓';
-                    document.getElementById('chkContactPhone').value = c.contact_phone || '(02) 2632-1181 分機 310';
+                    document.getElementById('chkContactPhone').value = c.contact_phone || '02-2632-1181';
                     document.getElementById('chkDeadlineInfo').value = c.deadline_week_info || '學期第 8 至 12 週';
                 }
             }
@@ -3685,7 +3685,7 @@
                         <td class="p-3 font-mono">${id}</td>
                         <td class="p-3 font-bold text-slate-900">${escapeHtml(d.title)}</td>
                         <td class="p-3 text-xs font-semibold text-ukn-700">${escapeHtml(d.category)}</td>
-                        <td class="p-3 text-xs">第 ${d.semester_week || 11} 週</td>
+                        <td class="p-3 text-xs">第 ${escapeHtml(d.semester_week || 11)} 週</td>
                         <td class="p-3 text-xs font-semibold text-slate-700">${escapeHtml(d.end_date)}</td>
                         <td class="p-3 text-xs"><span class="bg-rose-100 text-rose-800 font-semibold px-2 py-0.5 rounded">${escapeHtml(d.status_badge)}</span></td>
                         <td class="p-3 text-center space-x-2 whitespace-nowrap">

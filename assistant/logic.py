@@ -245,8 +245,9 @@ def local_answer(flows, rules):
         parts.append(f"找到 {len(flows) + len(rules)} 項可能相關的資訊。")
     if flows:
         main = flows[0]
+        where = "，".join(str(x) for x in (main.get("office_location"), main.get("contact_phone")) if x)
         parts.append(f"你可能要辦理「{main['business_name']}」，由{main.get('category_name') or '承辦單位'}受理"
-                     f"（{main.get('office_location') or '地點請洽承辦單位'}，{main.get('contact_phone') or ''}）。")
+                     + (f"（{where}）。" if where else "。"))
         if main.get("deadline_week_info"):
             parts.append(f"受理期間：{main['deadline_week_info']}。")
         if len(flows) > 1:

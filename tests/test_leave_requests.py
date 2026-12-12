@@ -117,7 +117,10 @@ def test_only_students_can_submit(client, login):
 def test_submit_review_and_notify(client, login, offline_db):
     """核准後無法撤回，是永久紀錄；用專屬日期避免跟其他測試的假單日期重疊"""
     login("student1")
-    own_date = (date.today() + timedelta(days=20)).isoformat()
+    # 往後 20 天起找第一個平日、不是國定假日也不在寒假 (原本固定 +20 天，12/12 跑剛好是元旦會被擋)
+    own_date = next(d.isoformat() for d in (date.today() + timedelta(days=n) for n in range(20, 80))
+                    if d.isoweekday() <= 5 and d.strftime("%m-%d") != "01-01"
+                    and not ("2027-01-18" <= d.isoformat() <= "2027-02-21"))
     res = submit(client, start_date=own_date, end_date=own_date)
     assert res.status_code == 201
     leave_id = res.get_json()["data"]["id"]

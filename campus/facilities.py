@@ -9,6 +9,7 @@ import copy
 import re
 from datetime import datetime, date, timedelta
 
+from . import official_map
 from flask import Blueprint, request
 
 from dashboard.demo_data import PERIOD_TIMES
@@ -17,6 +18,7 @@ from . import teachers_store
 from .common import deps, error, ok, require, store, now_str, current_user, user_key, SCHOOL_STAFF_AND_ADMIN_ROLES
 
 bp = Blueprint("campus_facilities", __name__)
+BOOKING_MAX_DAYS_AHEAD = 180  # 借教室最遠能借到半年後 (防呆：擋 5 年後這種打錯的日期)
 
 # 節次時間與首頁課表共用 (康寧作息：08:30 第一節，每節 50 分鐘)
 PERIODS = PERIOD_TIMES
@@ -24,41 +26,44 @@ PERIODS = PERIOD_TIMES
 # 校園地圖 (示意圖座標，畫布 100 x 72)；依「康寧大學台北校區 無障礙設施示意圖」實際配置繪製，
 # 有教室的大樓沿用單一字母代碼 (配合教室代碼猜測規則，例如 A402 = 第一教學大樓 4 樓)，
 # 廣場/戶外空間等非教學空間用較長代碼，避免跟教室代碼猜測規則混淆
+# 2026-12-12 改成官方資料：大樓代碼、樓層數依試算表「大樓樓層數」(113 校舍建築物面積，校務資訊公開 1-3-4)。
+# 第二教學大樓是 E 棟 (以前寫成 B)；宿舍與學生餐廳都在慈暉樓裡，不是獨立的大樓；圖書館是克明樓。
+# 行政大樓官方面積表寫 5 層，但分機表與護理科手冊有 A6xx 房間，先照實際有房間的 6 層畫，待核對。
+MAP_DATA_VERSION = 2  # 改了官方資料就 +1，本機存過的舊地圖設定 (campus_store.json) 會換成新的
 CAMPUS_BUILDINGS = [
 
     {"code": "GRD", "name": "警衛室", "x": 3, "y": 28, "w": 8, "h": 10, "floors": 1, "desc": "校門口警衛室，門禁與訪客登記"},
-    {"code": "A", "name": "行政大樓", "x": 13, "y": 5, "w": 17, "h": 15, "floors": 3, "desc": "教務處課務組與註冊組、學務處生活輔導組、總務處"},
+    {"code": "A", "name": "行政大樓", "x": 13, "y": 5, "w": 17, "h": 15, "floors": 6, "desc": "1F 學務處、總務處、軍訓室；2F 教務處、先雲廳；3F 會計室、人事室、康寧廳；5～6F 護理科、應外科教師研究室"},
     {"code": "KNP", "name": "康寧廣場", "x": 32, "y": 6, "w": 13, "h": 16, "floors": 1, "desc": "戶外廣場，升旗台所在，校慶與社團活動常用場地"},
-    {"code": "S", "name": "宿舍", "x": 47, "y": 4, "w": 14, "h": 17, "floors": 8, "desc": "男女宿舍、宿舍服務台", "hide_code": True},
-    {"code": "CAF", "name": "餐廳", "x": 63, "y": 4, "w": 14, "h": 17, "floors": 1, "desc": "學生餐廳"},
-    {"code": "CIH", "name": "慈暉樓", "x": 79, "y": 3, "w": 10, "h": 22, "floors": 6, "desc": "多功能教學與活動空間"},
-    {"code": "PRK", "name": "停車場", "x": 3, "y": 8, "w": 8, "h": 8, "floors": 1, "desc": "校門口旁停車場"},
+    {"code": "CIH", "name": "慈暉樓", "x": 47, "y": 3, "w": 42, "h": 18, "floors": 5, "desc": "企業管理科、學生宿舍、學生餐廳；B1 產學營運暨推廣教育處"},
+    {"code": "PRK", "name": "停車場", "x": 3, "y": 8, "w": 8, "h": 8, "floors": 1, "desc": "校門口旁停車場；第二教學大樓地下二樓也有停車場"},
     {"code": "AGP", "name": "天使廣場", "x": 13, "y": 26, "w": 15, "h": 16, "floors": 1, "desc": "戶外廣場，鄰近停車場與第二教學大樓入口"},
-    {"code": "B", "name": "第二教學大樓", "x": 30, "y": 27, "w": 16, "h": 18, "floors": 4, "desc": "通識教育中心、應用外語科、護理科教室"},
-    {"code": "D", "name": "圖書館", "x": 48, "y": 23, "w": 18, "h": 19, "floors": 5, "desc": "圖書館、研發處實習就業組、資圖討論室", "hide_code": True},
+    {"code": "E", "name": "第二教學大樓", "x": 30, "y": 27, "w": 16, "h": 18, "floors": 5, "desc": "應外科、長照系、嬰保系、數位影視動畫科；地下二樓停車場"},
+    {"code": "D", "name": "克明樓（圖書館）", "x": 48, "y": 23, "w": 18, "h": 19, "floors": 5, "desc": "1F 閱覽室、視聽中心；2F 閱覽室、自學室；3～5F 書庫及閱覽室", "hide_code": True},
     {"code": "YSP", "name": "于斆廣場", "x": 68, "y": 25, "w": 10, "h": 10, "floors": 1, "desc": "戶外廣場，鄰近野聲館"},
-    {"code": "C", "name": "第一教學大樓", "x": 30, "y": 47, "w": 18, "h": 15, "floors": 5, "desc": "資訊管理科教室、電腦教室"},
-    {"code": "SAC", "name": "野聲館", "x": 50, "y": 44, "w": 20, "h": 18, "floors": 3, "desc": "學生活動中心，社團活動、體育課使用"},
+    {"code": "C", "name": "第一教學大樓", "x": 30, "y": 47, "w": 18, "h": 15, "floors": 5, "desc": "教室、實驗室；2F 資管科辦公室 C2100、資圖中心；5F 資管、視光、長照、護理教師研究室"},
+    {"code": "SAC", "name": "野聲館", "x": 50, "y": 44, "w": 20, "h": 18, "floors": 2, "desc": "體育組辦公室、舞蹈教室、體適能中心"},
     {"code": "BBC", "name": "籃球場", "x": 72, "y": 44, "w": 20, "h": 18, "floors": 1, "desc": "戶外籃球場"},
 
 ]
 GATE = {"name": "大門 (康寧路三段十五巷)", "x": 2, "y": 40}
 
+# 教室：房間代碼與用途依試算表「校園地圖樓層」；容量與設備是示範值，開放借用與否以管理單位為準
 ROOMS = [
 
-    {"room_id": "C301", "building": "C", "floor": 3, "name": "C301 普通教室", "capacity": 60, "equipment": ["投影機", "麥克風"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "一般授課教室，可借用辦講座或小型活動"},
-    {"room_id": "C302", "building": "C", "floor": 3, "name": "C302 普通教室", "capacity": 50, "equipment": ["投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "一般授課教室"},
-    {"room_id": "C303", "building": "C", "floor": 3, "name": "C303 普通教室", "capacity": 45, "equipment": ["投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "一般授課教室"},
-    {"room_id": "C305", "building": "C", "floor": 3, "name": "C305 電腦教室", "capacity": 48, "equipment": ["電腦 48 台", "廣播教學系統"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "資訊相關課程與體驗營上機教室"},
-    {"room_id": "C402", "building": "C", "floor": 4, "name": "C402 階梯教室", "capacity": 120, "equipment": ["投影機", "音響"], "managed_by": "教務處課務組", "apply_at": "行政大樓 2 樓 A201 課務組", "rentable": True, "desc": "大型階梯教室，適合講座、說明會與體驗營開幕"},
-    {"room_id": "LIB201", "building": "D", "floor": 2, "name": "資圖 LIB201 討論室", "capacity": 8, "equipment": ["白板", "大螢幕"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "小型討論室，適合分組報告"},
-    {"room_id": "LIB202", "building": "D", "floor": 2, "name": "資圖 LIB202 討論室", "capacity": 8, "equipment": ["白板"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "小型討論室"},
-    {"room_id": "LIB301", "building": "D", "floor": 3, "name": "資圖 LIB301 多媒體室", "capacity": 30, "equipment": ["投影機", "錄影設備"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "多媒體製作與放映空間"},
-    {"room_id": "B101", "building": "B", "floor": 1, "name": "B101 通識教室", "capacity": 80, "equipment": ["投影機"], "managed_by": "通識教育中心", "apply_at": "第二教學大樓 3 樓 B305", "rentable": True, "desc": "通識課程教室，可借用辦大型活動"},
-    {"room_id": "B102", "building": "B", "floor": 1, "name": "B102 語言教室", "capacity": 40, "equipment": ["語言教學系統"], "managed_by": "應外科", "apply_at": "第二教學大樓 1 樓應外科辦", "rentable": False, "desc": "語言教學專用教室"},
-    {"room_id": "B201", "building": "B", "floor": 2, "name": "B201 通識教室", "capacity": 60, "equipment": ["投影機"], "managed_by": "通識教育中心", "apply_at": "第二教學大樓 3 樓 B305", "rentable": True, "desc": "通識課程教室"},
-    {"room_id": "B301", "building": "B", "floor": 3, "name": "B301 護理教室", "capacity": 60, "equipment": ["投影機"], "managed_by": "護理科", "apply_at": "第二教學大樓 3 樓護理科辦", "rentable": False, "desc": "護理科專用教室"},
-    {"room_id": "B302", "building": "B", "floor": 3, "name": "B302 技術教室", "capacity": 30, "equipment": ["模擬病床"], "managed_by": "護理科", "apply_at": "第二教學大樓 3 樓護理科辦", "rentable": False, "desc": "護理技術實習教室，有模擬病床設備"},
+    {"room_id": "C3080", "building": "C", "floor": 3, "name": "C3080 電腦教室", "capacity": 48, "equipment": ["電腦", "廣播教學系統"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 2 樓 C2100 資管科辦公室", "rentable": True, "desc": "電腦教室，資訊相關課程與體驗營上機"},
+    {"room_id": "C4040", "building": "C", "floor": 4, "name": "C4040 電腦教室", "capacity": 48, "equipment": ["電腦", "投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 2 樓 C2100 資管科辦公室", "rentable": True, "desc": "電腦教室"},
+    {"room_id": "C4050", "building": "C", "floor": 4, "name": "C4050 資管科學生專題會議室", "capacity": 12, "equipment": ["白板", "大螢幕"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 2 樓 C2100 資管科辦公室", "rentable": True, "desc": "資管科學生專題討論、與指導老師開會"},
+    {"room_id": "C5040", "building": "C", "floor": 5, "name": "C5040 一般教室", "capacity": 60, "equipment": ["投影機", "麥克風"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 2 樓 C2100 資管科辦公室", "rentable": True, "desc": "一般授課教室，可借用辦講座或小型活動"},
+    {"room_id": "C5080", "building": "C", "floor": 5, "name": "C5080 電腦教室", "capacity": 48, "equipment": ["電腦", "投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 2 樓 C2100 資管科辦公室", "rentable": True, "desc": "電腦教室"},
+    {"room_id": "C3010", "building": "C", "floor": 3, "name": "C3010 自學中心", "capacity": 30, "equipment": ["電腦"], "managed_by": "資訊暨圖書中心", "apply_at": "第一教學大樓 2 樓 C2040 資圖中心", "rentable": False, "desc": "自學中心，開放自習"},
+    {"room_id": "A2-先雲廳", "building": "A", "floor": 2, "name": "先雲廳", "capacity": 177, "equipment": ["視訊設備", "投影機", "音響"], "managed_by": "總務處", "apply_at": "行政大樓 1 樓 總務處", "rentable": True, "desc": "可容納 177 人，有視訊設備，適合講座、說明會"},
+    {"room_id": "A3-康寧廳", "building": "A", "floor": 3, "name": "康寧廳", "capacity": 96, "equipment": ["視訊設備", "投影機"], "managed_by": "總務處", "apply_at": "行政大樓 1 樓 總務處", "rentable": True, "desc": "可容納 96 人，有視訊設備"},
+    {"room_id": "A3-個案研討教室", "building": "A", "floor": 3, "name": "國際企業個案研討教室", "capacity": 44, "equipment": ["視訊設備"], "managed_by": "總務處", "apply_at": "行政大樓 1 樓 總務處", "rentable": True, "desc": "可容納 44 人，有視訊設備"},
+    {"room_id": "E103", "building": "E", "floor": 1, "name": "E103 網咖教室", "capacity": 40, "equipment": ["電腦"], "managed_by": "第二教學大樓", "apply_at": "請洽使用科系", "rentable": False, "desc": "網咖教室"},
+    {"room_id": "E203", "building": "E", "floor": 2, "name": "E203 應外舞台教室", "capacity": 50, "equipment": ["舞台", "音響"], "managed_by": "應外科", "apply_at": "第二教學大樓 2 樓 E203 應外科辦公室", "rentable": False, "desc": "應外科舞台教室"},
+    {"room_id": "E304", "building": "E", "floor": 3, "name": "E304 音樂教室", "capacity": 40, "equipment": ["鋼琴", "音響"], "managed_by": "第二教學大樓", "apply_at": "請洽使用科系", "rentable": False, "desc": "音樂教室"},
+    {"room_id": "E305", "building": "E", "floor": 3, "name": "E305 語言教室", "capacity": 40, "equipment": ["語言教學系統"], "managed_by": "應外科", "apply_at": "第二教學大樓 2 樓 E203 應外科辦公室", "rentable": False, "desc": "語言教學專用教室"},
 
 ]
 
@@ -69,8 +74,25 @@ OFFICES = [
     {"id": 1, "name": "教務處課程與教學組 (課務組)", "building": "A", "location": "行政大樓 2 樓 教務處", "phone": "分機 323, 325"},
     {"id": 2, "name": "教務處註冊組", "building": "A", "location": "行政大樓 2 樓 教務處", "phone": "分機 324, 312, 313"},
     {"id": 3, "name": "學務處生活輔導組", "building": "A", "location": "行政大樓 1 樓 學務處", "phone": "分機 464, 412"},
-    {"id": 4, "name": "學生輔導中心", "building": "A", "location": "行政大樓 1 樓", "phone": "分機 432, 442"},
-    {"id": 5, "name": "宿舍 (生輔組舍監)", "building": "S", "location": "學生宿舍", "phone": "分機 480, 481"},
+    {"id": 4, "name": "學生輔導中心", "building": "A", "location": "行政大樓 1 樓 學務處", "phone": "分機 432, 442"},
+    {"id": 5, "name": "宿舍 (生輔組舍監)", "building": "CIH", "location": "慈暉樓 學生宿舍", "phone": "分機 480, 481"},
+    {"id": 6, "name": "總務處", "building": "A", "location": "行政大樓 1 樓（出納組、事務組、保管組）", "phone": "總機 02-2632-1181"},
+    {"id": 7, "name": "軍訓室", "building": "A", "location": "行政大樓 1 樓", "phone": "總機 02-2632-1181"},
+    {"id": 8, "name": "會計室", "building": "A", "location": "行政大樓 3 樓", "phone": "總機 02-2632-1181"},
+    {"id": 9, "name": "人事室", "building": "A", "location": "行政大樓 3 樓", "phone": "總機 02-2632-1181"},
+    {"id": 10, "name": "秘書室", "building": "A", "location": "行政大樓（樓層待核對）", "phone": "分機 104"},
+    {"id": 11, "name": "資管科辦公室", "building": "C", "location": "第一教學大樓 2 樓 C2100", "phone": "分機 280, 283"},
+    {"id": 12, "name": "資訊暨圖書中心", "building": "C", "location": "第一教學大樓 2 樓 C2040", "phone": "總機 02-2632-1181"},
+    {"id": 13, "name": "圖書館", "building": "D", "location": "克明樓 1～5 樓（1 樓服務台）", "phone": "總機 02-2632-1181"},
+    {"id": 14, "name": "護理科辦公室", "building": "A", "location": "行政大樓 6 樓", "phone": "分機 200, 202"},
+    {"id": 15, "name": "應用外語科辦公室（外語中心）", "building": "E", "location": "第二教學大樓 2 樓 E203", "phone": "分機 561, 566"},
+    {"id": 16, "name": "長期照護學系辦公室", "building": "E", "location": "第二教學大樓 3 樓 E300", "phone": "分機 683, 685"},
+    {"id": 17, "name": "數位影視動畫科辦公室", "building": "E", "location": "第二教學大樓 4 樓 E403", "phone": "分機 240, 241"},
+    {"id": 18, "name": "視光科辦公室", "building": "C", "location": "第一教學大樓（樓層待核對）", "phone": "分機 585, 587"},
+    {"id": 19, "name": "嬰幼兒保育學系辦公室", "building": "CIH", "location": "慈暉樓（位置待核對）", "phone": "分機 220"},
+    {"id": 20, "name": "企業管理科辦公室", "building": "CIH", "location": "慈暉樓（樓層待核對）", "phone": "分機 270, 272"},
+    {"id": 21, "name": "產學營運暨推廣教育處", "building": "CIH", "location": "慈暉樓 B1", "phone": "總機 02-2632-1181"},
+    {"id": 22, "name": "體育組辦公室", "building": "SAC", "location": "野聲館", "phone": "分機 455, 457"},
 
 ]
 
@@ -135,6 +157,9 @@ TEACHER_OFFICES = [
     {"name": "李劭懷", "title": "助理教授", "dept": "長期照護學系", "office": "B3 長照系研究室", "building": "B", "floor": 3, "ext": "分機 685", "email": "ltc@ukn.edu.tw", "office_hours": [{"weekday": 5, "start": "10:30", "end": "12:20"}]},
 ]
 
+# 官方位置 (試算表「校園地圖樓層」) 蓋過上面的示範位置，並補上官方資料有、上面沒有的老師
+TEACHER_OFFICES = official_map.merged_teachers(TEACHER_OFFICES)
+
 LOCKER_AREAS = [
     {"area": "第一教學大樓 1F 走廊", "building": "C", "rows": 4, "cols": 10, "fee": 300},
     {"area": "圖書館 B1", "building": "D", "rows": 3, "cols": 8, "fee": 200},
@@ -162,6 +187,11 @@ def _default_map_config():
 
 def _map_config():
     cfg = store.section("campus_map_config", _default_map_config)
+    if cfg.get("data_version") != MAP_DATA_VERSION:
+        # 地圖換成官方資料：本機存的是舊示範地圖 (第二教學大樓寫成 B、宿舍是獨立大樓…)，整份換新
+        cfg.clear()
+        cfg.update(_default_map_config(), data_version=MAP_DATA_VERSION)
+        store.save()
     for key, factory in (("buildings", lambda: copy.deepcopy(CAMPUS_BUILDINGS)),
                          ("gate", lambda: copy.deepcopy(GATE)),
                          ("rooms", lambda: copy.deepcopy(ROOMS)),
@@ -326,17 +356,43 @@ def find_place():
 # 處室常見簡稱 → OFFICES 的名稱
 OFFICE_ALIASES = {"課務組": "教務處課程與教學組 (課務組)", "註冊組": "教務處註冊組", "教務處": "教務處註冊組",
                   "生輔組": "學務處生活輔導組", "學務處": "學務處生活輔導組", "生活輔導組": "學務處生活輔導組",
-                  "學輔中心": "學生輔導中心", "輔導中心": "學生輔導中心", "諮商": "學生輔導中心", "舍監": "宿舍 (生輔組舍監)"}
+                  "學輔中心": "學生輔導中心", "輔導中心": "學生輔導中心", "諮商": "學生輔導中心", "舍監": "宿舍 (生輔組舍監)",
+                  "宿舍": "宿舍 (生輔組舍監)", "資管科": "資管科辦公室", "資訊管理科": "資管科辦公室",
+                  "資圖中心": "資訊暨圖書中心", "護理科": "護理科辦公室", "應外科": "應用外語科辦公室（外語中心）",
+                  "外語中心": "應用外語科辦公室（外語中心）", "長照系": "長期照護學系辦公室", "動畫科": "數位影視動畫科辦公室",
+                  "視光科": "視光科辦公室", "嬰保系": "嬰幼兒保育學系辦公室", "幼保系": "嬰幼兒保育學系辦公室",
+                  "企管科": "企業管理科辦公室", "推廣教育": "產學營運暨推廣教育處", "體育組": "體育組辦公室"}
 PLACE_CUES = ("在哪", "哪裡", "哪棟", "幾樓", "位置", "怎麼去", "怎麼走", "辦公室", "研究室", "教室", "地圖", "找老師")
+
+
+def _floor_text(floor):
+    """樓層 → 「3 樓」「B1」；官方資料沒寫樓層的回傳空字串"""
+    if floor is None or floor == "":
+        return ""
+    try:
+        f = int(floor)
+    except (TypeError, ValueError):
+        return str(floor)
+    return f"B{-f}" if f < 0 else f"{f} 樓"
+
+
+def _where(bname, floor, extra=""):
+    return " ".join(x for x in (bname, _floor_text(floor), extra) if x)
 
 
 def search_places(text, cue_required=True):
     """智慧搜尋用：從一句話找出提到的地點 (大樓、教室、處室、老師)，回傳所有可能的結果。
-    cue_required=True 時，問題裡要有「在哪、幾樓、辦公室…」這類問位置的詞，或直接是教室代碼 / 老師全名，才回傳"""
+    直接講到大樓、處室、教室的名字 (例如只打「停車」「總務處」「圖書館」) 不用加「在哪」也會找；
+    只有用姓氏找老師這種比較模糊的，才要問題裡有「在哪、幾樓、辦公室…」這類問位置的詞"""
     q = str(text or "").strip()
     qu = q.upper()
     has_cue = any(c in q for c in PLACE_CUES)
-    b = {x["code"]: x for x in CAMPUS_BUILDINGS}
+    core = q
+    for c in PLACE_CUES + ("怎麼", "請問", "？", "?", "的"):
+        core = core.replace(c, "")
+    core = core.strip()
+    buildings, rooms, offices = load_buildings(), load_rooms(), load_offices()
+    b = {x["code"]: x for x in buildings}
     found = []
 
     def add(kind, name, where, building, query):
@@ -344,37 +400,44 @@ def search_places(text, cue_required=True):
             found.append({"type": kind, "name": name, "where": where, "building": building,
                           "building_name": b[building]["name"], "query": query})
 
-    for code in re.findall(r"\b([A-Z])(\d)(\d{2})\b", qu):
+    def named(full):
+        """問題裡有這個名字，或問題 (去掉「在哪」等字) 就是這個名字的一部分，例如「停車」→ 停車場"""
+        full = str(full or "")
+        return bool(full) and (full in q or (len(core) >= 2 and core in full))
+
+    for code in re.findall(r"\b([A-Z])(\d)(\d{2,3})\b", qu):
         room_id = "".join(code)
-        r = next((r for r in ROOMS if r["room_id"] == room_id), None)
+        r = next((r for r in rooms if r["room_id"] == room_id), None)
         if r:
-            add("教室", r["name"], f"{b[r['building']]['name']} {r['floor']} 樓", r["building"], room_id)
+            add("教室", r["name"], _where(b.get(r["building"], {}).get("name", ""), r["floor"]), r["building"], room_id)
         elif code[0] in b and 1 <= int(code[1]) <= b[code[0]]["floors"]:
             add("教室", room_id, f"{b[code[0]]['name']} {code[1]} 樓 (依教室代碼推算)", code[0], room_id)
     teachers = [t for t in published_teachers() if t.get("building") in b]
     for t in teachers:
         if t["name"] in q:
-            add("老師", f"{t['name']} 老師", f"{b[t['building']]['name']} {t['floor']} 樓 {t['office']}", t["building"], t["name"])
-    if not (has_cue or found) and cue_required:
-        return []
-    for x in CAMPUS_BUILDINGS:
-        if x["name"] in q:
+            add("老師", f"{t['name']} 老師", _where(b[t["building"]]["name"], t.get("floor"), t.get("office") or ""), t["building"], t["name"])
+    for x in buildings:
+        if named(re.sub(r"[（(].*", "", x["name"])) or named(x["name"]):
             add("建築物", x["name"], x["desc"], x["code"], x["name"])
     for alias, full in OFFICE_ALIASES.items():
-        o = next((o for o in OFFICES if o["name"] == full), None)
-        if o and (alias in q or o["name"] in q):
+        o = next((o for o in offices if o["name"] == full), None)
+        # 簡稱 (宿舍、資管科…) 也常出現在「宿舍怎麼申請」這種不是問地點的問題：要有問位置的詞、或整句就是這個簡稱才算
+        if o and ((alias in q and has_cue) or core == alias or (len(core) >= 2 and core in alias) or o["name"] in q):
             add("處室", o["name"], f"{o['location']} · {o['phone']}", o["building"], o["name"])
-    for o in OFFICES:
-        if o["name"].split(" ")[0] in q:
+    for o in offices:
+        short = re.sub(r"\s*[(（].*", "", o["name"])
+        if named(short) and (len(short) > 2 or has_cue or core == short):  # 「宿舍」這種兩個字的名字同簡稱規則
             add("處室", o["name"], f"{o['location']} · {o['phone']}", o["building"], o["name"])
-    for r in ROOMS:
-        if r["room_id"] in qu or r["name"].split(" ", 1)[-1] in q:
-            add("教室", r["name"], f"{b[r['building']]['name']} {r['floor']} 樓", r["building"], r["room_id"])
+    for r in rooms:
+        if r["room_id"] in qu or named(r["name"].split(" ", 1)[-1]):
+            add("教室", r["name"], _where(b.get(r["building"], {}).get("name", ""), r["floor"]), r["building"], r["room_id"])
+    if not (has_cue or found) and cue_required:
+        return []
     # 「彭老師在哪」：只有姓氏時，列出所有同姓的老師
     for surname in re.findall(r"(.)老師", q):
         for t in teachers:
             if t["name"].startswith(surname):
-                add("老師", f"{t['name']} 老師", f"{b[t['building']]['name']} {t['floor']} 樓 {t['office']}", t["building"], t["name"])
+                add("老師", f"{t['name']} 老師", _where(b[t["building"]]["name"], t.get("floor"), t.get("office") or ""), t["building"], t["name"])
     return found
 
 
@@ -475,11 +538,15 @@ def book_room():
     try:
         day = datetime.strptime(str(data.get("date", "")), "%Y-%m-%d").date()
         ps, pe = int(data.get("period_start")), int(data.get("period_end", data.get("period_start")))
-        people = int(data.get("people") or 1)
+        people = int(data.get("people", 1))
     except (TypeError, ValueError):
         return error("請選擇日期與節次，人數請填數字")
     if day < date.today():
         return error("不能借過去的日期")
+    if day > date.today() + timedelta(days=BOOKING_MAX_DAYS_AHEAD):
+        return error(f"最多只能預約 {BOOKING_MAX_DAYS_AHEAD} 天內的教室")
+    if people < 1:
+        return error("人數至少 1 人")
     if ps not in PERIODS or pe not in PERIODS or pe < ps:
         return error("節次錯誤")
     purpose = str(data.get("purpose", "")).strip()[:80]

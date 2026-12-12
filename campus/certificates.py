@@ -229,6 +229,10 @@ def create_cert():
         return error("類別只能是證照、競賽或作品")
     if not name:
         return error("請填寫名稱")
+    if str(form.get("issue_date") or "").strip():
+        date_err = deps.past_date_error(form.get("issue_date"), "取得／得獎日期")
+        if date_err:
+            return error(date_err)
     files = request.files.getlist("files")[:MAX_FILES]
     saved = []
     for f in files:

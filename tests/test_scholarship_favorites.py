@@ -9,7 +9,7 @@ from campus import services
 class FixedDate(date):
     @classmethod
     def today(cls):
-        return cls(2026, 10, 1)  # SCH01 (10/16 截止) 還沒截止，SCH08 (9/15) 已截止
+        return cls(2027, 3, 11)  # SCH01 (3/26 截止) 還沒截止，SCH08 (2/23) 已截止
 
 
 @pytest.fixture(autouse=True)

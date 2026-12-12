@@ -15,6 +15,9 @@
 重複執行不會重複新增：checklist_items 以「名稱 + 連結」、knowledge_base 以「文件名 + 網址」、online_systems 以「名稱」判斷是否已存在，存在就更新。
 讀 Excel 只用 Python 內建模組 (xlsx 是 zip + xml，公式讀快取值，等同 openpyxl data_only=True)，不用另外安裝套件。
 """
+import sys as _sys
+_sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__))))
+from campus.official_map import office_location  # noqa: E402
 import argparse
 import collections
 import json
@@ -29,7 +32,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
       "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
 
-UNIT_SHEETS = ["教務處表單流程", "學務處", "總務處", "秘書室", "資圖中心與圖書館", "研發處", "其他行政單位", "獎助學金", "資管科"]
+UNIT_SHEETS = ["教務處表單流程", "學務處", "總務處", "秘書室", "資圖中心與圖書館", "研發處", "其他行政單位", "獎助學金", "資管科",
+               "各系科與中心"]  # 12/11 新增：15 個系科／中心的表單與法規
 CHECKLIST_TYPES = {"表單", "作業流程", "線上表單"}
 ONLINE_WAYS = {"線上", "兩者（有線上系統）"}
 
@@ -94,7 +98,7 @@ def category_for(unit, default=1):
     for prefix, cid in UNIT_CATEGORY:
         if unit.startswith(prefix):
             return cid
-    if re.match(r"\S+科", unit):  # 資訊管理科、護理科…
+    if re.match(r"\S+(科|系|學院|中心)", unit):  # 資訊管理科、護理科、長期照護學系、通識教育中心…
         return 7
     return default
 
@@ -303,7 +307,8 @@ def existing_keys(cur):
     return chk, kb, sys_, cats
 
 
-def apply(conn, checklist, kb, systems):
+def apply(conn, checklist, kb, systems, only_new=False):
+    """only_new=True：已經有的 (同名同連結) 不更新，只新增沒有的 —— 給後來的 migration 用，才不會蓋掉管理員在後台改過的內容"""
     cur = conn.cursor()
     chk_keys, kb_keys, sys_keys, cats = existing_keys(cur)
     backup = {"checklist_items": [], "knowledge_base": [], "online_systems": []}
@@ -319,19 +324,25 @@ def apply(conn, checklist, kb, systems):
             vals = (r["category_id"], r["category_name"], r["business_name"], r["steps_json"], r["required_docs"],
                     r["form_download_url"], r["system_url"], r["audience"])
             item_id = chk_keys.get((r["business_name"], r["form_download_url"] or ""))
+            if item_id and only_new:
+                continue
             if item_id:
                 dcur.execute("SELECT * FROM checklist_items WHERE item_id=%s", (item_id,))
                 backup["checklist_items"].append(dcur.fetchone())
                 cur.execute("UPDATE checklist_items SET category_id=%s, category_name=%s, business_name=%s, steps_json=%s, "
                             "required_docs=%s, form_download_url=%s, system_url=%s, audience=%s WHERE item_id=%s", vals + (item_id,))
             else:
+                where, phone = office_location(r["category_name"])  # 依承辦單位填地點；以前沒填，全部變成教務處 A201
                 cur.execute("INSERT INTO checklist_items (category_id, category_name, business_name, steps_json, required_docs, "
-                            "form_download_url, system_url, audience) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)", vals)
+                            "form_download_url, system_url, audience, office_location, contact_phone) "
+                            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", vals + (where, phone))
                 inserted["checklist_items"].append(cur.lastrowid)
                 chk_keys[(r["business_name"], r["form_download_url"] or "")] = cur.lastrowid
         for r in kb:
             vals = (r["category_id"], r["subcategory"], r["keyword"], r["official_term"], r["content"], r["doc_name"], r["url"])
             kid = kb_keys.get((r["doc_name"], r["url"]))
+            if kid and only_new:
+                continue
             if kid:
                 dcur.execute("SELECT * FROM knowledge_base WHERE id=%s", (kid,))
                 backup["knowledge_base"].append(dcur.fetchone())
@@ -344,6 +355,8 @@ def apply(conn, checklist, kb, systems):
                 kb_keys[(r["doc_name"], r["url"])] = cur.lastrowid
         for r in systems:
             vals = (r["name"], r["office"], r["purpose"], r["description"], r["url"], r["host"], r["related_feature"], r["source_url"])
+            if only_new and r["name"] in sys_keys:
+                continue
             if r["name"] in sys_keys:
                 dcur.execute("SELECT * FROM online_systems WHERE id=%s", (sys_keys[r["name"]],))
                 backup["online_systems"].append(dcur.fetchone())

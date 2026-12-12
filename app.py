@@ -118,6 +118,34 @@ ALLOWED_EXTENSIONS = {"pdf", "png", "jpg", "jpeg", "webp", "svg"}
 def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
+# 副檔名 → 檔頭：只看副檔名會被「把 .exe 改名成 .pdf」騙過
+FILE_SIGNATURES = {"pdf": (b"%PDF",), "png": (b"\x89PNG",), "jpg": (b"\xff\xd8\xff",), "jpeg": (b"\xff\xd8\xff",)}
+
+def file_signature_ok(file_obj, ext):
+    """看檔案開頭幾個位元組是不是真的跟副檔名一樣 (PDF/PNG/JPG/WEBP/SVG)；看完把讀取位置歸零"""
+    try:
+        head = file_obj.stream.read(64)
+        file_obj.stream.seek(0)
+    except Exception:
+        return False
+    if ext == "webp":
+        return head[:4] == b"RIFF" and head[8:12] == b"WEBP"
+    if ext == "svg":
+        return head.lstrip()[:1] == b"<"
+    return any(head.startswith(sig) for sig in FILE_SIGNATURES.get(ext, ()))
+
+def past_date_error(value, label):
+    """防呆：日期要是 YYYY-MM-DD、不能是未來 (證照取得日、得獎日這種已經發生的事)。沒問題回傳 None"""
+    try:
+        d = datetime.strptime(str(value or "").strip(), "%Y-%m-%d").date()
+    except ValueError:
+        return f"{label}格式須為 YYYY-MM-DD"
+    if d > date.today():
+        return f"{label}不能是未來的日期"
+    if d.year < 1950:
+        return f"{label}太早了，請確認年份"
+    return None
+
 def save_uploaded_file(file_obj, prefix="file"):
     """安全儲存上傳之 PDF 或照片檔案並回傳 (relative_url, original_filename, file_type)"""
     if not file_obj or not file_obj.filename:
@@ -127,6 +155,8 @@ def save_uploaded_file(file_obj, prefix="file"):
     if not allowed_file(basename):
         return None, None, None
     ext = basename.rsplit(".", 1)[1].lower() if "." in basename else ""
+    if not file_signature_ok(file_obj, ext):
+        return None, None, None
     unique_name = f"{prefix}_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}.{ext}"
     target_path = os.path.join(UPLOAD_FOLDER, unique_name)
     file_obj.save(target_path)
@@ -731,14 +761,30 @@ DEMO_DEADLINES = [
      "start_date": "2026-12-21", "end_date": "2026-12-27", "applies_to_role": "學生", "applies_to_dept": None,
      "related_system_url": _CLASS_SYSTEM_URL, "status_badge": "依 115 學年度行事曆",
      "description": "下學期課程網路初選；加退選及重補修選課為 115-2 開學週 2/22-2/28。"},
-    {"deadline_id": 6, "title": "學分抵免申請", "category": "教務處註冊組", "semester_week": 1,
-     "start_date": "2026-09-14", "end_date": "2026-09-14", "applies_to_role": "學生", "applies_to_dept": None,
+    {"deadline_id": 6, "title": "115-2 學分抵免申請", "category": "教務處註冊組", "semester_week": 1,
+     "start_date": "2027-02-22", "end_date": "2027-02-22", "applies_to_role": "學生", "applies_to_dept": None,
      "related_system_url": _ACADEMIC_SYSTEM_URL, "status_badge": "依 115 學年度行事曆",
-     "description": "開學日 9/14 截止；115-2 為 2/22 截止。"},
-    {"deadline_id": 7, "title": "弱勢助學金、學產基金、台北市清寒午餐補助申請", "category": "學生事務處", "semester_week": 1,
-     "start_date": "2026-09-16", "end_date": "2026-10-01", "applies_to_role": "學生", "applies_to_dept": None,
+     "description": "下學期開學日 2/22 截止。"},
+    {"deadline_id": 7, "title": "學產基金、台北市清寒午餐補助申請", "category": "學生事務處", "semester_week": 1,
+     "start_date": "2027-02-23", "end_date": "2027-03-11", "applies_to_role": "學生", "applies_to_dept": None,
      "related_system_url": "", "status_badge": "依 115 學年度行事曆",
-     "description": "115 學年度申請期間。"},
+     "description": "115 學年度第 2 學期申請期間。"},
+    {"deadline_id": 8, "title": "115-1 期末考試", "category": "教務處", "semester_week": 18,
+     "start_date": "2027-01-09", "end_date": "2027-01-15", "applies_to_role": "學生", "applies_to_dept": None,
+     "related_system_url": _ACADEMIC_SYSTEM_URL, "status_badge": "依 115 學年度行事曆",
+     "description": "學期成績 1/13-1/25 上網登錄。"},
+    {"deadline_id": 9, "title": "115-2 網路加退選及重補修課程", "category": "教務處課程與教學組", "semester_week": 1,
+     "start_date": "2027-02-22", "end_date": "2027-02-28", "applies_to_role": "學生", "applies_to_dept": None,
+     "related_system_url": _CLASS_SYSTEM_URL, "status_badge": "依 115 學年度行事曆",
+     "description": "下學期開學週辦理；先修科目不及格需重修者請在這週選課。"},
+    {"deadline_id": 10, "title": "就學貸款申請、學雜費減免收件截止", "category": "學生事務處", "semester_week": 1,
+     "start_date": "2027-02-01", "end_date": "2027-02-23", "applies_to_role": "學生", "applies_to_dept": None,
+     "related_system_url": "", "status_badge": "依 115 學年度行事曆",
+     "description": "115-2 就學貸款與學雜費減免都在 2/23 截止。"},
+    {"deadline_id": 11, "title": "大學部申請本學期提前畢業", "category": "教務處註冊組", "semester_week": 1,
+     "start_date": "2027-02-22", "end_date": "2027-03-05", "applies_to_role": "學生", "applies_to_dept": None,
+     "related_system_url": _ACADEMIC_SYSTEM_URL, "status_badge": "依 115 學年度行事曆",
+     "description": "符合提前畢業資格者，於期限內向註冊組提出申請。"},
 ]
 
 # 學期校曆事項 (對應 academic_calendar 資料表，內容與 init_db.py 範例一致)
@@ -977,8 +1023,9 @@ def serve_liff_todo():
 # 4. 身分認證與 Session 管理 API (/api/auth)
 # ==========================================
 
-# 登入防呆：同一個 IP 在 LOGIN_RATE_WINDOW_SECONDS 內連續失敗達 LOGIN_RATE_LIMIT 次就先擋著，
-# 不管帳號打對打錯都算一次失敗 (避免被拿來猜哪個帳號存在)；登入成功會清掉這個 IP 的失敗紀錄。
+# 登入防呆：同一個 IP「對同一個帳號」在 LOGIN_RATE_WINDOW_SECONDS 內連續失敗達 LOGIN_RATE_LIMIT 次就先擋著。
+# 用「IP＋帳號」當鍵：透過 ngrok 公開網址時所有人的 IP 都一樣，只看 IP 會讓一個人打錯就把全部人鎖住。
+# 帳號存不存在都一樣計次 (避免被拿來猜哪個帳號存在)；登入成功只清掉這組 IP＋帳號的失敗紀錄。
 LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW_SECONDS = 8, 300
 _login_rate_lock = threading.Lock()
 _login_failures = {}
@@ -1001,15 +1048,14 @@ def _clear_login_failures(ip):
 
 @app.route("/api/auth/login", methods=["POST"])
 def auth_login():
-    ip = request.remote_addr or "unknown"
-    if _login_too_many(ip):
-        return jsonify({"status": "error", "message": "登入失敗次數過多，請 5 分鐘後再試"}), 429
-
     data = request.get_json(silent=True) or {}
     # 防呆：trim 頭尾空白、擋超長輸入 (例如貼錯整段文字)，帳號一律用小寫比對避免大小寫鎖死
     username = str(data.get("username", "")).strip()[:100]
     password = str(data.get("password", "")).strip()[:200]
     username_key = username.lower()
+    ip = f"{request.remote_addr or 'unknown'}|{username_key}"
+    if _login_too_many(ip):
+        return jsonify({"status": "error", "message": "這個帳號登入失敗次數過多，請 5 分鐘後再試"}), 429
 
     if not username or not password:
         return jsonify({"status": "error", "message": "請輸入帳號與密碼"}), 400
@@ -3122,8 +3168,8 @@ def manage_emergency_contact():
         phone = str(data.get("parent_phone", "")).strip()[:30]
         if not phone:
             return jsonify({"status": "error", "message": "請輸入聯絡電話"}), 400
-        # 防呆：至少要有 7 個數字 (容許 -、空白、+、() 等常見格式)，理由同訪客登記的手機號碼檢查
-        if len(re.sub(r"\D", "", phone)) < 7:
+        # 防呆：只能有數字和 -、空白、+、() 這些常見符號 (擋英文字)，而且至少要有 7 個數字
+        if not re.fullmatch(r"[0-9+\-\s()#]+", phone) or len(re.sub(r"\D", "", phone)) < 7:
             return jsonify({"status": "error", "message": "聯絡電話格式不正確，請確認後重新輸入"}), 400
         saved = db_execute("UPDATE students SET parent_phone = %s WHERE student_id = %s", (phone, student_id))
         if saved is None:
@@ -4142,15 +4188,22 @@ def manage_certificates():
     if not cert_name or not issue_date:
         return jsonify({"status": "error", "message": "證照名稱與取得日期為必填"}), 400
 
+    date_err = past_date_error(issue_date, "取得日期")
+    if date_err:
+        return jsonify({"status": "error", "message": date_err}), 400
     try:
         theory_score = float(raw_theory) if raw_theory not in (None, "") else None
         practical_score = float(raw_practical) if raw_practical not in (None, "") else None
     except (TypeError, ValueError):
         return jsonify({"status": "error", "message": "成績須為數字"}), 400
+    if any(v is not None and not (0 <= v <= 100) for v in (theory_score, practical_score)):
+        return jsonify({"status": "error", "message": "學科／術科成績須在 0～100 分之間"}), 400
 
     # 處理上傳檔案 (PDF 檔或照片圖檔)
     file_obj = request.files.get("file") or request.files.get("cert_file")
     file_path, file_name, file_type = save_uploaded_file(file_obj, prefix="cert") if file_obj else (None, None, None)
+    if file_obj and file_obj.filename and not file_path:
+        return jsonify({"status": "error", "message": "附件只收真的 PDF、JPG、PNG、WEBP 檔"}), 400
 
     conn = get_db_connection()
     new_id = None
@@ -4306,9 +4359,15 @@ def manage_competitions():
     if not competition_name or not award_title or not award_date:
         return jsonify({"status": "error", "message": "比賽名稱、獲獎獎項與得獎日期為必填"}), 400
 
+    date_err = past_date_error(award_date, "得獎日期")
+    if date_err:
+        return jsonify({"status": "error", "message": date_err}), 400
+
     # 處理上傳檔案 (PDF 獎狀或照片圖檔)
     file_obj = request.files.get("file") or request.files.get("award_file")
     file_path, file_name, file_type = save_uploaded_file(file_obj, prefix="award") if file_obj else (None, None, None)
+    if file_obj and file_obj.filename and not file_path:
+        return jsonify({"status": "error", "message": "附件只收真的 PDF、JPG、PNG、WEBP 檔"}), 400
 
     conn = get_db_connection()
     new_id = None
@@ -4829,6 +4888,7 @@ def notify_leave_result(student_id):
         return False
 
 LEAVE_ATTACHMENT_EXTENSIONS = {"pdf", "png", "jpg", "jpeg", "webp"}
+LEAVE_MAX_DAYS_AHEAD = 90  # 防呆：擋「請 3 年後的假」這種打錯的日期
 
 @app.route("/api/student/leave-requests/day-schedule", methods=["GET"])
 @role_required("學生")
@@ -4896,6 +4956,8 @@ def submit_leave_request():
         return jsonify({"status": "error", "message": "結束日期不可早於開始日期"}), 400
     if (end - start).days > 30:
         return jsonify({"status": "error", "message": "單次請假不可超過 30 天，長期請假請洽生輔組"}), 400
+    if start > date.today() + timedelta(days=LEAVE_MAX_DAYS_AHEAD):
+        return jsonify({"status": "error", "message": f"最多只能預先請 {LEAVE_MAX_DAYS_AHEAD} 天內的假"}), 400
     # 開始日期落在行事曆的放假區間 (國定假日、寒暑假等) 就沒有課可以請假，直接擋掉
     try:
         from campus.calendar_ext import ensure_ukn_calendar_fresh, is_no_class_day
@@ -4931,7 +4993,7 @@ def submit_leave_request():
             return jsonify({"status": "error", "message": "附加證明僅限 PDF、JPG、PNG、WEBP 格式"}), 400
         attachment_url, attachment_name, _ = save_uploaded_file(file_obj, prefix=f"leave_{session['student_id']}")
         if not attachment_url:
-            return jsonify({"status": "error", "message": "附加證明格式不支援，僅限 PDF、JPG、PNG、WEBP"}), 400
+            return jsonify({"status": "error", "message": "附加證明內容不是真的 PDF／JPG／PNG／WEBP 檔（只改副檔名不算），請重新存檔後再上傳"}), 400
 
     try:
         record = get_dashboard_source().add_leave_request(
@@ -5191,6 +5253,7 @@ campus.init_app(app, SimpleNamespace(
     summarize_credits=summarize_credits,
     get_dashboard_source=get_dashboard_source,
     save_uploaded_file=save_uploaded_file,
+    past_date_error=past_date_error,
     write_audit_log=write_audit_log,
     graduation_threshold=GRADUATION_CREDIT_THRESHOLD,
     students=DEMO_STUDENTS,

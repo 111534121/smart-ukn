@@ -1,5 +1,6 @@
 """我的科系 (分系)、教師專長查詢、AI 申辦小幫手"""
 import copy
+from datetime import date, timedelta
 
 import pytest
 
@@ -163,7 +164,7 @@ def test_search_filters(client):
     names = {t["name"] for t in data["data"]}
     assert {"葉美玉", "劉璧瑜", "呂莉婷", "嚴惠宇", "王凱立", "陳秀珍"} == names  # 林宛萱目前不收專題生
     assert "林宛萱" not in names
-    assert client.get("/api/faculty?dept=護理科").get_json()["data"][0]["office"]["room"].startswith("B")  # 護理科教室在第二教學大樓 (B 棟)
+    assert client.get("/api/faculty?dept=護理科").get_json()["data"][0]["office"]["room"].startswith("A")  # 護理科老師研究室在行政大樓 5～6 樓 (官方分機表 A5xx/A6xx)
     assert client.get("/api/faculty?q=量子物理").get_json()["data"] == []
 
 
@@ -304,6 +305,11 @@ def test_smart_search_finds_places_on_map(client):
     assert places("C999 在哪") == []                                          # 沒有 9 樓
     assert places("圖書館怎麼去")[0]["type"] == "建築物"
     assert places("宿舍怎麼申請") == []                                       # 沒有問位置就不列地點
+    # 只打大樓、處室、科辦的名字 (不加「在哪」) 也要找得到 (12/12 待辦：只打「停車」回答空白)
+    assert places("停車")[0]["name"] == "停車場"
+    assert places("總務處")[0]["name"] == "總務處"
+    assert any(x["name"] == "資管科辦公室" and x["building"] == "C" for x in places("資管科辦公室在哪"))
+    assert places("宿舍")[0]["building"] == "CIH"                              # 宿舍在慈暉樓
 
 
 def test_smart_search_lists_all_possibilities_for_short_query(client):
@@ -351,9 +357,11 @@ def test_leave_blocked_during_calendar_break(client, login, monkeypatch):
     assert res2.status_code == 400
     assert "寒假" in res2.get_json()["message"]
 
-    # 範圍外的平常上課日不受影響
+    # 範圍外的平常上課日不受影響 (請假最多只能請 90 天內，挑一個不在寒假裡的平日)
+    normal_day = next(d.isoformat() for d in (date.today() + timedelta(days=n) for n in range(2, 90))
+                      if d.isoweekday() <= 5 and not ("2027-01-18" <= d.isoformat() <= "2027-02-21"))
     res3 = client.post("/api/student/leave-requests", json={
-        "leave_type": "事假", "start_date": "2027-05-10", "end_date": "2027-05-10", "reason": "測試正常請假"})
+        "leave_type": "事假", "start_date": normal_day, "end_date": normal_day, "reason": "測試正常請假"})
     assert res3.status_code == 201
 
 
