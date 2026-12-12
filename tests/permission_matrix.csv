@@ -396,3 +396,15 @@ PUT,/api/admin/schedules/<int:schedule_id>,/api/admin/schedules/999999,{},老師
 DELETE,/api/admin/schedules/<int:schedule_id>,/api/admin/schedules/999999,,老師授課班級與教室課表刪除,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
 GET,/api/admin/maintenance,/api/admin/maintenance,,查詢系統維護模式狀態,401,403,403,403,403,403,OK,僅系統管理員可操作
 POST,/api/admin/maintenance,/api/admin/maintenance,{},開啟/關閉系統維護模式,401,403,403,403,403,403,OK,僅系統管理員可操作；會影響全站登入請小心測試
+GET,/api/student/week-schedule,/api/student/week-schedule,,首頁本週課表,401,403,OK,OK,403,403,403,學生與綁定家長看自己(子女)的整週課表
+POST,/api/campus/issue-reports,/api/campus/issue-reports,,送出問題反映,OK,OK,OK,OK,OK,OK,OK,任何人都能回報 (含未登入)；同一 IP 10 分鐘最多 5 次
+GET,/api/campus/issue-reports/mine,/api/campus/issue-reports/mine,,我回報過的問題,401,OK,OK,OK,OK,OK,OK,登入後只看得到自己回報的
+GET,/api/admin/issue-reports,/api/admin/issue-reports,,後台問題反映清單,401,403,403,403,403,OK,OK,
+PUT,/api/admin/issue-reports/<int:report_id>,/api/admin/issue-reports/999999,,後台處理問題反映,401,403,403,403,403,OK,OK,改狀態並寫回覆；寫入修改紀錄
+GET,/api/admin/source-watch,/api/admin/source-watch,,官網規章表單異動,401,403,403,403,403,OK,OK,超過 7 天沒檢查會在背景自動檢查
+POST,/api/admin/source-watch/run,/api/admin/source-watch/run,,立刻檢查官網異動,401,403,403,403,403,OK,OK,
+PUT,/api/admin/source-watch/<change_id>,/api/admin/source-watch/nope,,標記官網異動已處理,401,403,403,403,403,OK,OK,
+GET,/api/applications/drafts,/api/applications/drafts,,我的申請暫存清單,OK,OK,OK,OK,OK,OK,OK,非學生回空清單
+GET,/api/applications/drafts/<int:item_id>,/api/applications/drafts/1,,讀取申請暫存,403,403,OK,403,403,403,403,僅學生本人
+PUT,/api/applications/drafts/<int:item_id>,/api/applications/drafts/1,,儲存申請暫存,403,403,OK,403,403,403,403,僅學生本人
+DELETE,/api/applications/drafts/<int:item_id>,/api/applications/drafts/1,,刪除申請暫存,403,403,OK,403,403,403,403,僅學生本人

@@ -230,6 +230,8 @@
             line-height: 1.5;
             word-break: break-word;
         }
+        /* 淺灰字 (text-slate-400) 在白底對比只有 2.6:1，看不清楚；統一加深到 slate-500 (4.8:1，達 WCAG AA) */
+        body .text-slate-400 { color: #64748b; }
     </style>
 </head>
 
@@ -4933,7 +4935,8 @@
             }
         }
     </script>
-    <script src="/js/admin-core.js?v=20261202-namecheck"></script>
+    <script src="/js/admin-issues.js?v=20261212"></script>
+    <script src="/js/admin-core.js?v=20261212-issues"></script>
     <script src="/js/table-download.js?v=20261201"></script>
 </body>
 

@@ -581,6 +581,8 @@
         #tab-home.simple-home > #homeMyApplications {
             display: none !important;
         }
+        /* 淺灰字 (text-slate-400) 在白底對比只有 2.6:1，看不清楚；統一加深到 slate-500 (4.8:1，達 WCAG AA) */
+        body .text-slate-400 { color: #64748b; }
     </style>
     <link rel="stylesheet" href="/css/home-portal.css?v=50">
     <link rel="stylesheet" href="/css/campus-access.css?v=48">
@@ -590,6 +592,17 @@
 
     <!-- 頁首 (版型參考臺大官網：上方工具列 + 校徽 + 分組大選單) -->
     <header class="ukn-header sticky top-0 z-40">
+        <!-- 上方工具列 (12/12 加回來，固定 6 個)：手機只顯示圖示，電腦圖示＋文字 -->
+        <nav id="topToolbar" aria-label="工具列" class="border-b border-slate-200 bg-slate-50/80">
+            <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 flex justify-end items-center gap-0.5 sm:gap-2 text-xs text-slate-600">
+                <button type="button" id="tourReplayBtn" onclick="startSiteTour()" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="重新觀看網站導覽" aria-label="網站導覽">🧭<span class="hidden sm:inline">導覽</span></button>
+                <button type="button" id="toolbarInstallBtn" onclick="toolbarInstall()" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="加入手機主畫面" aria-label="加入手機主畫面">📲<span class="hidden sm:inline">加入主畫面</span></button>
+                <button type="button" onclick="switchTab('tab-home')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="回首頁" aria-label="回主頁">🏠<span class="hidden sm:inline">回主頁</span></button>
+                <button type="button" onclick="switchTab('tab-map')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="校園地圖" aria-label="校園地圖">🗺️<span class="hidden sm:inline">校園地圖</span></button>
+                <button type="button" id="fontSizeBtn" onclick="cycleFontSize()" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="調整字體大小" aria-label="調整字級">Aa<span class="hidden sm:inline">字級：<span id="fontSizeText">標準</span></span></button>
+                <button type="button" onclick="switchTab('tab-links')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="常用系統" aria-label="常用系統">🔗<span class="hidden sm:inline">常用系統</span></button>
+            </div>
+        </nav>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center gap-4 py-3">
                 <a href="#home" onclick="switchTab('tab-home'); return false;" class="flex items-center gap-3 min-w-0">
@@ -611,14 +624,6 @@
                     <button type="button" id="campusAccessFab" hidden
                         class="items-center gap-1 text-xs border border-slate-300 text-slate-600 hover:border-ukn-700 hover:text-ukn-800 px-2.5 py-1.5 rounded whitespace-nowrap"
                         title="分享與加入手機主畫面" aria-label="展開分享與加入主畫面">📲<span class="hidden sm:inline">加入主畫面</span></button>
-                    <!-- 重新看網站導覽 (原本在上方工具列，工具列拿掉後導覽說明還寫「上方的 🧭 導覽」，補回入口) -->
-                    <button type="button" id="tourReplayBtn" onclick="startSiteTour()"
-                        class="text-xs border border-slate-300 text-slate-600 hover:border-ukn-700 hover:text-ukn-800 px-2.5 py-1.5 rounded whitespace-nowrap"
-                        title="重新觀看網站導覽" aria-label="重新觀看網站導覽">🧭<span class="hidden sm:inline"> 導覽</span></button>
-                    <!-- 字級調整 (無障礙功能，原本在上方工具列，頁首改版後補回入口) -->
-                    <button type="button" id="fontSizeBtn" onclick="cycleFontSize()"
-                        class="text-xs border border-slate-300 text-slate-600 hover:border-ukn-700 hover:text-ukn-800 px-2.5 py-1.5 rounded whitespace-nowrap"
-                        title="調整字體大小">Aa<span class="hidden sm:inline"> 字級：<span id="fontSizeText">標準</span></span></button>
                     <a href="/admin" target="_blank" id="adminEntryLink"
                         class="hidden text-xs border border-ukn-200 text-ukn-800 hover:bg-ukn-50 px-3 py-1.5 rounded whitespace-nowrap">校務管理後台 ↗</a>
                     <!-- 通知鈴鐺按鈕 (Notification Bell) -->
@@ -728,6 +733,15 @@
 
                 <!-- 摘要數字 -->
                 <div id="dashStats" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
+
+                <!-- 本週課表 (week-schedule.js)：可收合，收合狀態會記住 -->
+                <div id="dashWeekCard" class="hidden rounded border border-slate-200 p-4 space-y-3">
+                    <button type="button" id="dashWeekToggle" onclick="toggleWeekSchedule()" aria-expanded="true" aria-controls="dashWeekBody"
+                        class="w-full flex items-center justify-between font-bold text-slate-900 text-sm">
+                        <span>📅 本週課表</span><span class="week-chevron text-xs font-normal text-slate-600">收合 ▴</span>
+                    </button>
+                    <div id="dashWeekBody"></div>
+                </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     <div id="dashScheduleCard" class="rounded border border-slate-200 p-4 space-y-3">
@@ -1273,6 +1287,7 @@
                     </div>
                     <p class="text-xs text-slate-500 mt-1">線上送出後依序由老師、處室簽核。✓ 綠色為已通過、藍框閃爍為目前這一關、✕ 紅色為被退回、灰色為還沒到。下方清單沒有的表單，可以按「上傳自己的申請表」，自己選要給哪幾關蓋章。</p>
                 </div>
+                <div id="applyDraftsList"></div>
                 <div id="onlineAppsList" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
             </section>
 
@@ -2157,7 +2172,8 @@
             <div
                 class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-[11px] text-white/60 flex flex-col sm:flex-row justify-between gap-1">
                 <span>教務處 · 學務處 · 總務處 · 電子計算機中心 聯合維護</span>
-                <span>非官方學生專題作品，資料以各處室正式公告為準</span>
+                <span>非官方學生專題作品，資料以各處室正式公告為準 ·
+                    <button type="button" onclick="openIssueReport()" class="underline text-white/80 hover:text-white">📝 問題反映</button></span>
             </div>
         </div>
     </footer>
@@ -2261,6 +2277,7 @@
             loadLeaveReview();
             loadAppReview();
             loadOnlineApps();
+            if (typeof loadMyIssueReports === 'function') loadMyIssueReports().then(renderNotifications);
             loadCalendarNow();
             await loadChecklists();
             await loadCalendarWeek();
@@ -2647,6 +2664,7 @@
                 if (data.status !== 'success') return;
                 dashboardCanMarkRead = data.can_mark_read;
                 notifSources.dashboard = data;
+                if (typeof loadWeekSchedule === 'function') loadWeekSchedule();
                 renderNotifications();
                 renderDashboard(data);
                 loadScholarshipFavsForHome();
@@ -3690,6 +3708,16 @@
                         title: cancelled ? `會議已取消：${m.title}` : m.is_open ? `會議可以進入了：${m.title}` : `會議邀請：${m.title}`,
                         desc: `${m.host_name}（${m.host_role}）· ${m.start_at.slice(5).replace('-', '/')} 開始，${m.duration_min} 分鐘`,
                         time: m.start_at.slice(5, 10).replace('-', '/'), tab: 'tab-meetings'
+                    });
+                });
+            }
+            // 自己按「問題反映」回報過、管理員已處理完的 (issue-report.js)
+            if (typeof issueReportsMine !== 'undefined') {
+                issueReportsMine.filter(r => r.status === '已處理').slice(0, 5).forEach(r => {
+                    list.push({
+                        id: `issue-${r.id}-done`, level: 'info', icon: '✅', title: `你反映的問題已處理：${r.kind}`,
+                        desc: r.admin_note ? `回覆：${r.admin_note.slice(0, 80)}` : `「${(r.description || '').slice(0, 40)}」已處理完成，謝謝你的回報。`,
+                        time: relativeDayLabel((r.updated_at || r.created_at || '').slice(0, 10))
                     });
                 });
             }
@@ -4747,20 +4775,22 @@
         // 分頁切換 switchTab()：見 campus-shell.js (同步網址 #hash、選單反白、分頁第一次打開時才載入資料)
     </script>
     <script src="/js/field-validate.js"></script>
-    <script src="/js/campus-shell.js?v=20261201-no-topbar"></script>
+    <script src="/js/campus-shell.js?v=20261212-issues"></script>
     <script src="/js/home-portal.js?v=54"></script>
     <script src="/js/campus-access.js?v=52"></script>
     <script src="/js/campus-features.js?v=20261202-nodupe"></script>
     <script src="/js/campus-life.js?v=20261210-apply"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
-    <script src="/js/applications.js"></script>
+    <script src="/js/applications.js?v=20261212-drafts"></script>
     <script src="/js/conduct.js?v=20261203-rules"></script>
     <script src="/js/retake.js?v=20261109"></script>
     <script src="/js/forms-finder.js?v=20261212"></script>
     <script src="/js/meetings.js?v=20261029b"></script>
     <script src="/js/assistant.js?v=20261210-card"></script>
-    <script src="/js/tour.js?v=20261201-topbar-login"></script>
+    <script src="/js/tour.js?v=20261212-features"></script>
+    <script src="/js/issue-report.js?v=20261212"></script>
+    <script src="/js/week-schedule.js?v=20261212"></script>
     <script src="/js/anniversary.js"></script>
     <script>
         // PWA：註冊 Service Worker (需 https 或 localhost 才會生效)
@@ -4775,6 +4805,12 @@
             const el = document.getElementById('fontSizeText');
             if (el) el.textContent = (FONT_SIZES.find(f => f[0] === cur) || FONT_SIZES[0])[1];
         }
+        // 工具列「加入主畫面」：用首頁分享區塊同一套流程 (Android 跳安裝提示、iPhone 顯示教學)
+        function toolbarInstall() {
+            if (typeof installCampusHome === 'function' && document.getElementById('campusAccessStatus')) installCampusHome();
+            else switchTab('tab-home');
+        }
+
         function cycleFontSize() {
             const cur = document.documentElement.dataset.font || 'normal';
             const i = FONT_SIZES.findIndex(f => f[0] === cur);

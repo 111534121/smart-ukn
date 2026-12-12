@@ -7,6 +7,7 @@
 pytest 測的是後端 API；這支補上 pytest 測不到的「前端畫面」：
     - JS 例外 (例如程式要寫進一個已經被刪掉的格子 → 整個載入流程中斷，後面的列表畫不出來)
     - console.error、API 回 5xx、檔案載入失敗
+    - 響應式版面：360／390／768／1024px 寬時整頁比視窗寬 (文字凸出去) 就算失敗
 
 安全：會另外開一個「隔離的」測試伺服器 (tools/ui_test_server.py，port 8099)，示範模式、資料寫到暫存資料夾，
 不連 MySQL、不連外網、不寄信，跟你正在開的網站 (8080) 互不影響。
@@ -58,7 +59,7 @@ def run(log=print):
         else:
             return False, f"測試伺服器 (port {PORT}) 開不起來，可能被別的程式佔用", []
         p = subprocess.run([node, os.path.join(ROOT, "tools", "ui_crawl.js"), browser, f"http://127.0.0.1:{PORT}"],
-                           cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+                           cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1300)
         for line in (p.stderr or "").splitlines():
             if line.strip():
                 log(line)
@@ -76,7 +77,7 @@ def run(log=print):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    print("🌐 瀏覽器實測 (約 4～5 分鐘)…")
+    print("🌐 瀏覽器實測 (約 8～10 分鐘)…")
     ok, summary, details = run()
     print(("✅ " if ok else "⏭️ " if ok is None else "❌ ") + summary)
     for d in details:

@@ -100,6 +100,7 @@ async function loadOnlineApps() {
     let data;
     try { data = await api('/api/applications/mine'); } catch (e) { box.innerHTML = `<p class="text-xs text-rose-700">${escapeHtml(e.message)}</p>`; return; }
     onlineAppsCache = data.data;
+    loadApplyDrafts();
     // 通知中心 (index.html 的 buildNotifications)：申請全部蓋完章或被退回時提醒
     if (typeof notifSources !== 'undefined') {
         notifSources.applications = onlineAppsCache;
@@ -139,7 +140,15 @@ async function openApplyModal(itemId, retryOf = null) {
     let f;
     try { f = await api(`/api/applications/form/${itemId}`); } catch (e) { toast(e.message, 'error'); return; }
     rememberFieldLabels(itemId, [...f.common_fields, ...f.fields]);
-    const previous = retryOf ? (onlineAppsCache.find(a => a.id === retryOf)?.fields || {}) : {};
+    // 退件重送帶原本內容；不然有暫存就帶暫存
+    let previous = retryOf ? (onlineAppsCache.find(a => a.id === retryOf)?.fields || {}) : {};
+    let draftNote = '';
+    if (!retryOf) {
+        try {
+            const d = (await api(`/api/applications/drafts/${itemId}`)).data;
+            if (d && d.fields) { previous = d.fields; draftNote = `已帶入你 ${String(d.saved_at || '').slice(0, 16)} 暫存的內容`; }
+        } catch (e) { /* 沒有暫存就從空白開始 */ }
+    }
     const input = field => {
         const value = escapeHtml(previous[field.key] || '');
         const common = `name="${escapeHtml(field.key)}" maxlength="300" placeholder="例：${escapeHtml(field.example)}" class="w-full border border-slate-300 rounded px-2 py-1.5 text-sm"`;
@@ -158,6 +167,7 @@ async function openApplyModal(itemId, retryOf = null) {
                 <div class="overflow-x-auto">${appStepper(flowPreview, { compact: true })}</div>
             </div>
             ${f.intro ? `<p class="text-xs text-slate-600">${escapeHtml(f.intro)}</p>` : ''}
+            ${draftNote ? `<p class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded px-2 py-1.5">💾 ${escapeHtml(draftNote)} <button type="button" onclick="deleteApplyDraft(${Number(itemId)}, true)" class="underline ml-1">清掉重填</button></p>` : ''}
             <div class="grid grid-cols-3 gap-2 text-xs">
                 ${f.common_fields.filter(c => c.auto).map(c => `<div class="rounded bg-slate-50 border border-slate-200 px-2 py-1.5"><div class="text-slate-500">${escapeHtml(c.label)}</div><div class="font-semibold text-slate-900">${escapeHtml(f.prefill[c.key] || '—')}</div></div>`).join('')}
             </div>
@@ -167,6 +177,7 @@ async function openApplyModal(itemId, retryOf = null) {
             <p id="applyError" class="hidden text-xs text-rose-700"></p>
             <div class="flex flex-wrap items-center gap-2">
                 <button type="submit" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-4 py-2 text-sm">📤 送出申請</button>
+                <button type="button" onclick="saveApplyDraft(${Number(itemId)})" class="border border-slate-300 rounded px-3 py-2 text-sm hover:border-ukn-500">💾 暫存</button>
                 <button type="button" onclick="fillApplyExample()" class="border border-slate-300 rounded px-3 py-2 text-sm hover:border-ukn-500">帶入範例看看</button>
                 ${f.form_url ? `<a href="${escapeHtml(f.form_url)}?example=1" target="_blank" class="ml-auto text-xs text-ukn-700 hover:underline">看紙本填寫範例 ↗</a>` : ''}
             </div>
@@ -188,6 +199,48 @@ async function openApplyModal(itemId, retryOf = null) {
             err.classList.remove('hidden');
         }
     });
+}
+
+async function saveApplyDraft(itemId) {
+    const form = document.getElementById('applyForm');
+    if (!form) return;
+    try {
+        const res = await api(`/api/applications/drafts/${itemId}`, { method: 'PUT', json: { fields: Object.fromEntries(new FormData(form).entries()) } });
+        toast(res.message);
+        loadApplyDrafts();
+    } catch (e) { toast(e.message, 'error'); }
+}
+
+async function deleteApplyDraft(itemId, reopen = false) {
+    if (!confirm('確定要刪掉這份暫存嗎？')) return;
+    try {
+        const res = await api(`/api/applications/drafts/${itemId}`, { method: 'DELETE' });
+        toast(res.message);
+        await loadApplyDrafts();
+        if (reopen) { closeModal(); openApplyModal(itemId); }
+    } catch (e) { toast(e.message, 'error'); }
+}
+
+// 我的申請上方：還沒送出的暫存
+async function loadApplyDrafts() {
+    const box = document.getElementById('applyDraftsList');
+    if (!box) return;
+    if (currentUser?.role !== '學生') { box.innerHTML = ''; return; }
+    let drafts = [];
+    try { drafts = (await api('/api/applications/drafts')).data || []; } catch (e) { drafts = []; }
+    box.innerHTML = drafts.length ? `
+        <div class="rounded border border-amber-200 bg-amber-50 p-3 space-y-2">
+            <div class="text-xs font-bold text-amber-900">💾 還沒送出的暫存（${drafts.length}）</div>
+            ${drafts.map(d => `
+                <div class="flex flex-wrap items-center gap-2 text-sm">
+                    <span class="font-semibold text-slate-900">${escapeHtml(d.business_name || '')}</span>
+                    <span class="text-xs text-slate-600">${escapeHtml(String(d.saved_at || '').slice(0, 16))} 暫存</span>
+                    <span class="ml-auto flex gap-2">
+                        <button type="button" onclick="openApplyModal(${Number(d.item_id)})" class="text-xs bg-ukn-800 text-white rounded px-3 py-1">繼續填寫</button>
+                        <button type="button" onclick="deleteApplyDraft(${Number(d.item_id)})" class="text-xs border border-slate-300 rounded px-3 py-1">刪除</button>
+                    </span>
+                </div>`).join('')}
+        </div>` : '';
 }
 
 function fillApplyExample() {

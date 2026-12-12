@@ -1,5 +1,7 @@
 // 瀏覽器實測：用 Chrome DevTools Protocol 開無頭 Chrome，每種身分登入後把每個頁面、每個分頁都點一次，
 // 收集 JS 例外、console.error、HTTP 5xx、載入失敗。由 tools/ui_crawl.py 呼叫：node ui_crawl.js <chrome路徑> <網址>
+// 另外檢查響應式版面 (12/12 硬性規定：文字絕對不能凸出去)：每個頁面在 360／390／768／1024px 寬、
+// 每個分頁在 360px 寬，整頁比視窗寬就記一筆「版面凸出去」，並列出凸出去的元素。
 // 結果最後一行印 JSON ({"problems":[...]}) 給 Python 解析。
 const { spawn } = require('child_process');
 const os = require('os'), path = require('path'), fs = require('fs');
@@ -41,6 +43,14 @@ const ACCOUNTS = [
     listeners.push(handler);
     await send('Runtime.enable', {}, sessionId); await send('Network.enable', {}, sessionId); await send('Page.enable', {}, sessionId);
     const evalJs = async expr => (await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, sessionId)).result?.result?.value;
+    // 版面寬度檢查：整頁 scrollWidth 比視窗寬就算失敗，順便找出最外層凸出去的元素方便修
+    const WIDTH_PROBE = `(()=>{const W=innerWidth,sw=document.documentElement.scrollWidth;if(sw<=W+1)return null;
+      const bad=[...document.body.querySelectorAll('*')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.right>W+1&&getComputedStyle(e).position!=='fixed'})
+        .filter((e,_,all)=>!all.some(o=>o!==e&&o.contains(e)));
+      const name=e=>e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(typeof e.className==='string'&&e.className?'.'+e.className.trim().split(/\\s+/).slice(0,2).join('.'):'');
+      return sw+'px：'+bad.slice(0,3).map(name).join('、');})()`;
+    const setWidth = async w => { await send('Emulation.setDeviceMetricsOverride', { width: w, height: 800, deviceScaleFactor: 1, mobile: w < 768 }, sessionId); await sleep(500); };
+    const checkWidth = async w => { const bad = await evalJs(WIDTH_PROBE); if (bad) add('版面凸出去', `${w}px 寬整頁變 ${bad}`); };
     const go = async url => { where = url; await send('Page.navigate', { url: BASE + url }, sessionId); await sleep(2500); };
     await go('/login');
     if (user) {
@@ -57,6 +67,17 @@ const ACCOUNTS = [
         await sleep(900); tabsClicked++;
       }
       where = p;
+      // 響應式：這頁在四種寬度、每個分頁在手機寬度都不能凸出去
+      await go(p);
+      for (const w of [360, 390, 768, 1024]) { await setWidth(w); where = `${p} @${w}px`; await checkWidth(w); }
+      await setWidth(360);
+      for (const t of tabs) {
+        where = `${p} → ${t} @360px`;
+        await evalJs(`(()=>{if(typeof switchTab==='function'){switchTab('${t}')}})()`);
+        await sleep(500); await checkWidth(360);
+      }
+      await send('Emulation.clearDeviceMetricsOverride', {}, sessionId);
+      where = p;
     }
     console.error(`   ${label}：${pages.length} 個頁面、${tabsClicked} 個分頁`);
     listeners.splice(listeners.indexOf(handler), 1);
@@ -66,5 +87,5 @@ const ACCOUNTS = [
   await send('Browser.close').catch(() => {}); ws.close(); chrome.kill();
   process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });
-// 整支最多跑 12 分鐘，卡住就自己結束
-setTimeout(() => { console.error('逾時'); process.exit(1); }, 12 * 60 * 1000).unref();
+// 整支最多跑 20 分鐘，卡住就自己結束
+setTimeout(() => { console.error('逾時'); process.exit(1); }, 20 * 60 * 1000).unref();

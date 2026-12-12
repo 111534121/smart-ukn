@@ -7,6 +7,7 @@
 // target 依序找第一個「看得到」的元素；都找不到就跳過這一步 (例如手機版沒有大選單、非校慶期間沒有跑馬燈)
 const TOUR_STEPS = [
     { title: '歡迎來到康寧大學服務系統 👋', text: '花 30 秒帶你認識常用功能。隨時可以按「跳過導覽」，之後也能從上方的「🧭 導覽」重新觀看。' },
+    { title: '這個網站可以做什麼', text: () => tourFeatureLines() },
     { target: ['#megaNav', '#mobileMenuBtn'], title: '功能選單', text: '所有功能分成「學習、校務、校園生活、社群」四大類，滑過或點開就能看到每個功能的說明。' },
     { target: ['#pinnedServices'], title: '常用服務可以置頂', text: '點功能右上角的 ☆ 就能把它釘在最前面，下次打開首頁直接點。' },
     { target: ['#megaNav [data-group="校務"]', '#mobileMenuBtn'], title: '智慧搜尋', text: '在「校務」裡。直接用一句話問，例如「生病不能來上課怎麼辦」，就會找出要辦的申請流程、步驟與要帶的文件；也可以展開「瀏覽全部規章與申辦流程」直接逛，不用先打字。' },
@@ -25,6 +26,21 @@ let tourEls = null;
 
 function isTourLoggedIn() {
     return typeof currentUser !== 'undefined' && currentUser.role && currentUser.role !== '訪客';
+}
+
+// 「這個網站可以做什麼」：依身分列主要功能，每項一行
+const TOUR_FEATURES = {
+    '學生': ['📝 線上申請：請假、停修、證明文件線上填寫送出，隨時看到審核進度', '🎓 獎助學金：依成績自動比對資格，符合就直接申請', '🔍 智慧搜尋：用一句話問要辦的事，找出流程、文件與承辦單位', '🗺️ 校園地圖：查處室、教室、老師研究室在哪棟幾樓', '📅 課表與成績預警：今天的課、缺曠與期中預警一眼看到'],
+    '老師': ['✅ 線上簽核：學生的請假、停修申請在線上核准或退回', '👥 導師班：看班上學生的出缺勤、成績預警與聯絡資料', '🎥 線上會議：開會、邀請學生或班級，用邀請碼加入'],
+    '行政人員': ['📋 審核案件：各處室收到的線上申請集中處理', '📊 統計：申請件數、處理天數與智慧搜尋找不到的問題'],
+    '管理員': ['📋 審核案件：各處室收到的線上申請集中處理', '📊 統計與後台：規章、申辦流程、校園地圖都能在後台維護'],
+    '家長': ['👀 孩子的課表、出缺勤與成績預警', '📞 更新緊急聯絡電話、收到學校通知'],
+    '訪客': ['🏫 認識科系與校園地圖', '📅 線上預約校園參觀、報名活動', '🔍 智慧搜尋：用一句話問學校的規定與申辦流程'],
+};
+
+function tourFeatureLines() {
+    const role = (typeof currentUser !== 'undefined' && currentUser.role) || '訪客';
+    return (TOUR_FEATURES[role] || TOUR_FEATURES['訪客']).join('\n');
 }
 
 function tourValue(v) { return typeof v === 'function' ? v() : v; }
@@ -69,7 +85,7 @@ function buildTourElements() {
         <div class="tour-spot hidden"></div>
         <div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tourTitle" tabindex="-1">
             <h2 id="tourTitle"></h2>
-            <p id="tourText"></p>
+            <p id="tourText" style="white-space: pre-line"></p>
             <div class="tour-actions">
                 <label class="tour-nomore"><input type="checkbox" class="tour-nomore-check"> 這次登入不再顯示</label>
                 <span class="tour-count"></span>

@@ -127,6 +127,8 @@
         #usersTableTopScroll::-webkit-scrollbar-thumb:hover {
             background: #64748b;
         }
+        /* 淺灰字 (text-slate-400) 在白底對比只有 2.6:1，看不清楚；統一加深到 slate-500 (4.8:1，達 WCAG AA) */
+        body .text-slate-400 { color: #64748b; }
     </style>
 </head>
 
@@ -147,14 +149,14 @@
                 </button>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+            <div class="flex items-center justify-end gap-2 min-w-0 flex-wrap">
                 <div id="dbStatusBadge"
                     class="flex items-center gap-1.5 text-xs text-slate-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                     <span id="dbModeText">校務資料庫連線中...</span>
                 </div>
                 <div
-                    class="hidden md:flex items-center gap-1 text-xs bg-slate-100 border border-slate-300 px-2.5 py-1 rounded">
+                    class="hidden lg:flex items-center gap-1 text-xs bg-slate-100 border border-slate-300 px-2.5 py-1 rounded">
                     <span class="text-slate-500">操作者:</span>
                     <span id="adminIdentityBadge" class="font-bold text-slate-800">系統管理員</span>
                     <button onclick="quickLoginAsAdmin()" title="以管理員身分作業"
@@ -4097,7 +4099,8 @@
             }
         }
     </script>
-    <script src="/js/admin-core.js?v=20261202-namecheck"></script>
+    <script src="/js/admin-issues.js?v=20261212"></script>
+    <script src="/js/admin-core.js?v=20261212-issues"></script>
     <script src="/js/table-download.js?v=20261201"></script>
 </body>
 

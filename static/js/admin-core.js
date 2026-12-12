@@ -2282,7 +2282,7 @@ function switchAdminCoreTab(tabName) {
         'users', 'departments', 'coursemap', 'gradreqs', 'categories', 'synonyms', 'rules',
         'audit', 'searchlogs', 'unmatched', 'visitors', 'credits', 'attendance_audit', 'records',
         'missed', 'checklists', 'deadlines', 'feedback', 'links', 'calendar', 'attendance', 'scholarwarn', 'campus', 'faculty', 'conduct', 'anniversary', 'selfcheck',
-        'meetings'
+        'meetings', 'issues'
     ];
 
     const isMegaLayout = !!document.getElementById('megaNav');
@@ -2344,6 +2344,7 @@ function switchAdminCoreTab(tabName) {
         'unmatched': ['校規與搜尋', '搜尋未命中問題'],
         'missed': ['校規與搜尋', '未命中統計分析'],
         'feedback': ['校規與搜尋', '搜尋回饋'],
+        'issues': ['校規與搜尋', '問題反映與官網異動'],
         'searchlogs': ['校規與搜尋', '全校搜尋紀錄'],
         // 二、申辦與日程
         'checklists': ['申辦與日程', '申辦資訊與流程'],
@@ -2434,6 +2435,10 @@ function switchAdminCoreTab(tabName) {
         if (typeof loadSchoolCalendarInfo === 'function') loadSchoolCalendarInfo();
     }
     else if (tabName === 'feedback') { if (typeof loadFeedbackStats === 'function') loadFeedbackStats(); }
+    else if (tabName === 'issues') {
+        if (typeof loadAdminIssueReports === 'function') loadAdminIssueReports();
+        if (typeof loadSourceWatch === 'function') loadSourceWatch();
+    }
     else if (tabName === 'meetings') { loadAdminMeetings(); }
 }
 

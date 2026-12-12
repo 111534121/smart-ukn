@@ -59,7 +59,7 @@ async function api(url, options = {}) {
     let data = {};
     try { data = await res.json(); } catch (e) { /* 非 JSON 回應 */ }
     if (!res.ok || data.status === 'error') {
-        const err = new Error(data.message || `連線失敗 (${res.status})`);
+        const err = new Error(data.message || (res.status >= 500 ? '暫時無法載入，請稍後再試' : `連線失敗 (${res.status})`));
         err.status = res.status;
         throw err;
     }
@@ -137,6 +137,9 @@ function renderNav() {
                         ${g === '學習' && currentUser.role === '學生' ? `<a class="mega-link text-sm" href="${STUDENT_MOODLE_URL}" target="_blank" rel="noopener noreferrer">💻 Moodle 數位學習 ↗</a>` : ''}
                     </div>
                 </div>`).join('')}
+            <div class="border-t border-slate-100 pt-2">
+                <button type="button" class="mega-link w-full text-sm" onclick="toggleMobileMenu(false); openIssueReport()">📝 問題反映（資料有誤、功能壞掉）</button>
+            </div>
         </div>`;
 
     const cols = [['學習', '校務'], ['校園生活'], ['社群']];

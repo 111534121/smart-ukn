@@ -105,7 +105,7 @@ def api_internal_error(e):
     """API 未預期的錯誤也回 JSON，前端才顯示得出原因，不會只剩「連線失敗 (500)」"""
     if request.path.startswith("/api/"):
         app.logger.error("API 錯誤 %s %s：%s", request.method, request.path, getattr(e, "original_exception", e))
-        return jsonify({"status": "error", "message": "伺服器處理時發生錯誤，請稍後再試；若持續發生請通知管理員"}), 500
+        return jsonify({"status": "error", "message": "暫時無法載入，請稍後再試；若一直這樣，可以按頁尾的「問題反映」告訴我們"}), 500
     return e
 
 # 檔案上傳設定 (支援 PDF 檔與證照、比賽照片)
@@ -4889,6 +4889,21 @@ def notify_leave_result(student_id):
 
 LEAVE_ATTACHMENT_EXTENSIONS = {"pdf", "png", "jpg", "jpeg", "webp"}
 LEAVE_MAX_DAYS_AHEAD = 90  # 防呆：擋「請 3 年後的假」這種打錯的日期
+
+@app.route("/api/student/week-schedule", methods=["GET"])
+@role_required("學生", "家長")
+def student_week_schedule():
+    """首頁「整週課表」：跟「今日課表」同一份課表資料 (get_dashboard_source().list_schedule)，只是一次給整週"""
+    student_id = current_student_id()
+    if not student_id:
+        return jsonify({"status": "error", "message": "這個帳號沒有綁定學號"}), 403
+    class_name = student_class_name(student_id)
+    rows = sorted(get_dashboard_source().list_schedule(class_name, student_id),
+                  key=lambda r: (r["weekday"], r["period_start"]))
+    data = [{k: r.get(k) for k in ("weekday", "period_start", "period_end", "course_name", "classroom", "teacher")} for r in rows]
+    periods = {p: list(t) for p, t in dashboard_demo.PERIOD_TIMES.items()}
+    return jsonify({"status": "success", "class_name": class_name, "data": data, "periods": periods,
+                    "today": date.today().isoweekday()}), 200
 
 @app.route("/api/student/leave-requests/day-schedule", methods=["GET"])
 @role_required("學生")

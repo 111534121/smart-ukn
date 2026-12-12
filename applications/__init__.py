@@ -508,9 +508,72 @@ def submit_application():
     stages = stages_for(tpl)
     business_name = str(data.get("business_name") or item["business_name"]).strip()
     app_id = insert_application(student_id, item_id, code, business_name, fields, stages)
+    _drop_draft(student_id, item_id)  # 送出了，暫存就不用留
     app = get_application(app_id)
     return jsonify({"status": "success", "message": f"已線上送出，下一關：{stages[1]['name']}",
                     "data": describe(app, deps.load_student(student_id))}), 201
+
+
+# ---------- 暫存：文件還沒備齊時先存起來，下次 (換台電腦也可以) 再進來繼續填 ----------
+# 存在 campus_store.json 的 application_drafts：{學號: {項目編號: {fields, business_name, saved_at}}}；送出後自動刪掉
+
+DRAFT_MAX_FIELDS = 40
+
+
+def _drafts(student_id):
+    from campus.common import store
+    return store.section("application_drafts", dict).setdefault(student_id, {})
+
+
+def _drop_draft(student_id, item_id):
+    from campus.common import store
+    with store.lock:
+        if _drafts(student_id).pop(str(item_id), None) is not None:
+            store.save()
+
+
+def _draft_student():
+    if session.get("role") != "學生" or not session.get("student_id"):
+        return None
+    return session["student_id"]
+
+
+@bp.route("/api/applications/drafts", methods=["GET"])
+def list_drafts():
+    student_id = _draft_student()
+    if not student_id:
+        return jsonify({"status": "success", "data": []}), 200
+    items = [{"item_id": int(k), **v} for k, v in _drafts(student_id).items()]
+    items.sort(key=lambda d: d["saved_at"], reverse=True)
+    return jsonify({"status": "success", "data": items}), 200
+
+
+@bp.route("/api/applications/drafts/<int:item_id>", methods=["GET", "PUT", "DELETE"])
+def draft(item_id):
+    from campus.common import store
+    student_id = _draft_student()
+    if not student_id:
+        return _error("暫存僅限學生本人使用", 403)
+    if request.method == "GET":
+        return jsonify({"status": "success", "data": _drafts(student_id).get(str(item_id))}), 200
+    if request.method == "DELETE":
+        _drop_draft(student_id, item_id)
+        return jsonify({"status": "success", "message": "已刪除暫存"}), 200
+    item = _find_item(item_id)
+    if not item:
+        return _error("找不到該申辦項目", 404)
+    given = (request.get_json(silent=True) or {}).get("fields")
+    if not isinstance(given, dict):
+        return _error("暫存內容格式錯誤")
+    fields = {str(k)[:50]: str(v)[:FIELD_MAX] for k, v in list(given.items())[:DRAFT_MAX_FIELDS]
+              if isinstance(v, (str, int, float)) and str(v).strip()}
+    if not fields:
+        return _error("還沒有填任何內容，不需要暫存")
+    saved_at = _now()
+    with store.lock:
+        _drafts(student_id)[str(item_id)] = {"fields": fields, "business_name": item["business_name"], "saved_at": saved_at}
+        store.save()
+    return jsonify({"status": "success", "message": f"已暫存（{saved_at[:16]}），下次打開這張申請會自動帶入", "saved_at": saved_at}), 200
 
 
 def insert_application(student_id, item_id, code, business_name, fields, stages):

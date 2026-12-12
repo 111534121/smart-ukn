@@ -407,3 +407,18 @@ def test_regulation_lookup_does_not_drag_in_features_by_synonym():
     assert [r["id"] for _, r in found["rules"]] == [1]
     # 直接問「會議」還是要推薦線上會議
     assert 2 in [r["id"] for _, r in logic.retrieve("我要開會議", [], rules, synonyms)["rules"]]
+
+
+def test_week_schedule_for_home(client, login):
+    """首頁整週課表：跟今日課表同一份資料，學生與家長看得到，老師不行"""
+    login("student1")
+    data = client.get("/api/student/week-schedule").get_json()
+    days = {r["weekday"] for r in data["data"]}
+    assert data["class_name"] and len(days) >= 3 and data["periods"]
+    today = client.get("/api/student/dashboard").get_json()["schedule"]
+    if today.get("is_today") and today["classes"]:
+        wd = data["today"]
+        assert {c["course_name"] for c in today["classes"]} <= {r["course_name"] for r in data["data"] if r["weekday"] == wd}
+    client.post("/api/auth/logout")
+    login("teacher1")
+    assert client.get("/api/student/week-schedule").status_code == 403
