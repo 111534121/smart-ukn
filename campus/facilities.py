@@ -29,20 +29,20 @@ PERIODS = PERIOD_TIMES
 # 2026-12-12 改成官方資料：大樓代碼、樓層數依試算表「大樓樓層數」(113 校舍建築物面積，校務資訊公開 1-3-4)。
 # 第二教學大樓是 E 棟 (以前寫成 B)；宿舍與學生餐廳都在慈暉樓裡，不是獨立的大樓；圖書館是克明樓。
 # 行政大樓官方面積表寫 5 層，但分機表與護理科手冊有 A6xx 房間，先照實際有房間的 6 層畫，待核對。
-MAP_DATA_VERSION = 2  # 改了官方資料就 +1，本機存過的舊地圖設定 (campus_store.json) 會換成新的
+MAP_DATA_VERSION = 3  # 改了官方資料就 +1；v2→v3 只補欄位與新處室 (見 _upgrade_map_config)，後台改過的內容保留
 CAMPUS_BUILDINGS = [
 
     {"code": "GRD", "name": "警衛室", "x": 3, "y": 28, "w": 8, "h": 10, "floors": 1, "desc": "校門口警衛室，門禁與訪客登記"},
-    {"code": "A", "name": "行政大樓", "x": 13, "y": 5, "w": 17, "h": 15, "floors": 6, "desc": "1F 學務處、總務處、軍訓室；2F 教務處、先雲廳；3F 會計室、人事室、康寧廳；5～6F 護理科、應外科教師研究室"},
+    {"code": "A", "name": "行政大樓", "x": 13, "y": 5, "w": 17, "h": 15, "floors": 6, "basements": 1, "desc": "1F 學務處、總務處、軍訓室；2F 教務處、先雲廳；3F 會計室、人事室、康寧廳；5～6F 護理科、應外科教師研究室"},
     {"code": "KNP", "name": "康寧廣場", "x": 32, "y": 6, "w": 13, "h": 16, "floors": 1, "desc": "戶外廣場，升旗台所在，校慶與社團活動常用場地"},
-    {"code": "CIH", "name": "慈暉樓", "x": 47, "y": 3, "w": 42, "h": 18, "floors": 5, "desc": "企業管理科、學生宿舍、學生餐廳；B1 產學營運暨推廣教育處"},
+    {"code": "CIH", "name": "慈暉樓", "x": 47, "y": 3, "w": 42, "h": 18, "floors": 5, "basements": 1, "desc": "企業管理科、學生宿舍、學生餐廳；B1 產學營運暨推廣教育處"},
     {"code": "PRK", "name": "停車場", "x": 3, "y": 8, "w": 8, "h": 8, "floors": 1, "desc": "校門口旁停車場；第二教學大樓地下二樓也有停車場"},
     {"code": "AGP", "name": "天使廣場", "x": 13, "y": 26, "w": 15, "h": 16, "floors": 1, "desc": "戶外廣場，鄰近停車場與第二教學大樓入口"},
-    {"code": "E", "name": "第二教學大樓", "x": 30, "y": 27, "w": 16, "h": 18, "floors": 5, "desc": "應外科、長照系、嬰保系、數位影視動畫科；地下二樓停車場"},
+    {"code": "E", "name": "第二教學大樓", "x": 30, "y": 27, "w": 16, "h": 18, "floors": 5, "basements": 3, "desc": "應外科、長照系、嬰保系、數位影視動畫科；地下二樓停車場"},
     {"code": "D", "name": "克明樓（圖書館）", "x": 48, "y": 23, "w": 18, "h": 19, "floors": 5, "desc": "1F 閱覽室、視聽中心；2F 閱覽室、自學室；3～5F 書庫及閱覽室", "hide_code": True},
     {"code": "YSP", "name": "于斆廣場", "x": 68, "y": 25, "w": 10, "h": 10, "floors": 1, "desc": "戶外廣場，鄰近野聲館"},
-    {"code": "C", "name": "第一教學大樓", "x": 30, "y": 47, "w": 18, "h": 15, "floors": 5, "desc": "教室、實驗室；2F 資管科辦公室 C2100、資圖中心；5F 資管、視光、長照、護理教師研究室"},
-    {"code": "SAC", "name": "野聲館", "x": 50, "y": 44, "w": 20, "h": 18, "floors": 2, "desc": "體育組辦公室、舞蹈教室、體適能中心"},
+    {"code": "C", "name": "第一教學大樓", "x": 30, "y": 47, "w": 18, "h": 15, "floors": 5, "basements": 1, "desc": "教室、實驗室；2F 資管科辦公室 C2100、資圖中心；5F 資管、視光、長照、護理教師研究室"},
+    {"code": "SAC", "name": "野聲館", "x": 50, "y": 44, "w": 20, "h": 18, "floors": 2, "basements": 1, "desc": "體育組辦公室、舞蹈教室、體適能中心"},
     {"code": "BBC", "name": "籃球場", "x": 72, "y": 44, "w": 20, "h": 18, "floors": 1, "desc": "戶外籃球場"},
 
 ]
@@ -83,7 +83,7 @@ OFFICES = [
     {"id": 10, "name": "秘書室", "building": "A", "location": "行政大樓（樓層待核對）", "phone": "分機 104"},
     {"id": 11, "name": "資管科辦公室", "building": "C", "location": "第一教學大樓 2 樓 C2100", "phone": "分機 280, 283"},
     {"id": 12, "name": "資訊暨圖書中心", "building": "C", "location": "第一教學大樓 2 樓 C2040", "phone": "總機 02-2632-1181"},
-    {"id": 13, "name": "圖書館", "building": "D", "location": "克明樓 1～5 樓（1 樓服務台）", "phone": "總機 02-2632-1181"},
+    {"id": 13, "name": "圖書館（服務台、閱覽室、視聽中心）", "building": "D", "floor": 1, "location": "克明樓 1 樓", "phone": "總機 02-2632-1181"},
     {"id": 14, "name": "護理科辦公室", "building": "A", "location": "行政大樓 6 樓", "phone": "分機 200, 202"},
     {"id": 15, "name": "應用外語科辦公室（外語中心）", "building": "E", "location": "第二教學大樓 2 樓 E203", "phone": "分機 561, 566"},
     {"id": 16, "name": "長期照護學系辦公室", "building": "E", "location": "第二教學大樓 3 樓 E300", "phone": "分機 683, 685"},
@@ -91,8 +91,15 @@ OFFICES = [
     {"id": 18, "name": "視光科辦公室", "building": "C", "location": "第一教學大樓（樓層待核對）", "phone": "分機 585, 587"},
     {"id": 19, "name": "嬰幼兒保育學系辦公室", "building": "CIH", "location": "慈暉樓（位置待核對）", "phone": "分機 220"},
     {"id": 20, "name": "企業管理科辦公室", "building": "CIH", "location": "慈暉樓（樓層待核對）", "phone": "分機 270, 272"},
-    {"id": 21, "name": "產學營運暨推廣教育處", "building": "CIH", "location": "慈暉樓 B1", "phone": "總機 02-2632-1181"},
-    {"id": 22, "name": "體育組辦公室", "building": "SAC", "location": "野聲館", "phone": "分機 455, 457"},
+    {"id": 21, "name": "產學營運暨推廣教育處", "building": "CIH", "floor": -1, "location": "慈暉樓 B1", "phone": "總機 02-2632-1181"},
+    {"id": 22, "name": "體育組辦公室", "building": "SAC", "location": "野聲館（樓層待核對）", "phone": "分機 455, 457"},
+    # 12/13 試算表「校園地圖樓層」：克明樓分層寫清楚 (以前整筆寫「1～5 樓」，地圖當成 5 樓)、野聲館與慈暉樓的空間
+    {"id": 23, "name": "圖書館（閱覽室、自學室）", "building": "D", "floor": 2, "location": "克明樓 2 樓", "phone": ""},
+    {"id": 24, "name": "圖書館（書庫及閱覽室）", "building": "D", "floor": 3, "location": "克明樓 3 樓", "phone": ""},
+    {"id": 25, "name": "圖書館（書庫及閱覽室）", "building": "D", "floor": 4, "location": "克明樓 4 樓", "phone": ""},
+    {"id": 26, "name": "圖書館（書庫及閱覽室）", "building": "D", "floor": 5, "location": "克明樓 5 樓", "phone": ""},
+    {"id": 27, "name": "第一、第二舞蹈教室、體適能中心", "building": "SAC", "location": "野聲館（樓層待核對）", "phone": ""},
+    {"id": 28, "name": "幼保資源中心（嬰保系）", "building": "CIH", "location": "慈暉樓（樓層待核對）", "phone": ""},
 
 ]
 
@@ -185,9 +192,33 @@ def _default_map_config():
     }
 
 
+def _upgrade_map_config(cfg):
+    """v2 → v3 (12/13 待辦「校園地圖：慈暉樓、野聲館、克明樓樓層是空的／放錯層」)：只補資料，不蓋掉後台改過的內容
+    - 大樓補上地下樓層數 (basements)，樓層剖面圖才畫得出 B1
+    - 圖書館、產學營運處補上 floor；克明樓分層、野聲館與慈暉樓的空間補進處室清單 (同 id 已經有就不加)"""
+    base_buildings = {b["code"]: b for b in CAMPUS_BUILDINGS}
+    for b in cfg.get("buildings") or []:
+        if "basements" not in b and base_buildings.get(b.get("code"), {}).get("basements"):
+            b["basements"] = base_buildings[b["code"]]["basements"]
+    base_offices = {o["id"]: o for o in OFFICES}
+    offices = cfg.get("offices") or []
+    have = {o.get("id") for o in offices}
+    # 這三筆還是 v2 的原始文字 (後台沒改過) 才換成新版
+    old_v2 = {13: "克明樓 1～5 樓（1 樓服務台）", 21: "慈暉樓 B1", 22: "野聲館"}
+    for i, o in enumerate(offices):
+        if o.get("id") in old_v2 and o.get("location") == old_v2[o["id"]]:
+            offices[i] = copy.deepcopy(base_offices[o["id"]])
+    offices.extend(copy.deepcopy(o) for o in OFFICES if o["id"] not in have)
+    cfg["offices"] = offices
+
+
 def _map_config():
     cfg = store.section("campus_map_config", _default_map_config)
-    if cfg.get("data_version") != MAP_DATA_VERSION:
+    if cfg.get("data_version") == 2:
+        _upgrade_map_config(cfg)
+        cfg["data_version"] = MAP_DATA_VERSION
+        store.save()
+    elif cfg.get("data_version") != MAP_DATA_VERSION:
         # 地圖換成官方資料：本機存的是舊示範地圖 (第二教學大樓寫成 B、宿舍是獨立大樓…)，整份換新
         cfg.clear()
         cfg.update(_default_map_config(), data_version=MAP_DATA_VERSION)

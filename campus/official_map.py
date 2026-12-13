@@ -81,6 +81,8 @@ def location_fields(t):
 def leftover_fix(row):
     """官方資料沒列到的老師：舊示範資料的「B 棟」改成第二教學大樓 E；資管科辦公室在 C 棟 2 樓 C2100"""
     fix = {}
+    if row.get("building") == "LIB":  # 舊示範的圖書館代碼；圖書館是克明樓 D
+        fix["building"] = "D"
     if row.get("building") == "B":
         fix["building"] = "E"
         if str(row.get("office") or "").startswith("B"):
