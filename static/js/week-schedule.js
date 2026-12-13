@@ -2,7 +2,7 @@
 // 可以收合，收合狀態記在 localStorage (weekScheduleCollapsed)，下次打開維持一樣。
 // 由 index.html 的 loadDashboard 呼叫 loadWeekSchedule()。
 
-const WEEK_NAMES = ['一', '二', '三', '四', '五'];
+const WEEK_NAMES = ['一', '二', '三', '四', '五', '六', '日'];
 
 function weekScheduleCollapsed() {
     try { return localStorage.getItem('weekScheduleCollapsed') === '1'; } catch (e) { return false; }
@@ -52,7 +52,9 @@ async function loadWeekSchedule() {
     // 每格：[星期][節次] → 一個區塊 (連堂用 rowspan 合併)。同一天時間重疊的課 (例如自習 3-8 節和補修 6-7 節)
     // 合併成同一個區塊一起列出，不然重疊的那一格會多擠出一欄，整排往右歪掉
     const grid = {};
-    for (let d = 1; d <= 5; d++) {
+    // 週一到週五一定顯示；有週六、週日的課 (例如週六實務專題) 才多加那一欄
+    const lastDay = Math.max(5, ...rows.map(r => r.weekday).filter(d => d >= 1 && d <= 7));
+    for (let d = 1; d <= lastDay; d++) {
         let block = null;
         rows.filter(r => r.weekday === d).forEach(r => {
             if (block && r.period_start <= block.end) {
@@ -68,19 +70,19 @@ async function loadWeekSchedule() {
         const d = key.split('-')[0];
         for (let p = b.start + 1; p <= b.end; p++) grid[`${d}-${p}`] = 'covered';
     });
-    // 用手機／電腦自己的日期判斷今天星期幾 (頁面開著過了半夜也會跟著換)；週六日沒有對應的欄
+    // 用手機／電腦自己的日期判斷今天星期幾 (頁面開著過了半夜也會跟著換)；沒有週六日的課時就不畫那一欄
     const today = ((new Date().getDay() + 6) % 7) + 1;
     const TODAY_CELL = 'bg-amber-50';
     let html = `<table class="w-full min-w-[34rem] text-xs border-collapse table-fixed">
         <thead><tr><th class="w-14 p-1.5 text-slate-600 font-semibold">節次</th>
-        ${WEEK_NAMES.map((n, i) => today === i + 1
+        ${WEEK_NAMES.slice(0, lastDay).map((n, i) => today === i + 1
             ? `<th class="p-1.5 font-bold text-white bg-ukn-800 rounded-t">週${n}・今天</th>`
             : `<th class="p-1.5 font-semibold text-slate-700">週${n}</th>`).join('')}
         </tr></thead><tbody>`;
     for (let p = 1; p <= lastPeriod; p++) {
         const t = (res.periods || {})[p] || [];
         html += `<tr class="border-t border-slate-100"><td class="p-1.5 text-center text-slate-700 align-top"><div class="font-semibold">${p}</div><div class="text-[10px] text-slate-500">${escapeHtml(t[0] || '')}</div></td>`;
-        for (let d = 1; d <= 5; d++) {
+        for (let d = 1; d <= lastDay; d++) {
             const c = grid[`${d}-${p}`];
             if (c === 'covered') continue;
             if (!c) { html += `<td class="p-1 ${today === d ? TODAY_CELL : ''}"></td>`; continue; }
@@ -97,7 +99,7 @@ async function loadWeekSchedule() {
         }
         html += '</tr>';
     }
-    const weekend = today > 5 ? `<p class="text-xs text-slate-600 mb-2">今天週${today === 6 ? '六' : '日'}，沒有課。</p>` : '';
+    const weekend = today > lastDay ? `<p class="text-xs text-slate-600 mb-2">今天週${today === 6 ? '六' : '日'}，沒有課。</p>` : '';
     body.innerHTML = `${weekend}<div class="overflow-x-auto">${html}</tbody></table></div>`;
     applyWeekScheduleCollapsed();
 }

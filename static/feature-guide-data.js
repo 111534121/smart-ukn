@@ -9056,7 +9056,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 713
+          "line": 715
         },
         {
           "file": "static/js/staff-hub.js",
@@ -13326,11 +13326,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 602
+          "line": 604
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 643
+          "line": 645
         }
       ]
     },
@@ -17264,7 +17264,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 619
+          "line": 621
         }
       ]
     },
@@ -19948,7 +19948,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 669
+          "line": 671
         },
         {
           "file": "static/js/staff-hub.js",
@@ -20369,7 +20369,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 897
+          "line": 899
         }
       ]
     },
@@ -21206,19 +21206,19 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 955
+          "line": 957
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 976
+          "line": 978
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 992
+          "line": 994
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 1000
+          "line": 1002
         }
       ]
     },
@@ -24807,7 +24807,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 516
+          "line": 518
         },
         {
           "file": "static/js/home-portal.js",
@@ -31344,11 +31344,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 729
+          "line": 731
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 898
+          "line": 900
         },
         {
           "file": "static/js/staff-hub.js",

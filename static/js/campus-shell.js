@@ -489,11 +489,13 @@ function renderServices() {
     document.getElementById('pinnedServices').innerHTML = pinned.length
         ? pinned.map(serviceTile).join('')
         : '<div class="col-span-full text-xs text-slate-500 py-2">還沒有置頂的功能，按「顯示全部服務」後點 ☆ 就能加入。</div>';
-    document.getElementById('allServicesWrap').innerHTML = FEATURE_GROUPS.map(g => `
+    // 已置頂的功能只出現在上面「我的置頂」，下面分類裡那一格拿掉 (取消置頂就回到原本的分類)；整類都置頂了就不顯示那一類
+    const unpinned = g => FEATURES.filter(f => f.group === g && !pinnedKeys.includes(f.key));
+    document.getElementById('allServicesWrap').innerHTML = FEATURE_GROUPS.filter(g => unpinned(g).length).map(g => `
         <div>
             <div class="text-xs font-bold text-slate-600 mb-2">${g}</div>
-            <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">${FEATURES.filter(f => f.group === g).map(serviceTile).join('')}</div>
-        </div>`).join('');
+            <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">${unpinned(g).map(serviceTile).join('')}</div>
+        </div>`).join('') || '<div class="text-xs text-slate-600">全部功能都已經置頂了。</div>';
     // 置頂清單變動時，上面的「常用服務捷徑」也要跟著重新濾掉已置頂的項目，兩邊才不會一直重複
     if (typeof selectPortalAudience === 'function' && typeof portalAudience === 'string') selectPortalAudience(portalAudience);
 }
