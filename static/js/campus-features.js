@@ -986,7 +986,8 @@ async function loadMySchedule() {
         if (!me) { body.innerHTML = '<div class="text-sm text-slate-500">系統裡還沒有你的授課資料，請洽教務處建立。</div>'; return; }
         const periods = Object.entries(r.periods).map(([p, [s, e]]) => ({ p: Number(p), s, e }));
         const today = new Date().getDay() || 7;
-        const days = [1, 2, 3, 4, 5];
+        // 格子只畫第 1-9 節 (週六日有白天的課才加欄)；夜間第 10 節以後的課在下面另外列
+        const { grid, night, days } = splitTeacherTimetable(me.timetable);
         const hours = me.timetable.reduce((n, c) => n + c.period_end - c.period_start + 1, 0);
         const classes = [...new Set(me.timetable.map(c => c.class_name))];
         const isOfficeHour = (d, per) => me.office_hours.some(o => o.weekday === d && o.start <= per.s && per.e <= o.end);
@@ -994,12 +995,12 @@ async function loadMySchedule() {
         const rows = periods.map(per => `<tr>
             <th class="p-2 text-left align-top whitespace-nowrap bg-slate-50 border border-slate-200"><div class="text-xs font-bold text-slate-700">第 ${per.p} 節</div><div class="text-[10px] text-slate-500">${per.s}–${per.e}</div></th>
             ${days.map(d => {
-                const c = me.timetable.find(x => x.weekday === d && x.period_start <= per.p && per.p <= x.period_end);
+                const c = grid.find(x => x.weekday === d && x.period_start <= per.p && per.p <= x.period_end);
                 if (c && c.period_start !== per.p) return '';
                 const todayCls = d === today ? ' bg-ukn-50/40' : '';
                 if (c) return `<td rowspan="${c.period_end - c.period_start + 1}" class="p-2 align-top border border-slate-200 bg-ukn-50${todayCls}">
                     <div class="text-sm font-bold text-ukn-900">${esc(c.course_name)}</div>
-                    <div class="text-[11px] text-slate-600 mt-0.5">${esc(c.class_name)} · ${esc(c.classroom)}</div></td>`;
+                    <div class="text-[11px] text-slate-600 mt-0.5">${[c.class_name, c.classroom].filter(Boolean).map(esc).join(' · ')}</div></td>`;
                 return `<td class="p-2 align-top border border-slate-200${todayCls}">${isOfficeHour(d, per) ? `<span class="text-[11px] text-emerald-700 font-semibold">Office Hour</span><div class="text-[10px] text-slate-500">${esc(me.office)}</div>` : ''}</td>`;
             }).join('')}</tr>`).join('');
         body.innerHTML = `
@@ -1010,12 +1011,13 @@ async function loadMySchedule() {
                 <div class="bg-slate-50 p-3 rounded border border-slate-200"><div class="text-slate-500">本週授課</div>
                     <div class="text-lg font-bold text-slate-800 mt-0.5">${hours} 節 · ${me.timetable.length} 門課</div>
                     <div class="text-slate-600">${classes.map(esc).join('、') || '—'}</div></div>
-                <div class="bg-slate-50 p-3 rounded border border-slate-200"><div class="text-slate-500">Office Hour · ${esc(me.office)}</div>
+                <div class="bg-slate-50 p-3 rounded border border-slate-200"><div class="text-slate-500">Office Hour${me.office ? ` · ${esc(me.office)}` : ''}</div>
                     ${me.office_hours.map(o => `<div class="text-slate-800 mt-0.5">週${WEEKDAY_TEXT[o.weekday]} ${o.start}–${o.end}</div>`).join('') || '<div class="text-slate-500 mt-0.5">尚未設定</div>'}</div>
             </div>
             <div class="overflow-x-auto"><table class="w-full min-w-[640px] border-collapse text-left">
                 <thead><tr><th class="p-2 bg-slate-50 border border-slate-200 w-20"></th>${days.map(d => `<th class="p-2 text-xs text-center border border-slate-200 ${d === today ? 'bg-ukn-800 text-white' : 'bg-slate-50 text-slate-700'}">週${WEEKDAY_TEXT[d]}${d === today ? '（今天）' : ''}</th>`).join('')}</tr></thead>
-                <tbody>${rows}</tbody></table></div>`;
+                <tbody>${rows}</tbody></table></div>
+            ${nightClassesHtml(night)}`;
     } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`; }
 }
 

@@ -92,6 +92,28 @@ function applyMethodBadge(method) {
     return `<span class="inline-block text-[11px] font-semibold border rounded px-1.5 py-0.5 ${cls}" title="學校原本的申請方式：${escapeHtml(method)}">${label}</span>`;
 }
 
+// 老師課表：第 1-9 節畫在格子裡；第 10 節以後 (夜間、在職專班，學校沒提供上課時間) 不擠進格子，
+// 在那位老師的個人課表下面另外列一區。週六日有白天的課才多畫那一欄。
+const LAST_DAY_PERIOD = 9;
+function splitTeacherTimetable(timetable) {
+    const grid = (timetable || []).filter(c => c.period_end <= LAST_DAY_PERIOD);
+    const night = (timetable || []).filter(c => c.period_end > LAST_DAY_PERIOD)
+        .sort((a, b) => a.weekday - b.weekday || a.period_start - b.period_start);
+    const days = [1, 2, 3, 4, 5, ...[6, 7].filter(d => grid.some(c => c.weekday === d))];
+    return { grid, night, days };
+}
+function nightClassesHtml(night) {
+    if (!night.length) return '';
+    const day = d => '一二三四五六日'[d - 1];
+    return `
+        <div class="rounded border border-slate-200 p-3 space-y-1.5">
+            <div class="text-xs font-bold text-slate-800">夜間／在職專班課程（${night.length}）</div>
+            <ul class="text-xs text-slate-700 space-y-1">${night.map(c => `
+                <li>週${day(c.weekday)} 第 ${c.period_start}${c.period_end > c.period_start ? `-${c.period_end}` : ''} 節 · <b class="text-slate-900">${escapeHtml(c.course_name || '')}</b>${c.class_name ? ` · ${escapeHtml(c.class_name)}` : ''}${c.classroom ? ` · ${escapeHtml(c.classroom)}` : ''}</li>`).join('')}
+            </ul>
+        </div>`;
+}
+
 // 選單與頁尾顯示的名稱：「常用系統」在選單、頁尾叫「所有系統」(工具列、頁面標題、首頁置頂仍叫常用系統)
 function menuName(f) { return f.key === 'links' ? '所有系統' : f.name; }
 function featureByTab(tab) { return FEATURES.find(f => f.tab === tab); }
