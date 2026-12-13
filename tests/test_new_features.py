@@ -443,3 +443,22 @@ def test_week_schedule_for_home(client, login):
     client.post("/api/auth/logout")
     login("teacher1")
     assert client.get("/api/student/week-schedule").status_code == 403
+
+
+def test_teacher_schedule_import_coteachers_and_night_periods():
+    """12/13 匯入全校教師課表：同一門課多位老師給學生看時合成一列；第 10～15 節 (在職專班) 沒有上課時間也不能出錯"""
+    from datetime import datetime
+    from dashboard.sources import merge_coteachers
+    from dashboard.summary import summarize_schedule
+    import campus.facilities as facilities
+    rows = [{"class_name": "資管五忠", "student_id": None, "weekday": 6, "period_start": 1, "period_end": 1,
+             "course_name": "實務專題", "classroom": "C2060", "teacher": t} for t in ("周建羽", "嚴竹華", "朱錦文")]
+    merged = merge_coteachers(rows)
+    assert len(merged) == 1 and merged[0]["teacher"] == "周建羽、嚴竹華、朱錦文"
+    night = [{"class_name": "二年制在職企管系1A", "student_id": None, "weekday": 5, "period_start": 11, "period_end": 13,
+              "course_name": "管理學", "classroom": "E406", "teacher": "余柏壕"}]
+    day = summarize_schedule(night, datetime(2026, 12, 18, 10, 0))   # 週五
+    assert day["classes"][0]["start_time"] == "" and day["classes"][0]["status"] == "upcoming"
+    for hm in ((10, 0), (19, 30)):
+        state = facilities.teacher_status({"name": "余柏壕", "office_hours": [], "office": ""}, night, datetime(2026, 12, 18, *hm))
+        assert state["state"]

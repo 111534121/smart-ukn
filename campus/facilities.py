@@ -455,16 +455,18 @@ def teacher_status(t, schedule, now):
         cur = next((s for s in classes if s["period_start"] <= p <= s["period_end"]), None)
         if cur:
             cls_tag = f"（{cur['class_name']}）" if cur.get("class_name") else ""
-            return {"state": "上課中", "detail": f"{cur['course_name']}{cls_tag} @ {cur['classroom']}，{PERIODS[cur['period_end']][1]} 下課"}
+            end = (PERIODS.get(cur["period_end"]) or ("", ""))[1]
+            return {"state": "上課中", "detail": f"{cur['course_name']}{cls_tag} @ {cur['classroom'] or '教室未定'}" + (f"，{end} 下課" if end else "")}
     for oh in t.get("office_hours") or []:
         if oh["weekday"] == wd and oh["start"] <= hm <= oh["end"]:
             return {"state": "可以找老師", "detail": f"在 {t['office'] or '辦公室'}，到 {oh['end']}"}
-    nxt = next((s for s in classes if PERIODS[s["period_start"]][0] > hm), None)
+    # 還沒有上課時間的節次 (第 10～15 節) 不列為「下一堂」
+    nxt = next((s for s in classes if (PERIODS.get(s["period_start"]) or ("",))[0] > hm), None)
     if wd > 5 or hm > "18:00" or hm < "08:00":
         return {"state": "非上班時間", "detail": "可以先寄信預約"}
     if nxt:
         cls_tag = f"（{nxt['class_name']}）" if nxt.get("class_name") else ""
-        return {"state": "沒有課", "detail": f"下一堂 {PERIODS[nxt['period_start']][0]} {nxt['course_name']}{cls_tag} @ {nxt['classroom']}"}
+        return {"state": "沒有課", "detail": f"下一堂 {PERIODS[nxt['period_start']][0]} {nxt['course_name']}{cls_tag} @ {nxt['classroom'] or '教室未定'}"}
     return {"state": "沒有課", "detail": "今天已沒有課，可能在辦公室"}
 
 

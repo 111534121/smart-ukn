@@ -865,16 +865,20 @@ function showTeacherTimetable(name) {
     const t = window._teachers?.data?.find(x => x.name === name);
     if (!t) { toast('尚無該老師的課表資料', 'error'); return; }
     const periods = window._teachers.periods;
+    // 週一到週五、第 1-9 節一定畫；有週六日或夜間第 10-15 節 (在職專班) 的課才多畫那幾欄、那幾列
+    const days = [1, 2, 3, 4, 5, ...[6, 7].filter(d => t.timetable.some(s => s.weekday === d))];
+    const lastPeriod = Math.max(...Object.keys(periods).map(Number), ...t.timetable.map(s => s.period_end));
+    const rows = Array.from({ length: lastPeriod }, (_, i) => i + 1);
     const cell = (wd, p) => {
         const c = t.timetable.find(s => s.weekday === wd && s.period_start <= p && s.period_end >= p);
-        const oh = t.office_hours.find(o => o.weekday === wd && o.start <= periods[p][0] && o.end >= periods[p][1]);
+        const oh = periods[p] && t.office_hours.find(o => o.weekday === wd && o.start <= periods[p][0] && o.end >= periods[p][1]);
         return c ? `<td class="border border-slate-100 bg-ukn-100 text-ukn-900 text-[10px] leading-tight p-0.5"><div class="font-semibold">${esc(c.course_name)}</div>${c.class_name ? `<div class="text-ukn-700">${esc(c.class_name)}</div>` : ''}<div class="text-slate-500">${esc(c.classroom)}</div></td>`
             : oh ? '<td class="border border-slate-100 bg-emerald-50 text-emerald-700 text-[10px]">可找</td>' : '<td class="border border-slate-100"></td>';
     };
     openModal(`${t.name} 老師的課表`, `
         <div class="overflow-x-auto"><table class="w-full min-w-[420px] table-fixed text-center text-xs border-collapse">
-            <thead><tr class="text-slate-500"><th></th>${[1, 2, 3, 4, 5].map(d => `<th class="py-1">週${WEEKDAY_TEXT[d]}</th>`).join('')}</tr></thead>
-            <tbody>${Object.keys(periods).map(p => `<tr><td class="text-[10px] text-slate-400 w-12">${p}<div>${periods[p][0]}</div></td>${[1, 2, 3, 4, 5].map(d => cell(d, Number(p))).join('')}</tr>`).join('')}</tbody>
+            <thead><tr class="text-slate-500"><th></th>${days.map(d => `<th class="py-1">週${WEEKDAY_TEXT[d]}</th>`).join('')}</tr></thead>
+            <tbody>${rows.map(p => `<tr><td class="text-[10px] text-slate-400 w-12">${p}<div>${periods[p] ? periods[p][0] : ''}</div></td>${days.map(d => cell(d, p)).join('')}</tr>`).join('')}</tbody>
         </table></div>
         <p class="text-xs text-slate-500">藍色是上課時段（顯示課程、授課班級與教室），綠色是可以找老師的時間，空白代表沒有排課（可能在${t.office ? `辦公室 ${esc(t.office)}` : '辦公室'}）。</p>`);
 }

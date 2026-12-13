@@ -75,6 +75,24 @@ class PersonalScheduleSnapshotSource:
         return rows() if student_id == STUDENT_ID else self._source.list_schedule(class_name, student_id)
 
 
+def merge_coteachers(rows):
+    """同一班、同一時段、同一門課有好幾位老師 (例如實務專題 5 位老師共同指導) 時，class_schedule 裡每位老師各一列，
+    老師自己的課表才查得到；給學生看時合成一列、老師名字用「、」串起來，不然會被當成好幾堂課、還標成時段重疊"""
+    merged, order = {}, []
+    for r in rows or []:
+        key = (r.get("class_name"), r.get("student_id"), r["weekday"], r["period_start"], r["period_end"], r.get("course_name"))
+        if key in merged:
+            m = merged[key]
+            if r.get("teacher") and r["teacher"] not in str(m.get("teacher") or "").split("、"):
+                m["teacher"] = f"{m['teacher']}、{r['teacher']}" if m.get("teacher") else r["teacher"]
+            if not m.get("classroom") and r.get("classroom"):
+                m["classroom"] = r["classroom"]
+        else:
+            merged[key] = dict(r)
+            order.append(key)
+    return [merged[k] for k in order]
+
+
 LEAVE_PENDING = "待審核"
 
 
@@ -212,12 +230,12 @@ class MySQLDashboardSource(DashboardSource):
             conn.close()
 
     def list_schedule(self, class_name, student_id):
-        return self._query("""
+        return merge_coteachers(self._query("""
             SELECT id, class_name, student_id, weekday, period_start, period_end, course_name, classroom, teacher
             FROM class_schedule
             WHERE class_name = %s OR student_id = %s
             ORDER BY weekday, period_start
-        """, (class_name, student_id))
+        """, (class_name, student_id)))
 
     def list_announcements(self, class_name, student_id):
         rows = self._query("""
