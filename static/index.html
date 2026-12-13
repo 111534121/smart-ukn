@@ -751,7 +751,8 @@
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div id="dashScheduleCard" class="rounded border border-slate-200 p-4 space-y-3">
+                    <!-- 首頁上方已有「本週課表」，這張今日／明天課表不再顯示 (元素保留，loadDashboard 仍會寫入) -->
+                    <div id="dashScheduleCard" class="hidden rounded border border-slate-200 p-4 space-y-3">
                         <h3 class="font-bold text-slate-900 text-sm flex items-center justify-between">
                             <span id="dashScheduleTitle">今日課表</span>
                             <span id="dashScheduleDate" class="text-xs font-normal text-slate-500"></span>
@@ -2571,7 +2572,9 @@
                             <div class="text-xs text-slate-500 flex justify-between gap-2"><span>${escapeHtml(i.course_name)}</span><span>${formatDue(i)}</span></div>
                         </li>`;
                 }).join('')
-                : '<li class="text-xs text-slate-400">目前沒有待繳作業 👍</li>';
+                : (d.moodle && d.moodle.linked
+                    ? '<li class="text-xs text-slate-600">目前沒有待繳作業 👍</li>'
+                    : '<li class="text-xs text-slate-600">連結 Moodle 後，這裡會自動列出你在 Moodle 上還沒交的作業。</li>');
             renderMoodleStatus(d.moodle);
 
             // 公告：未讀在前，點開標記已讀
@@ -4758,7 +4761,7 @@
     <script src="/js/field-validate.js"></script>
     <script src="/js/campus-shell.js?v=20261213-drawer"></script>
     <script src="/js/home-portal.js?v=54"></script>
-    <script src="/js/campus-access.js?v=52"></script>
+    <script src="/js/campus-access.js?v=53"></script>
     <script src="/js/campus-features.js?v=20261202-nodupe"></script>
     <script src="/js/campus-life.js?v=20261210-apply"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>

@@ -110,3 +110,20 @@ class MoodleMergedSource(DashboardSource):
 
     def list_leave_requests(self, student_id):
         return self._base.list_leave_requests(student_id)
+
+
+
+class MoodleAssignmentsOnly:
+    """待繳作業只來自 Moodle：學校沒有作業系統可串，資料表 / 示範資料裡的作業都是示範用，
+    學生沒連 Moodle (或解除連結) 時不該出現。連了 Moodle 由 MoodleMergedSource 把 Moodle 作業加進來。
+    其他資料 (課表、公告、請假…) 原封不動交給原本的資料來源。"""
+
+    def __init__(self, base):
+        self._base = base
+        self.name = base.name
+
+    def __getattr__(self, attr):
+        return getattr(self._base, attr)
+
+    def list_assignments(self, class_name, student_id):
+        return []

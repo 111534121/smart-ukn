@@ -38,7 +38,7 @@ import preferences
 from school_calendar import sync as school_calendar_sync
 from school_calendar.actions import match_actions as match_calendar_actions
 from moodle_sync.client import MoodleClient, MoodleError, get_token as get_moodle_token
-from moodle_sync.assignments import MoodleMergedSource, get_cached_assignments, clear_cache as clear_moodle_cache
+from moodle_sync.assignments import MoodleMergedSource, MoodleAssignmentsOnly, get_cached_assignments, clear_cache as clear_moodle_cache
 from moodle_sync.store import MoodleLinkStore
 from curriculum.audit import load_curriculum, audit as audit_curriculum
 
@@ -4781,7 +4781,8 @@ def get_student_dashboard():
     if not now:
         return jsonify({"status": "error", "message": "日期時間格式須為 date=YYYY-MM-DD、time=HH:MM"}), 400
 
-    source = get_dashboard_source()
+    # 待繳作業只顯示 Moodle 同步來的；沒連 Moodle (或解除連結) 就不顯示示範作業
+    source = MoodleAssignmentsOnly(get_dashboard_source())
     moodle = moodle_status_for(student_id)
     if moodle["linked"]:
         link = MOODLE_LINKS.get(student_id)

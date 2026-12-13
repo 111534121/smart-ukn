@@ -190,15 +190,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 2240
+          "line": 2241
         },
         {
           "file": "static/index.html",
-          "line": 2764
+          "line": 2767
         },
         {
           "file": "static/index.html",
-          "line": 2948
+          "line": 2951
         },
         {
           "file": "static/login.html",
@@ -344,21 +344,6 @@ window.FEATURE_GUIDE = {
                 {
                   "file": "init_db.py",
                   "line": 84
-                }
-              ]
-            },
-            {
-              "name": "students",
-              "file": "app.py",
-              "line": 4758,
-              "schema": [
-                {
-                  "file": "smart_ukn.sql",
-                  "line": 2354
-                },
-                {
-                  "file": "init_db.py",
-                  "line": 51
                 }
               ]
             },
@@ -586,6 +571,21 @@ window.FEATURE_GUIDE = {
                   "line": 572
                 }
               ]
+            },
+            {
+              "name": "students",
+              "file": "app.py",
+              "line": 4758,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2354
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 51
+                }
+              ]
             }
           ],
           "files": [
@@ -616,7 +616,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4871,
+              "line": 4872,
               "function": "leave_days"
             },
             {
@@ -656,7 +656,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4862,
+              "line": 4863,
               "function": "leave_approval_stages"
             },
             {
@@ -683,6 +683,26 @@ window.FEATURE_GUIDE = {
               "file": "moodle_sync/assignments.py",
               "line": 30,
               "function": "_is_submitted"
+            },
+            {
+              "file": "app.py",
+              "line": 4701,
+              "function": "get_dashboard_source"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 63,
+              "function": "PersonalScheduleSnapshotSource"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 178,
+              "function": "MySQLDashboardSource"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 81,
+              "function": "_fmt"
             },
             {
               "file": "attendance/policy.py",
@@ -745,24 +765,9 @@ window.FEATURE_GUIDE = {
               "function": "moodle_status_for"
             },
             {
-              "file": "app.py",
-              "line": 4701,
-              "function": "get_dashboard_source"
-            },
-            {
-              "file": "dashboard/sources.py",
-              "line": 63,
-              "function": "PersonalScheduleSnapshotSource"
-            },
-            {
-              "file": "dashboard/sources.py",
-              "line": 178,
-              "function": "MySQLDashboardSource"
-            },
-            {
-              "file": "dashboard/sources.py",
-              "line": 81,
-              "function": "_fmt"
+              "file": "moodle_sync/assignments.py",
+              "line": 116,
+              "function": "MoodleAssignmentsOnly"
             },
             {
               "file": "app.py",
@@ -783,7 +788,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4833,
+          "line": 4834,
           "function": "mark_announcement_read",
           "tables": [
             {
@@ -1015,7 +1020,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4833,
+              "line": 4834,
               "function": "mark_announcement_read"
             },
             {
@@ -1057,7 +1062,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4910,
+          "line": 4911,
           "function": "leave_request_day_schedule",
           "tables": [
             {
@@ -1304,7 +1309,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4910,
+              "line": 4911,
               "function": "leave_request_day_schedule"
             },
             {
@@ -1361,7 +1366,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 4942,
+          "line": 4943,
           "function": "submit_leave_request",
           "tables": [
             {
@@ -1593,7 +1598,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4942,
+              "line": 4943,
               "function": "submit_leave_request"
             },
             {
@@ -1633,7 +1638,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4862,
+              "line": 4863,
               "function": "leave_approval_stages"
             },
             {
@@ -1655,7 +1660,7 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "app.py",
-          "line": 5025,
+          "line": 5026,
           "function": "cancel_leave_request",
           "tables": [
             {
@@ -1887,7 +1892,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 5025,
+              "line": 5026,
               "function": "cancel_leave_request"
             },
             {
@@ -1929,7 +1934,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 5032,
+          "line": 5033,
           "function": "list_leave_requests_for_review",
           "tables": [
             {
@@ -2191,22 +2196,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 5032,
+              "line": 5033,
               "function": "list_leave_requests_for_review"
             },
             {
               "file": "app.py",
-              "line": 4871,
+              "line": 4872,
               "function": "leave_days"
             },
             {
               "file": "app.py",
-              "line": 4862,
+              "line": 4863,
               "function": "leave_approval_stages"
             },
             {
               "file": "app.py",
-              "line": 4868,
+              "line": 4869,
               "function": "leave_role_rank"
             },
             {
@@ -2246,7 +2251,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4876,
+              "line": 4877,
               "function": "reviewable_student_ids"
             },
             {
@@ -2273,7 +2278,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "app.py",
-          "line": 5064,
+          "line": 5065,
           "function": "review_leave_request",
           "tables": [
             {
@@ -2558,12 +2563,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 5064,
+              "line": 5065,
               "function": "review_leave_request"
             },
             {
               "file": "app.py",
-              "line": 4882,
+              "line": 4883,
               "function": "notify_leave_result"
             },
             {
@@ -2588,12 +2593,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4868,
+              "line": 4869,
               "function": "leave_role_rank"
             },
             {
               "file": "app.py",
-              "line": 4871,
+              "line": 4872,
               "function": "leave_days"
             },
             {
@@ -2613,12 +2618,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4862,
+              "line": 4863,
               "function": "leave_approval_stages"
             },
             {
               "file": "app.py",
-              "line": 4876,
+              "line": 4877,
               "function": "reviewable_student_ids"
             },
             {
@@ -2672,31 +2677,31 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 2625
+          "line": 2628
         },
         {
           "file": "static/index.html",
-          "line": 2643
+          "line": 2646
         },
         {
           "file": "static/index.html",
-          "line": 2708
+          "line": 2711
         },
         {
           "file": "static/index.html",
-          "line": 2760
+          "line": 2763
         },
         {
           "file": "static/index.html",
-          "line": 2786
+          "line": 2789
         },
         {
           "file": "static/index.html",
-          "line": 2797
+          "line": 2800
         },
         {
           "file": "static/index.html",
-          "line": 2834
+          "line": 2837
         },
         {
           "file": "static/js/staff-hub.js",
@@ -2922,15 +2927,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 3025
+          "line": 3028
         },
         {
           "file": "static/index.html",
-          "line": 3026
+          "line": 3029
         },
         {
           "file": "static/index.html",
-          "line": 4027
+          "line": 4030
         },
         {
           "file": "static/js/campus-features.js",
@@ -4536,27 +4541,27 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 1156
+          "line": 1157
         },
         {
           "file": "static/index.html",
-          "line": 3912
+          "line": 3915
         },
         {
           "file": "static/index.html",
-          "line": 4287
+          "line": 4290
         },
         {
           "file": "static/index.html",
-          "line": 4315
+          "line": 4318
         },
         {
           "file": "static/index.html",
-          "line": 4489
+          "line": 4492
         },
         {
           "file": "static/index.html",
-          "line": 4585
+          "line": 4588
         }
       ]
     },
@@ -5649,11 +5654,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 1524
+          "line": 1525
         },
         {
           "file": "static/index.html",
-          "line": 2873
+          "line": 2876
         },
         {
           "file": "static/staff-admin.html",
@@ -7319,7 +7324,7 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 2928
+          "line": 2931
         },
         {
           "file": "static/js/campus-features.js",
@@ -7504,15 +7509,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 4534
+          "line": 4537
         },
         {
           "file": "static/index.html",
-          "line": 4558
+          "line": 4561
         },
         {
           "file": "static/index.html",
-          "line": 4563
+          "line": 4566
         }
       ]
     },
@@ -11615,27 +11620,27 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 1100
+          "line": 1101
         },
         {
           "file": "static/index.html",
-          "line": 4079
+          "line": 4082
         },
         {
           "file": "static/index.html",
-          "line": 4083
+          "line": 4086
         },
         {
           "file": "static/index.html",
-          "line": 4085
+          "line": 4088
         },
         {
           "file": "static/index.html",
-          "line": 4185
+          "line": 4188
         },
         {
           "file": "static/index.html",
-          "line": 4223
+          "line": 4226
         },
         {
           "file": "static/staff-admin.html",
@@ -13245,31 +13250,31 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 1077
+          "line": 1078
         },
         {
           "file": "static/index.html",
-          "line": 1664
+          "line": 1665
         },
         {
           "file": "static/index.html",
-          "line": 2420
+          "line": 2421
         },
         {
           "file": "static/index.html",
-          "line": 3003
+          "line": 3006
         },
         {
           "file": "static/index.html",
-          "line": 3236
+          "line": 3239
         },
         {
           "file": "static/index.html",
-          "line": 3273
+          "line": 3276
         },
         {
           "file": "static/index.html",
-          "line": 4681
+          "line": 4684
         },
         {
           "file": "static/staff-admin.html",
@@ -14516,7 +14521,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5337,
+              "line": 5338,
               "function": "notify_student"
             },
             {
@@ -14645,7 +14650,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 1805
+          "line": 1806
         },
         {
           "file": "static/staff-admin.html",
@@ -17528,11 +17533,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 1956
+          "line": 1957
         },
         {
           "file": "static/index.html",
-          "line": 2343
+          "line": 2344
         },
         {
           "file": "static/staff-admin.html",
@@ -20352,15 +20357,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 4636
+          "line": 4639
         },
         {
           "file": "static/index.html",
-          "line": 4645
+          "line": 4648
         },
         {
           "file": "static/index.html",
-          "line": 4660
+          "line": 4663
         },
         {
           "file": "static/js/campus-shell.js",
@@ -21449,7 +21454,7 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 3823
+          "line": 3826
         },
         {
           "file": "static/js/campus-features.js",
@@ -25864,11 +25869,11 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/js/campus-access.js",
-          "line": 38
+          "line": 45
         },
         {
           "file": "static/js/campus-access.js",
-          "line": 57
+          "line": 64
         }
       ]
     },
@@ -29648,7 +29653,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 5123,
+          "line": 5124,
           "function": "staff_alerts",
           "tables": [
             {
@@ -29940,7 +29945,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 5123,
+              "line": 5124,
               "function": "staff_alerts"
             },
             {
@@ -30005,7 +30010,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 4876,
+              "line": 4877,
               "function": "reviewable_student_ids"
             },
             {
@@ -30459,7 +30464,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5362,
+              "line": 5363,
               "function": "term_of"
             },
             {
@@ -30716,7 +30721,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5362,
+              "line": 5363,
               "function": "term_of"
             },
             {
@@ -30967,11 +30972,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 3180
+          "line": 3183
         },
         {
           "file": "static/index.html",
-          "line": 3205
+          "line": 3208
         },
         {
           "file": "static/staff-admin.html",
@@ -32338,7 +32343,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "app.py",
-          "line": 4895,
+          "line": 4896,
           "function": "student_week_schedule",
           "tables": [
             {
@@ -32585,7 +32590,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "app.py",
-              "line": 4895,
+              "line": 4896,
               "function": "student_week_schedule"
             },
             {
@@ -33777,7 +33782,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5337,
+              "line": 5338,
               "function": "notify_student"
             },
             {
@@ -36097,7 +36102,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5362,
+              "line": 5363,
               "function": "term_of"
             },
             {
@@ -36300,7 +36305,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5362,
+              "line": 5363,
               "function": "term_of"
             },
             {
@@ -36497,7 +36502,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5362,
+              "line": 5363,
               "function": "term_of"
             },
             {
@@ -36724,7 +36729,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5362,
+              "line": 5363,
               "function": "term_of"
             },
             {
@@ -36936,7 +36941,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5362,
+              "line": 5363,
               "function": "term_of"
             },
             {
