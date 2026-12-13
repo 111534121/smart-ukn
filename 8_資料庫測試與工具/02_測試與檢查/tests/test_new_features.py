@@ -287,6 +287,27 @@ def test_smart_search_typos_and_fuzzy():
     assert set(syn["被當"]) >= {"學期成績不及格處理", "重補修推薦"}  # 一個說法可以對到多個地方
 
 
+def test_smart_search_dorm_parking_and_transcript_ranking():
+    """12/13：「宿舍申請」先列學校宿舍 (不是護理科實習醫院宿舍)、「停車證」對到線上申請、「成績單」先講成績單辦法"""
+    L = assistant_logic
+    flows = [
+        {"id": 1, "business_name": "雙和醫院 宿舍申請表", "category_name": "護理科"},
+        {"id": 2, "business_name": "住宿申請單", "category_name": "學務處 生活輔導組(宿舍)"},
+        {"id": 3, "business_name": "汽機車停車申請異動單", "category_name": "總務處 事務組"},
+        {"id": 4, "business_name": "115-1 汽機車停車線上申請（新會員）", "category_name": "總務處 事務組"},
+        {"id": 5, "business_name": "役期折抵-成績單", "category_name": "學務處 軍訓室"},
+    ]
+    rules = [{"id": 9, "official_term": "中文成績單", "keyword": "中文成績單", "content": "每份10元，二樓自動繳費列印機列印。"}]
+    top = lambda q: (L.retrieve(q, flows, rules, {})["flows"] or [(0, {"business_name": ""})])[0][1]["business_name"]
+    assert top("宿舍申請") == "住宿申請單"
+    assert top("宿捨申請") == "住宿申請單"                       # 錯字也一樣
+    assert top("雙和醫院宿舍") == "雙和醫院 宿舍申請表"           # 有講醫院就給醫院的
+    assert top("停車證怎麼申請") == "115-1 汽機車停車線上申請（新會員）"
+    r = L.retrieve("成績單", flows, rules, {})
+    answer = L.local_answer([f for _, f in r["flows"]], [x for _, x in r["rules"]], "成績單")
+    assert answer.index("中文成績單") < answer.index("役期折抵")
+
+
 def test_smart_search_hands_off_to_office(client):
     data = client.post("/api/assistant/ask", json={"question": "學生證掉了怎麼辦"}).get_json()
     assert not data["matched"] and data["office_suggested"]

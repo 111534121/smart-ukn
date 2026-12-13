@@ -18,7 +18,9 @@ INTENT_HINTS = {
     "畢業": ["畢業", "學分"], "學分夠不夠": ["畢業", "學分"],
     "證照": ["證照", "獎勵"], "比賽": ["競賽", "獎勵"], "得獎": ["競賽", "獎勵"], "獎金": ["獎勵"],
     "被當": ["重修", "不及格", "擋修"], "不及格": ["擋修"], "擋修": ["先修", "擋修"],
-    "停車證": ["停車", "停車線上申請"], "車位": ["停車"], "停機車": ["停車"], "停汽車": ["停車"],
+    "停車證": ["停車", "停車線上申請"],
+    # 學校宿舍的申請表叫「住宿申請單」；不加這個，「宿舍申請」第一筆會是護理科實習醫院的宿舍申請表
+    "宿舍申請": ["住宿申請單", "住宿申請"], "申請宿舍": ["住宿申請單", "住宿申請"], "住宿舍": ["住宿申請單"], "車位": ["停車"], "停機車": ["停車"], "停汽車": ["停車"],
 }
 
 STOP_BIGRAMS = {
@@ -203,6 +205,12 @@ def char_overlap(title, core):
     return sum(1 for ch in set(core) if ch in title)
 
 
+def is_internship_dorm(flow):
+    """科系承辦的宿舍／住宿表單 (護理科實習醫院的宿舍申請)，不是學校宿舍"""
+    name, category = str(flow.get("business_name") or ""), str(flow.get("category_name") or "")
+    return bool(re.search(r"(科|系)$", category)) and ("宿舍" in name or "住宿" in name)
+
+
 def retrieve(question, flows, rules, synonyms):
     """回傳 {terms, flows: [(score, flow)], rules: [(score, rule)], fallback}，皆已依分數排序並過濾。
     fallback=True 表示是「名稱有相同的字」找出來的最接近結果，不是很確定"""
@@ -225,6 +233,8 @@ def retrieve(question, flows, rules, synonyms):
         s = score_flow(f, question, terms) + contains_bonus(*_flow_text(f), core)
         if f.get("related_kb_id") in matched_rule_ids:
             s += 30  # 命中的規章有對應的申辦流程
+        if is_internship_dorm(f) and not any(k in question for k in ("實習", "醫院", "慈濟", "三軍", "新光", "恩主公", "雙和")):
+            s -= 45  # 護理科實習醫院的宿舍表單：沒提到實習或醫院時，排在學校宿舍 (生輔組) 後面
         scored_flows.append((s, f))
     scored_flows = sorted(scored_flows, key=lambda x: -x[0])
     scored_flows = [(s, f) for s, f in scored_flows if s >= MIN_SCORE][:TOP_FLOWS]
