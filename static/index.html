@@ -966,10 +966,7 @@
                         class="text-xs text-ukn-700 font-semibold hover:underline self-start sm:self-auto">顯示全部服務
                         ▾</button>
                 </div>
-                <div id="portalRecommendedSection">
-                    <h3 class="text-sm font-bold text-ukn-800 mb-2">常用服務捷徑</h3>
-                    <div id="portalRecommended" class="portal-recommended"></div>
-                </div>
+                <!-- 「常用服務捷徑」(系統依身分挑的) 已拿掉：常用的由使用者自己按 ☆ 放到「我的置頂」 -->
                 <div>
                     <div class="text-[11px] font-bold text-accent-500 tracking-wider mb-2">★ 我的置頂</div>
                     <div id="pinnedServices" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5"></div>
@@ -3395,7 +3392,8 @@
                 const steps = (c.steps_json || []).map((s, i) => `<li><span class="text-slate-400 mr-1">${i + 1}.</span>${escapeHtml(s)}</li>`).join('');
                 parts.push(section(`📋 ${escapeHtml(c.business_name)}`, `
                     <div class="text-xs space-y-1.5 text-slate-700">
-                        ${c.required_docs ? `<div><span class="font-semibold text-slate-900">應備文件：</span>${escapeHtml(c.required_docs)}</div>` : ''}
+                        ${applyMethodBadge(splitApplyInfo(c.required_docs).method)}
+                        ${splitApplyInfo(c.required_docs).rest ? `<div class="whitespace-pre-line"><span class="font-semibold text-slate-900">應備文件：</span>${escapeHtml(splitApplyInfo(c.required_docs).rest)}</div>` : ''}
                         ${steps ? `<ol class="space-y-0.5 pl-1">${steps}</ol>` : ''}
                         <div class="text-slate-500">${escapeHtml(c.office_location || '')}${c.contact_phone ? ' · ' + escapeHtml(c.contact_phone) : ''}</div>
                         <div class="flex flex-wrap gap-2 pt-1">
@@ -4118,7 +4116,9 @@
             container.innerHTML = '';
             list.forEach(item => {
                 const div = document.createElement('div');
-                const docs = String(item.required_docs || '').split(/[、,，;；]/).map(s => s.trim()).filter(Boolean);
+                // 「申請方式：…」「來源：…」不是要準備的文件，拆出來另外顯示
+                const info = splitApplyInfo(item.required_docs);
+                const docs = info.rest.split(/[、,，;；\n]/).map(s => s.trim()).filter(Boolean);
                 div.id = `checklist-card-${item.checklist_id}`;
                 div.className = 'bg-slate-50 border border-slate-200 rounded p-5 space-y-4';
 
@@ -4128,8 +4128,8 @@
                         <label class="flex items-start space-x-3 bg-white p-3 rounded border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
                             <input type="checkbox" onchange="toggleStepProgress(${item.checklist_id}, ${st.item_id}, this)" ${st.is_completed ? 'checked' : ''} class="mt-0.5 h-4 w-4 text-ukn-800 rounded border-slate-300 focus:ring-ukn-500">
                             <div class="text-xs">
-                                <span class="font-bold text-slate-800">步驟 ${st.step_order}：${st.title}</span>
-                                ${st.description ? `<p class="text-slate-500 mt-0.5">${st.description}</p>` : ''}
+                                <span class="font-bold text-slate-800">步驟 ${st.step_order}：${escapeHtml(st.title)}</span>
+                                ${st.description ? `<p class="text-slate-500 mt-0.5">${escapeHtml(st.description)}</p>` : ''}
                             </div>
                         </label>
                     `).join('');
@@ -4139,10 +4139,11 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
                         <div>
                             <div class="flex items-center gap-2">
-                                <span class="font-bold text-base text-slate-900">${item.title}</span>
-                                <span class="text-[11px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded font-semibold">${item.office_name || '主辦處室'}</span>
+                                <span class="font-bold text-base text-slate-900">${escapeHtml(item.title)}</span>
+                                ${item.office_name ? `<span class="text-[11px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded font-semibold">${escapeHtml(item.office_name)}</span>` : ''}
+                                ${applyMethodBadge(info.method)}
                             </div>
-                            <p class="text-xs text-slate-500 mt-0.5">辦公室：${item.office_location || '行政大樓'} · 分機：${item.office_phone || '323'} · 期限：${item.deadline_desc || '學期第 10-12 週'}</p>
+                            <p class="text-xs text-slate-500 mt-0.5">${[item.office_location && `辦公室：${escapeHtml(item.office_location)}`, item.office_phone && `電話：${escapeHtml(item.office_phone)}`, item.deadline_desc && `期限：${escapeHtml(item.deadline_desc)}`].filter(Boolean).join(' · ')}</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <button type="button" onclick="openApplyModal(${Number(item.checklist_id)})" class="bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-bold px-3 py-1.5 rounded transition">📤 線上申請</button>
@@ -4166,7 +4167,8 @@
                             <div class="font-bold text-slate-700">📍 去哪裡辦、交給誰</div>
                             <div>${escapeHtml(item.office_name || '')}：${escapeHtml(item.office_location || '')}</div>
                             ${item.office_hours ? `<div>辦公時間：${escapeHtml(item.office_hours)}</div>` : ''}
-                            <div>電話：${escapeHtml(item.office_phone || '')}</div>
+                            ${item.office_phone ? `<div>電話：${escapeHtml(item.office_phone)}</div>` : ''}
+                            ${/^https?:\/\//.test(info.source) ? `<div><a href="${escapeHtml(info.source)}" target="_blank" rel="noopener noreferrer" class="text-ukn-700 hover:underline">學校原始公告 ↗</a></div>` : ''}
                             <div class="flex flex-wrap gap-2 pt-1">
                                 <button type="button" onclick="showOnMap(${JSON.stringify(item.office_location || '').replace(/"/g, '&quot;')})" class="border border-slate-300 rounded px-2 py-1 hover:border-ukn-500">在校園地圖上看 🗺️</button>
                                 ${item.system_url ? `<a href="${escapeHtml(item.system_url)}" target="_blank" rel="noopener noreferrer" class="border border-slate-300 rounded px-2 py-1 hover:border-ukn-500">線上系統 ↗</a>` : ''}
@@ -4759,8 +4761,8 @@
         // 分頁切換 switchTab()：見 campus-shell.js (同步網址 #hash、選單反白、分頁第一次打開時才載入資料)
     </script>
     <script src="/js/field-validate.js"></script>
-    <script src="/js/campus-shell.js?v=20261213-pins"></script>
-    <script src="/js/home-portal.js?v=54"></script>
+    <script src="/js/campus-shell.js?v=20261213-names"></script>
+    <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=53"></script>
     <script src="/js/campus-features.js?v=20261202-nodupe"></script>
     <script src="/js/campus-life.js?v=20261210-apply"></script>
@@ -4771,7 +4773,7 @@
     <script src="/js/retake.js?v=20261109"></script>
     <script src="/js/forms-finder.js?v=20261212"></script>
     <script src="/js/meetings.js?v=20261029b"></script>
-    <script src="/js/assistant.js?v=20261210-card"></script>
+    <script src="/js/assistant.js?v=20261213-method"></script>
     <script src="/js/tour.js?v=20261213-drawer"></script>
     <script src="/js/issue-report.js?v=20261212"></script>
     <script src="/js/week-schedule.js?v=20261213-sat"></script>

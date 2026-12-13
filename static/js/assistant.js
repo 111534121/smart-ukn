@@ -179,12 +179,12 @@ function renderAssistantFlow(f, open) {
     return `
         <details class="rounded border border-slate-200 group" ${open ? 'open' : ''}>
             <summary class="cursor-pointer list-none px-3 py-2 flex items-center justify-between gap-2">
-                <span class="font-semibold text-sm text-slate-900">${escapeHtml(f.business_name)} <span class="text-xs font-normal text-slate-500">${escapeHtml(f.category_name || '')}</span></span>
+                <span class="font-semibold text-sm text-slate-900">${escapeHtml(f.business_name)} <span class="text-xs font-normal text-slate-500">${escapeHtml(f.category_name || '')}</span> ${applyMethodBadge(splitApplyInfo(f.required_docs).method)}</span>
                 <span class="text-xs text-slate-400 group-open:rotate-180 transition">▾</span>
             </summary>
             <div class="px-3 pb-3 space-y-2 text-sm">
                 <ol class="list-decimal pl-5 space-y-1 text-slate-700">${f.steps.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
-                ${f.required_docs ? `<p class="text-xs"><span class="font-semibold text-slate-700">要準備：</span>${escapeHtml(f.required_docs)}</p>` : ''}
+                ${splitApplyInfo(f.required_docs).rest ? `<p class="text-xs whitespace-pre-line"><span class="font-semibold text-slate-700">要準備：</span>${escapeHtml(splitApplyInfo(f.required_docs).rest)}</p>` : ''}
                 <p class="text-xs text-slate-600">📍 ${escapeHtml(f.office_location || '')}　☎️ ${escapeHtml(f.contact_phone || '')}${f.office_hours ? `　🕘 ${escapeHtml(f.office_hours)}` : ''}</p>
                 ${f.deadline_week_info ? `<p class="text-xs text-amber-800">⏰ 受理期間：${escapeHtml(f.deadline_week_info)}</p>` : ''}
                 ${links ? `<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs pt-1">${links}</div>` : ''}

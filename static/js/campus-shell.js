@@ -75,6 +75,25 @@ const HOME_TAB = 'tab-home';
 const tabLoaders = {};          // 分頁第一次打開時要執行的載入函式 (campus-features.js 註冊)
 const loadedTabs = new Set();
 
+// 申辦項目的「申請方式」(試算表 J 欄，匯入時寫在 required_docs 第一行「申請方式：…」) 拆出來做成標籤；
+// 「來源：網址」也拆出來，剩下的才是真正要準備的文件
+function splitApplyInfo(text) {
+    const s = String(text || '');
+    const method = (s.match(/申請方式：([^\n]+)/) || [])[1] || '';
+    const source = (s.match(/來源：([^\n]+)/) || [])[1] || '';
+    const rest = s.replace(/申請方式：[^\n]*\n?/, '').replace(/來源：[^\n]*\n?/, '').trim();
+    return { method: method.trim(), source: source.trim(), rest };
+}
+function applyMethodBadge(method) {
+    if (!method || method.startsWith('不適用')) return '';
+    const [label, cls] = /兩者/.test(method) ? ['學校有線上系統，也可紙本', 'border-sky-300 text-sky-800 bg-sky-50']
+        : /線上/.test(method) ? ['學校有線上系統', 'border-emerald-300 text-emerald-800 bg-emerald-50']
+        : ['學校規定紙本辦理', 'border-slate-300 text-slate-700 bg-white'];
+    return `<span class="inline-block text-[11px] font-semibold border rounded px-1.5 py-0.5 ${cls}" title="學校原本的申請方式：${escapeHtml(method)}">${label}</span>`;
+}
+
+// 選單與頁尾顯示的名稱：「常用系統」在選單、頁尾叫「所有系統」(工具列、頁面標題、首頁置頂仍叫常用系統)
+function menuName(f) { return f.key === 'links' ? '所有系統' : f.name; }
 function featureByTab(tab) { return FEATURES.find(f => f.tab === tab); }
 function featureByKey(key) { return FEATURES.find(f => f.key === key); }
 function isLoggedIn() { return currentUser && currentUser.role && currentUser.role !== '訪客'; }
@@ -173,7 +192,7 @@ function renderNav() {
             ${toolRow('home', '回主頁', `switchTab('${HOME_TAB}')`)}
             ${toolRow('grid', '所有服務', "switchTab('tab-allservices')")}
             ${toolRow('map', '校園地圖', "switchTab('tab-map')")}
-            ${toolRow('link', '常用系統', "switchTab('tab-links')")}
+            ${toolRow('link', '所有系統', "switchTab('tab-links')")}
             ${toolRow('compass', '網站導覽', 'toggleMobileMenu(false); startSiteTour()')}
             ${toolRow('font', `字級：<span class="mobile-font-size">${escapeHtml(document.getElementById('fontSizeText')?.textContent || '標準')}</span>`, 'cycleFontSize(); document.querySelectorAll(\'.mobile-font-size\').forEach(e => e.textContent = document.getElementById(\'fontSizeText\')?.textContent || \'\')')}
             ${toolRow('phone', '加入手機主畫面', 'toggleMobileMenu(false); toolbarInstall()')}
@@ -189,7 +208,7 @@ function renderNav() {
                         <span class="mobile-group-chevron text-slate-600 transition-transform">▾</span>
                     </button>
                     <div class="mobile-group-body hidden grid grid-cols-1 gap-0.5 pb-2">
-                        ${FEATURES.filter(f => f.group === g).map(f => `<button type="button" class="mega-link text-sm" data-tab="${f.tab}" onclick="switchTab('${f.tab}')">${f.icon} ${escapeHtml(f.name)}</button>`).join('')}
+                        ${FEATURES.filter(f => f.group === g).map(f => `<button type="button" class="mega-link text-sm" data-tab="${f.tab}" onclick="switchTab('${f.tab}')">${f.icon} ${escapeHtml(menuName(f))}</button>`).join('')}
                         ${g === '學習' && currentUser.role === '學生' ? `<a class="mega-link text-sm" href="${STUDENT_MOODLE_URL}" target="_blank" rel="noopener noreferrer">💻 Moodle 數位學習 ↗</a>` : ''}
                     </div>
                 </div>`).join('')}
@@ -208,7 +227,7 @@ function renderNav() {
     cols.forEach((groups, i) => {
         document.getElementById(`footerCol${i + 1}`).innerHTML = groups.map(g => `
             <div class="font-bold mb-1">${g}</div>
-            ${FEATURES.filter(f => f.group === g).map(f => `<button type="button" onclick="switchTab('${f.tab}')" class="block text-white/75 hover:text-white text-xs py-0.5">${escapeHtml(f.name)}</button>`).join('')}`).join('<div class="h-3"></div>');
+            ${FEATURES.filter(f => f.group === g).map(f => `<button type="button" onclick="switchTab('${f.tab}')" class="block text-white/75 hover:text-white text-xs py-0.5">${escapeHtml(menuName(f))}</button>`).join('')}`).join('<div class="h-3"></div>');
     });
 }
 
@@ -222,7 +241,7 @@ function openMegaPanel(group) {
             ${items.map(f => `
                 <button type="button" class="mega-link text-left" data-tab="${f.tab}" onclick="switchTab('${f.tab}')">
                     <span class="text-2xl">${f.icon}</span>
-                    <span><span class="block font-semibold text-sm">${escapeHtml(f.name)}</span><span class="block text-[11px] text-slate-500">${escapeHtml(f.desc)}</span></span>
+                    <span><span class="block font-semibold text-sm">${escapeHtml(menuName(f))}</span><span class="block text-[11px] text-slate-500">${escapeHtml(f.desc)}</span></span>
                 </button>`).join('')}
             ${group === '學習' && currentUser.role === '學生' ? `<a class="mega-link text-left" href="${STUDENT_MOODLE_URL}" target="_blank" rel="noopener noreferrer"><span class="text-2xl">💻</span><span><span class="block font-semibold text-sm">Moodle 數位學習 ↗</span><span class="block text-[11px] text-slate-500">前往課程教材與線上作業</span></span></a>` : ''}
         </div>`;
