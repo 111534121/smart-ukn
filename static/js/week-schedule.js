@@ -49,16 +49,33 @@ async function loadWeekSchedule() {
     }
     const lastPeriod = Math.max(8, ...rows.map(r => r.period_end));
     // 每格：[星期][節次] → 課 (連堂的課只在第一節顯示，後面用 rowspan 合併)
+    // 每格：[星期][節次] → 一個區塊 (連堂用 rowspan 合併)。同一天時間重疊的課 (例如自習 3-8 節和補修 6-7 節)
+    // 合併成同一個區塊一起列出，不然重疊的那一格會多擠出一欄，整排往右歪掉
     const grid = {};
-    rows.forEach(r => {
-        if (r.weekday < 1 || r.weekday > 5) return;
-        grid[`${r.weekday}-${r.period_start}`] = r;
-        for (let p = r.period_start + 1; p <= r.period_end; p++) grid[`${r.weekday}-${p}`] = 'covered';
+    for (let d = 1; d <= 5; d++) {
+        let block = null;
+        rows.filter(r => r.weekday === d).forEach(r => {
+            if (block && r.period_start <= block.end) {
+                block.courses.push(r);
+                block.end = Math.max(block.end, r.period_end);
+            } else {
+                block = { start: r.period_start, end: r.period_end, courses: [r] };
+                grid[`${d}-${r.period_start}`] = block;
+            }
+        });
+    }
+    Object.entries({ ...grid }).forEach(([key, b]) => {
+        const d = key.split('-')[0];
+        for (let p = b.start + 1; p <= b.end; p++) grid[`${d}-${p}`] = 'covered';
     });
-    const today = res.today;
+    // 用手機／電腦自己的日期判斷今天星期幾 (頁面開著過了半夜也會跟著換)；週六日沒有對應的欄
+    const today = ((new Date().getDay() + 6) % 7) + 1;
+    const TODAY_CELL = 'bg-amber-50';
     let html = `<table class="w-full min-w-[34rem] text-xs border-collapse table-fixed">
         <thead><tr><th class="w-14 p-1.5 text-slate-600 font-semibold">節次</th>
-        ${WEEK_NAMES.map((n, i) => `<th class="p-1.5 font-semibold ${today === i + 1 ? 'text-ukn-800 bg-ukn-50' : 'text-slate-700'}">週${n}${today === i + 1 ? '（今天）' : ''}</th>`).join('')}
+        ${WEEK_NAMES.map((n, i) => today === i + 1
+            ? `<th class="p-1.5 font-bold text-white bg-ukn-800 rounded-t">週${n}・今天</th>`
+            : `<th class="p-1.5 font-semibold text-slate-700">週${n}</th>`).join('')}
         </tr></thead><tbody>`;
     for (let p = 1; p <= lastPeriod; p++) {
         const t = (res.periods || {})[p] || [];
@@ -66,16 +83,21 @@ async function loadWeekSchedule() {
         for (let d = 1; d <= 5; d++) {
             const c = grid[`${d}-${p}`];
             if (c === 'covered') continue;
-            if (!c) { html += `<td class="p-1 ${today === d ? 'bg-ukn-50/40' : ''}"></td>`; continue; }
-            const span = c.period_end - c.period_start + 1;
-            html += `<td rowspan="${span}" class="p-1 align-top ${today === d ? 'bg-ukn-50/40' : ''}">
-                <div class="h-full rounded border border-ukn-100 bg-white px-1.5 py-1 leading-snug">
-                    <div class="font-semibold text-slate-900 break-words">${escapeHtml(c.course_name || '')}</div>
-                    <div class="text-[11px] text-slate-600">${escapeHtml(c.classroom || '')}${c.teacher ? ` · ${escapeHtml(c.teacher)}` : ''}</div>
+            if (!c) { html += `<td class="p-1 ${today === d ? TODAY_CELL : ''}"></td>`; continue; }
+            const span = c.end - c.start + 1;
+            const overlap = c.courses.length > 1;
+            html += `<td rowspan="${span}" class="p-1 align-top ${today === d ? TODAY_CELL : ''}">
+                <div class="h-full rounded border ${today === d ? 'border-amber-300' : 'border-ukn-100'} bg-white px-1.5 py-1 leading-snug space-y-1">
+                    ${c.courses.map(x => `<div>
+                        <div class="font-semibold text-slate-900 break-words">${escapeHtml(x.course_name || '')}</div>
+                        <div class="text-[11px] text-slate-600">${overlap ? `第 ${x.period_start}${x.period_end > x.period_start ? `-${x.period_end}` : ''} 節 · ` : ''}${escapeHtml(x.classroom || '')}${x.teacher ? ` · ${escapeHtml(x.teacher)}` : ''}</div>
+                    </div>`).join('')}
+                    ${overlap ? '<div class="text-[11px] text-rose-700">時段重疊，請核對課表</div>' : ''}
                 </div></td>`;
         }
         html += '</tr>';
     }
-    body.innerHTML = `<div class="overflow-x-auto">${html}</tbody></table></div>`;
+    const weekend = today > 5 ? `<p class="text-xs text-slate-600 mb-2">今天週${today === 6 ? '六' : '日'}，沒有課。</p>` : '';
+    body.innerHTML = `${weekend}<div class="overflow-x-auto">${html}</tbody></table></div>`;
     applyWeekScheduleCollapsed();
 }
