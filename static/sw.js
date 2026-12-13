@@ -1,17 +1,18 @@
 // Smart UKN Service Worker：讓網站可加到手機桌面，並在斷線時仍能開啟首頁外殼
 // 更新頁面或靜態檔後請遞增版本號，舊快取會在 activate 時清除
-const CACHE_VERSION = 'smart-ukn-v125';
+const CACHE_VERSION = 'smart-ukn-v127';
 const APP_SHELL = [
     '/',
     '/login',
     '/manifest.json',
+    '/vendor/tailwindcss-3.4.17.js',
     '/js/campus-access.js?v=50',
     '/css/campus-access.css?v=48',
     '/img/ukn-logo.png',
     '/img/icon-192.png',
     '/img/icon-512.png',
     '/img/hero/campus-gate-2017.jpg',
-    '/js/campus-shell.js',
+    '/js/campus-shell.js?v=20261213-drawer',
     '/js/home-portal.js?v=51',
     '/css/home-portal.css?v=50',
     '/js/campus-features.js',
@@ -22,7 +23,7 @@ const APP_SHELL = [
     '/js/conduct.js',
     '/js/retake.js',
     '/js/assistant.js',
-    '/js/tour.js'
+    '/js/tour.js?v=20261213-drawer'
 ];
 
 // 點系統通知 (班級通知)：切到已開啟的分頁，沒有就開新視窗
@@ -37,8 +38,8 @@ self.addEventListener('notificationclick', (event) => {
         })
     );
 });
-// 跨網域的樣式與字型：先用快取、背景更新，離線時畫面才不會失去樣式
-const CDN_HOSTS = ['cdn.tailwindcss.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+// 跨網域的字型：先用快取、背景更新 (Tailwind 已改成本機 /vendor，不再靠外部 CDN)
+const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(caches.open(CACHE_VERSION).then(cache => cache.addAll(APP_SHELL)));

@@ -3,7 +3,8 @@
 誰可以用：
 - 班導 (老師)：只能看、記自己導師班 (users.advised_class) 的學生
 - 教職員 (行政人員)、管理員：全校，可依班級切換
-- 學生、家長：不能看 (內容屬個人隱私)
+- 學生、家長：不能看主題/內容/方式等詳細內容 (屬個人隱私)；但學生自己可以透過 /api/campus/counseling/mine
+  在首頁鈴鐺知道「老師在哪天記了一次關懷」，讓學生知道有這件事、可以主動找老師聊聊
 修改 / 刪除：只有寫這筆紀錄的人；管理員可以改任何一筆
 
 資料存放：
@@ -18,12 +19,12 @@ from urllib.parse import quote
 
 from flask import Blueprint, make_response, request
 
-from .common import all_students, current_user, deps, error, next_id, now_str, ok, require, store
+from .common import all_students, current_user, deps, error, next_id, now_str, ok, require, store, SCHOOL_STAFF_AND_ADMIN_ROLES
 
 bp = Blueprint("campus_counseling", __name__)
 
-COUNSEL_ROLES = ("老師", "教職員", "管理員")
-SCHOOL_WIDE_ROLES = ("教職員", "管理員")
+SCHOOL_WIDE_ROLES = SCHOOL_STAFF_AND_ADMIN_ROLES
+COUNSEL_ROLES = ("老師",) + SCHOOL_WIDE_ROLES
 METHODS = ("面談", "電話", "線上", "家長聯繫")
 TOPICS = ("學業", "出缺勤", "生活", "生涯", "家庭", "身心", "其他")
 FIELDS = ("student_id", "talk_date", "method", "topic", "content", "follow_up", "follow_up_note", "follow_up_done", "follow_up_date", "tracking_status", "tracking_result")
@@ -271,6 +272,15 @@ def edit_counseling(record_id):
     updated = update_record(record_id, fields)
     deps.write_audit_log("counseling_records", record_id, "修改", before=audit_summary(record), after=audit_summary(updated))
     return ok(message="已更新", data=updated)
+
+
+@bp.route("/api/campus/counseling/mine", methods=["GET"])
+@require("學生")
+def my_counseling_notices():
+    """學生自己的「老師記錄了一次關懷」通知：只給日期與記錄老師，不給主題/內容/方式等隱私細節"""
+    sid = current_user()["student_id"]
+    records = load_records([sid])
+    return ok(recent_records=[{"id": r["id"], "talk_date": r["talk_date"], "counselor_name": r["counselor_name"]} for r in records[:5]])
 
 
 @bp.route("/api/campus/counseling/export.csv", methods=["GET"])

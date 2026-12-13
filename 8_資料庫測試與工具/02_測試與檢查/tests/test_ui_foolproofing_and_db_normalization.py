@@ -8,7 +8,7 @@ test_ui_foolproofing_and_db_normalization.py
 2. 登入頁面密碼防呆：
    - 密碼欄位防呆阻擋中文字元與全形符號 (回傳 400 並提示錯誤)
    - 師生登入接受半形數字密碼 (如 123456)
-   - 管理員登入接受英數字密碼 (admin123)
+   - 管理員登入統一接受 6 位數密碼 (123456)
    - 錯誤密碼正常回傳 401
    - 空白密碼回傳 400
 3. 資料庫正規化與整潔度：
@@ -25,7 +25,7 @@ import app as app_module
 
 def test_admin_badge_and_office_cleanup(client):
     """驗證需求 1：管理員身分不含多餘的 (管理員 · 圖書資訊中心)"""
-    res = client.post("/api/auth/login", json={"username": "admin", "password": "admin123"})
+    res = client.post("/api/auth/login", json={"username": "admin", "password": "123456"})
     assert res.status_code == 200
     user_data = res.get_json()["user"]
     
@@ -70,7 +70,7 @@ def test_login_normal_numeric_and_admin(client):
     assert res_stu.get_json()["user"]["role"] == "學生"
 
     # 2. 管理員英數密碼登入成功
-    res_adm = client.post("/api/auth/login", json={"username": "admin", "password": "admin123"})
+    res_adm = client.post("/api/auth/login", json={"username": "admin", "password": "123456"})
     assert res_adm.status_code == 200
 
     # 3. 錯誤密碼仍正確回傳 401
@@ -120,7 +120,7 @@ def test_database_cleanup_and_normalization():
 def test_admin_logout_and_role_testing_flow(client):
     """驗證管理員登出、直接輸入 /logout 以及各職位登入測試流暢度"""
     # 1. 管理員登入後首頁會 302 至 /admin
-    res_adm = client.post("/api/auth/login", json={"username": "admin", "password": "admin123"})
+    res_adm = client.post("/api/auth/login", json={"username": "admin", "password": "123456"})
     assert res_adm.status_code == 200
     assert client.get("/").status_code == 302
     assert client.get("/").headers["Location"] == "/admin"

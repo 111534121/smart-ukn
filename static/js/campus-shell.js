@@ -35,6 +35,42 @@ const FEATURES = [
 //   false              → 學生專用，不顯示
 //   { name, desc }     → 同一個分頁，老師看到的是老師版功能 (例如畢業門檻 → 導師班級總表)
 //   { roles: [...] }   → 只有這些身分顯示 (例如宿舍審核只給行政人員)
+// 線條圖示 (頁首工具列、手機 ☰ 側邊選單用；手機只顯示圖示，桌機圖示＋文字)
+const LINE_ICONS = {
+    compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+    home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+    map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+    font: '<path d="M3 19l5-14 5 14M5 14h6"/><path d="M14 19l3.5-9 3.5 9M15.2 16h4.6"/>',
+    link: '<path d="M10 14a4 4 0 005.66 0l3-3a4 4 0 00-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 00-5.66 0l-3 3a4 4 0 005.66 5.66l1-1"/>',
+    login: '<path d="M14 4h5v16h-5"/><path d="M10 8l4 4-4 4M14 12H4"/>',
+    logout: '<path d="M10 4H5v16h5"/><path d="M15 8l4 4-4 4M19 12H9"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
+    report: '<path d="M4 4h16v12H9l-5 4z"/><path d="M12 7v4M12 13.5v.01"/>',
+    grid: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+    bell: '<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>',
+    shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+};
+function lineIcon(name, cls = 'w-4 h-4') {
+    return `<svg class="${cls} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LINE_ICONS[name] || ''}</svg>`;
+}
+// 把 HTML 裡 <span data-line-icon="home"></span> 換成線條圖示
+function paintLineIcons(root = document) {
+    root.querySelectorAll('[data-line-icon]').forEach(el => { if (!el.firstChild) el.innerHTML = lineIcon(el.dataset.lineIcon); });
+}
+
+// 「所有服務」頁的小標題 (沒列到的功能放在該大類的「其他」)
+const FEATURE_SUBGROUPS = {
+    'my-schedule': '課表與導師班', 'my-class': '課表與導師班', 'class-attendance': '導師班', 'counseling': '導師班',
+    course: '修課與畢業', 'course-plan': '修課與畢業', graduation: '修課與畢業', retake: '修課與畢業', warning: '修課與畢業',
+    certs: '成果與操行', conduct: '成果與操行', notices: '通知',
+    assistant: '找資料、辦申請', checklist: '找資料、辦申請', scholarship: '找資料、辦申請', services: '找資料、辦申請',
+    calendar: '日程與文件', reports: '日程與文件',
+    rent: '空間與地圖', map: '空間與地圖', events: '活動與生活', traffic: '活動與生活', links: '活動與生活',
+    meetings: '通知與會議',
+};
+
 const HOME_TAB = 'tab-home';
 const tabLoaders = {};          // 分頁第一次打開時要執行的載入函式 (campus-features.js 註冊)
 const loadedTabs = new Set();
@@ -122,25 +158,51 @@ function renderNav() {
     });
     document.getElementById('megaPanel').addEventListener('mouseleave', closeMegaPanel);
 
+    // 手機 ☰ 側邊選單：帳號、常用工具、各分類功能、所有服務、問題反映 (手機頁首只留校徽、通知、☰)
+    const loggedIn = isLoggedIn();
+    const toolRow = (icon, label, onclick) => `<button type="button" onclick="${onclick}" class="flex items-center gap-3 w-full px-3 py-2.5 rounded text-sm text-slate-800 hover:bg-slate-100">${lineIcon(icon, 'w-5 h-5 text-ukn-800')}<span>${label}</span></button>`;
     document.getElementById('mobileMenu').innerHTML = `
-        <div class="px-4 py-3 space-y-2">
-            <button type="button" class="mega-link w-full" onclick="switchTab('${HOME_TAB}')">🏠 首頁</button>
+        <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-200 sticky top-0 bg-white z-10">
+            <div class="min-w-0">
+                <div class="font-bold text-slate-900 truncate">${escapeHtml(loggedIn ? (currentUser.full_name || currentUser.username || '') : '訪客')}</div>
+                <div class="text-xs text-slate-600">${escapeHtml(loggedIn ? currentUser.role : '未登入')}</div>
+            </div>
+            <button type="button" onclick="toggleMobileMenu(false)" class="p-2 rounded text-slate-700 hover:bg-slate-100" aria-label="關閉選單">${lineIcon('close', 'w-5 h-5')}</button>
+        </div>
+        <div class="px-3 py-2 space-y-0.5 border-b border-slate-100">
+            ${toolRow('home', '回主頁', `switchTab('${HOME_TAB}')`)}
+            ${toolRow('grid', '所有服務', "switchTab('tab-allservices')")}
+            ${toolRow('map', '校園地圖', "switchTab('tab-map')")}
+            ${toolRow('link', '常用系統', "switchTab('tab-links')")}
+            ${toolRow('compass', '網站導覽', 'toggleMobileMenu(false); startSiteTour()')}
+            ${toolRow('font', `字級：<span class="mobile-font-size">${escapeHtml(document.getElementById('fontSizeText')?.textContent || '標準')}</span>`, 'cycleFontSize(); document.querySelectorAll(\'.mobile-font-size\').forEach(e => e.textContent = document.getElementById(\'fontSizeText\')?.textContent || \'\')')}
+            ${toolRow('phone', '加入手機主畫面', 'toggleMobileMenu(false); toolbarInstall()')}
+            ${['老師', '教職員', '行政人員'].includes(currentUser.role) ? toolRow('bell', '待辦通知', "switchTab('tab-notices')") : ''}
+            ${document.getElementById('adminEntryLink')?.getAttribute('href') && !document.getElementById('adminEntryLink').classList.contains('hidden') ? `<a href="${escapeHtml(document.getElementById('adminEntryLink').getAttribute('href'))}" target="_blank" class="flex items-center gap-3 w-full px-3 py-2.5 rounded text-sm text-slate-800 hover:bg-slate-100">${lineIcon('shield', 'w-5 h-5 text-ukn-800')}<span>管理後台 ↗</span></a>` : ''}
+        </div>
+        <div class="px-4 py-2 space-y-1">
             ${FEATURE_GROUPS.map(g => `
-                <div class="border-t border-slate-100 pt-2">
+                <div class="border-b border-slate-100 last:border-0">
                     <button type="button" data-group="${g}" onclick="toggleMobileGroup('${g}')" aria-expanded="false"
-                        class="mobile-group-toggle w-full flex items-center justify-between px-3 py-2 text-left">
-                        <span class="text-xs font-bold text-accent-500 tracking-wider">${g}</span>
-                        <span class="mobile-group-chevron text-slate-400 transition-transform">▾</span>
+                        class="mobile-group-toggle w-full flex items-center justify-between px-2 py-2.5 text-left">
+                        <span class="text-sm font-bold text-slate-900">${g}</span>
+                        <span class="mobile-group-chevron text-slate-600 transition-transform">▾</span>
                     </button>
-                    <div class="mobile-group-body hidden grid grid-cols-2 gap-1 pb-1">
+                    <div class="mobile-group-body hidden grid grid-cols-1 gap-0.5 pb-2">
                         ${FEATURES.filter(f => f.group === g).map(f => `<button type="button" class="mega-link text-sm" data-tab="${f.tab}" onclick="switchTab('${f.tab}')">${f.icon} ${escapeHtml(f.name)}</button>`).join('')}
                         ${g === '學習' && currentUser.role === '學生' ? `<a class="mega-link text-sm" href="${STUDENT_MOODLE_URL}" target="_blank" rel="noopener noreferrer">💻 Moodle 數位學習 ↗</a>` : ''}
                     </div>
                 </div>`).join('')}
-            <div class="border-t border-slate-100 pt-2">
-                <button type="button" class="mega-link w-full text-sm" onclick="toggleMobileMenu(false); openIssueReport()">📝 問題反映（資料有誤、功能壞掉）</button>
-            </div>
+        </div>
+        <div class="px-3 py-2 border-t border-slate-200 space-y-0.5">
+            ${toolRow('report', '問題反映', 'toggleMobileMenu(false); openIssueReport()')}
+            ${loggedIn
+                ? `<a href="/login" class="flex items-center gap-3 w-full px-3 py-2.5 rounded text-sm text-slate-800 hover:bg-slate-100">${lineIcon('user', 'w-5 h-5 text-ukn-800')}<span>切換帳號</span></a>
+                   ${toolRow('logout', '登出', 'logoutUser()')}`
+                : `<a href="/login" class="flex items-center gap-3 w-full px-3 py-2.5 rounded text-sm font-bold text-ukn-800 hover:bg-slate-100">${lineIcon('login', 'w-5 h-5')}<span>登入</span></a>`}
         </div>`;
+    renderAllServices();
+    paintLineIcons();
 
     const cols = [['學習', '校務'], ['校園生活'], ['社群']];
     cols.forEach((groups, i) => {
@@ -185,8 +247,46 @@ function toggleMegaPanel(group) {
 function toggleMobileMenu(force) {
     const menu = document.getElementById('mobileMenu');
     const open = force !== undefined ? force : menu.classList.contains('hidden');
+    const wasOpen = !menu.classList.contains('hidden');
     menu.classList.toggle('hidden', !open);
+    document.getElementById('mobileMenuBackdrop')?.classList.toggle('hidden', !open);
     document.getElementById('mobileMenuBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+    // 側邊選單開著時後面的頁面不捲動
+    if (open !== wasOpen && document.getElementById('uiModal')?.classList.contains('hidden') !== false) document.body.style.overflow = open ? 'hidden' : '';
+}
+
+// 「所有服務」頁 (tab-allservices)：依身分把全部功能分大類列出，大類是卡片、卡片裡分小標題、兩欄連結
+function renderAllServices() {
+    const box = document.getElementById('allServicesGrid');
+    if (!box) return;
+    const groups = [...FEATURE_GROUPS, ...(FEATURES.some(f => f.group === '導師班') && !FEATURE_GROUPS.includes('導師班') ? ['導師班'] : [])];
+    const link = f => `<button type="button" onclick="switchTab('${f.tab}')" class="text-left text-sm text-slate-800 hover:text-ukn-800 hover:underline py-1">${escapeHtml(f.name)}</button>`;
+    const cards = groups.map(g => {
+        const items = FEATURES.filter(f => f.group === g);
+        if (!items.length) return '';
+        const subs = [...new Set(items.map(f => FEATURE_SUBGROUPS[f.key] || '其他'))];
+        return `
+            <section class="bg-white rounded border border-slate-200 p-4 space-y-3">
+                <h3 class="font-bold text-ukn-900 border-b border-slate-200 pb-2">${escapeHtml(g)}</h3>
+                ${subs.map(sub => `
+                    <div>
+                        <h4 class="text-xs font-semibold text-slate-600 mb-1">${escapeHtml(sub)}</h4>
+                        <div class="grid grid-cols-2 gap-x-3">${items.filter(f => (FEATURE_SUBGROUPS[f.key] || '其他') === sub).map(link).join('')}</div>
+                    </div>`).join('')}
+                ${g === '學習' && currentUser.role === '學生' ? `<a href="${STUDENT_MOODLE_URL}" target="_blank" rel="noopener noreferrer" class="block text-sm text-slate-800 hover:text-ukn-800 hover:underline">Moodle 數位學習 ↗</a>` : ''}
+            </section>`;
+    });
+    cards.push(`
+        <section class="bg-white rounded border border-slate-200 p-4 space-y-3">
+            <h3 class="font-bold text-ukn-900 border-b border-slate-200 pb-2">常用工具</h3>
+            <div class="grid grid-cols-2 gap-x-3">
+                <button type="button" onclick="switchTab('tab-links')" class="text-left text-sm text-slate-800 hover:text-ukn-800 hover:underline py-1">常用系統</button>
+                <button type="button" onclick="switchTab('tab-map')" class="text-left text-sm text-slate-800 hover:text-ukn-800 hover:underline py-1">校園地圖</button>
+                <button type="button" onclick="startSiteTour()" class="text-left text-sm text-slate-800 hover:text-ukn-800 hover:underline py-1">網站導覽</button>
+                <button type="button" onclick="openIssueReport()" class="text-left text-sm text-slate-800 hover:text-ukn-800 hover:underline py-1">問題反映</button>
+            </div>
+        </section>`);
+    box.innerHTML = cards.join('');
 }
 
 // 手機選單每個分類預設收起來，點了才展開那一類 (跟首頁「常用服務」的顯示全部服務同樣邏輯)
@@ -223,7 +323,7 @@ function switchTab(tabId, { updateHash = true, skipScroll = false } = {}) {
         const f = featureByTab(tabId);
         history.replaceState(null, '', f ? `#${f.key}` : location.pathname);
     }
-    document.title = `校園智慧官網｜${featureByTab(tabId)?.name || '首頁'} - 康寧大學 ${typeof siteName === 'function' ? siteName() : '學生學習與校務服務系統'}`;
+    document.title = `校園智慧官網｜${featureByTab(tabId)?.name || (tabId === 'tab-allservices' ? '所有服務' : '首頁')} - 康寧大學 ${typeof siteName === 'function' ? siteName() : '學生學習與校務服務系統'}`;
     if (tabLoaders[tabId] && (!loadedTabs.has(tabId) || ['tab-home', 'tab-counseling', 'tab-notices', 'tab-classattend', 'tab-meetings'].includes(tabId))) {
         loadedTabs.add(tabId);
         Promise.resolve(tabLoaders[tabId]()).catch(err => console.error(err));

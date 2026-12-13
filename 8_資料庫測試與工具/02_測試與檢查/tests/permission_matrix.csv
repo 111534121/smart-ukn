@@ -14,6 +14,8 @@ POST,/api/visitor/register,/api/visitor/register,,訪客登記,OK,OK,OK,OK,OK,OK
 GET,/api/calendar/current-week,/api/calendar/current-week,,本週校曆,OK,OK,OK,OK,OK,OK,OK,
 GET,/api/deadlines,/api/deadlines,,期限列表,OK,OK,OK,OK,OK,OK,OK,?role= 預覽僅教職員/管理員有效
 POST,/api/deadlines,/api/deadlines,,新增期限,401,403,403,403,403,OK,OK,
+PUT,/api/deadlines/<int:deadline_id>,/api/deadlines/999999,,修改期限,401,403,403,403,403,OK,OK,
+DELETE,/api/deadlines/<int:deadline_id>,/api/deadlines/999999,,刪除期限,401,403,403,403,403,OK,OK,
 GET,/api/calendar/now,/api/calendar/now,,進行中校曆,OK,OK,OK,OK,OK,OK,OK,
 GET,/api/academic-calendar,/api/academic-calendar,,校曆列表,OK,OK,OK,OK,OK,OK,OK,
 POST,/api/academic-calendar,/api/academic-calendar,,新增校曆,401,403,403,403,403,OK,OK,
@@ -51,6 +53,8 @@ GET,/api/student/early-warning,/api/student/early-warning?student_id=S112001,,�
 GET,/api/categories,/api/categories,,規章分類,OK,OK,OK,OK,OK,OK,OK,只讀示範資料，未接 knowledge_categories 表
 GET,/api/checklists,/api/checklists,,申辦流程列表,OK,OK,OK,OK,OK,OK,OK,
 POST,/api/checklists,/api/checklists,,新增申辦流程,401,403,403,403,403,OK,OK,
+PUT,/api/checklists/<int:item_id>,/api/checklists/999999,,修改申辦流程,401,403,403,403,403,OK,OK,
+DELETE,/api/checklists/<int:item_id>,/api/checklists/999999,,刪除申辦流程,401,403,403,403,403,OK,OK,
 GET,/api/synonyms,/api/synonyms,,同義詞列表,OK,OK,OK,OK,OK,OK,OK,
 POST,/api/synonyms,/api/synonyms,,新增同義詞,401,403,403,403,403,OK,OK,
 DELETE,/api/synonyms/<int:synonym_id>,/api/synonyms/999999,,刪除同義詞,401,403,403,403,403,OK,OK,
@@ -71,6 +75,7 @@ POST,/api/admin/attendance,/api/admin/attendance,,新增缺曠,401,403,403,403,4
 POST,/api/admin/attendance/notify,/api/admin/attendance/notify,,寄送缺曠通知,401,403,403,403,403,OK,OK,測試中已替換寄信函式，不會真的寄
 GET,/api/student/dashboard,/api/student/dashboard,,今日儀表板,401,403*,OK,OK,403*,403*,403*,已登入但身分不符目前回 401（請先登入），應為 403（權限不足）
 POST,/api/student/announcements/<int:announcement_id>/read,/api/student/announcements/999999/read,,公告標已讀,401,403,OK,403,403,403,403,
+GET,/api/student/leave-requests/day-schedule,/api/student/leave-requests/day-schedule?date=2026-12-07,,請假表單用：那天的課表(勾節次用),401,403,OK,403,403,403,403,
 POST,/api/student/leave-requests,/api/student/leave-requests,,送出假單,401,403,OK,403,403,403,403,
 DELETE,/api/student/leave-requests/<int:leave_id>,/api/student/leave-requests/999999,,撤回假單,401,403,OK,403,403,403,403,
 GET,/api/leave-requests/review,/api/leave-requests/review,,待審假單,401,403,403,403,OK,OK,OK,老師只看到導師班
@@ -111,6 +116,7 @@ POST,/api/campus/counseling,/api/campus/counseling,,【導生關懷紀錄】新�
 PUT,/api/campus/counseling/<int:record_id>,/api/campus/counseling/999999,,【導生關懷紀錄】修改,401,403,403,403,OK,OK,OK,只有記錄人或管理員能改
 DELETE,/api/campus/counseling/<int:record_id>,/api/campus/counseling/999999,,【導生關懷紀錄】刪除,401,403,403,403,OK,OK,OK,只有記錄人或管理員能刪
 GET,/api/campus/counseling/export.csv,/api/campus/counseling/export.csv,,【導生關懷紀錄】匯出 CSV,401,403,403,403,OK,OK,OK,
+GET,/api/campus/counseling/mine,/api/campus/counseling/mine,,【導生關懷紀錄】學生自己的通知 (只有日期、記錄老師，沒有內容),401,403,OK,403,403,403,403,
 GET,/api/campus/notices/inbox,/api/campus/notices/inbox,,【班級通知】收件匣（家長唯讀查看子女的通知）,401,403,OK,OK,403,403,403,
 POST,/api/campus/notices/<int:notice_id>/read,/api/campus/notices/999999/read,,【科上通知】標記已讀,401,403,OK,403,403,403,403,只能標記發給自己的通知 (別人的回 404)
 GET,/api/campus/map,/api/campus/map,,校園地圖,OK,OK,OK,OK,OK,OK,OK,
@@ -141,6 +147,7 @@ POST,/api/campus/affairs/check,/api/campus/affairs/check,,報帳檢查,401,403,O
 POST,/api/campus/affairs/submit,/api/campus/affairs/submit,,送出總務申請,401,403,OK,403,403,403,403,
 GET,/api/campus/scholarships,/api/campus/scholarships,,獎助學金清單,OK,OK,OK,OK,OK,OK,OK,
 POST,/api/campus/scholarships/<sch_id>/favorite,/api/campus/scholarships/SCH07/favorite,"{""on"": false}",收藏 / 取消收藏獎學金,401,403,OK,403,403,403,403,收藏後貼在證照牆並在通知中心提醒
+PUT,/api/campus/scholarships/<sch_id>/checks,/api/campus/scholarships/SCH07/checks,"{""checks"": [true]}",保存學生自己勾的獎學金條件,401,403,OK,403,403,403,403,重新整理或重新登入後勾選還在；已截止不能改
 GET,/api/me/preferences,/api/me/preferences,,我的科系,OK,OK,OK,OK,OK,OK,OK,
 PUT,/api/me/preferences,/api/me/preferences,,修改我的科系,OK,OK,OK,OK,OK,OK,OK,未登入時存在 session，登入後存在帳號
 GET,/api/faculty,/api/faculty,,教師專長查詢,OK,OK,OK,OK,OK,OK,OK,
@@ -274,6 +281,8 @@ GET,/liff/schedule,/liff/schedule,,我的課表 LIFF 頁面,OK,OK,OK,OK,OK,OK,OK
 GET,/liff/favorites,/liff/favorites,,我的常用功能 LIFF 頁面,OK,OK,OK,OK,OK,OK,OK,僅回傳靜態頁面，權限在頁面內的 API 呼叫檢查
 GET,/api/line/notices,/api/line/notices,,LIFF 端讀取我的公告,401,401,401,401,401,401,401,測試不連外網；LINE 權杖驗證一律失敗回 401，跟登入身分無關
 GET,/liff/notices,/liff/notices,,我的公告 LIFF 頁面,OK,OK,OK,OK,OK,OK,OK,僅回傳靜態頁面，權限在頁面內的 API 呼叫檢查
+GET,/api/line/todo,/api/line/todo,,LIFF 端讀取老師・行政人員待辦通知,401,401,401,401,401,401,401,測試不連外網；LINE 權杖驗證一律失敗回 401，跟登入身分無關 (綁定後的身分範圍見 test_line_binding.py)
+GET,/liff/todo,/liff/todo,,待辦通知 LIFF 頁面,OK,OK,OK,OK,OK,OK,OK,僅回傳靜態頁面，權限在頁面內的 API 呼叫檢查
 GET,/api/line/oa,/api/line/oa,,LINE 官方帳號加好友資訊,OK,OK,OK,OK,OK,OK,OK,公開資訊，不含任何登入狀態
 GET,/api/line/oa-qr.svg,/api/line/oa-qr.svg,,LINE 官方帳號加好友 QR Code,OK,OK,OK,OK,OK,OK,OK,公開資訊，不含任何登入狀態
 GET,/api/applications/form/<int:item_id>,/api/applications/form/999999,,線上申辦表單欄位,OK,OK,OK,OK,OK,OK,OK,
@@ -284,6 +293,7 @@ GET,/api/applications/review,/api/applications/review,,線上申請待審清單,
 POST,/api/applications/<int:app_id>/review,/api/applications/999999/review,,審核線上申請 (核准即蓋電子章並送交下一關),401,403,403,403,OK,OK,OK,
 GET,/applications/<int:app_id>/signed,/applications/999999/signed,,蓋好電子章的線上申請表,401,403,OK,OK,OK,OK,OK,學生/家長只能看自己的，老師只能看導師班的 (其他回 404)
 GET,/api/applications/stamp/<code>,/api/applications/stamp/ABC,,線上申請電子章查驗,OK,OK,OK,OK,OK,OK,OK,公開查驗；只回遮蔽後姓名
+GET,/verify/stamp/<code>,/verify/stamp/ABC,,電子章查驗頁 (申請表上的 QR code),OK,OK,OK,OK,OK,OK,OK,公開查驗頁；只顯示遮蔽後姓名，不顯示學號與申請內容
 GET,/api/applications/upload-options,/api/applications/upload-options,,上傳申請表可選的申請項目,OK,OK,OK,OK,OK,OK,OK,
 POST,/api/applications/upload,/api/applications/upload,,上傳自己的申請表（選申請項目，關卡自動排好）,401,403,OK,403,403,403,403,只有學生本人能送出
 GET,/api/applications/<int:app_id>/files/<int:index>,/api/applications/999999/files/0,,下載學生上傳的申請表,401,403,OK,OK,OK,OK,OK,學生/家長只能看自己的，老師只能看導師班的 (其他回 404)
@@ -367,4 +377,34 @@ POST,/api/user/seal,/api/user/seal,{},上傳電子印章,401,403,403,403,OK,OK,O
 GET,/api/admin/meetings,/api/admin/meetings,,全校會議歷史紀錄,401,403,403,403,403,403,OK,僅管理員可操作
 POST,/api/admin/meetings/<int:meeting_id>/cancel,/api/admin/meetings/999999/cancel,{},管理員取消會議,401,403,403,403,403,403,OK,僅管理員可操作
 GET,/api/admin/records/overview,/api/admin/records/overview,,全校歷史紀錄總覽,401,403,403,403,403,403,OK,僅管理員可操作
-GET,/api/admin/smart-insights,/api/admin/smart-insights,,智慧校園AI決策洞察,401,403,403,403,403,403,OK,僅管理員可操作
+POST,/api/account/forgot-password,/api/account/forgot-password,,忘記密碼通知管理員,OK,OK,OK,OK,OK,OK,OK,公開端點不限身分；有同IP速率限制
+GET,/api/admin/password-reset-requests,/api/admin/password-reset-requests,,忘記密碼待處理清單,401,403,403,403,403,403,OK,僅管理員可操作；測試使用獨立 SQLite
+POST,/api/admin/password-reset-requests/<int:request_id>/resolve,/api/admin/password-reset-requests/999999/resolve,,標記忘記密碼請求已處理,401,403,403,403,403,403,OK,僅管理員可操作；測試使用獨立 SQLite
+GET,/api/admin/campus-map,/api/admin/campus-map,,動態校園地圖設定查詢,401,403,403,403,403,OK,OK,管理員與一般行政人員維護（宿舍專員403）
+POST,/api/admin/campus-map/buildings,/api/admin/campus-map/buildings,{},動態新增校園大樓,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+PUT,/api/admin/campus-map/buildings/<code>,/api/admin/campus-map/buildings/NONE,{},動態修改校園大樓,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+DELETE,/api/admin/campus-map/buildings/<code>,/api/admin/campus-map/buildings/NONE,,動態刪除校園大樓,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+POST,/api/admin/campus-map/rooms,/api/admin/campus-map/rooms,{},動態新增校園教室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+PUT,/api/admin/campus-map/rooms/<room_id>,/api/admin/campus-map/rooms/NONE,{},動態修改校園教室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+DELETE,/api/admin/campus-map/rooms/<room_id>,/api/admin/campus-map/rooms/NONE,,動態刪除校園教室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+POST,/api/admin/campus-map/offices,/api/admin/campus-map/offices,{},動態新增地圖處室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+PUT,/api/admin/campus-map/offices/<int:office_id>,/api/admin/campus-map/offices/999999,{},動態修改地圖處室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+DELETE,/api/admin/campus-map/offices/<int:office_id>,/api/admin/campus-map/offices/999999,,動態刪除地圖處室,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+GET,/api/admin/schedules,/api/admin/schedules,,老師授課班級與教室課表查詢,401,403,403,403,403,OK,OK,管理員與一般行政人員維護（改班級／改教室）
+POST,/api/admin/schedules,/api/admin/schedules,{},老師授課班級與教室課表新增,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+PUT,/api/admin/schedules/<int:schedule_id>,/api/admin/schedules/999999,{},老師授課班級與教室課表修改,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+DELETE,/api/admin/schedules/<int:schedule_id>,/api/admin/schedules/999999,,老師授課班級與教室課表刪除,401,403,403,403,403,OK,OK,管理員與一般行政人員維護
+GET,/api/admin/maintenance,/api/admin/maintenance,,查詢系統維護模式狀態,401,403,403,403,403,403,OK,僅系統管理員可操作
+POST,/api/admin/maintenance,/api/admin/maintenance,{},開啟/關閉系統維護模式,401,403,403,403,403,403,OK,僅系統管理員可操作；會影響全站登入請小心測試
+GET,/api/student/week-schedule,/api/student/week-schedule,,首頁本週課表,401,403,OK,OK,403,403,403,學生與綁定家長看自己(子女)的整週課表
+POST,/api/campus/issue-reports,/api/campus/issue-reports,,送出問題反映,OK,OK,OK,OK,OK,OK,OK,任何人都能回報 (含未登入)；同一 IP 10 分鐘最多 5 次
+GET,/api/campus/issue-reports/mine,/api/campus/issue-reports/mine,,我回報過的問題,401,OK,OK,OK,OK,OK,OK,登入後只看得到自己回報的
+GET,/api/admin/issue-reports,/api/admin/issue-reports,,後台問題反映清單,401,403,403,403,403,OK,OK,
+PUT,/api/admin/issue-reports/<int:report_id>,/api/admin/issue-reports/999999,,後台處理問題反映,401,403,403,403,403,OK,OK,改狀態並寫回覆；寫入修改紀錄
+GET,/api/admin/source-watch,/api/admin/source-watch,,官網規章表單異動,401,403,403,403,403,OK,OK,超過 7 天沒檢查會在背景自動檢查
+POST,/api/admin/source-watch/run,/api/admin/source-watch/run,,立刻檢查官網異動,401,403,403,403,403,OK,OK,
+PUT,/api/admin/source-watch/<change_id>,/api/admin/source-watch/nope,,標記官網異動已處理,401,403,403,403,403,OK,OK,
+GET,/api/applications/drafts,/api/applications/drafts,,我的申請暫存清單,OK,OK,OK,OK,OK,OK,OK,非學生回空清單
+GET,/api/applications/drafts/<int:item_id>,/api/applications/drafts/1,,讀取申請暫存,403,403,OK,403,403,403,403,僅學生本人
+PUT,/api/applications/drafts/<int:item_id>,/api/applications/drafts/1,,儲存申請暫存,403,403,OK,403,403,403,403,僅學生本人
+DELETE,/api/applications/drafts/<int:item_id>,/api/applications/drafts/1,,刪除申請暫存,403,403,OK,403,403,403,403,僅學生本人

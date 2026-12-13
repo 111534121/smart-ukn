@@ -85,13 +85,13 @@ DEMO_ANNOUNCEMENT_READS = [
 ]
 
 DEMO_ASSIGNMENTS = [
-    {"id": 1, "class_name": "資管五忠", "student_id": None, "course_name": "資料結構", "title": "作業一：鏈結串列實作", "due_at": "2026-09-25 23:59", "url": "#"},
-    {"id": 2, "class_name": "資管五忠", "student_id": None, "course_name": "資料庫系統概論", "title": "ER 圖設計報告", "due_at": "2026-09-30 23:59", "url": "#"},
-    {"id": 3, "class_name": "資管五忠", "student_id": None, "course_name": "物件導向程式設計", "title": "Lab 2：類別與封裝", "due_at": "2026-09-24 12:00", "url": "#"},
-    {"id": 4, "class_name": "資管五忠", "student_id": None, "course_name": "基礎英文(二)", "title": "Reading Journal Week 3", "due_at": "2026-09-22 23:59", "url": "#"},
-    {"id": 5, "class_name": None, "student_id": "S112001", "course_name": "程式設計(一)", "title": "重修班：迴圈練習題", "due_at": "2026-09-28 23:59", "url": "#"},
-    {"id": 6, "class_name": "資管四孝", "student_id": None, "course_name": "資料結構", "title": "作業一：鏈結串列實作", "due_at": "2026-09-26 23:59", "url": "#"},
-    {"id": 7, "class_name": "護理四忠", "student_id": None, "course_name": "藥理學", "title": "常用藥物分類表", "due_at": "2026-09-29 23:59", "url": "#"},
+    {"id": 1, "class_name": "資管五忠", "student_id": None, "course_name": "資料結構", "title": "作業一：鏈結串列實作", "due_at": "2027-01-03 23:59", "url": "#"},
+    {"id": 2, "class_name": "資管五忠", "student_id": None, "course_name": "資料庫系統概論", "title": "ER 圖設計報告", "due_at": "2027-01-08 23:59", "url": "#"},
+    {"id": 3, "class_name": "資管五忠", "student_id": None, "course_name": "物件導向程式設計", "title": "Lab 2：類別與封裝", "due_at": "2027-01-02 12:00", "url": "#"},
+    {"id": 4, "class_name": "資管五忠", "student_id": None, "course_name": "基礎英文(二)", "title": "Reading Journal Week 3", "due_at": "2026-12-31 23:59", "url": "#"},
+    {"id": 5, "class_name": None, "student_id": "S112001", "course_name": "程式設計(一)", "title": "重修班：迴圈練習題", "due_at": "2027-01-06 23:59", "url": "#"},
+    {"id": 6, "class_name": "資管四孝", "student_id": None, "course_name": "資料結構", "title": "作業一：鏈結串列實作", "due_at": "2027-01-04 23:59", "url": "#"},
+    {"id": 7, "class_name": "護理四忠", "student_id": None, "course_name": "藥理學", "title": "常用藥物分類表", "due_at": "2027-01-07 23:59", "url": "#"},
 ]
 
 DEMO_ASSIGNMENT_SUBMISSIONS = [

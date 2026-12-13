@@ -5,16 +5,20 @@
 教室租借與櫃子租借的預約紀錄交給 campus/facilities_store.py：有 MySQL 表時走資料庫，
 連不上或還沒建表則退回 data/campus_store.json。
 """
+import copy
+import re
 from datetime import datetime, date, timedelta
 
+from . import official_map
 from flask import Blueprint, request
 
 from dashboard.demo_data import PERIOD_TIMES
 from . import facilities_store as db
 from . import teachers_store
-from .common import deps, error, ok, require, store, now_str, current_user, user_key
+from .common import deps, error, ok, require, store, now_str, current_user, user_key, SCHOOL_STAFF_AND_ADMIN_ROLES
 
 bp = Blueprint("campus_facilities", __name__)
+BOOKING_MAX_DAYS_AHEAD = 180  # 借教室最遠能借到半年後 (防呆：擋 5 年後這種打錯的日期)
 
 # 節次時間與首頁課表共用 (康寧作息：08:30 第一節，每節 50 分鐘)
 PERIODS = PERIOD_TIMES
@@ -22,41 +26,44 @@ PERIODS = PERIOD_TIMES
 # 校園地圖 (示意圖座標，畫布 100 x 72)；依「康寧大學台北校區 無障礙設施示意圖」實際配置繪製，
 # 有教室的大樓沿用單一字母代碼 (配合教室代碼猜測規則，例如 A402 = 第一教學大樓 4 樓)，
 # 廣場/戶外空間等非教學空間用較長代碼，避免跟教室代碼猜測規則混淆
+# 2026-12-12 改成官方資料：大樓代碼、樓層數依試算表「大樓樓層數」(113 校舍建築物面積，校務資訊公開 1-3-4)。
+# 第二教學大樓是 E 棟 (以前寫成 B)；宿舍與學生餐廳都在慈暉樓裡，不是獨立的大樓；圖書館是克明樓。
+# 行政大樓官方面積表寫 5 層，但分機表與護理科手冊有 A6xx 房間，先照實際有房間的 6 層畫，待核對。
+MAP_DATA_VERSION = 2  # 改了官方資料就 +1，本機存過的舊地圖設定 (campus_store.json) 會換成新的
 CAMPUS_BUILDINGS = [
 
-    {"code": "GRD", "name": "警衛室", "x": 3, "y": 8, "w": 8, "h": 8, "floors": 1, "desc": "校門口警衛室，門禁與訪客登記"},
-    {"code": "G", "name": "行政大樓", "x": 13, "y": 5, "w": 17, "h": 15, "floors": 3, "desc": "教務處課務組與註冊組、學務處生活輔導組、總務處"},
+    {"code": "GRD", "name": "警衛室", "x": 3, "y": 28, "w": 8, "h": 10, "floors": 1, "desc": "校門口警衛室，門禁與訪客登記"},
+    {"code": "A", "name": "行政大樓", "x": 13, "y": 5, "w": 17, "h": 15, "floors": 6, "desc": "1F 學務處、總務處、軍訓室；2F 教務處、先雲廳；3F 會計室、人事室、康寧廳；5～6F 護理科、應外科教師研究室"},
     {"code": "KNP", "name": "康寧廣場", "x": 32, "y": 6, "w": 13, "h": 16, "floors": 1, "desc": "戶外廣場，升旗台所在，校慶與社團活動常用場地"},
-    {"code": "S", "name": "宿舍", "x": 47, "y": 4, "w": 14, "h": 17, "floors": 8, "desc": "男女宿舍、宿舍服務台"},
-    {"code": "C", "name": "餐廳", "x": 63, "y": 4, "w": 14, "h": 17, "floors": 1, "desc": "學生餐廳"},
-    {"code": "CIH", "name": "慈暉樓", "x": 79, "y": 3, "w": 10, "h": 22, "floors": 6, "desc": "多功能教學與活動空間"},
-    {"code": "PRK", "name": "停車場", "x": 3, "y": 28, "w": 8, "h": 10, "floors": 1, "desc": "校門口旁停車場"},
+    {"code": "CIH", "name": "慈暉樓", "x": 47, "y": 3, "w": 42, "h": 18, "floors": 5, "desc": "企業管理科、學生宿舍、學生餐廳；B1 產學營運暨推廣教育處"},
+    {"code": "PRK", "name": "停車場", "x": 3, "y": 8, "w": 8, "h": 8, "floors": 1, "desc": "校門口旁停車場；第二教學大樓地下二樓也有停車場"},
     {"code": "AGP", "name": "天使廣場", "x": 13, "y": 26, "w": 15, "h": 16, "floors": 1, "desc": "戶外廣場，鄰近停車場與第二教學大樓入口"},
-    {"code": "B", "name": "第二教學大樓", "x": 30, "y": 27, "w": 16, "h": 18, "floors": 4, "desc": "通識教育中心、應用外語科、護理科教室"},
-    {"code": "D", "name": "圖書館", "x": 48, "y": 23, "w": 18, "h": 19, "floors": 5, "desc": "圖書館、研發處實習就業組、資圖討論室"},
+    {"code": "E", "name": "第二教學大樓", "x": 30, "y": 27, "w": 16, "h": 18, "floors": 5, "desc": "應外科、長照系、嬰保系、數位影視動畫科；地下二樓停車場"},
+    {"code": "D", "name": "克明樓（圖書館）", "x": 48, "y": 23, "w": 18, "h": 19, "floors": 5, "desc": "1F 閱覽室、視聽中心；2F 閱覽室、自學室；3～5F 書庫及閱覽室", "hide_code": True},
     {"code": "YSP", "name": "于斆廣場", "x": 68, "y": 25, "w": 10, "h": 10, "floors": 1, "desc": "戶外廣場，鄰近野聲館"},
-    {"code": "A", "name": "第一教學大樓", "x": 30, "y": 47, "w": 18, "h": 15, "floors": 5, "desc": "資訊管理科教室、電腦教室"},
-    {"code": "SAC", "name": "野聲館", "x": 50, "y": 44, "w": 20, "h": 18, "floors": 3, "desc": "學生活動中心，社團活動、體育課使用"},
+    {"code": "C", "name": "第一教學大樓", "x": 30, "y": 47, "w": 18, "h": 15, "floors": 5, "desc": "教室、實驗室；2F 資管科辦公室 C2100、資圖中心；5F 資管、視光、長照、護理教師研究室"},
+    {"code": "SAC", "name": "野聲館", "x": 50, "y": 44, "w": 20, "h": 18, "floors": 2, "desc": "體育組辦公室、舞蹈教室、體適能中心"},
     {"code": "BBC", "name": "籃球場", "x": 72, "y": 44, "w": 20, "h": 18, "floors": 1, "desc": "戶外籃球場"},
 
 ]
 GATE = {"name": "大門 (康寧路三段十五巷)", "x": 2, "y": 40}
 
+# 教室：房間代碼與用途依試算表「校園地圖樓層」；容量與設備是示範值，開放借用與否以管理單位為準
 ROOMS = [
 
-    {"room_id": "A301", "building": "A", "floor": 3, "name": "A301 普通教室", "capacity": 60, "equipment": ["投影機", "麥克風"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "一般授課教室，可借用辦講座或小型活動"},
-    {"room_id": "A302", "building": "A", "floor": 3, "name": "A302 普通教室", "capacity": 50, "equipment": ["投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "一般授課教室"},
-    {"room_id": "A303", "building": "A", "floor": 3, "name": "A303 普通教室", "capacity": 45, "equipment": ["投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "一般授課教室"},
-    {"room_id": "A305", "building": "A", "floor": 3, "name": "A305 電腦教室", "capacity": 48, "equipment": ["電腦 48 台", "廣播教學系統"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 A310 科辦", "rentable": True, "desc": "資訊相關課程與體驗營上機教室"},
-    {"room_id": "A402", "building": "A", "floor": 4, "name": "A402 階梯教室", "capacity": 120, "equipment": ["投影機", "音響"], "managed_by": "教務處課務組", "apply_at": "行政大樓 2 樓 A201 課務組", "rentable": True, "desc": "大型階梯教室，適合講座、說明會與體驗營開幕"},
-    {"room_id": "D201", "building": "D", "floor": 2, "name": "資圖 D201 討論室", "capacity": 8, "equipment": ["白板", "大螢幕"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "小型討論室，適合分組報告"},
-    {"room_id": "D202", "building": "D", "floor": 2, "name": "資圖 D202 討論室", "capacity": 8, "equipment": ["白板"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "小型討論室"},
-    {"room_id": "D301", "building": "D", "floor": 3, "name": "資圖 D301 多媒體室", "capacity": 30, "equipment": ["投影機", "錄影設備"], "managed_by": "圖資中心", "apply_at": "圖書館 1 樓服務台", "rentable": True, "desc": "多媒體製作與放映空間"},
-    {"room_id": "B101", "building": "B", "floor": 1, "name": "B101 通識教室", "capacity": 80, "equipment": ["投影機"], "managed_by": "通識教育中心", "apply_at": "第二教學大樓 3 樓 B305", "rentable": True, "desc": "通識課程教室，可借用辦大型活動"},
-    {"room_id": "B102", "building": "B", "floor": 1, "name": "B102 語言教室", "capacity": 40, "equipment": ["語言教學系統"], "managed_by": "應外科", "apply_at": "第二教學大樓 1 樓應外科辦", "rentable": False, "desc": "語言教學專用教室"},
-    {"room_id": "B201", "building": "B", "floor": 2, "name": "B201 通識教室", "capacity": 60, "equipment": ["投影機"], "managed_by": "通識教育中心", "apply_at": "第二教學大樓 3 樓 B305", "rentable": True, "desc": "通識課程教室"},
-    {"room_id": "B301", "building": "B", "floor": 3, "name": "B301 護理教室", "capacity": 60, "equipment": ["投影機"], "managed_by": "護理科", "apply_at": "第二教學大樓 3 樓護理科辦", "rentable": False, "desc": "護理科專用教室"},
-    {"room_id": "B302", "building": "B", "floor": 3, "name": "B302 技術教室", "capacity": 30, "equipment": ["模擬病床"], "managed_by": "護理科", "apply_at": "第二教學大樓 3 樓護理科辦", "rentable": False, "desc": "護理技術實習教室，有模擬病床設備"},
+    {"room_id": "C3080", "building": "C", "floor": 3, "name": "C3080 電腦教室", "capacity": 48, "equipment": ["電腦", "廣播教學系統"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 2 樓 C2100 資管科辦公室", "rentable": True, "desc": "電腦教室，資訊相關課程與體驗營上機"},
+    {"room_id": "C4040", "building": "C", "floor": 4, "name": "C4040 電腦教室", "capacity": 48, "equipment": ["電腦", "投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 2 樓 C2100 資管科辦公室", "rentable": True, "desc": "電腦教室"},
+    {"room_id": "C4050", "building": "C", "floor": 4, "name": "C4050 資管科學生專題會議室", "capacity": 12, "equipment": ["白板", "大螢幕"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 2 樓 C2100 資管科辦公室", "rentable": True, "desc": "資管科學生專題討論、與指導老師開會"},
+    {"room_id": "C5040", "building": "C", "floor": 5, "name": "C5040 一般教室", "capacity": 60, "equipment": ["投影機", "麥克風"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 2 樓 C2100 資管科辦公室", "rentable": True, "desc": "一般授課教室，可借用辦講座或小型活動"},
+    {"room_id": "C5080", "building": "C", "floor": 5, "name": "C5080 電腦教室", "capacity": 48, "equipment": ["電腦", "投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 2 樓 C2100 資管科辦公室", "rentable": True, "desc": "電腦教室"},
+    {"room_id": "C3010", "building": "C", "floor": 3, "name": "C3010 自學中心", "capacity": 30, "equipment": ["電腦"], "managed_by": "資訊暨圖書中心", "apply_at": "第一教學大樓 2 樓 C2040 資圖中心", "rentable": False, "desc": "自學中心，開放自習"},
+    {"room_id": "A2-先雲廳", "building": "A", "floor": 2, "name": "先雲廳", "capacity": 177, "equipment": ["視訊設備", "投影機", "音響"], "managed_by": "總務處", "apply_at": "行政大樓 1 樓 總務處", "rentable": True, "desc": "可容納 177 人，有視訊設備，適合講座、說明會"},
+    {"room_id": "A3-康寧廳", "building": "A", "floor": 3, "name": "康寧廳", "capacity": 96, "equipment": ["視訊設備", "投影機"], "managed_by": "總務處", "apply_at": "行政大樓 1 樓 總務處", "rentable": True, "desc": "可容納 96 人，有視訊設備"},
+    {"room_id": "A3-個案研討教室", "building": "A", "floor": 3, "name": "國際企業個案研討教室", "capacity": 44, "equipment": ["視訊設備"], "managed_by": "總務處", "apply_at": "行政大樓 1 樓 總務處", "rentable": True, "desc": "可容納 44 人，有視訊設備"},
+    {"room_id": "E103", "building": "E", "floor": 1, "name": "E103 網咖教室", "capacity": 40, "equipment": ["電腦"], "managed_by": "第二教學大樓", "apply_at": "請洽使用科系", "rentable": False, "desc": "網咖教室"},
+    {"room_id": "E203", "building": "E", "floor": 2, "name": "E203 應外舞台教室", "capacity": 50, "equipment": ["舞台", "音響"], "managed_by": "應外科", "apply_at": "第二教學大樓 2 樓 E203 應外科辦公室", "rentable": False, "desc": "應外科舞台教室"},
+    {"room_id": "E304", "building": "E", "floor": 3, "name": "E304 音樂教室", "capacity": 40, "equipment": ["鋼琴", "音響"], "managed_by": "第二教學大樓", "apply_at": "請洽使用科系", "rentable": False, "desc": "音樂教室"},
+    {"room_id": "E305", "building": "E", "floor": 3, "name": "E305 語言教室", "capacity": 40, "equipment": ["語言教學系統"], "managed_by": "應外科", "apply_at": "第二教學大樓 2 樓 E203 應外科辦公室", "rentable": False, "desc": "語言教學專用教室"},
 
 ]
 
@@ -64,27 +71,56 @@ ROOMS = [
 # 官網沒有公告位置的單位不放上地圖，聯絡方式見 app.py 的 CAMPUS_CONTACT_DIRECTORY
 OFFICES = [
 
-    {"name": "教務處課程與教學組 (課務組)", "building": "G", "location": "行政大樓 2 樓 教務處", "phone": "分機 323, 325"},
-    {"name": "教務處註冊組", "building": "G", "location": "行政大樓 2 樓 教務處", "phone": "分機 324, 312, 313"},
-    {"name": "學務處生活輔導組", "building": "G", "location": "行政大樓 1 樓 學務處", "phone": "分機 464, 412"},
-    {"name": "學生輔導中心", "building": "G", "location": "行政大樓 1 樓", "phone": "分機 432, 442"},
-    {"name": "宿舍 (生輔組舍監)", "building": "S", "location": "學生宿舍", "phone": "分機 480, 481"},
+    {"id": 1, "name": "教務處課程與教學組 (課務組)", "building": "A", "location": "行政大樓 2 樓 教務處", "phone": "分機 323, 325"},
+    {"id": 2, "name": "教務處註冊組", "building": "A", "location": "行政大樓 2 樓 教務處", "phone": "分機 324, 312, 313"},
+    {"id": 3, "name": "學務處生活輔導組", "building": "A", "location": "行政大樓 1 樓 學務處", "phone": "分機 464, 412"},
+    {"id": 4, "name": "學生輔導中心", "building": "A", "location": "行政大樓 1 樓 學務處", "phone": "分機 432, 442"},
+    {"id": 5, "name": "宿舍 (生輔組舍監)", "building": "CIH", "location": "慈暉樓 學生宿舍", "phone": "分機 480, 481"},
+    {"id": 6, "name": "總務處", "building": "A", "location": "行政大樓 1 樓（出納組、事務組、保管組）", "phone": "總機 02-2632-1181"},
+    {"id": 7, "name": "軍訓室", "building": "A", "location": "行政大樓 1 樓", "phone": "總機 02-2632-1181"},
+    {"id": 8, "name": "會計室", "building": "A", "location": "行政大樓 3 樓", "phone": "總機 02-2632-1181"},
+    {"id": 9, "name": "人事室", "building": "A", "location": "行政大樓 3 樓", "phone": "總機 02-2632-1181"},
+    {"id": 10, "name": "秘書室", "building": "A", "location": "行政大樓（樓層待核對）", "phone": "分機 104"},
+    {"id": 11, "name": "資管科辦公室", "building": "C", "location": "第一教學大樓 2 樓 C2100", "phone": "分機 280, 283"},
+    {"id": 12, "name": "資訊暨圖書中心", "building": "C", "location": "第一教學大樓 2 樓 C2040", "phone": "總機 02-2632-1181"},
+    {"id": 13, "name": "圖書館", "building": "D", "location": "克明樓 1～5 樓（1 樓服務台）", "phone": "總機 02-2632-1181"},
+    {"id": 14, "name": "護理科辦公室", "building": "A", "location": "行政大樓 6 樓", "phone": "分機 200, 202"},
+    {"id": 15, "name": "應用外語科辦公室（外語中心）", "building": "E", "location": "第二教學大樓 2 樓 E203", "phone": "分機 561, 566"},
+    {"id": 16, "name": "長期照護學系辦公室", "building": "E", "location": "第二教學大樓 3 樓 E300", "phone": "分機 683, 685"},
+    {"id": 17, "name": "數位影視動畫科辦公室", "building": "E", "location": "第二教學大樓 4 樓 E403", "phone": "分機 240, 241"},
+    {"id": 18, "name": "視光科辦公室", "building": "C", "location": "第一教學大樓（樓層待核對）", "phone": "分機 585, 587"},
+    {"id": 19, "name": "嬰幼兒保育學系辦公室", "building": "CIH", "location": "慈暉樓（位置待核對）", "phone": "分機 220"},
+    {"id": 20, "name": "企業管理科辦公室", "building": "CIH", "location": "慈暉樓（樓層待核對）", "phone": "分機 270, 272"},
+    {"id": 21, "name": "產學營運暨推廣教育處", "building": "CIH", "location": "慈暉樓 B1", "phone": "總機 02-2632-1181"},
+    {"id": 22, "name": "體育組辦公室", "building": "SAC", "location": "野聲館", "phone": "分機 455, 457"},
 
 ]
 
-# 老師辦公室資料：參考康寧大學官網 (ukn.edu.tw) 各系科公開師資與臺北校區分機表；
+# 老師辦公室資料：參考康寧大學官網 (ukn.edu.tw / im.ukn.edu.tw 115 年師資結構與 2026/05 導師名單) 各系科公開師資與臺北校區分機表；
 # teacher_directory 表 (或 JSON 示範模式) 第一次是空的時候灌入，之後由後台「老師辦公室」維護
-# (兼任教師張丕白僅出現於課表，未列入專任辦公室名錄，供示範與測試未登錄老師機制)
 TEACHER_OFFICES = [
-    # 資訊管理科（第一教學大樓 A 棟，科辦分機 280 / 281 / 283）
-    {"name": "彭賓鈺", "title": "專任教師 / 資管五忠導師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 284", "email": "mis@g.ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "13:20", "end": "15:10"}, {"weekday": 3, "start": "10:30", "end": "12:20"}]},
-    {"name": "周建羽", "title": "講師兼資管科代理主任", "dept": "資訊管理科", "office": "資管科辦公室", "building": "A", "floor": 3, "ext": "分機 280 / 283", "email": "beckchou@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}, {"weekday": 4, "start": "13:20", "end": "15:10"}]},
-    {"name": "謝樹明", "title": "專任教師 / 資管五孝導師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 289", "email": "stanleyh@ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "13:20", "end": "15:10"}, {"weekday": 5, "start": "10:30", "end": "12:20"}]},
-    {"name": "嚴竹華", "title": "專任教師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 286", "email": "echoyan@ukn.edu.tw", "office_hours": [{"weekday": 1, "start": "13:20", "end": "15:10"}]},
-    {"name": "朱錦文", "title": "專任教師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 294", "email": "winnie@ukn.edu.tw", "office_hours": [{"weekday": 5, "start": "10:30", "end": "12:20"}]},
-    {"name": "益西曲珍", "title": "專任教師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 289", "email": "amy0718@ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "10:30", "end": "12:20"}]},
+    # 資訊管理科 — 專任教師（第一教學大樓 A 棟，科辦分機 280 / 281 / 282 / 283）
+    {"name": "彭賓鈺", "title": "副教授 / 資管五忠導師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 284", "email": "yfpeng@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "13:20", "end": "15:10"}, {"weekday": 3, "start": "10:30", "end": "12:20"}]},
+    {"name": "周建羽", "title": "講師兼科副主任", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "分機 283", "email": "beckchou@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}, {"weekday": 4, "start": "13:20", "end": "15:10"}]},
+    {"name": "謝樹明", "title": "副教授 / 資管五孝導師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 281 / 289", "email": "stanleyh@ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "13:20", "end": "15:10"}, {"weekday": 5, "start": "10:30", "end": "12:20"}]},
+    {"name": "嚴竹華", "title": "副教授兼科主任", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "分機 280 / 286", "email": "echoyan@ukn.edu.tw", "office_hours": [{"weekday": 1, "start": "13:20", "end": "15:10"}]},
+    {"name": "朱錦文", "title": "副教授", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 294", "email": "winnie@ukn.edu.tw", "office_hours": [{"weekday": 5, "start": "10:30", "end": "12:20"}]},
+    {"name": "益西曲珍", "title": "助理教授級專業技術人員", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 280 / 289", "email": "amy0718@ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "10:30", "end": "12:20"}]},
     {"name": "李栢松", "title": "專任教師兼資訊組組長", "dept": "資訊管理科", "unit": "資訊暨圖書中心", "office": "圖書館資訊組", "building": "D", "floor": 1, "ext": "分機 375", "email": "jacklee521@ukn.edu.tw", "office_hours": [{"weekday": 4, "start": "10:30", "end": "12:20"}]},
-    {"name": "楊景琦", "title": "專任教師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "A", "floor": 4, "ext": "分機 289", "email": "mis@g.ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}]},
+    {"name": "楊景琦", "title": "副教授", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 289", "email": "yang@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}]},
+    {"name": "李岳倫", "title": "講師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 281", "email": "", "office_hours": []},
+    # 資訊管理科 — 兼任教師（聯絡窗口：資管科辦公室，分機 282）
+    {"name": "朱緯國", "title": "兼任副教授", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "吳宗杰", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "謝印展", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "洪湘圍", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "許惠雅", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "羅堅泰", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "張丕白", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "李春南", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "許巧諮", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "秦宥林", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
+    {"name": "孫婉倩", "title": "兼任講師", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "科辦分機 282", "email": "", "office_hours": []},
     # 護理科（第二教學大樓 B 棟，科辦分機 200 / 202）
     {"name": "葉美玉", "title": "教授兼護理健康學院院長、護理科主任", "dept": "護理科", "office": "B3 護理科主任室", "building": "B", "floor": 3, "ext": "分機 200", "email": "yehdiana@g.ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "13:20", "end": "15:10"}]},
     {"name": "劉璧瑜", "title": "副教授兼護理科副主任", "dept": "護理科", "office": "B3 護理科辦公室", "building": "B", "floor": 3, "ext": "分機 211", "email": "n4889159@g.ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "13:20", "end": "15:10"}]},
@@ -100,16 +136,16 @@ TEACHER_OFFICES = [
     {"name": "洪信惠", "title": "助理教授", "dept": "應用外語科", "office": "B1 應外科研究室", "building": "B", "floor": 1, "ext": "分機 260", "email": "shinhye@g.ukn.edu.tw", "office_hours": [{"weekday": 5, "start": "10:30", "end": "12:20"}]},
     # 通識教育中心（第二教學大樓 B 棟，分機 593）
     {"name": "李金瑛", "title": "副教授兼通識教育中心主任", "dept": "應用外語科", "unit": "通識教育中心", "office": "B3 通識教育中心", "building": "B", "floor": 3, "ext": "分機 593 / 567", "email": "cylee@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "13:20", "end": "15:10"}]},
-    {"name": "傅木龍", "title": "助理教授兼主任秘書", "dept": "通識教育中心", "office": "行政大樓秘書室", "building": "G", "floor": 2, "ext": "分機 103", "email": "", "office_hours": [{"weekday": 4, "start": "13:20", "end": "15:10"}]},
+    {"name": "傅木龍", "title": "助理教授兼主任秘書", "dept": "通識教育中心", "office": "行政大樓秘書室", "building": "A", "floor": 2, "ext": "分機 103", "email": "", "office_hours": [{"weekday": 4, "start": "13:20", "end": "15:10"}]},
     {"name": "蔡維岳", "title": "專任教師", "dept": "通識教育中心", "office": "B3 通識教育中心", "building": "B", "floor": 3, "ext": "分機 593", "email": "", "office_hours": [{"weekday": 3, "start": "13:20", "end": "15:10"}]},
     # 企業管理學系（第一教學大樓 A 棟，科辦分機 270 / 272）
-    {"name": "鍾珮珊", "title": "副教授兼企業管理科主任", "dept": "企業管理學系", "office": "企管科辦公室", "building": "A", "floor": 2, "ext": "分機 270", "email": "coral@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}]},
-    {"name": "連章宸", "title": "副教授", "dept": "企業管理學系", "office": "企管科教師研究室", "building": "A", "floor": 2, "ext": "分機 279", "email": "", "office_hours": [{"weekday": 4, "start": "10:30", "end": "12:20"}]},
-    {"name": "陳乃禎", "title": "助理教授", "dept": "企業管理學系", "office": "企管科教師研究室", "building": "A", "floor": 2, "ext": "分機 104", "email": "", "office_hours": [{"weekday": 3, "start": "13:20", "end": "15:10"}]},
+    {"name": "鍾珮珊", "title": "副教授兼企業管理科主任", "dept": "企業管理學系", "office": "企管科辦公室", "building": "C", "floor": 2, "ext": "分機 270", "email": "coral@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}]},
+    {"name": "連章宸", "title": "副教授", "dept": "企業管理學系", "office": "企管科教師研究室", "building": "C", "floor": 2, "ext": "分機 279", "email": "", "office_hours": [{"weekday": 4, "start": "10:30", "end": "12:20"}]},
+    {"name": "陳乃禎", "title": "助理教授", "dept": "企業管理學系", "office": "企管科教師研究室", "building": "C", "floor": 2, "ext": "分機 104", "email": "", "office_hours": [{"weekday": 3, "start": "13:20", "end": "15:10"}]},
     # 數位影視動畫科（第一教學大樓 A 棟，科辦分機 240 / 241）
-    {"name": "藍靜義", "title": "助理教授兼數位影視動畫科主任", "dept": "數位影視動畫科", "office": "動畫科辦公室", "building": "A", "floor": 2, "ext": "分機 240", "email": "chingyi@ukn.edu.tw", "office_hours": [{"weekday": 1, "start": "13:20", "end": "15:10"}]},
-    {"name": "楊士央", "title": "副教授", "dept": "數位影視動畫科", "office": "動畫科教師研究室", "building": "A", "floor": 2, "ext": "分機 292", "email": "shihyang@ukn.edu.tw", "office_hours": [{"weekday": 4, "start": "13:20", "end": "15:10"}]},
-    {"name": "王英龢", "title": "助理教授兼數位影視動畫科副主任", "dept": "數位影視動畫科", "office": "動畫科教師研究室", "building": "A", "floor": 2, "ext": "分機 243", "email": "", "office_hours": [{"weekday": 5, "start": "13:20", "end": "15:10"}]},
+    {"name": "藍靜義", "title": "助理教授兼數位影視動畫科主任", "dept": "數位影視動畫科", "office": "動畫科辦公室", "building": "C", "floor": 2, "ext": "分機 240", "email": "chingyi@ukn.edu.tw", "office_hours": [{"weekday": 1, "start": "13:20", "end": "15:10"}]},
+    {"name": "楊士央", "title": "副教授", "dept": "數位影視動畫科", "office": "動畫科教師研究室", "building": "C", "floor": 2, "ext": "分機 292", "email": "shihyang@ukn.edu.tw", "office_hours": [{"weekday": 4, "start": "13:20", "end": "15:10"}]},
+    {"name": "王英龢", "title": "助理教授兼數位影視動畫科副主任", "dept": "數位影視動畫科", "office": "動畫科教師研究室", "building": "C", "floor": 2, "ext": "分機 243", "email": "", "office_hours": [{"weekday": 5, "start": "13:20", "end": "15:10"}]},
     # 嬰幼兒保育學系（第二教學大樓 B 棟，系辦分機 220 / 221）
     {"name": "陳慧玲", "title": "副教授兼嬰幼兒保育學系主任", "dept": "嬰幼兒保育學系", "office": "B2 幼保系辦公室", "building": "B", "floor": 2, "ext": "分機 220 / 230", "email": "hlchen@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}]},
     {"name": "武藍蕙", "title": "副教授", "dept": "嬰幼兒保育學系", "office": "B2 幼保系研究室", "building": "B", "floor": 2, "ext": "分機 226", "email": "nicolewu@ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "10:30", "end": "12:20"}]},
@@ -121,8 +157,11 @@ TEACHER_OFFICES = [
     {"name": "李劭懷", "title": "助理教授", "dept": "長期照護學系", "office": "B3 長照系研究室", "building": "B", "floor": 3, "ext": "分機 685", "email": "ltc@ukn.edu.tw", "office_hours": [{"weekday": 5, "start": "10:30", "end": "12:20"}]},
 ]
 
+# 官方位置 (試算表「校園地圖樓層」) 蓋過上面的示範位置，並補上官方資料有、上面沒有的老師
+TEACHER_OFFICES = official_map.merged_teachers(TEACHER_OFFICES)
+
 LOCKER_AREAS = [
-    {"area": "第一教學大樓 1F 走廊", "building": "A", "rows": 4, "cols": 10, "fee": 300},
+    {"area": "第一教學大樓 1F 走廊", "building": "C", "rows": 4, "cols": 10, "fee": 300},
     {"area": "圖書館 B1", "building": "D", "rows": 3, "cols": 8, "fee": 200},
 ]
 LOCKER_HOLD_DAYS = 3  # 線上保留後需在幾天內到現場繳費
@@ -137,9 +176,61 @@ def parse_now():
     return datetime.now()
 
 
+def _default_map_config():
+    return {
+        "buildings": copy.deepcopy(CAMPUS_BUILDINGS),
+        "gate": copy.deepcopy(GATE),
+        "rooms": copy.deepcopy(ROOMS),
+        "offices": copy.deepcopy(OFFICES),
+    }
+
+
+def _map_config():
+    cfg = store.section("campus_map_config", _default_map_config)
+    if cfg.get("data_version") != MAP_DATA_VERSION:
+        # 地圖換成官方資料：本機存的是舊示範地圖 (第二教學大樓寫成 B、宿舍是獨立大樓…)，整份換新
+        cfg.clear()
+        cfg.update(_default_map_config(), data_version=MAP_DATA_VERSION)
+        store.save()
+    for key, factory in (("buildings", lambda: copy.deepcopy(CAMPUS_BUILDINGS)),
+                         ("gate", lambda: copy.deepcopy(GATE)),
+                         ("rooms", lambda: copy.deepcopy(ROOMS)),
+                         ("offices", lambda: copy.deepcopy(OFFICES))):
+        if key not in cfg or cfg[key] is None:
+            cfg[key] = factory()
+    return cfg
+
+
+def load_buildings():
+    return _map_config()["buildings"]
+
+
+def load_rooms():
+    return _map_config()["rooms"]
+
+
+def load_offices():
+    return _map_config()["offices"]
+
+
+def load_gate():
+    return _map_config()["gate"]
+
+
+def _default_schedule():
+    rows = []
+    for idx, s in enumerate(getattr(deps, "class_schedule", []) or [], start=1):
+        item = dict(s)
+        item.setdefault("id", idx)
+        rows.append(item)
+    return rows
+
+
 def load_schedule():
-    rows = deps.fetch_db_rows("SELECT * FROM class_schedule")
-    return rows if rows else deps.class_schedule
+    rows = deps.fetch_db_rows("SELECT * FROM class_schedule ORDER BY weekday, period_start, id")
+    if rows is not None:
+        return rows
+    return store.section("class_schedule", _default_schedule)
 
 
 def period_at(t):
@@ -186,32 +277,168 @@ def published_teachers(schedule=None):
 
 @bp.route("/api/campus/map", methods=["GET"])
 def campus_map():
-    return ok(buildings=CAMPUS_BUILDINGS, gate=GATE, rooms=ROOMS, offices=OFFICES,
-              teachers=[{k: t[k] for k in ("name", "office", "building", "floor", "dept", "unit")}
-                        for t in published_teachers() if t["building"]])
+    buildings = load_buildings()
+    rooms = load_rooms()
+    offices = load_offices()
+    gate = load_gate()
+    schedule = load_schedule()
+    map_teachers = []
+    for t in published_teachers(schedule):
+        if not t["building"]:
+            continue
+        tkey = _norm_teacher_name(t["name"])
+        t_sched = [s for s in schedule if _norm_teacher_name(s.get("teacher")) == tkey]
+        map_teachers.append({
+            "name": t["name"],
+            "title": t.get("title") or "",
+            "office": t.get("office") or "",
+            "building": t["building"],
+            "floor": t.get("floor"),
+            "dept": t.get("dept") or "",
+            "unit": t.get("unit") or "",
+            "ext": t.get("ext") or "",
+            "email": t.get("email") or "",
+            "classes": sorted({s["class_name"] for s in t_sched if s.get("class_name")}),
+            "classrooms": sorted({s["classroom"] for s in t_sched if s.get("classroom")}),
+            "courses": sorted({s["course_name"] for s in t_sched if s.get("course_name")}),
+        })
+    return ok(buildings=buildings, gate=gate, rooms=rooms, offices=offices, teachers=map_teachers)
 
 
 @bp.route("/api/campus/map/find", methods=["GET"])
 def find_place():
-    """輸入教室代碼 (A301)、處室或老師名字，回傳在哪棟幾樓"""
+    """輸入教室代碼 (A301)、處室、班級或老師名字，回傳在哪棟幾樓"""
     q = request.args.get("q", "").strip().upper()
     if not q:
         return error("請輸入教室、處室或老師")
-    b = {x["code"]: x for x in CAMPUS_BUILDINGS}
+    buildings = load_buildings()
+    rooms = load_rooms()
+    offices = load_offices()
+    schedule = load_schedule()
+    b = {x["code"]: x for x in buildings}
     results = []
-    for r in ROOMS:
+    seen_keys = set()
+
+    def _add(item):
+        key = (item["type"], item["name"], item["building"])
+        if key not in seen_keys:
+            seen_keys.add(key)
+            results.append(item)
+
+    for r in rooms:
         if q in r["room_id"].upper() or q in r["name"].upper():
-            results.append({"type": "教室", "name": r["name"], "where": f"{b[r['building']]['name']} {r['floor']} 樓", "building": r["building"]})
-    for o in OFFICES:
-        if q in o["name"].upper():
-            results.append({"type": "處室", "name": o["name"], "where": o["location"], "building": o["building"]})
-    for t in published_teachers():
-        if q in t["name"].upper() and t["building"] in b:
-            results.append({"type": "老師", "name": f"{t['name']} 老師", "where": f"{b[t['building']]['name']} {t['office']}", "building": t["building"]})
+            bname = b[r["building"]]["name"] if r["building"] in b else r["building"]
+            _add({"type": "教室", "name": r["name"], "where": f"{bname} {r['floor']} 樓", "building": r["building"]})
+    for o in offices:
+        if q in o["name"].upper() or q in str(o.get("location") or "").upper():
+            _add({"type": "處室", "name": o["name"], "where": o["location"], "building": o["building"]})
+    for t in published_teachers(schedule):
+        if t["building"] in b and (q in t["name"].upper() or q in str(t.get("office") or "").upper()):
+            _add({"type": "老師", "name": f"{t['name']} 老師", "where": f"{b[t['building']]['name']} {t['office']}", "building": t["building"]})
+    for s in schedule:
+        cname = str(s.get("class_name") or "").upper()
+        course = str(s.get("course_name") or "").upper()
+        croom = str(s.get("classroom") or "").upper()
+        if q in cname or q in course:
+            rc = room_code(croom)
+            matched_room = next((r for r in rooms if r["room_id"].upper() == rc), None)
+            bcode = matched_room["building"] if matched_room else (rc[0] if rc and rc[0] in b else "")
+            if bcode in b:
+                where = f"{b[bcode]['name']} {matched_room['floor']} 樓 {rc}" if matched_room else f"{b[bcode]['name']} {croom}"
+                label = f"{s.get('class_name') or ''} {s.get('course_name') or ''}（{s.get('teacher') or ''}）".strip()
+                _add({"type": "上課教室", "name": label, "where": where, "building": bcode})
     if not results and len(q) >= 2 and q[0] in b and q[1:].isdigit():
         # 沒登錄的教室代碼，以『A402 = A 棟 4 樓』規則推算
-        results.append({"type": "教室", "name": q, "where": f"{b[q[0]]['name']} {q[1]} 樓 (依教室代碼推算)", "building": q[0]})
+        _add({"type": "教室", "name": q, "where": f"{b[q[0]]['name']} {q[1]} 樓 (依教室代碼推算)", "building": q[0]})
     return ok(data=results)
+
+
+# 處室常見簡稱 → OFFICES 的名稱
+OFFICE_ALIASES = {"課務組": "教務處課程與教學組 (課務組)", "註冊組": "教務處註冊組", "教務處": "教務處註冊組",
+                  "生輔組": "學務處生活輔導組", "學務處": "學務處生活輔導組", "生活輔導組": "學務處生活輔導組",
+                  "學輔中心": "學生輔導中心", "輔導中心": "學生輔導中心", "諮商": "學生輔導中心", "舍監": "宿舍 (生輔組舍監)",
+                  "宿舍": "宿舍 (生輔組舍監)", "資管科": "資管科辦公室", "資訊管理科": "資管科辦公室",
+                  "資圖中心": "資訊暨圖書中心", "護理科": "護理科辦公室", "應外科": "應用外語科辦公室（外語中心）",
+                  "外語中心": "應用外語科辦公室（外語中心）", "長照系": "長期照護學系辦公室", "動畫科": "數位影視動畫科辦公室",
+                  "視光科": "視光科辦公室", "嬰保系": "嬰幼兒保育學系辦公室", "幼保系": "嬰幼兒保育學系辦公室",
+                  "企管科": "企業管理科辦公室", "推廣教育": "產學營運暨推廣教育處", "體育組": "體育組辦公室"}
+PLACE_CUES = ("在哪", "哪裡", "哪棟", "幾樓", "位置", "怎麼去", "怎麼走", "辦公室", "研究室", "教室", "地圖", "找老師")
+
+
+def _floor_text(floor):
+    """樓層 → 「3 樓」「B1」；官方資料沒寫樓層的回傳空字串"""
+    if floor is None or floor == "":
+        return ""
+    try:
+        f = int(floor)
+    except (TypeError, ValueError):
+        return str(floor)
+    return f"B{-f}" if f < 0 else f"{f} 樓"
+
+
+def _where(bname, floor, extra=""):
+    return " ".join(x for x in (bname, _floor_text(floor), extra) if x)
+
+
+def search_places(text, cue_required=True):
+    """智慧搜尋用：從一句話找出提到的地點 (大樓、教室、處室、老師)，回傳所有可能的結果。
+    直接講到大樓、處室、教室的名字 (例如只打「停車」「總務處」「圖書館」) 不用加「在哪」也會找；
+    只有用姓氏找老師這種比較模糊的，才要問題裡有「在哪、幾樓、辦公室…」這類問位置的詞"""
+    q = str(text or "").strip()
+    qu = q.upper()
+    has_cue = any(c in q for c in PLACE_CUES)
+    core = q
+    for c in PLACE_CUES + ("怎麼", "請問", "？", "?", "的"):
+        core = core.replace(c, "")
+    core = core.strip()
+    buildings, rooms, offices = load_buildings(), load_rooms(), load_offices()
+    b = {x["code"]: x for x in buildings}
+    found = []
+
+    def add(kind, name, where, building, query):
+        if building in b and not any(f["name"] == name for f in found):
+            found.append({"type": kind, "name": name, "where": where, "building": building,
+                          "building_name": b[building]["name"], "query": query})
+
+    def named(full):
+        """問題裡有這個名字，或問題 (去掉「在哪」等字) 就是這個名字的一部分，例如「停車」→ 停車場"""
+        full = str(full or "")
+        return bool(full) and (full in q or (len(core) >= 2 and core in full))
+
+    for code in re.findall(r"\b([A-Z])(\d)(\d{2,3})\b", qu):
+        room_id = "".join(code)
+        r = next((r for r in rooms if r["room_id"] == room_id), None)
+        if r:
+            add("教室", r["name"], _where(b.get(r["building"], {}).get("name", ""), r["floor"]), r["building"], room_id)
+        elif code[0] in b and 1 <= int(code[1]) <= b[code[0]]["floors"]:
+            add("教室", room_id, f"{b[code[0]]['name']} {code[1]} 樓 (依教室代碼推算)", code[0], room_id)
+    teachers = [t for t in published_teachers() if t.get("building") in b]
+    for t in teachers:
+        if t["name"] in q:
+            add("老師", f"{t['name']} 老師", _where(b[t["building"]]["name"], t.get("floor"), t.get("office") or ""), t["building"], t["name"])
+    for x in buildings:
+        if named(re.sub(r"[（(].*", "", x["name"])) or named(x["name"]):
+            add("建築物", x["name"], x["desc"], x["code"], x["name"])
+    for alias, full in OFFICE_ALIASES.items():
+        o = next((o for o in offices if o["name"] == full), None)
+        # 簡稱 (宿舍、資管科…) 也常出現在「宿舍怎麼申請」這種不是問地點的問題：要有問位置的詞、或整句就是這個簡稱才算
+        if o and ((alias in q and has_cue) or core == alias or (len(core) >= 2 and core in alias) or o["name"] in q):
+            add("處室", o["name"], f"{o['location']} · {o['phone']}", o["building"], o["name"])
+    for o in offices:
+        short = re.sub(r"\s*[(（].*", "", o["name"])
+        if named(short) and (len(short) > 2 or has_cue or core == short):  # 「宿舍」這種兩個字的名字同簡稱規則
+            add("處室", o["name"], f"{o['location']} · {o['phone']}", o["building"], o["name"])
+    for r in rooms:
+        if r["room_id"] in qu or named(r["name"].split(" ", 1)[-1]):
+            add("教室", r["name"], _where(b.get(r["building"], {}).get("name", ""), r["floor"]), r["building"], r["room_id"])
+    if not (has_cue or found) and cue_required:
+        return []
+    # 「彭老師在哪」：只有姓氏時，列出所有同姓的老師
+    for surname in re.findall(r"(.)老師", q):
+        for t in teachers:
+            if t["name"].startswith(surname):
+                add("老師", f"{t['name']} 老師", _where(b[t["building"]]["name"], t.get("floor"), t.get("office") or ""), t["building"], t["name"])
+    return found
 
 
 # ---------- 老師辦公室與目前狀態 ----------
@@ -220,21 +447,24 @@ def find_place():
 def teacher_status(t, schedule, now):
     wd = now.isoweekday()
     p = period_at(now)
-    classes = sorted([s for s in schedule if s["teacher"] == t["name"] and s["weekday"] == wd],
+    tkey = _norm_teacher_name(t["name"])
+    classes = sorted([s for s in schedule if _norm_teacher_name(s.get("teacher")) == tkey and s["weekday"] == wd],
                      key=lambda s: s["period_start"])
     hm = now.strftime("%H:%M")
     if p:
         cur = next((s for s in classes if s["period_start"] <= p <= s["period_end"]), None)
         if cur:
-            return {"state": "上課中", "detail": f"{cur['course_name']} @ {cur['classroom']}，{PERIODS[cur['period_end']][1]} 下課"}
-    for oh in t["office_hours"]:
+            cls_tag = f"（{cur['class_name']}）" if cur.get("class_name") else ""
+            return {"state": "上課中", "detail": f"{cur['course_name']}{cls_tag} @ {cur['classroom']}，{PERIODS[cur['period_end']][1]} 下課"}
+    for oh in t.get("office_hours") or []:
         if oh["weekday"] == wd and oh["start"] <= hm <= oh["end"]:
             return {"state": "可以找老師", "detail": f"在 {t['office'] or '辦公室'}，到 {oh['end']}"}
     nxt = next((s for s in classes if PERIODS[s["period_start"]][0] > hm), None)
     if wd > 5 or hm > "18:00" or hm < "08:00":
         return {"state": "非上班時間", "detail": "可以先寄信預約"}
     if nxt:
-        return {"state": "沒有課", "detail": f"下一堂 {PERIODS[nxt['period_start']][0]} {nxt['course_name']} @ {nxt['classroom']}"}
+        cls_tag = f"（{nxt['class_name']}）" if nxt.get("class_name") else ""
+        return {"state": "沒有課", "detail": f"下一堂 {PERIODS[nxt['period_start']][0]} {nxt['course_name']}{cls_tag} @ {nxt['classroom']}"}
     return {"state": "沒有課", "detail": "今天已沒有課，可能在辦公室"}
 
 
@@ -242,16 +472,20 @@ def teacher_status(t, schedule, now):
 def teachers():
     now = parse_now()
     schedule = load_schedule()
-    b = {x["code"]: x["name"] for x in CAMPUS_BUILDINGS}
+    b = {x["code"]: x["name"] for x in load_buildings()}
     result = []
     for t in published_teachers(schedule):
+        tkey = _norm_teacher_name(t["name"])
+        t_sched = [s for s in schedule if _norm_teacher_name(s.get("teacher")) == tkey]
         timetable = sorted(({"weekday": s["weekday"], "period_start": s["period_start"], "period_end": s["period_end"],
                              "course_name": s["course_name"], "classroom": s["classroom"],
                              "class_name": s.get("class_name") or "重補修"}
-                            for s in schedule if s["teacher"] == t["name"]),
+                            for s in t_sched),
                            key=lambda s: (s["weekday"], s["period_start"]))
+        classes_list = sorted({s["class_name"] for s in t_sched if s.get("class_name")})
+        classrooms_list = sorted({s["classroom"] for s in t_sched if s.get("classroom")})
         result.append({**t, "building_name": b.get(t["building"], ""), "status": teacher_status(t, schedule, now),
-                       "timetable": timetable})
+                       "timetable": timetable, "classes": classes_list, "classrooms": classrooms_list})
     result.sort(key=lambda t: (not t["registered"], t["unit"] or t["dept"], t["name"]))
     return ok(now=now.strftime("%Y-%m-%d %H:%M"), data=result, periods=PERIODS,
               units=sorted({t["unit"] for t in result if t["unit"]}), depts=sorted({t["dept"] for t in result if t["dept"]}))
@@ -273,7 +507,7 @@ def rooms_availability():
     schedule = load_schedule()
     wd = day.isoweekday()
     result = []
-    for r in ROOMS:
+    for r in load_rooms():
         slots = {}
         for p in PERIODS:
             slots[p] = {"state": "free"}
@@ -296,7 +530,7 @@ def rooms_availability():
 def book_room():
     u = current_user()
     data = request.get_json(silent=True) or {}
-    room = next((r for r in ROOMS if r["room_id"] == data.get("room_id")), None)
+    room = next((r for r in load_rooms() if r["room_id"] == data.get("room_id")), None)
     if not room:
         return error("找不到教室", 404)
     if not room["rentable"]:
@@ -304,11 +538,15 @@ def book_room():
     try:
         day = datetime.strptime(str(data.get("date", "")), "%Y-%m-%d").date()
         ps, pe = int(data.get("period_start")), int(data.get("period_end", data.get("period_start")))
-        people = int(data.get("people") or 1)
+        people = int(data.get("people", 1))
     except (TypeError, ValueError):
         return error("請選擇日期與節次，人數請填數字")
     if day < date.today():
         return error("不能借過去的日期")
+    if day > date.today() + timedelta(days=BOOKING_MAX_DAYS_AHEAD):
+        return error(f"最多只能預約 {BOOKING_MAX_DAYS_AHEAD} 天內的教室")
+    if people < 1:
+        return error("人數至少 1 人")
     if ps not in PERIODS or pe not in PERIODS or pe < ps:
         return error("節次錯誤")
     purpose = str(data.get("purpose", "")).strip()[:80]
@@ -341,11 +579,10 @@ def book_room():
 @require()
 def my_bookings():
     u = current_user()
-    if request.args.get("scope") == "all" and u["role"] == "教職員":
+    if request.args.get("scope") == "all" and u["role"] in SCHOOL_STAFF_AND_ADMIN_ROLES:
         from .admin_cases import is_dorm_staff
         if is_dorm_staff(u):
             return error("住宿管理帳號不能查看全校教室借用", 403)
-    if request.args.get("scope") == "all" and u["role"] in ("管理員", "系統管理員", "教職員"):
         items = bookings()
     else:
         items = [b for b in bookings() if b["applicant_key"] == user_key()]
@@ -364,7 +601,7 @@ def update_booking(booking_id):
         before = {"room_name": bk.get("room_name"), "date": bk.get("date"), "applicant": bk.get("applicant"), "status": bk.get("status")}
         if action == "cancel" and bk["applicant_key"] == user_key():
             patch = {"status": "已取消"}
-        elif action in ("approve", "reject") and u["role"] in ("管理員", "系統管理員", "教職員"):
+        elif action in ("approve", "reject") and u["role"] in SCHOOL_STAFF_AND_ADMIN_ROLES:
             from .admin_cases import is_dorm_staff
             if is_dorm_staff(u):
                 return error("住宿管理帳號不能審核教室借用", 403)
@@ -448,7 +685,7 @@ def cancel_locker(locker_id):
 
 
 @bp.route("/api/campus/lockers/admin", methods=["GET"])
-@require("管理員", "教職員")
+@require("管理員", "行政人員")
 def lockers_admin():
     """保留中 (待繳費) 與租用中的櫃子，含保留人學號，供總務處現場收費時確認"""
     with store.lock:
@@ -467,7 +704,7 @@ def lockers_admin():
 
 
 @bp.route("/api/campus/lockers/<locker_id>/paid", methods=["POST"])
-@require("管理員", "教職員")
+@require("管理員", "行政人員")
 def locker_paid(locker_id):
     with store.lock:
         lk = next((x for x in lockers() if x["locker_id"] == locker_id), None)
@@ -477,4 +714,316 @@ def locker_paid(locker_id):
         db.update_locker(locker_id, {"status": "已租用", "reserved_at": None})
     deps.write_audit_log("lockers", locker_id, "修改", before=before, after={**before, "status": "已租用"})
     return ok(message=f"{locker_id} 已完成繳費")
+
+
+# ---------- 後台動態維護：校園地圖大樓、教室與行政處室 ----------
+
+def _deny_dorm_only_map():
+    from .admin_cases import is_dorm_staff
+    if is_dorm_staff(current_user()):
+        return error("住宿管理帳號無法修改全校校園地圖配置", 403)
+    return None
+
+
+def _parse_int(val, default, lo, hi, label):
+    if val in (None, ""):
+        return default, None
+    try:
+        num = int(val)
+    except (TypeError, ValueError):
+        return None, f"{label}請填寫整數"
+    if not (lo <= num <= hi):
+        return None, f"{label}須介於 {lo}～{hi}"
+    return num, None
+
+
+@bp.route("/api/admin/campus-map", methods=["GET"])
+@require("管理員", "教職員")
+def admin_get_campus_map():
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    return ok(buildings=load_buildings(), rooms=load_rooms(), offices=load_offices(), gate=load_gate())
+
+
+@bp.route("/api/admin/campus-map/buildings", methods=["POST"])
+@require("管理員", "教職員")
+def admin_create_building():
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    code = str(data.get("code") or "").strip().upper()[:10]
+    name = str(data.get("name") or "").strip()[:50]
+    desc = str(data.get("desc") or "").strip()[:200]
+    if not code or not re.fullmatch(r"[A-Z0-9_-]{1,10}", code):
+        return error("大樓代碼僅限 1～10 碼英文字母或數字（例如 A、B、G、LIB）")
+    if not name:
+        return error("請填寫大樓名稱")
+    floors, err = _parse_int(data.get("floors"), 1, 1, 30, "樓層數")
+    if err:
+        return error(err)
+    x, err = _parse_int(data.get("x"), 10, 0, 95, "地圖 X 座標")
+    if err:
+        return error(err)
+    y, err = _parse_int(data.get("y"), 10, 0, 62, "地圖 Y 座標")
+    if err:
+        return error(err)
+    w, err = _parse_int(data.get("w"), 12, 4, 40, "寬度")
+    if err:
+        return error(err)
+    h, err = _parse_int(data.get("h"), 12, 4, 35, "高度")
+    if err:
+        return error(err)
+    item = {"code": code, "name": name, "floors": floors, "desc": desc, "x": x, "y": y, "w": w, "h": h}
+    with store.lock:
+        buildings = load_buildings()
+        if any(b["code"].upper() == code for b in buildings):
+            return error(f"大樓代碼「{code}」已存在", 409)
+        buildings.append(item)
+        store.save()
+    deps.write_audit_log("campus_map_buildings", code, "新增", after=item)
+    return ok(message=f"已新增大樓「{name} ({code})」", data=item)
+
+
+@bp.route("/api/admin/campus-map/buildings/<code>", methods=["PUT"])
+@require("管理員", "教職員")
+def admin_update_building(code):
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    code_up = str(code or "").strip().upper()
+    data = request.get_json(silent=True) or {}
+    with store.lock:
+        buildings = load_buildings()
+        target = next((b for b in buildings if b["code"].upper() == code_up), None)
+        if not target:
+            return error("找不到該大樓", 404)
+        before = dict(target)
+        name = str(data.get("name", target["name"]) or "").strip()[:50]
+        if not name:
+            return error("大樓名稱不可為空")
+        desc = str(data.get("desc", target.get("desc", "")) or "").strip()[:200]
+        floors, err = _parse_int(data.get("floors", target["floors"]), target["floors"], 1, 30, "樓層數")
+        if err:
+            return error(err)
+        x, err = _parse_int(data.get("x", target["x"]), target["x"], 0, 95, "地圖 X 座標")
+        if err:
+            return error(err)
+        y, err = _parse_int(data.get("y", target["y"]), target["y"], 0, 62, "地圖 Y 座標")
+        if err:
+            return error(err)
+        w, err = _parse_int(data.get("w", target["w"]), target["w"], 4, 40, "寬度")
+        if err:
+            return error(err)
+        h, err = _parse_int(data.get("h", target["h"]), target["h"], 4, 35, "高度")
+        if err:
+            return error(err)
+        target.update(name=name, desc=desc, floors=floors, x=x, y=y, w=w, h=h)
+        after = dict(target)
+        store.save()
+    deps.write_audit_log("campus_map_buildings", code_up, "修改", before=before, after=after)
+    return ok(message=f"已更新大樓「{name}」資訊，校園地圖已同步", data=after)
+
+
+@bp.route("/api/admin/campus-map/buildings/<code>", methods=["DELETE"])
+@require("管理員", "教職員")
+def admin_delete_building(code):
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    code_up = str(code or "").strip().upper()
+    with store.lock:
+        buildings = load_buildings()
+        target = next((b for b in buildings if b["code"].upper() == code_up), None)
+        if not target:
+            return error("找不到該大樓", 404)
+        if any(r["building"].upper() == code_up for r in load_rooms()):
+            return error("此大樓底下尚有登錄教室，請先移除或改派教室所在大樓", 409)
+        if any(o["building"].upper() == code_up for o in load_offices()):
+            return error("此大樓底下尚有登錄處室，請先移除或改派處室所在大樓", 409)
+        before = dict(target)
+        buildings[:] = [b for b in buildings if b["code"].upper() != code_up]
+        store.save()
+    deps.write_audit_log("campus_map_buildings", code_up, "刪除", before=before)
+    return ok(message=f"已刪除大樓「{before['name']}」")
+
+
+def _parse_room_payload(data, building_codes, existing_room_id=None):
+    room_id = str(data.get("room_id", existing_room_id or "") or "").strip().upper()[:20]
+    if not room_id or not re.fullmatch(r"[A-Z0-9_-]{2,20}", room_id):
+        return None, "教室代碼須為 2～20 碼英數字（例如 A301、D201）"
+    building = str(data.get("building") or "").strip().upper()[:10]
+    if building not in building_codes:
+        return None, "請選擇有效的所在大樓"
+    name = str(data.get("name") or "").strip()[:60]
+    if not name:
+        return None, "請填寫教室名稱"
+    floor, err = _parse_int(data.get("floor"), 1, -3, 30, "樓層")
+    if err:
+        return None, err
+    capacity, err = _parse_int(data.get("capacity"), 40, 1, 1000, "容納人數")
+    if err:
+        return None, err
+    eq_raw = data.get("equipment")
+    if isinstance(eq_raw, list):
+        equipment = [str(x).strip()[:40] for x in eq_raw if str(x).strip()][:12]
+    else:
+        equipment = [x.strip()[:40] for x in re.split(r"[,，、;；]+", str(eq_raw or "")) if x.strip()][:12]
+    rentable = data.get("rentable", True) in (True, 1, "1", "true", "True", "yes")
+    return {
+        "room_id": room_id,
+        "building": building,
+        "floor": floor,
+        "name": name,
+        "capacity": capacity,
+        "equipment": equipment,
+        "managed_by": str(data.get("managed_by") or "").strip()[:60] or "教務處課務組",
+        "apply_at": str(data.get("apply_at") or "").strip()[:100] or "行政大樓 2 樓",
+        "rentable": rentable,
+        "desc": str(data.get("desc") or "").strip()[:200],
+    }, None
+
+
+@bp.route("/api/admin/campus-map/rooms", methods=["POST"])
+@require("管理員", "教職員")
+def admin_create_room():
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    with store.lock:
+        bcodes = {b["code"].upper() for b in load_buildings()}
+        item, err = _parse_room_payload(data, bcodes)
+        if err:
+            return error(err)
+        rooms = load_rooms()
+        if any(r["room_id"].upper() == item["room_id"] for r in rooms):
+            return error(f"教室代碼「{item['room_id']}」已存在", 409)
+        rooms.append(item)
+        store.save()
+    deps.write_audit_log("campus_map_rooms", item["room_id"], "新增", after=item)
+    return ok(message=f"已新增教室「{item['name']}」，校園地圖與教室借用已同步", data=item)
+
+
+@bp.route("/api/admin/campus-map/rooms/<room_id>", methods=["PUT"])
+@require("管理員", "教職員")
+def admin_update_room(room_id):
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    rid = str(room_id or "").strip().upper()
+    data = request.get_json(silent=True) or {}
+    with store.lock:
+        rooms = load_rooms()
+        target = next((r for r in rooms if r["room_id"].upper() == rid), None)
+        if not target:
+            return error("找不到該教室", 404)
+        bcodes = {b["code"].upper() for b in load_buildings()}
+        merged = {**target, **data}
+        item, err = _parse_room_payload(merged, bcodes, existing_room_id=target["room_id"])
+        if err:
+            return error(err)
+        if item["room_id"] != rid and any(r["room_id"].upper() == item["room_id"] for r in rooms):
+            return error(f"教室代碼「{item['room_id']}」已存在", 409)
+        before = dict(target)
+        target.clear()
+        target.update(item)
+        store.save()
+    deps.write_audit_log("campus_map_rooms", item["room_id"], "修改", before=before, after=item)
+    return ok(message=f"已更新教室「{item['name']}」，校園地圖已同步", data=item)
+
+
+@bp.route("/api/admin/campus-map/rooms/<room_id>", methods=["DELETE"])
+@require("管理員", "教職員")
+def admin_delete_room(room_id):
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    rid = str(room_id or "").strip().upper()
+    with store.lock:
+        rooms = load_rooms()
+        target = next((r for r in rooms if r["room_id"].upper() == rid), None)
+        if not target:
+            return error("找不到該教室", 404)
+        before = dict(target)
+        rooms[:] = [r for r in rooms if r["room_id"].upper() != rid]
+        store.save()
+    deps.write_audit_log("campus_map_rooms", rid, "刪除", before=before)
+    return ok(message=f"已刪除教室「{before['name']}」")
+
+
+@bp.route("/api/admin/campus-map/offices", methods=["POST"])
+@require("管理員", "教職員")
+def admin_create_office():
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    name = str(data.get("name") or "").strip()[:80]
+    building = str(data.get("building") or "").strip().upper()[:10]
+    location = str(data.get("location") or "").strip()[:100]
+    phone = str(data.get("phone") or "").strip()[:60]
+    if not name:
+        return error("請填寫處室名稱")
+    with store.lock:
+        bcodes = {b["code"].upper() for b in load_buildings()}
+        if building not in bcodes:
+            return error("請選擇有效的所在大樓")
+        offices = load_offices()
+        # 用穩定的流水號當識別碼，不要用陣列索引：索引會因為別人同時新增/刪除而跑掉，
+        # 導致管理員手上拿著的舊索引之後改到/刪到不同的處室 (詳見 teacher_admin.py 等其他地方已經用穩定 id 的做法)
+        office_id = max((o.get("id", 0) for o in offices), default=0) + 1
+        item = {"id": office_id, "name": name, "building": building, "location": location or f"{building} 棟", "phone": phone}
+        offices.append(item)
+        store.save()
+    deps.write_audit_log("campus_map_offices", str(office_id), "新增", after=item)
+    return ok(message=f"已新增地圖處室「{name}」", data=item)
+
+
+@bp.route("/api/admin/campus-map/offices/<int:office_id>", methods=["PUT"])
+@require("管理員", "教職員")
+def admin_update_office(office_id):
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    with store.lock:
+        offices = load_offices()
+        target = next((o for o in offices if o.get("id") == office_id), None)
+        if not target:
+            return error("找不到該筆處室資料", 404)
+        bcodes = {b["code"].upper() for b in load_buildings()}
+        before = dict(target)
+        name = str(data.get("name", target["name"]) or "").strip()[:80]
+        building = str(data.get("building", target["building"]) or "").strip().upper()[:10]
+        location = str(data.get("location", target["location"]) or "").strip()[:100]
+        phone = str(data.get("phone", target["phone"]) or "").strip()[:60]
+        if not name:
+            return error("處室名稱不可為空")
+        if building not in bcodes:
+            return error("請選擇有效的所在大樓")
+        target.update(name=name, building=building, location=location, phone=phone)
+        after = dict(target)
+        store.save()
+    deps.write_audit_log("campus_map_offices", str(office_id), "修改", before=before, after=after)
+    return ok(message=f"已更新地圖處室「{name}」", data=after)
+
+
+@bp.route("/api/admin/campus-map/offices/<int:office_id>", methods=["DELETE"])
+@require("管理員", "教職員")
+def admin_delete_office(office_id):
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    with store.lock:
+        offices = load_offices()
+        target = next((o for o in offices if o.get("id") == office_id), None)
+        if not target:
+            return error("找不到該筆處室資料", 404)
+        before = dict(target)
+        offices[:] = [o for o in offices if o.get("id") != office_id]
+        store.save()
+    deps.write_audit_log("campus_map_offices", str(office_id), "刪除", before=before)
+    return ok(message=f"已刪除地圖處室「{before['name']}」")
 

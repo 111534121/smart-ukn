@@ -22,11 +22,12 @@ def test_student_sees_breakdown(client, login):
     login("student1")
     data = client.get("/api/conduct/me").get_json()
     last = semester(data, "114-2")
-    assert last["score"] == 86 and last["grade"] == "甲"  # 82 + 導師 2 + 嘉獎 2
+    assert last["score"] == 89 and last["grade"] == "甲"  # 82 + 導師 2 + 嘉獎 2 + 全勤 3 (辦法第 6 條)
+    assert last["full_attendance"] is True
     now = semester(data, "115-1")
     points = {b["key"]: b["points"] for b in now["breakdown"]}
     # 嘉獎 1 − 警告 1；示範缺曠 4 節曠課 (−2) + 1 次遲到 (−0.1)
-    assert points == {"base": 82, "advisor": 0, "merits": 0, "attendance": -2.1}
+    assert points == {"base": 82, "advisor": 0, "instructor": 0, "merits": 0, "attendance": -2.1}  # 有缺曠 → 沒有全勤加分
     assert now["score"] == 79.9 and now["grade"] == "乙" and now["is_current"]
     assert data["can_record"] is False and data["can_evaluate"] is False
 
@@ -104,3 +105,25 @@ def test_merit_points_and_grade_validation(client, login):
     assert [g["label"] for g in res["rules"]["grades"]] == ["及格", "不及格"]  # 依分數排序
     reset = client.put("/api/admin/conduct-settings", json={"reset": True}).get_json()
     assert reset["rules"]["grades"] == conduct.DEFAULT_RULES["grades"]
+
+
+# ---------- 依「學生操行成績評定辦法」 ----------
+from conduct import DEFAULT_RULES, grade_cap, merit_offset
+
+
+def test_official_rules_values():
+    r = DEFAULT_RULES
+    assert r["base_score"] == 82 and r["max_score"] == 99 and r["advisor_range"] == 5 and r["instructor_range"] == 3
+    assert r["merit_points"] == {"大功": 9, "小功": 3, "嘉獎": 1, "警告": -1, "小過": -3, "大過": -9}
+    assert r["attendance_deduct"] == {"曠課": 0.5, "遲到": 0.1, "早退": 0.1}
+    assert r["leave_allowance"]["事假"] == {"free": 24, "per": 0.2} and r["leave_allowance"]["病假"] == {"free": 40, "per": 0.1}
+
+
+def test_grade_cap_after_offset():
+    r = DEFAULT_RULES
+    pts = lambda *ps: [{"points": p} for p in ps]
+    assert merit_offset(pts(3, -1), r) == 0                       # 小功抵掉警告
+    assert grade_cap(merit_offset(pts(-1), r), r)[0] == "甲"       # 仍有申誡 → 不得評優
+    assert grade_cap(merit_offset(pts(-3), r), r)[0] == "乙"       # 仍有記過 → 最高乙等
+    assert grade_cap(merit_offset(pts(1, -3), r), r)[0] == "甲"    # 嘉獎抵掉 1 分，剩 2 次申誡 → 只是不得評優
+    assert grade_cap(merit_offset(pts(-9), r), r)[0] == "丙"       # 大過 → 最高丙等

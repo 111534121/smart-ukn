@@ -18,6 +18,7 @@ INTENT_HINTS = {
     "畢業": ["畢業", "學分"], "學分夠不夠": ["畢業", "學分"],
     "證照": ["證照", "獎勵"], "比賽": ["競賽", "獎勵"], "得獎": ["競賽", "獎勵"], "獎金": ["獎勵"],
     "被當": ["重修", "不及格", "擋修"], "不及格": ["擋修"], "擋修": ["先修", "擋修"],
+    "停車證": ["停車", "停車線上申請"], "車位": ["停車"], "停機車": ["停車"], "停汽車": ["停車"],
 }
 
 STOP_BIGRAMS = {
@@ -70,6 +71,11 @@ TYPO_FIXES = {
     "休血": "休學", "宿社": "宿舍", "轉係": "轉系", "請家": "請假", "請價": "請假", "請駕": "請假",
     "獎學經": "獎學金", "學份": "學分", "選克": "選課", "畢頁": "畢業", "曠克": "曠課", "抵兔": "抵免",
     "重秀": "重修", "補秀": "補修", "成積": "成績", "證招": "證照", "操型": "操行", "門進": "門禁",
+    # 12/13 補：展示會用到的項目常見同音錯字
+    "停秀": "停修", "宿捨": "宿舍", "註策": "註冊", "住冊": "註冊", "貸欵": "貸款", "帶款": "貸款", "代款": "貸款",
+    "學雜廢": "學雜費", "停車正": "停車證", "學生正": "學生證", "成績但": "成績單", "成績丹": "成績單",
+    "兵疫": "兵役", "減兔": "減免", "實系": "實習", "時習": "實習", "專提": "專題",
+    "圖書管": "圖書館", "教是": "教室", "置物貴": "置物櫃", "休學申情": "休學申請",
 }
 
 
@@ -236,10 +242,25 @@ def retrieve(question, flows, rules, synonyms):
     return {"terms": terms, "flows": scored_flows, "rules": scored_rules, "fallback": fallback}
 
 
-def local_answer(flows, rules):
+def title_closeness(title, core):
+    """關鍵字佔名稱的比例：「成績單」對「中文成績單」0.6、對「役期折抵-成績單」0.375；名稱裡沒有關鍵字回 0"""
+    t = normalize(title)
+    return len(core) / len(t) if core and t and core in t else 0
+
+
+def local_answer(flows, rules, question=""):
     """沒有 Claude 時的回答：直接整理檢索結果"""
     if not flows and not rules:
         return "資料庫裡沒有找到相符的申辦流程。可以換個說法再問一次，或直接洽詢下方處室。"
+    # 規章名稱比流程名稱更貼近打的字 (例如「成績單」→ 規章「中文成績單」比流程「役期折抵-成績單」貼近)：先講規章
+    core = search_core(fix_typos(question)) if question else ""
+    regs_only = [r for r in rules if not r.get("feature")]
+    reg_close = title_closeness(regs_only[0].get("official_term") or regs_only[0].get("keyword") or "", core) if regs_only else 0
+    # 只有規章名稱幾乎就是打的字 (佔一半以上) 才改成先講規章；「請假」對「學生請假辦法」不算，仍先講線上請假申請
+    if flows and core and reg_close >= 0.5 and reg_close > title_closeness(flows[0].get("business_name") or "", core):
+        lead = local_answer([], rules)
+        lead = lead.replace("詳細內容請看下方。", "")
+        return lead + "另外也可能和這些申辦有關：" + "、".join(f"「{f['business_name']}」" for f in flows[:3]) + "。詳細內容請看下方。"
     parts = []
     if len(flows) + len(rules) > 2:
         parts.append(f"找到 {len(flows) + len(rules)} 項可能相關的資訊。")

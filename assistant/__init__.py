@@ -175,7 +175,7 @@ def ask():
         answer = ask_claude(question, flows, rules)
         mode = "claude" if answer else "local"
     if not answer:
-        answer = local_answer(flows, rules) if (flows or rules) else ""
+        answer = local_answer(flows, rules, question) if (flows or rules) else ""
     if found.get("fallback"):
         answer = f"沒有完全符合「{question}」的項目，下面是名稱最接近的幾個，看看是不是你要找的。" + answer
     if places:

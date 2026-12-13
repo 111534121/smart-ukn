@@ -66,7 +66,8 @@ def audit(curriculum, passed_courses, current_courses, current_term):
         if req:
             req["earned"] += c["credits"]
             req["passes"] += 1
-            req["matched"].append({"course_name": c["course_name"], "semester": c["semester"], "credits": c["credits"]})
+            req["matched"].append({"course_name": c["course_name"], "semester": c["semester"], "credits": c["credits"],
+                                    "is_retake": c.get("is_retake", False)})
         elif c["credits"] > 0 and not _best_requirement(reqs, c["course_name"], need_room=False):
             target = in_dept_electives if normalize(c["course_name"]) in elective_names else cross_dept_electives
             target.append({"course_name": c["course_name"], "semester": c["semester"], "credits": c["credits"]})

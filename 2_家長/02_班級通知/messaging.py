@@ -27,7 +27,7 @@ from collections import deque
 from flask import Blueprint, request
 from werkzeug.security import generate_password_hash, check_password_hash
 
-from .common import deps, error, ok, require, store, next_id, now_str, current_user, all_students, find_student, STAFF_ROLES
+from .common import deps, error, ok, require, store, next_id, now_str, current_user, all_students, find_student, STAFF_ROLES, SCHOOL_STAFF_AND_ADMIN_ROLES
 
 bp = Blueprint("campus_messaging", __name__)
 
@@ -206,7 +206,7 @@ def add_notice(item):
 
 def staff_names():
     """{帳號: 目前姓名}：老師改名 (例如換成真實師資) 後，舊通知也顯示新名字"""
-    rows = deps.fetch_db_rows("SELECT username, full_name FROM users WHERE role IN ('老師', '教職員', '管理員', '系統管理員')")
+    rows = deps.fetch_db_rows("SELECT username, full_name FROM users WHERE role IN ('老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員')")
     source = rows if rows is not None else [u for u in (deps.users or []) if u.get("role") in STAFF_ROLES]
     return {u["username"]: u["full_name"] for u in source if u.get("full_name")}
 
@@ -280,7 +280,7 @@ def mark_notice_read(notice_id, student_id):
 
 def can_manage(user, cls):
     """這位老師 / 行政人員能不能管理這個班級 (看名單、發通知、改密碼)"""
-    if user["role"] in ("教職員", "管理員", "系統管理員"):
+    if user["role"] in SCHOOL_STAFF_AND_ADMIN_ROLES:
         return True
     if user["role"] == "老師":
         return cls["class_name"] == user.get("advised_class") or cls.get("created_by_username") == user["username"]
@@ -458,7 +458,7 @@ def mark_read(notice_id):
 # 廣播 (T09)：班導 → 自己教的課程；教職員 (行政人員)、管理員 → 任何課程、科系、年級、全校
 # =====================================================================
 
-SCHOOL_WIDE_ROLES = ("教職員", "管理員")
+SCHOOL_WIDE_ROLES = SCHOOL_STAFF_AND_ADMIN_ROLES
 BROADCAST_TYPES = ("課程", "科系", "年級", "全校")
 NOT_COURSES = ("導師時間", "週會", "社團", "自習")  # 課表上不是一門課的時段，不列入課程廣播
 
@@ -667,7 +667,7 @@ def advisor_messages_route():
         items = [m for m in advisor_messages() if m["student_id"] == u["student_id"]]
     elif u["role"] == "老師":
         items = [m for m in advisor_messages() if m["class_name"] == u.get("advised_class")]
-    elif u["role"] in ("教職員", "管理員", "系統管理員"):
+    elif u["role"] in SCHOOL_STAFF_AND_ADMIN_ROLES:
         items = list(advisor_messages())
     else:
         return error("沒有權限", 403)
@@ -676,7 +676,7 @@ def advisor_messages_route():
 
 
 @bp.route("/api/campus/advisor-messages/<int:msg_id>/reply", methods=["POST"])
-@require("老師", "教職員", "管理員")
+@require("老師", "行政人員", "管理員")
 def reply_advisor_message(msg_id):
     u = current_user()
     data = request.get_json(silent=True) or {}

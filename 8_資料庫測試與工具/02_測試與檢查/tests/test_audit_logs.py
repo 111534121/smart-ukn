@@ -2,7 +2,7 @@
 
 
 def logs(client, login, table):
-    login("admin", "admin123")
+    login("admin", "123456")
     data = client.get("/api/admin/audit-logs").get_json()["data"]
     return [l for l in data if l["table_name"] == table]
 
@@ -39,4 +39,4 @@ def test_staff_adds_attendance_is_logged(client, login):
     res = client.post("/api/admin/attendance", json={"student_id": "S112002", "date": "2026-10-08", "course_name": "AUDIT-課程", "type": "遲到"})
     assert res.status_code == 201
     hit = next(l for l in logs(client, login, "attendance_records") if l["after_json"].get("course_name") == "AUDIT-課程")
-    assert hit["changed_by_role"] == "教職員" and hit["ip_address"] == "127.0.0.1"
+    assert hit["changed_by_role"] == "行政人員" and hit["ip_address"] == "127.0.0.1"

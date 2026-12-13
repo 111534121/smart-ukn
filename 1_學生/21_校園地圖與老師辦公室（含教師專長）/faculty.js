@@ -192,6 +192,8 @@ function renderFacultyResults(data) {
         const officeHours = (dir?.office_hours && dir.office_hours.length ? dir.office_hours : t.office?.office_hours) || [];
         const email = t.email || dir?.email || '';
         const courses = t.courses || [];
+        const classes = (dir?.classes && dir.classes.length ? dir.classes : t.classes) || [];
+        const classrooms = (dir?.classrooms && dir.classrooms.length ? dir.classrooms : t.classrooms) || [];
         const hasTimetable = Boolean(dir && window._teachers?.periods);
         const mapLocation = buildingName && officeRoom ? `${buildingName} ${officeRoom}` : (buildingName || officeRoom);
         const safeNameArg = JSON.stringify(t.name).replace(/"/g, '&quot;');
@@ -218,6 +220,7 @@ function renderFacultyResults(data) {
                         : (t.profile_missing ? '<p class="text-[11px] text-slate-400">老師的專長資料尚未建立，可以先看課表或直接聯絡老師。</p>' : '')}
                     ${t.research_summary ? `<p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(t.research_summary)}</p>` : ''}
                     ${courses.length ? `<p class="text-[11px] text-slate-500">📚 授課：${courses.map(escapeHtml).join('、')}</p>` : ''}
+                    ${(classes.length || classrooms.length) ? `<div class="flex flex-wrap gap-1.5 text-[11px]">${classes.length ? `<span class="bg-ukn-50 text-ukn-800 border border-ukn-100 rounded px-2 py-0.5">🏫 授課班級：${classes.map(escapeHtml).join('、')}</span>` : ''}${classrooms.length ? `<span class="bg-slate-100 text-slate-700 border border-slate-200 rounded px-2 py-0.5">📍 上課教室：${classrooms.map(escapeHtml).join('、')}</span>` : ''}</div>` : ''}
                     <div class="space-y-1 text-xs text-slate-600 border-t border-slate-100 pt-2">
                         ${officeRoom ? `<div>🚪 ${escapeHtml(buildingName)} ${escapeHtml(officeRoom)}${ext ? ` · ☎️ ${escapeHtml(ext)}` : ''}</div>` : '<div class="text-slate-400">🚪 辦公室資料尚未登錄，可以先在課堂上或寄信找老師</div>'}
                         ${officeHours.length ? `<div>🕒 可以找老師的時間：${officeHours.map(o => `週${weekdayLabel(o.weekday)} ${o.start}–${o.end}`).join('、')}</div>` : ''}

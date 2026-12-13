@@ -22,7 +22,25 @@ def test_offerings_carry_block_reasons_for_students(client, login):
     assert off["CS102-A"]["blocked"] is None
     client.post("/api/auth/logout")
     login("student2")
-    assert offerings(client)["CS102-B"]["blocked"] == "已經及格，不用再修"
+    off = offerings(client)
+    assert "CS102-A" not in off and "CS102-B" not in off  # 修過的課不列出來
+
+
+def test_passed_matches_by_course_name_across_codes():
+    """學校正式課號和示範課號是同一門課：課名一樣就算修過；結尾 B 的正式課號算下學期 (二)"""
+    from campus.courses_ext import Passed
+    course_map = [
+        {"course_id": "CS201", "course_name": "資料結構"}, {"course_id": "5343113", "course_name": "資料結構"},
+        {"course_id": "CS102", "course_name": "程式設計(一)"}, {"course_id": "CS103", "course_name": "程式設計(二)"},
+        {"course_id": "5342829", "course_name": "程式設計"}, {"course_id": "5342829B", "course_name": "程式設計"},
+        {"course_id": "CS999", "course_name": "演算法分析"},
+    ]
+    p = Passed({"5343113", "5342829"}, course_map)
+    assert "CS201" in p and "5343113" in p          # 課號不同、課名相同
+    assert "CS102" in p and "CS103" not in p        # 沒有 B 只算上學期 (一)
+    assert "CS999" not in p
+    assert "CS103" in Passed({"5342829B"}, course_map)
+    assert set(p) == {"5343113", "5342829"} and len(p) == 2
 
 
 def test_save_and_reload_plan(client, login):
@@ -60,3 +78,30 @@ def test_only_students_save(client, login):
     assert save(client, ["CS102-A"]).status_code == 401
     login("teacher1")
     assert save(client, ["CS102-A"]).status_code == 403
+
+
+def test_plan_blocked_when_total_credits_would_exceed_graduation_cap(monkeypatch):
+    """已修學分加上本次規劃學分，合計超過畢業學分上限 (220) 時不能存：不管學生實際修了多少課，
+    只要「已修 + 本次規劃」超過上限就該擋下來，不能多修。"""
+    from campus.courses_ext import evaluate_plan, Passed
+    from campus import courses_ext
+
+    fake_course_map = [
+        {"course_id": "ALREADY-1", "course_name": "已修課程一", "credits": 110},
+        {"course_id": "ALREADY-2", "course_name": "已修課程二", "credits": 100},
+        {"course_id": "CS102", "course_name": "程式設計(一)", "credits": 3, "course_type": "必修"},
+    ]
+    monkeypatch.setattr(courses_ext.deps, "load_course_map", lambda: fake_course_map)
+    monkeypatch.setattr(courses_ext.deps, "graduation_threshold", 220)
+
+    passed = Passed({"ALREADY-1", "ALREADY-2"}, fake_course_map)  # 已修 210 學分
+    result, message = evaluate_plan(["CS102-A"], passed, set())  # 再選 3 學分 -> 合計 213，還沒超過
+    assert message is None
+    assert not any(i["type"] == "over_graduation_cap" for i in result["issues"])
+
+    fake_course_map[1]["credits"] = 115  # 已修改成 110 + 115 = 225，已經超過畢業學分上限
+    passed = Passed({"ALREADY-1", "ALREADY-2"}, fake_course_map)
+    result, message = evaluate_plan([], passed, set())
+    assert message is None
+    over = next(i for i in result["issues"] if i["type"] == "over_graduation_cap")
+    assert over["level"] == "error" and "225" in over["message"] and "220" in over["message"]
