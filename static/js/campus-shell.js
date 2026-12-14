@@ -3,7 +3,8 @@
 // 依賴 index.html 內的 currentUser、escapeHtml、isStudentLoggedIn。
 
 // 12/14 科主任建議：依三個模組呈現 ①互動服務 (通知、溝通、回饋) ②校務管理 (統計、分析、決策) ③個人學習，其他放校園生活
-const FEATURE_GROUPS = ['互動服務', '校務管理', '個人學習', '校園生活'];
+// 12/14：申辦類 (智慧搜尋、申請流程、低收入戶、就學貸款…) 自成「申辦服務」；「校務管理」只放老師／行政人員的統計與決策建議 (學生看不到這一類)
+const FEATURE_GROUPS = ['互動服務', '申辦服務', '個人學習', '校園生活', '校務管理'];
 const STAFF_ROLE_LIST = ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'];
 const STUDENT_MOODLE_URL = 'https://moodle.ukn.edu.tw/';
 const FEATURES = [
@@ -19,14 +20,14 @@ const FEATURES = [
     { key: 'warning', tab: 'tab-warning', name: '學業預警', icon: '⚠️', group: '個人學習', desc: '這學期不及格科目與擋修提醒', staff: { group: '導師班', desc: '導師班誰有科目沒過、誰要特別注意（行政人員可用學號查詢）' } },
     { key: 'retake', tab: 'tab-retake', name: '重補修推薦', icon: '🔁', group: '個人學習', desc: '沒過的科目哪班可以補、會不會衝堂' },
     { key: 'conduct', tab: 'tab-conduct', name: '我的操行', icon: '🎖️', group: '個人學習', desc: '操行成績、獎懲與怎麼算的' },
-    { key: 'assistant', tab: 'tab-assistant', name: '智慧搜尋', icon: '🔍', group: '校務管理', desc: '一句話問要辦什麼、怎麼辦，或直接瀏覽全部規章與流程', staff: false },
-    { key: 'checklist', tab: 'tab-checklist', name: '行政申請流程', icon: '📝', group: '校務管理', desc: '要準備什麼、去哪裡辦', staff: false },
-    { key: 'calendar', tab: 'tab-calendar', name: '行事曆', icon: '📅', group: '校務管理', desc: '假日、申辦期限與我的行程' },
-    { key: 'scholarship', tab: 'tab-scholarship', name: '獎助學金檢核', icon: '💰', group: '校務管理', desc: '勾選看看自己符不符合', staff: false },
-    { key: 'low-income', tab: 'tab-lowincome', name: '低收入戶線上申請', icon: '🪪', group: '校務管理', desc: '學雜費減免暨免住宿線上填報、上傳證明與即時簽核追蹤', staff: false },
-    { key: 'student-loan', tab: 'tab-studentloan', name: '就學貸款線上申請', icon: '🏦', group: '校務管理', desc: '對保後上傳對保單、撥款通知書（自動遮蔽個資），線上追蹤審核', staff: false },
-    { key: 'services', tab: 'tab-services', name: '宿舍與總務申請', icon: '🏢', group: '校務管理', desc: '床位申請進度、報帳檢查', staff: { name: '宿舍申請審核', desc: '床位申請審核與進度', roles: ['行政人員', '教職員', '管理員'] } },
-    { key: 'reports', tab: 'tab-reports', name: '報表與文件下載', icon: '📄', group: '校務管理', desc: '公告、表單、活動資料下載' },
+    { key: 'assistant', tab: 'tab-assistant', name: '智慧搜尋', icon: '🔍', group: '申辦服務', desc: '一句話問要辦什麼、怎麼辦，或直接瀏覽全部規章與流程', staff: false },
+    { key: 'checklist', tab: 'tab-checklist', name: '行政申請流程', icon: '📝', group: '申辦服務', desc: '要準備什麼、去哪裡辦', staff: false },
+    { key: 'calendar', tab: 'tab-calendar', name: '行事曆', icon: '📅', group: '申辦服務', desc: '假日、申辦期限與我的行程' },
+    { key: 'scholarship', tab: 'tab-scholarship', name: '獎助學金檢核', icon: '💰', group: '申辦服務', desc: '勾選看看自己符不符合', staff: false },
+    { key: 'low-income', tab: 'tab-lowincome', name: '低收入戶線上申請', icon: '🪪', group: '申辦服務', desc: '學雜費減免暨免住宿線上填報、上傳證明與即時簽核追蹤', staff: false },
+    { key: 'student-loan', tab: 'tab-studentloan', name: '就學貸款線上申請', icon: '🏦', group: '申辦服務', desc: '對保後上傳對保單、撥款通知書（自動遮蔽個資），線上追蹤審核', staff: false },
+    { key: 'services', tab: 'tab-services', name: '宿舍與總務申請', icon: '🏢', group: '申辦服務', desc: '床位申請進度、報帳檢查', staff: { name: '宿舍申請審核', desc: '床位申請審核與進度', roles: ['行政人員', '教職員', '管理員'] } },
+    { key: 'reports', tab: 'tab-reports', name: '報表與文件下載', icon: '📄', group: '申辦服務', desc: '公告、表單、活動資料下載' },
     { key: 'rent', tab: 'tab-rent', name: '教室與櫃子租借', icon: '🔑', group: '校園生活', desc: '線上看空教室、點格子租櫃子', staff: { name: '教室借用', desc: '線上看空教室、借教室' } },
     { key: 'events', tab: 'tab-events', name: '活動報名', icon: '🎉', group: '校園生活', desc: '線上報名校園活動，查看我的報名與通知狀態' },
     { key: 'map', tab: 'tab-map', name: '校園地圖與老師辦公室', icon: '🗺️', group: '校園生活', desc: '找教室、看老師現在有沒有課、查教師專長與專題指導' },
@@ -80,7 +81,7 @@ const FEATURE_SUBGROUPS = {
     rent: '空間與地圖', map: '空間與地圖', events: '活動與生活', traffic: '活動與生活', links: '活動與生活',
 };
 // 每個模組的一句話 (全部功能頁標題下方)
-const FEATURE_GROUP_DESC = { '互動服務': '通知、溝通、回饋', '校務管理': '申辦、統計、分析與決策', '個人學習': '修課、成績與學習進度', '校園生活': '空間、活動與交通' };
+const FEATURE_GROUP_DESC = { '互動服務': '通知、溝通、回饋', '申辦服務': '找資料、線上申請、期限與文件', '個人學習': '修課、成績與學習進度', '校園生活': '空間、活動與交通', '校務管理': '統計、分析與決策' };
 
 const HOME_TAB = 'tab-home';
 const tabLoaders = {};          // 分頁第一次打開時要執行的載入函式 (campus-features.js 註冊)
@@ -260,9 +261,9 @@ function renderNav() {
     renderAllServices();
     paintLineIcons();
 
-    const cols = [['互動服務', '校務管理'], ['個人學習'], ['校園生活']];
+    const cols = [['互動服務', '申辦服務'], ['個人學習'], ['校園生活', '校務管理']];
     cols.forEach((groups, i) => {
-        document.getElementById(`footerCol${i + 1}`).innerHTML = groups.map(g => `
+        document.getElementById(`footerCol${i + 1}`).innerHTML = groups.filter(g => FEATURES.some(f => f.group === g)).map(g => `
             <div class="font-bold mb-1">${g}</div>
             ${FEATURES.filter(f => f.group === g).map(f => `<button type="button" onclick="switchTab('${f.tab}')" class="block text-white/75 hover:text-white text-xs py-0.5">${escapeHtml(menuName(f))}</button>`).join('')}`).join('<div class="h-3"></div>');
     });
@@ -898,6 +899,8 @@ function applyStaffView() {
     // onlyRoles：只有這些身分看得到 (例如「我的課表」只給老師)
     const visible = FEATURES.filter(f => !f.onlyRoles || f.onlyRoles.includes(currentUser.role));
     FEATURES.splice(0, FEATURES.length, ...visible);
+    const nonEmpty = FEATURE_GROUPS.filter(g => FEATURES.some(f => f.group === g));
+    FEATURE_GROUPS.splice(0, FEATURE_GROUPS.length, ...nonEmpty);
     if (!isStaff()) return;
     if (isDormStaff()) {
         const keep = FEATURES.filter(f => ['services', 'calendar', 'reports', 'map'].includes(f.key))

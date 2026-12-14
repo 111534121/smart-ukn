@@ -138,3 +138,13 @@ def test_aid_group_only_for_low_income(client):
 def test_loan_digest_links_online_application(client):
     items = ask(client, "就學貸款")["digest"]["groups"][0]["items"]
     assert items[0]["url"] == "/#student-loan" and items[0]["kind"] == "本站"
+
+
+def test_aid_descriptions_do_not_hardcode_rules(client):
+    """助學金的申請時間、能否和減免同時領不寫死：一律「詳見學校公告」並連到學務處官網"""
+    groups = ask(client, "低收入戶")["digest"]["groups"]
+    aid = next(g for g in groups if "不是減免" in g["name"])
+    for it in aid["items"]:
+        assert "詳見學校公告" in it["desc"]
+        assert not any(w in it["desc"] for w in ("擇一", "一個月", "30 小時", "開學"))
+        assert it["url"].startswith("https://ukn05.ukn.edu.tw/")
