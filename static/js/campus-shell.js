@@ -2,35 +2,39 @@
 // 班級通知鈴鐺與手機通知、共用小工具 (api / toast / modal)。
 // 依賴 index.html 內的 currentUser、escapeHtml、isStudentLoggedIn。
 
-const FEATURE_GROUPS = ['學習', '校務', '校園生活', '社群'];
+// 12/14 科主任建議：依三個模組呈現 ①互動服務 (通知、溝通、回饋) ②校務管理 (統計、分析、決策) ③個人學習，其他放校園生活
+const FEATURE_GROUPS = ['互動服務', '校務管理', '個人學習', '校園生活'];
+const STAFF_ROLE_LIST = ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'];
 const STUDENT_MOODLE_URL = 'https://moodle.ukn.edu.tw/';
 const FEATURES = [
-    { key: 'my-schedule', tab: 'tab-myschedule', name: '我的課表', icon: '🗓️', group: '學習', desc: '本週授課、Office Hour 與現在狀態', onlyRoles: ['老師'] },
-    { key: 'my-class', tab: 'tab-myclass', name: '我的導師班', icon: '🏫', group: '學習', desc: '全班出缺勤、學業預警、關懷紀錄一次看', onlyRoles: ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'] },
+    { key: 'my-schedule', tab: 'tab-myschedule', name: '我的課表', icon: '🗓️', group: '個人學習', desc: '本週授課、Office Hour 與現在狀態', onlyRoles: ['老師'] },
+    { key: 'my-class', tab: 'tab-myclass', name: '我的導師班', icon: '🏫', group: '個人學習', desc: '全班出缺勤、學業預警、關懷紀錄一次看', onlyRoles: ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'] },
     // 下面四項併入「我的導師班」(上方分頁切換)，老師端選單不再個別列出 (group: '導師班' 不在 FEATURE_GROUPS 裡)
     { key: 'class-attendance', tab: 'tab-classattend', name: '班級出缺勤', icon: '🕒', group: '導師班', desc: '導師班誰曠課、誰快扣考，一鍵提醒', onlyRoles: ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'] },
     { key: 'counseling', tab: 'tab-counseling', name: '導生關懷紀錄', icon: '📝', group: '導師班', desc: '記下和學生談了什麼、要追蹤什麼', onlyRoles: ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'] },
-    { key: 'course', tab: 'tab-course', name: '修業進度與擋修', icon: '📚', group: '學習', desc: '已修學分、未通過科目與擋修連帶影響', staff: false },
-    { key: 'course-plan', tab: 'tab-plan', name: '選課檢查', icon: '🧮', group: '學習', desc: '220 學分夠不夠、有沒有撞修', staff: false },
-    { key: 'graduation', tab: 'tab-graduation', name: '畢業門檻', icon: '🎓', group: '學習', desc: '學分與證照門檻一次看', staff: { group: '導師班', name: '導師班級總表', desc: '全班學分與證照進度、依學號查詢', otherStaffName: '畢業門檻查詢' } },
-    { key: 'certs', tab: 'tab-certs', name: '證照與競賽成果', icon: '🏅', group: '學習', desc: '上傳證照獎狀，班導確認', staff: { name: '證照審核', desc: '審核學生上傳的證照與獎狀 (班導只看導師班)' } },
-    { key: 'warning', tab: 'tab-warning', name: '學業預警', icon: '⚠️', group: '學習', desc: '這學期不及格科目與擋修提醒', staff: { group: '導師班', desc: '導師班誰有科目沒過、誰要特別注意（行政人員可用學號查詢）' } },
-    { key: 'retake', tab: 'tab-retake', name: '重補修推薦', icon: '🔁', group: '學習', desc: '沒過的科目哪班可以補、會不會衝堂' },
-    { key: 'conduct', tab: 'tab-conduct', name: '我的操行', icon: '🎖️', group: '學習', desc: '操行成績、獎懲與怎麼算的' },
-    { key: 'assistant', tab: 'tab-assistant', name: '智慧搜尋', icon: '🔍', group: '校務', desc: '一句話問要辦什麼、怎麼辦，或直接瀏覽全部規章與流程', staff: false },
-    { key: 'checklist', tab: 'tab-checklist', name: '行政申請流程', icon: '📝', group: '校務', desc: '要準備什麼、去哪裡辦', staff: false },
-    { key: 'calendar', tab: 'tab-calendar', name: '行事曆', icon: '📅', group: '校務', desc: '假日、申辦期限與我的行程' },
-    { key: 'scholarship', tab: 'tab-scholarship', name: '獎助學金檢核', icon: '💰', group: '校務', desc: '勾選看看自己符不符合', staff: false },
-    { key: 'low-income', tab: 'tab-lowincome', name: '低收入戶線上申請', icon: '🪪', group: '校務', desc: '學雜費減免暨免住宿線上填報、上傳證明與即時簽核追蹤', staff: false },
-    { key: 'services', tab: 'tab-services', name: '宿舍與總務申請', icon: '🏢', group: '校務', desc: '床位申請進度、報帳檢查', staff: { name: '宿舍申請審核', desc: '床位申請審核與進度', roles: ['行政人員', '教職員', '管理員'] } },
-    { key: 'reports', tab: 'tab-reports', name: '報表與文件下載', icon: '📄', group: '校務', desc: '公告、表單、活動資料下載' },
+    { key: 'course', tab: 'tab-course', name: '修業進度與擋修', icon: '📚', group: '個人學習', desc: '已修學分、未通過科目與擋修連帶影響', staff: false },
+    { key: 'course-plan', tab: 'tab-plan', name: '選課檢查', icon: '🧮', group: '個人學習', desc: '220 學分夠不夠、有沒有撞修', staff: false },
+    { key: 'graduation', tab: 'tab-graduation', name: '畢業門檻', icon: '🎓', group: '個人學習', desc: '學分與證照門檻一次看', staff: { group: '導師班', name: '導師班級總表', desc: '全班學分與證照進度、依學號查詢', otherStaffName: '畢業門檻查詢' } },
+    { key: 'certs', tab: 'tab-certs', name: '證照與競賽成果', icon: '🏅', group: '個人學習', desc: '上傳證照獎狀，班導確認', staff: { name: '證照審核', desc: '審核學生上傳的證照與獎狀 (班導只看導師班)' } },
+    { key: 'warning', tab: 'tab-warning', name: '學業預警', icon: '⚠️', group: '個人學習', desc: '這學期不及格科目與擋修提醒', staff: { group: '導師班', desc: '導師班誰有科目沒過、誰要特別注意（行政人員可用學號查詢）' } },
+    { key: 'retake', tab: 'tab-retake', name: '重補修推薦', icon: '🔁', group: '個人學習', desc: '沒過的科目哪班可以補、會不會衝堂' },
+    { key: 'conduct', tab: 'tab-conduct', name: '我的操行', icon: '🎖️', group: '個人學習', desc: '操行成績、獎懲與怎麼算的' },
+    { key: 'assistant', tab: 'tab-assistant', name: '智慧搜尋', icon: '🔍', group: '校務管理', desc: '一句話問要辦什麼、怎麼辦，或直接瀏覽全部規章與流程', staff: false },
+    { key: 'checklist', tab: 'tab-checklist', name: '行政申請流程', icon: '📝', group: '校務管理', desc: '要準備什麼、去哪裡辦', staff: false },
+    { key: 'calendar', tab: 'tab-calendar', name: '行事曆', icon: '📅', group: '校務管理', desc: '假日、申辦期限與我的行程' },
+    { key: 'scholarship', tab: 'tab-scholarship', name: '獎助學金檢核', icon: '💰', group: '校務管理', desc: '勾選看看自己符不符合', staff: false },
+    { key: 'low-income', tab: 'tab-lowincome', name: '低收入戶線上申請', icon: '🪪', group: '校務管理', desc: '學雜費減免暨免住宿線上填報、上傳證明與即時簽核追蹤', staff: false },
+    { key: 'services', tab: 'tab-services', name: '宿舍與總務申請', icon: '🏢', group: '校務管理', desc: '床位申請進度、報帳檢查', staff: { name: '宿舍申請審核', desc: '床位申請審核與進度', roles: ['行政人員', '教職員', '管理員'] } },
+    { key: 'reports', tab: 'tab-reports', name: '報表與文件下載', icon: '📄', group: '校務管理', desc: '公告、表單、活動資料下載' },
     { key: 'rent', tab: 'tab-rent', name: '教室與櫃子租借', icon: '🔑', group: '校園生活', desc: '線上看空教室、點格子租櫃子', staff: { name: '教室借用', desc: '線上看空教室、借教室' } },
     { key: 'events', tab: 'tab-events', name: '活動報名', icon: '🎉', group: '校園生活', desc: '線上報名校園活動，查看我的報名與通知狀態' },
     { key: 'map', tab: 'tab-map', name: '校園地圖與老師辦公室', icon: '🗺️', group: '校園生活', desc: '找教室、看老師現在有沒有課、查教師專長與專題指導' },
     { key: 'traffic', tab: 'tab-traffic', name: '天氣與交通', icon: '🚌', group: '校園生活', desc: '目前天氣、預報與上學路線', staff: false },
     { key: 'links', tab: 'tab-links', name: '常用系統', icon: '🔗', group: '校園生活', desc: '直接連到要用的系統', staff: false },
-    { key: 'notices', tab: 'tab-notices', name: '班級通知', icon: '📣', group: '社群', desc: '導師、任課老師發給你的通知', staff: { group: '學習', desc: '發給導師班、課程廣播；行政人員可廣播科系、年級、全校' } },
-    { key: 'meetings', tab: 'tab-meetings', name: '線上會議', icon: '🎥', group: '社群', desc: '開視訊會議、邀請同學老師、用邀請碼加入' },
+    { key: 'notif-center', tab: 'tab-notifcenter', name: '通知中心', icon: '🔔', group: '互動服務', desc: '申請進度、留言、截止提醒，可篩選、設定要收哪些', onlyRoles: ['學生', '家長', ...STAFF_ROLE_LIST] },
+    { key: 'insights', tab: 'tab-insights', name: '校務統計與決策建議', icon: '📊', group: '校務管理', desc: '申請件數、審核天數、退件原因、滿意度，附改善建議', onlyRoles: STAFF_ROLE_LIST },
+    { key: 'notices', tab: 'tab-notices', name: '班級通知', icon: '📣', group: '互動服務', desc: '導師、任課老師發給你的通知', staff: { desc: '發給導師班、課程廣播；行政人員可廣播科系、年級、全校' } },
+    { key: 'meetings', tab: 'tab-meetings', name: '線上會議', icon: '🎥', group: '互動服務', desc: '開視訊會議、邀請同學老師、用邀請碼加入' },
 ];
 // staff：老師、行政人員、管理員登入時的顯示方式
 //   false              → 學生專用，不顯示
@@ -64,14 +68,17 @@ function paintLineIcons(root = document) {
 
 // 「全部功能」頁的小標題 (沒列到的功能放在該大類的「其他」)
 const FEATURE_SUBGROUPS = {
-    'my-schedule': '課表與導師班', 'my-class': '課表與導師班', 'class-attendance': '導師班', 'counseling': '導師班',
-    course: '修課與畢業', 'course-plan': '修課與畢業', graduation: '修課與畢業', retake: '修課與畢業', warning: '修課與畢業',
-    certs: '成果與操行', conduct: '成果與操行', notices: '通知',
+    'notif-center': '通知', notices: '通知', meetings: '溝通',
+    insights: '統計與決策',
     assistant: '找資料、辦申請', checklist: '找資料、辦申請', scholarship: '找資料、辦申請', 'low-income': '找資料、辦申請', services: '找資料、辦申請',
     calendar: '日程與文件', reports: '日程與文件',
+    'my-schedule': '課表與導師班', 'my-class': '課表與導師班', 'class-attendance': '導師班', 'counseling': '導師班',
+    course: '修課與畢業', 'course-plan': '修課與畢業', graduation: '修課與畢業', retake: '修課與畢業', warning: '修課與畢業',
+    certs: '成果與操行', conduct: '成果與操行',
     rent: '空間與地圖', map: '空間與地圖', events: '活動與生活', traffic: '活動與生活', links: '活動與生活',
-    meetings: '通知與會議',
 };
+// 每個模組的一句話 (全部功能頁標題下方)
+const FEATURE_GROUP_DESC = { '互動服務': '通知、溝通、回饋', '校務管理': '申辦、統計、分析與決策', '個人學習': '修課、成績與學習進度', '校園生活': '空間、活動與交通' };
 
 const HOME_TAB = 'tab-home';
 const tabLoaders = {};          // 分頁第一次打開時要執行的載入函式 (campus-features.js 註冊)
@@ -231,12 +238,13 @@ function renderNav() {
                 <div class="border-b border-slate-100 last:border-0">
                     <button type="button" data-group="${g}" onclick="toggleMobileGroup('${g}')" aria-expanded="false"
                         class="mobile-group-toggle w-full flex items-center justify-between px-2 py-2.5 text-left">
-                        <span class="text-sm font-bold text-slate-900">${g}</span>
+                        <span class="text-sm font-bold text-slate-900">${g}${FEATURE_GROUP_DESC[g] ? `<span class="ml-2 text-xs font-normal text-slate-500">${FEATURE_GROUP_DESC[g]}</span>` : ''}</span>
                         <span class="mobile-group-chevron text-slate-600 transition-transform">▾</span>
                     </button>
                     <div class="mobile-group-body hidden grid grid-cols-1 gap-0.5 pb-2">
                         ${FEATURES.filter(f => f.group === g).map(f => `<button type="button" class="mega-link text-sm" data-tab="${f.tab}" onclick="switchTab('${f.tab}')">${f.icon} ${escapeHtml(menuName(f))}</button>`).join('')}
-                        ${g === '學習' && currentUser.role === '學生' ? `<a class="mega-link text-sm" href="${STUDENT_MOODLE_URL}" target="_blank" rel="noopener noreferrer">💻 Moodle 數位學習 ↗</a>` : ''}
+                        ${g === '個人學習' && currentUser.role === '學生' ? `<a class="mega-link text-sm" href="${STUDENT_MOODLE_URL}" target="_blank" rel="noopener noreferrer">💻 Moodle 數位學習 ↗</a>` : ''}
+                        ${g === '互動服務' ? `<button type="button" class="mega-link text-sm" onclick="toggleMobileMenu(false); openIssueReport()">📮 問題反映</button>` : ''}
                     </div>
                 </div>`).join('')}
         </div>
@@ -250,7 +258,7 @@ function renderNav() {
     renderAllServices();
     paintLineIcons();
 
-    const cols = [['學習', '校務'], ['校園生活'], ['社群']];
+    const cols = [['互動服務', '校務管理'], ['個人學習'], ['校園生活']];
     cols.forEach((groups, i) => {
         document.getElementById(`footerCol${i + 1}`).innerHTML = groups.map(g => `
             <div class="font-bold mb-1">${g}</div>
@@ -270,7 +278,7 @@ function openMegaPanel(group) {
                     <span class="text-2xl">${f.icon}</span>
                     <span><span class="block font-semibold text-sm">${escapeHtml(menuName(f))}</span><span class="block text-[11px] text-slate-500">${escapeHtml(f.desc)}</span></span>
                 </button>`).join('')}
-            ${group === '學習' && currentUser.role === '學生' ? `<a class="mega-link text-left" href="${STUDENT_MOODLE_URL}" target="_blank" rel="noopener noreferrer"><span class="text-2xl">💻</span><span><span class="block font-semibold text-sm">Moodle 數位學習 ↗</span><span class="block text-[11px] text-slate-500">前往課程教材與線上作業</span></span></a>` : ''}
+            ${group === '個人學習' && currentUser.role === '學生' ? `<a class="mega-link text-left" href="${STUDENT_MOODLE_URL}" target="_blank" rel="noopener noreferrer"><span class="text-2xl">💻</span><span><span class="block font-semibold text-sm">Moodle 數位學習 ↗</span><span class="block text-[11px] text-slate-500">前往課程教材與線上作業</span></span></a>` : ''}
         </div>`;
     panel.classList.remove('hidden');
     document.querySelectorAll('#megaNav [data-group]').forEach(b => {
@@ -362,13 +370,14 @@ function renderAllServices() {
         const subs = [...new Set(items.map(f => FEATURE_SUBGROUPS[f.key] || '其他'))];
         return `
             <section class="bg-white rounded border border-slate-200 p-4 space-y-3">
-                <h3 class="font-bold text-ukn-900 border-b border-slate-200 pb-2">${escapeHtml(g)}</h3>
+                <h3 class="font-bold text-ukn-900 border-b border-slate-200 pb-2 flex flex-wrap items-baseline gap-x-2">${escapeHtml(g)}${FEATURE_GROUP_DESC[g] ? `<span class="text-xs font-normal text-slate-500">${escapeHtml(FEATURE_GROUP_DESC[g])}</span>` : ''}</h3>
                 ${subs.map(sub => `
                     <div>
                         <h4 class="text-xs font-semibold text-slate-600 mb-1">${escapeHtml(sub)}</h4>
                         <div class="grid grid-cols-2 gap-x-3">${items.filter(f => (FEATURE_SUBGROUPS[f.key] || '其他') === sub).map(link).join('')}</div>
                     </div>`).join('')}
-                ${g === '學習' && currentUser.role === '學生' ? `<a href="${STUDENT_MOODLE_URL}" target="_blank" rel="noopener noreferrer" class="block text-sm text-slate-800 hover:text-ukn-800 hover:underline">Moodle 數位學習 ↗</a>` : ''}
+                ${g === '個人學習' && currentUser.role === '學生' ? `<a href="${STUDENT_MOODLE_URL}" target="_blank" rel="noopener noreferrer" class="block text-sm text-slate-800 hover:text-ukn-800 hover:underline">Moodle 數位學習 ↗</a>` : ''}
+                ${g === '互動服務' ? `<div><h4 class="text-xs font-semibold text-slate-600 mb-1">回饋</h4><button type="button" onclick="openIssueReport()" class="text-left text-sm text-slate-800 hover:text-ukn-800 hover:underline py-1 pl-8">問題反映</button></div>` : ''}
             </section>`;
     });
     cards.push(`
@@ -419,7 +428,7 @@ function switchTab(tabId, { updateHash = true, skipScroll = false } = {}) {
         history.replaceState(null, '', f ? `#${f.key}` : location.pathname);
     }
     document.title = `校園智慧官網｜${featureByTab(tabId)?.name || (tabId === 'tab-allservices' ? '全部功能' : '首頁')} - 康寧大學 ${typeof siteName === 'function' ? siteName() : '學生學習與校務服務系統'}`;
-    if (tabLoaders[tabId] && (!loadedTabs.has(tabId) || ['tab-home', 'tab-counseling', 'tab-notices', 'tab-classattend', 'tab-meetings', 'tab-lowincome'].includes(tabId))) {
+    if (tabLoaders[tabId] && (!loadedTabs.has(tabId) || ['tab-home', 'tab-counseling', 'tab-notices', 'tab-classattend', 'tab-meetings', 'tab-lowincome', 'tab-notifcenter', 'tab-insights'].includes(tabId))) {
         loadedTabs.add(tabId);
         Promise.resolve(tabLoaders[tabId]()).catch(err => console.error(err));
     }

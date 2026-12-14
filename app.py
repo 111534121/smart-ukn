@@ -5512,6 +5512,24 @@ def _notify_scholarship_result(student_id, subject):
     except Exception:
         return False
 
+# ①互動服務：伺服器端通知中心、申請內留言串、滿意度回饋 (interaction 套件)
+import interaction
+import insights
+from campus import issue_reports as _issue_reports
+
+interaction.init_app(app, SimpleNamespace(
+    # 學生的截止提醒：首頁重要期限＋校曆 (跟智慧搜尋的相關期限同一份)
+    load_deadlines=lambda: load_dates_for_assistant() if session.get("role") == "學生" else [],
+))
+
+# ②校務管理：統計儀表板、決策建議、CSV 匯出 (insights 套件)
+insights.init_app(app, SimpleNamespace(
+    load_applications=lambda: applications.load_applications(),
+    load_scholarship_apps=lambda: scholarship_apply.load_applications(),
+    load_issues=lambda: _issue_reports.all_reports(),
+    load_student=_load_student_info,
+))
+
 # 功能對照表 /admin/feature-map (devmap 套件)：學生功能 → API → 程式碼行號 → XAMPP 資料表
 import devmap
 

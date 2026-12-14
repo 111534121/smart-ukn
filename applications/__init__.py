@@ -193,8 +193,10 @@ DEMO_APPLICATIONS = [
 
 
 def init_app(app, app_deps):
+    import interaction
     import secure_docs
     secure_docs.register_context("application", lambda app_id: _viewer_for(app_id), lambda app_id: _reviewer_for(app_id))
+    interaction.register_thread("application", _thread_info, _reviewer_for)
     deps.__dict__.update(app_deps.__dict__)
     if not getattr(deps, "upload_dir", None):
         deps.upload_dir = os.path.join(ROOT, "data", "application_uploads")
@@ -386,7 +388,13 @@ def describe(app, student=None):
         "can_review": can_review(app, (student or {}).get("class_name")),
         "finished_at": finished_at, "keep_until": keep_until.isoformat() if keep_until else None,
         "keep_days_left": (keep_until - datetime.now().date()).days if keep_until else None,
+        "thread": _thread_flags(app["id"]),
     }
+
+
+def _thread_flags(app_id):
+    import interaction
+    return interaction.thread_flags("application", app_id)
 
 
 # ---------- 保存期限：完成 (或退回、撤回) 後保留三個月 ----------
@@ -604,7 +612,56 @@ def insert_application(student_id, item_id, code, business_name, fields, stages)
                                   "current_stage": 1, "status": STATUS_RUNNING, "history": history,
                                   "submitted_at": now, "updated_at": now})
     deps.write_audit_log("online_applications", app_id, "新增", after={"item_id": item_id, "form_code": code, "status": STATUS_RUNNING})
+    _notify_submitted(app_id)
     return app_id
+
+
+# ---------- ①互動服務：留言串、通知 (interaction 套件) ----------
+
+def stage_targets(app, stage_index, class_name=None):
+    """這一關由誰審 → 通知對象：導師／任課老師關卡通知該班導師，處室關卡通知行政人員"""
+    if not 0 < stage_index < len(app["stages"]) - 1:
+        return []
+    role = app["stages"][stage_index].get("role")
+    if role == "老師":
+        if class_name is None:
+            class_name = (deps.load_student(app["student_id"]) or {}).get("class_name")
+        return [{"role": "老師", "class": class_name}] if class_name else []
+    return [{"role": "行政人員"}] if role in ("行政人員", "教職員") else []
+
+
+def _office_of(app):
+    tpl = FORMS.get(app.get("form_code") or "") or {}
+    offices = [st["name"] for st in app["stages"][1:-1] if st.get("role") in ("行政人員", "教職員")]
+    return tpl.get("office") if tpl.get("office") and tpl.get("office") != "各承辦單位" else (offices[0] if offices else "導師／科辦")
+
+
+def _thread_info(app_id):
+    app = get_application(app_id)
+    if not app:
+        return None
+    student = deps.load_student(app["student_id"]) or {}
+    reviewers = []
+    for i in range(1, len(app["stages"]) - 1):
+        for t in stage_targets(app, i, student.get("class_name")):
+            if t not in reviewers:
+                reviewers.append(t)
+    return {"student_id": app["student_id"], "title": app["business_name"], "status": app["status"],
+            "finished": app["status"] in (STATUS_DONE, STATUS_REJECTED), "reviewers": reviewers,
+            "link": {"tab": "tab-checklist", "scrollTo": f"online-app-{app['id']}"}, "type": app["business_name"],
+            "office": _office_of(app), "class": student.get("class_name") or ""}
+
+
+def _notify_submitted(app_id):
+    import interaction
+    app = get_application(app_id)
+    if not app:
+        return
+    link = {"tab": "tab-checklist", "scrollTo": f"online-app-{app_id}"}
+    interaction.push([interaction.student_target(app["student_id"])], "application", f"已送出：{app['business_name']}",
+                     f"下一關：{app['stages'][1]['name']}", link, f"application:{app_id}", actor="system")
+    interaction.push(stage_targets(app, 1), "application", f"新申請待審：{app['business_name']}",
+                     f"申請編號 #{app_id}", {"tab": "tab-checklist"}, f"application:{app_id}")
 
 
 # ---------- 學生：上傳自己的申請表，選申請種類，關卡由系統排好 ----------
@@ -1021,6 +1078,8 @@ def review_application(app_id):
         return _error("action 須為 approve 或 reject")
     if action == "reject" and not note:
         return _error("退回請寫原因，讓學生知道要怎麼補件")
+    import interaction
+    tag = interaction.classify_reason(note, data.get("tag")) if action == "reject" else None
 
     current = app["current_stage"]
     last_signer = len(app["stages"]) - 2
@@ -1030,6 +1089,8 @@ def review_application(app_id):
         stage, status = current, STATUS_REJECTED
     signer, at = session.get("full_name", "") or session.get("username", ""), _now()
     entry = {"stage": current, "action": "核准" if action == "approve" else "退回", "by": signer, "note": note, "at": at}
+    if tag:
+        entry["tag"] = tag  # 退件原因分類 (②統計前 5 名)
     if action == "approve":
         entry["stamp"] = make_stamp(app, current, signer, at)  # 核准才蓋章，退回不蓋
     history = app["history"] + [entry]
@@ -1040,6 +1101,7 @@ def review_application(app_id):
     notified = False
     if status in (STATUS_DONE, STATUS_REJECTED):
         notified = deps.notify_student(app["student_id"], f"【康寧大學】線上申辦「{app['business_name']}」{status}")
+    _notify_reviewed(app, action, stage, status, note, tag, student)
     if status == STATUS_DONE:
         message = f"已蓋章（驗證碼 {entry['stamp']['code']}），各關都蓋完，整張申請完成"
     elif status == STATUS_REJECTED:
@@ -1050,6 +1112,24 @@ def review_application(app_id):
     if notified:
         message += "，已通知學生"
     return jsonify({"status": "success", "message": message, "data": describe(get_application(app_id), student)}), 200
+
+
+def _notify_reviewed(app, action, stage, status, note, tag, student):
+    import interaction
+    info = _thread_info(app["id"])
+    link = info["link"]
+    me = interaction.student_target(app["student_id"])
+    if action == "reject":
+        interaction.record_rejection("application", app["id"], info, note, tag)
+        interaction.push([me], "application", f"被退件：{app['business_name']}", f"原因：{note}", link, f"application:{app['id']}")
+    elif status == STATUS_DONE:
+        interaction.push([me], "application", f"已核准：{app['business_name']}", "各關都蓋好章了，歡迎給這次申請一個評分", link,
+                         f"application:{app['id']}")
+    else:
+        interaction.push([me], "application", f"{app['stages'][stage - 1]['name']}已核准：{app['business_name']}",
+                         f"送交下一關「{app['stages'][stage]['name']}」", link, f"application:{app['id']}")
+        interaction.push(stage_targets(app, stage, (student or {}).get("class_name")), "application",
+                         f"新申請待審：{app['business_name']}", f"申請編號 #{app['id']}", {"tab": "tab-checklist"}, f"application:{app['id']}")
 
 
 # ---------- 蓋好章的申請表與查驗 ----------

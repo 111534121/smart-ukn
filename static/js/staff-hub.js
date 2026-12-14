@@ -311,6 +311,7 @@
                         <div class="flex flex-wrap items-center gap-1.5">${stepsHtml}</div>
                         ${fieldsHtml}
                         ${filesHtml}
+                        ${a.thread && window.Interaction ? `<div class="flex flex-wrap items-center gap-2">${Interaction.threadButton('application', a.id, a.thread, a.business_name)}</div>` : ''}
                         ${actionsHtml}
                     </div>`;
             }).join('');
@@ -322,17 +323,18 @@
     async function reviewStaffApp(id, action) {
         const noteEl = document.getElementById(`appNote-${id}`);
         let note = (noteEl?.value || '').trim();
-        if (action === 'reject' && !note) {
-            const prompted = prompt('請填寫退回原因（學生會看到這則補件說明）：');
-            if (prompted === null) return;
-            note = prompted.trim();
-            if (!note) { _toast('退回請填寫原因', 'error'); return; }
+        let tag = null;
+        if (action === 'reject') {
+            // 退件：選原因分類＋寫原因，原因自動成為留言串的一則留言 (②統計退件原因前 5 名)
+            const picked = await Interaction.askReject(`申請 #${id}`, note);
+            if (!picked) return;
+            ({ note, tag } = picked);
         }
         try {
             const res = await _jsonApi(`/api/applications/${id}/review`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action, note })
+                body: JSON.stringify({ action, note, tag })
             });
             _toast(res.message || '已完成審核');
             await loadStaffApps();
@@ -397,6 +399,7 @@
                             ${certLink}
                         </div>
                         ${filesHtml}
+                        ${a.thread && window.Interaction ? `<div class="flex flex-wrap items-center gap-2">${Interaction.threadButton('scholarship', a.id, a.thread, a.scholarship_name)}</div>` : ''}
                         ${actionsHtml}
                     </div>`;
             }).join('');
@@ -408,17 +411,17 @@
     async function reviewStaffScholarship(id, action) {
         const noteEl = document.getElementById(`schNote-${id}`);
         let note = (noteEl?.value || '').trim();
-        if (action === 'reject' && !note) {
-            const prompted = prompt('請填寫退回原因：');
-            if (prompted === null) return;
-            note = prompted.trim();
-            if (!note) { _toast('退回請填寫原因', 'error'); return; }
+        let tag = null;
+        if (action === 'reject') {
+            const picked = await Interaction.askReject(`獎助學金申請 #${id}`, note);
+            if (!picked) return;
+            ({ note, tag } = picked);
         }
         try {
             const res = await _jsonApi(`/api/admin/scholarship-applications/${id}/review`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action, note })
+                body: JSON.stringify({ action, note, tag })
             });
             _toast(res.message || '獎助學金審核完成');
             await loadStaffScholarships();

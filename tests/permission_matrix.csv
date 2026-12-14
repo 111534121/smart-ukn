@@ -434,3 +434,12 @@ GET,/api/admin/secure-docs/access-log,/api/admin/secure-docs/access-log,,原件�
 POST,/api/scholarships/<int:sch_id>/draft/secure-docs,/api/scholarships/10/draft/secure-docs,{},把遮蔽好的證件放進獎學金暫存,401,403,OK,403,403,403,403,只有學生本人
 GET,/api/applications/low-income/config,/api/applications/low-income/config,,低收入戶減免申請設定與我的申請,OK,OK,OK,OK,OK,OK,OK,未登入只回表單設定；學生、家長才附自己的申請
 POST,/api/applications/low-income,/api/applications/low-income,{},送出低收入戶減免申請,401,403,OK,403,403,403,403,只有學生本人；證明文件自動遮蔽、原件加密
+GET,/api/notifications,/api/notifications,,通知中心清單與未讀數,401,OK,OK,OK,OK,OK,OK,只回自己的通知 (依身分、班級、帳號比對)
+POST,/api/notifications/read,/api/notifications/read,{},通知標為已讀,401,OK,OK,OK,OK,OK,OK,只記錄在自己帳號
+GET,/api/notifications/prefs,/api/notifications/prefs,,通知類型偏好,401,OK,OK,OK,OK,OK,OK,只讀自己的設定
+PUT,/api/notifications/prefs,/api/notifications/prefs,{},修改通知類型偏好,401,OK,OK,OK,OK,OK,OK,只改自己的設定；未知類型 400
+GET,/api/threads/<kind>/<int:ref_id>,/api/threads/application/1,,申請留言串,401,OK,OK,OK,OK,OK,OK,只有申請人與負責審核者看得到，其他人一律 404 (不透露申請存在)
+POST,/api/threads/<kind>/<int:ref_id>/comments,/api/threads/application/1/comments,{},申請留言,401,OK,OK,OK,OK,OK,OK,只有申請人與負責審核者能留言，其他人 404；空白、超過 500 字 400
+POST,/api/threads/<kind>/<int:ref_id>/rating,/api/threads/application/1/rating,{},申請完成後滿意度評分,401,OK,OK,OK,403,OK,OK,只有申請人本人、申請結束後、每張一次；審核者 403、其他人 404
+GET,/api/insights/summary,/api/insights/summary,,校務統計與決策建議,401,403,403,403,OK,OK,OK,老師只看導師班、行政人員只看自己單位、系統管理員看全校
+GET,/api/insights/export.csv,/api/insights/export.csv,,校務統計匯出 CSV,401,403,403,403,OK,OK,OK,範圍同統計頁；UTF-8 含 BOM

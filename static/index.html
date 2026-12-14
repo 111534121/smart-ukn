@@ -667,6 +667,7 @@
                                 </div>
                             </div>
 
+                            <div id="notificationFilters" class="hidden flex gap-1.5 overflow-x-auto px-3 py-2 border-b border-slate-100 bg-slate-50"></div>
                             <!-- 通知清單 -->
                             <div id="notificationList"
                                 class="max-h-[360px] overflow-y-auto divide-y divide-slate-100 text-xs">
@@ -675,9 +676,9 @@
 
                             <!-- 底部查看更多 -->
                             <div class="p-2.5 bg-slate-50 border-t border-slate-100 text-center">
-                                <button onclick="switchTab('tab-calendar'); closeNotificationMenu();"
+                                <button onclick="switchTab(isLoggedIn() ? 'tab-notifcenter' : 'tab-calendar'); closeNotificationMenu();"
                                     class="text-xs text-ukn-700 hover:text-ukn-900 font-semibold flex items-center justify-center gap-1 w-full cursor-pointer">
-                                    <span>查看學期重要校曆日程 ➔</span>
+                                    <span>全部通知與設定 ➔</span>
                                 </button>
                             </div>
                         </div>
@@ -2158,6 +2159,22 @@
         </div>
 
         <!-- 線上會議 (meetings.js) -->
+        <!-- ①互動服務：通知中心 (interaction.js) -->
+        <div id="tab-notifcenter" class="tab-content hidden space-y-4">
+            <section class="bg-white rounded border border-slate-200 p-4 sm:p-6 space-y-3 min-w-0">
+                <h2 class="ukn-title text-xl font-bold text-slate-900">通知中心</h2>
+                <div id="notifCenterBody" class="space-y-3 min-w-0"></div>
+            </section>
+        </div>
+
+        <!-- ②校務管理：統計與決策建議 (insights.js；老師、行政人員) -->
+        <div id="tab-insights" class="tab-content hidden space-y-4">
+            <section class="bg-white rounded border border-slate-200 p-4 sm:p-6 space-y-3 min-w-0">
+                <h2 class="ukn-title text-xl font-bold text-slate-900">校務統計與決策建議</h2>
+                <div id="insightsBody" class="min-w-0"></div>
+            </section>
+        </div>
+
         <div id="tab-meetings" class="tab-content hidden space-y-6">
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <div class="border-b border-slate-100 pb-3 flex flex-wrap items-end justify-between gap-3">
@@ -2324,6 +2341,8 @@
             loadAppReview();
             loadOnlineApps();
             if (typeof loadMyIssueReports === 'function') loadMyIssueReports().then(renderNotifications);
+            refreshServerNotifications();
+            setInterval(refreshServerNotifications, 90000);
             loadCalendarNow();
             await loadChecklists();
             await loadCalendarWeek();
@@ -3558,6 +3577,40 @@
             scholarship: 'bg-emerald-50 text-emerald-700 border-emerald-200'
         };
         let systemNotifications = [];
+        // ①互動服務：每則通知的類型 (篩選、設定要收哪些用)；伺服器端通知 (interaction.js) 本身就帶 type
+        const NOTIF_TYPE_BY_PREFIX = [['notice-', 'announcement'], ['ann-', 'announcement'], ['hw-', 'assignment'], ['sch-', 'deadline'],
+            ['schfav-', 'deadline'], ['cal-', 'deadline'], ['leave-', 'application'], ['issue-', 'feedback']];
+        const NOTIF_TYPE_ICON = { application: '📋', comment: '💬', deadline: '⏰', feedback: '📮', announcement: '📢', assignment: '📝', other: '🔔' };
+        let notifFilterType = '';
+        function notifTypeOf(n) {
+            return n.type || (NOTIF_TYPE_BY_PREFIX.find(([p]) => n.id.startsWith(p)) || [])[1] || 'other';
+        }
+        function serverNotifReady() { return typeof Interaction !== 'undefined' && Interaction.server.loaded; }
+        async function refreshServerNotifications() {
+            if (typeof Interaction === 'undefined' || !isLoggedIn()) return;
+            await Interaction.loadServer();
+            renderNotifications();
+            if (currentTabId === 'tab-notifcenter') Interaction.renderCenter(document.getElementById('notifCenterBody'));
+        }
+        function serverNotifItems() {
+            if (!serverNotifReady()) return [];
+            return Interaction.server.items.map(n => ({
+                id: n.id, type: n.type, icon: NOTIF_TYPE_ICON[n.type] || '🔔',
+                level: n.type === 'deadline' ? (n.days_left <= 1 ? 'urgent' : 'warning') : /被退件|待補件/.test(n.title) ? 'warning' : 'info',
+                pin: n.type === 'comment' || /被退件|待補件/.test(n.title) ? 'application' : 'normal',
+                title: n.title, desc: n.body, time: n.type === 'deadline' ? (n.days_left === 0 ? '今天' : `剩 ${n.days_left} 天`) : relativeDayLabel(n.at),
+                tab: n.link && n.link.tab, scrollTo: n.link && n.link.scrollTo
+            }));
+        }
+        // 頁首鈴鐺、通知中心頁共用：全部通知 (含已讀狀態，依個人設定過濾掉不想收的類型)
+        function collectAllNotifications() {
+            const localRead = loadReadNotifIds();
+            const serverRead = serverNotifReady() ? Interaction.server.readIds : new Set();
+            const prefs = serverNotifReady() ? Interaction.server.prefs : {};
+            return [...serverNotifItems(), ...buildNotifications()]
+                .map(n => ({ ...n, type: notifTypeOf(n), isRead: localRead.has(n.id) || serverRead.has(n.id) }))
+                .filter(n => prefs[n.type] !== false);
+        }
 
         // 已讀的通知 id 依學號存在瀏覽器，重新整理後仍保留
         function notifReadKey() {
@@ -3719,7 +3772,7 @@
                 });
             });
             // 行事曆：7 天內截止的進行中事項 (例如受理棄選)；有對應申辦流程就直接跳過去
-            (notifSources.calendar || []).filter(e => e.days_left != null && e.days_left <= NOTIF_CALENDAR_DAYS).forEach(e => {
+            (notifSources.calendar || []).filter(e => e.days_left != null && e.days_left > 3 && e.days_left <= NOTIF_CALENDAR_DAYS).forEach(e => {
                 list.push({
                     id: `cal-${e.id}-${e.days_left <= 3 ? 'due' : 'week'}`, level: e.days_left <= 3 ? 'urgent' : 'warning', icon: '📅',
                     title: `即將截止：${e.event_name}`, desc: `行事曆期限${e.end_date ? `：${e.end_date.slice(5).replace('-', '/')} 截止` : ''}`,
@@ -3735,17 +3788,7 @@
                     title: r.title, desc: r.body, time: '本學期', tab: 'tab-retake', url: r.link
                 });
             });
-            // 線上申請 (applications.js 每 2 分鐘更新)：14 天內「全部蓋完章」或「被退回」的申請；id 帶狀態，退回後重送再完成會是新的一則
-            (notifSources.applications || []).filter(a => (a.status === '已完成' || a.status === '已退回')
-                && a.updated_at && daysAgo(a.updated_at) <= NOTIF_APP_DAYS).forEach(a => {
-                const done = a.status === '已完成';
-                list.push({
-                    id: `app-${a.id}-${a.status}`, level: done ? 'info' : 'warning', pin: 'application', icon: done ? '✅' : '↩️',
-                    title: done ? `申請已完成：${a.business_name}` : `申請被退回：${a.business_name}`,
-                    desc: done ? `各關都蓋好章了（共 ${a.stamp_count} 個章），可以列印蓋章申請表。` : a.summary,
-                    time: relativeDayLabel(a.updated_at), tab: 'tab-checklist', scrollTo: `online-app-${a.id}`
-                });
-            });
+            // 線上申請的送出、核准、退件、待補件、新留言：改由伺服器端通知 (interaction 套件，serverNotifItems) 發，換電腦也看得到
             // 線上會議 (meetings.js 每 2 分鐘更新)：別人邀請我、還沒結束的會議；快開始時 id 改變再提醒一次
             const meet = notifSources.meetings;
             if (meet) {
@@ -3760,16 +3803,7 @@
                     });
                 });
             }
-            // 自己按「問題反映」回報過、管理員已處理完的 (issue-report.js)
-            if (typeof issueReportsMine !== 'undefined') {
-                issueReportsMine.filter(r => r.status === '已處理').slice(0, 5).forEach(r => {
-                    list.push({
-                        id: `issue-${r.id}-done`, level: 'info', icon: '✅', title: `你反映的問題已處理：${r.kind}`,
-                        desc: r.admin_note ? `回覆：${r.admin_note.slice(0, 80)}` : `「${(r.description || '').slice(0, 40)}」已處理完成，謝謝你的回報。`,
-                        time: relativeDayLabel((r.updated_at || r.created_at || '').slice(0, 10))
-                    });
-                });
-            }
+            // 問題反映的回覆：伺服器端通知 (類型「問題反映」)
             return list.sort((a, b) =>
                 (NOTIF_PIN_ORDER[a.pin] ?? NOTIF_PIN_ORDER.normal) - (NOTIF_PIN_ORDER[b.pin] ?? NOTIF_PIN_ORDER.normal)
                 || NOTIF_LEVEL_ORDER[a.level] - NOTIF_LEVEL_ORDER[b.level]);
@@ -3781,9 +3815,12 @@
             const unreadCountText = document.getElementById('unreadCountText');
             if (!listEl) return;
 
-            const readIds = loadReadNotifIds();
-            systemNotifications = buildNotifications().map(n => ({ ...n, isRead: readIds.has(n.id) }));
+            systemNotifications = collectAllNotifications().sort((a, b) =>
+                (NOTIF_PIN_ORDER[a.pin] ?? NOTIF_PIN_ORDER.normal) - (NOTIF_PIN_ORDER[b.pin] ?? NOTIF_PIN_ORDER.normal)
+                || NOTIF_LEVEL_ORDER[a.level] - NOTIF_LEVEL_ORDER[b.level]);
             const unreadCount = systemNotifications.filter(n => !n.isRead).length;
+            paintNotifFilters();
+            const shown = systemNotifications.filter(n => !notifFilterType || n.type === notifFilterType);
 
             if (badgeEl) {
                 badgeEl.textContent = unreadCount > 9 ? '9+' : unreadCount;
@@ -3791,7 +3828,11 @@
             }
             if (unreadCountText) unreadCountText.textContent = unreadCount ? `${unreadCount} 則未讀` : '已無未讀通知';
 
-            if (systemNotifications.length === 0) {
+            if (shown.length === 0 && notifFilterType) {
+                listEl.innerHTML = '<div class="p-6 text-center text-slate-400">這個類型沒有通知</div>';
+                return;
+            }
+            if (shown.length === 0) {
                 const text = isStudentLoggedIn() ? '目前沒有需要處理的事項 👍' : '登入學生帳號後，這裡會提醒作業、公告、缺曠與獎學金';
                 listEl.innerHTML = `
                     <div class="p-8 text-center text-slate-400">
@@ -3803,7 +3844,7 @@
             }
 
             // 紅點位置固定保留 (已讀時 invisible)，讓右側時間欄對齊
-            listEl.innerHTML = systemNotifications.map(n => `
+            listEl.innerHTML = shown.map(n => `
                 <div onclick="handleNotificationClick('${escapeHtml(n.id)}')" class="p-3 hover:bg-slate-50 transition cursor-pointer flex items-start gap-3 ${n.isRead ? 'opacity-70 bg-white' : 'bg-ukn-50/40 font-medium'}">
                     <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${NOTIF_STYLES[n.style || n.level]} text-sm">
                         ${n.icon}
@@ -3818,6 +3859,21 @@
                     <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0 mt-1.5 shadow-sm ${n.isRead ? 'invisible' : ''}"></span>
                 </div>
             `).join('');
+        }
+
+        // 鈴鐺選單上方的類型篩選 (只列出目前有通知的類型)
+        function paintNotifFilters() {
+            const bar = document.getElementById('notificationFilters');
+            if (!bar) return;
+            const types = typeof Interaction !== 'undefined' ? Interaction.server.types : {};
+            const present = [...new Set(systemNotifications.map(n => n.type))];
+            if (notifFilterType && !present.includes(notifFilterType)) notifFilterType = '';
+            const chip = (t, label) => {
+                const unread = systemNotifications.filter(n => (!t || n.type === t) && !n.isRead).length;
+                return `<button type="button" onclick="event.stopPropagation(); notifFilterType='${t}'; renderNotifications()" class="shrink-0 text-[11px] rounded-full border px-2 py-0.5 whitespace-nowrap ${notifFilterType === t ? 'bg-ukn-800 border-ukn-800 text-white' : 'border-slate-300 text-slate-600 bg-white'}">${escapeHtml(label)}${unread ? ` ${unread}` : ''}</button>`;
+            };
+            bar.innerHTML = present.length > 1 ? chip('', '全部') + present.map(t => chip(t, types[t] || '其他')).join('') : '';
+            bar.classList.toggle('hidden', present.length <= 1);
         }
 
         function toggleNotificationMenu(e) {
@@ -3849,6 +3905,7 @@
             const readIds = loadReadNotifIds();
             readIds.add(id);
             saveReadNotifIds(readIds);
+            if (serverNotifReady()) Interaction.markRead([id]);  // 已讀跟著帳號走
             renderNotifications();
             closeNotificationMenu();
             openNotifTarget(notif);
@@ -3894,10 +3951,11 @@
             } catch (e) { console.error(e); }
         }
 
-        function markAllNotificationsRead() {
+        async function markAllNotificationsRead() {
             const readIds = loadReadNotifIds();
             systemNotifications.forEach(n => readIds.add(n.id));
             saveReadNotifIds(readIds);
+            if (serverNotifReady()) await Interaction.markAll(systemNotifications.map(n => n.id));
             renderNotifications();
         }
 
@@ -4828,22 +4886,24 @@
         // 分頁切換 switchTab()：見 campus-shell.js (同步網址 #hash、選單反白、分頁第一次打開時才載入資料)
     </script>
     <script src="/js/field-validate.js"></script>
-    <script src="/js/campus-shell.js?v=20261214-lowinc"></script>
+    <script src="/js/campus-shell.js?v=20261214-modules"></script>
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=53"></script>
     <script src="/js/campus-features.js?v=20261213-night4"></script>
     <script src="/js/secure-docs.js?v=20261214-2"></script>
-    <script src="/js/campus-life.js?v=20261214-secure"></script>
+    <script src="/js/interaction.js?v=20261214-1"></script>
+    <script src="/js/insights.js?v=20261214-1"></script>
+    <script src="/js/campus-life.js?v=20261214-modules"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
-    <script src="/js/applications.js?v=20261214-lowinc"></script>
+    <script src="/js/applications.js?v=20261214-modules"></script>
     <script src="/js/conduct.js?v=20261203-rules"></script>
     <script src="/js/retake.js?v=20261109"></script>
     <script src="/js/forms-finder.js?v=20261212"></script>
     <script src="/js/meetings.js?v=20261029b"></script>
     <script src="/js/assistant.js?v=20261214-hl"></script>
-    <script src="/js/tour.js?v=20261214-nohomesvc"></script>
-    <script src="/js/issue-report.js?v=20261212"></script>
+    <script src="/js/tour.js?v=20261214-modules"></script>
+    <script src="/js/issue-report.js?v=20261214-url"></script>
     <script src="/js/week-schedule.js?v=20261213-sat"></script>
     <script src="/js/anniversary.js"></script>
     <script>

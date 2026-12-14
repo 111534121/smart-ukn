@@ -150,4 +150,12 @@ def admin_update(report_id):
     updated = update_report(report_id, {"status": status, "admin_note": str(data.get("admin_note") or "").strip()[:300],
                                         "handled_by": u.get("full_name") or "", "updated_at": now_str()})
     deps.write_audit_log("issue_reports", report_id, "修改", before={"status": before["status"]}, after={"status": status})
-    return ok(message=f"已標記為「{status}」", data=updated)
+    note = str(data.get("admin_note") or "").strip()[:300]
+    notified = False
+    if before.get("reporter_key") and (status != before["status"] or (note and note != (before.get("admin_note") or ""))):
+        import interaction  # 回覆 / 狀態改變 → 反映者的通知中心
+        interaction.push([{"user": before["reporter_key"]}], "feedback", f"你反映的問題{status}：{before['kind']}",
+                         f"回覆：{note}" if note else f"「{(before.get('description') or '')[:40]}」",
+                         {"tab": "tab-notifcenter"}, f"issue:{report_id}")
+        notified = True
+    return ok(message=f"已標記為「{status}」" + ("，已通知反映者" if notified else ""), data=updated)

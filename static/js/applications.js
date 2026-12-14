@@ -68,7 +68,9 @@ function appCard(app, { compact = false, review = false } = {}) {
             </details>`}
             ${(app.files || []).length ? `<div class="flex flex-wrap gap-2 text-xs min-w-0">${app.files.map(f => f.secure_doc ? SecureDocs.fileChip(f, f.label || '檔案')
                 : `<a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" class="border border-slate-300 rounded px-2 py-1 hover:border-ukn-500 max-w-full truncate">📎 <span class="text-slate-500">${escapeHtml(f.label || '檔案')}：</span>${escapeHtml(f.name)}</a>`).join('')}</div>` : ''}
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                ${app.thread && typeof Interaction !== 'undefined' && (review || currentUser.role === '學生') ? Interaction.threadButton('application', app.id, app.thread, app.business_name) : ''}
+                ${app.thread && typeof Interaction !== 'undefined' && !review && currentUser.role === '學生' && ['已完成', '已退回'].includes(app.status) ? Interaction.rateButton('application', app.id, app.thread, app.business_name) : ''}
                 ${app.can_withdraw && !review ? `<button type="button" onclick="withdrawOnlineApp(${Number(app.id)})" class="text-xs border border-slate-300 rounded px-2.5 py-1 hover:border-rose-400 text-slate-600">撤回申請</button>` : ''}
                 ${app.status === '已退回' && currentUser.role === '學生' && !review ? `<button type="button" onclick="${app.form_code === 'low_income_waiver_form' ? `prefillLowIncomeFromApp(${Number(app.id)})` : (app.is_upload ? `openUploadModal(${Number(app.id)})` : `openApplyModal(${Number(app.item_id)}, ${Number(app.id)})`)}" class="text-xs bg-ukn-800 text-white rounded px-2.5 py-1">修改後重新送出</button>` : ''}
                 ${compact ? '' : `<a href="${escapeHtml(app.signed_url)}" target="_blank" rel="noopener" class="text-xs border border-rose-300 text-rose-800 rounded px-2.5 py-1 hover:bg-rose-50">📄 蓋章申請表${app.stamp_count ? `（已蓋 ${Number(app.stamp_count)} 個章）` : ''}</a>`}
@@ -283,12 +285,19 @@ async function loadAppReview() {
 }
 
 async function reviewOnlineApp(id, action, nextStage = '') {
-    const note = document.getElementById(`appNote-${id}`).value.trim();
+    let note = document.getElementById(`appNote-${id}`).value.trim();
+    let tag = null;
     if (action === 'approve' && !confirm(nextStage && nextStage !== '完成'
         ? `確定用你的印章蓋章，並送交下一關「${nextStage}」？蓋章後無法撤銷。`
         : '確定用你的印章蓋章？這是最後一關，蓋完整張申請就完成了，無法撤銷。')) return;
+    if (action === 'reject') {
+        // 退件：選原因分類＋寫原因 (必填)，原因會自動成為留言串的一則留言
+        const picked = await Interaction.askReject(`申請 #${id}`, note);
+        if (!picked) return;
+        ({ note, tag } = picked);
+    }
     try {
-        const res = await api(`/api/applications/${id}/review`, { json: { action, note } });
+        const res = await api(`/api/applications/${id}/review`, { json: { action, note, tag } });
         toast(res.message);
         loadAppReview();
     } catch (e) { toast(e.message, 'error'); }

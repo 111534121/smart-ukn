@@ -218,7 +218,9 @@ function schAppCard(a, staff) {
             ${a.note ? `<div class="text-xs text-slate-600">學生備註：${esc(a.note)}</div>` : ''}
             ${a.review_note ? `<div class="text-xs ${a.status === '已退回' ? 'text-rose-700' : 'text-slate-600'}">審核意見：${esc(a.review_note)}（${esc(a.reviewer)}）</div>` : ''}
             ${stamp}
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                ${a.thread && typeof Interaction !== 'undefined' && (staff || currentUser.role === '學生') ? Interaction.threadButton('scholarship', a.id, a.thread, a.scholarship_name) : ''}
+                ${a.thread && typeof Interaction !== 'undefined' && !staff && currentUser.role === '學生' && ['已核准', '已退回'].includes(a.status) ? Interaction.rateButton('scholarship', a.id, a.thread, a.scholarship_name) : ''}
                 ${a.certificate_url ? `<a href="${esc(a.certificate_url)}" target="_blank" rel="noopener" class="text-xs bg-ukn-800 hover:bg-ukn-900 text-white rounded px-3 py-1.5">下載核定通知（電子章）</a>` : ''}
                 ${!staff && a.status === '審核中' && currentUser.role === '學生' ? `<button onclick="withdrawScholarshipApp(${a.id})" class="text-xs border border-slate-300 hover:bg-slate-50 rounded px-3 py-1.5">撤回</button>` : ''}
             </div>
@@ -246,9 +248,15 @@ async function loadScholarshipApps() {
 }
 
 async function reviewScholarshipApp(id, action) {
-    const note = document.getElementById(`schReviewNote${id}`)?.value || '';
+    let note = document.getElementById(`schReviewNote${id}`)?.value || '';
+    let tag = null;
     if (action === 'approve' && !confirm('確定核准並蓋上電子章？核准後無法撤銷。')) return;
-    try { toast((await api(`/api/admin/scholarship-applications/${id}/review`, { json: { action, note } })).message); loadScholarshipApps(); }
+    if (action === 'reject') {
+        const picked = await Interaction.askReject(`獎助學金申請 #${id}`, note.trim());
+        if (!picked) return;
+        ({ note, tag } = picked);
+    }
+    try { toast((await api(`/api/admin/scholarship-applications/${id}/review`, { json: { action, note, tag } })).message); loadScholarshipApps(); }
     catch (e) { toast(e.message, 'error'); }
 }
 

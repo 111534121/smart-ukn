@@ -84,6 +84,25 @@ def init_app(app, app_deps):
         "scholarship",
         lambda app_id: bool(get_application(app_id)) and _can_view(get_application(app_id)),
         lambda app_id: bool(get_application(app_id)) and session.get("role") == "行政人員")
+    import interaction
+    interaction.register_thread("scholarship", _thread_info, lambda app_id: bool(get_application(app_id)) and session.get("role") == "行政人員")
+
+
+# ---------- ①互動服務：留言串、通知 ----------
+
+def _thread_info(app_id):
+    app = get_application(app_id)
+    if not app:
+        return None
+    student = deps.load_student(app["student_id"]) or {}
+    return {"student_id": app["student_id"], "title": f"獎助學金：{app['scholarship_name']}", "status": app["status"],
+            "finished": app["status"] in (APPROVED, REJECTED), "reviewers": [{"role": "行政人員"}],
+            "link": {"tab": "tab-scholarship"}, "type": "獎助學金申請", "office": STAMP_OFFICE, "class": student.get("class_name") or ""}
+
+
+def _thread_flags(app_id):
+    import interaction
+    return interaction.thread_flags("scholarship", app_id)
 
 
 def _error(message, code=400):
@@ -238,7 +257,8 @@ def public_view(app, student=None):
                        **_file_flags(f)}
                       for i, f in enumerate(app["files"])],
             "certificate_url": f"/scholarship/applications/{app['id']}/certificate" if app["status"] == APPROVED else None,
-            "student_name": (student or {}).get("full_name", ""), "class_name": (student or {}).get("class_name", "")}
+            "student_name": (student or {}).get("full_name", ""), "class_name": (student or {}).get("class_name", ""),
+            "thread": _thread_flags(app["id"])}
 
 
 def _auth(roles):
@@ -304,6 +324,11 @@ def apply(sch_id):
         if f.get("secure_doc"):
             secure_docs.attach(f["secure_doc"], session.get("username", ""), "scholarship", app_id)
     deps.write_audit_log("scholarship_applications", app_id, "新增", after={"scholarship_id": sch_id, "files": len(files)})
+    import interaction
+    interaction.push([interaction.student_target(student_id)], "application", f"已送出：獎助學金 {result['name']}", "等待生輔組審核",
+                     {"tab": "tab-scholarship"}, f"scholarship:{app_id}", actor="system")
+    interaction.push([{"role": "行政人員"}], "application", f"新申請待審：獎助學金 {result['name']}", f"申請編號 #{app_id}",
+                     {"tab": "tab-scholarship"}, f"scholarship:{app_id}")
     return jsonify({"status": "success", "message": f"已送出「{result['name']}」申請，共 {len(files)} 個文件，等待生輔組審核",
                     "data": public_view(get_application(app_id))}), 201
 
@@ -531,6 +556,7 @@ def review(app_id):
         return _error("action 須為 approve 或 reject")
     if action == "reject" and not note:
         return _error("退回請寫原因，讓學生知道要補什麼文件")
+    import interaction
     reviewer, at = session.get("full_name") or session.get("username"), _now()
     status = APPROVED if action == "approve" else REJECTED
     stamp = make_stamp(app, reviewer, at) if action == "approve" else None
@@ -539,6 +565,14 @@ def review(app_id):
     deps.write_audit_log("scholarship_applications", app_id, "修改", before={"status": RUNNING},
                          after={"status": status, "stamp_no": (stamp or {}).get("no")})
     notified = deps.notify_student(app["student_id"], f"【康寧大學】獎助學金「{app['scholarship_name']}」申請{status}")
+    info = _thread_info(app_id)
+    target = [interaction.student_target(app["student_id"])]
+    if action == "reject":
+        interaction.record_rejection("scholarship", app_id, info, note, data.get("tag"))
+        interaction.push(target, "application", f"被退件：獎助學金 {app['scholarship_name']}", f"原因：{note}", info["link"], f"scholarship:{app_id}")
+    else:
+        interaction.push(target, "application", f"已核准：獎助學金 {app['scholarship_name']}", "歡迎給這次申請一個評分", info["link"],
+                         f"scholarship:{app_id}")
     message = (f"已核准並蓋上電子章（{stamp['no']}）" if stamp else "已退回") + ("，已通知學生" if notified else "")
     return jsonify({"status": "success", "message": message, "data": public_view(get_application(app_id))}), 200
 
