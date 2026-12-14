@@ -28,14 +28,16 @@ OFFICE_LINKS = {
 FOCUS_OFFICES = ("資訊暨圖書中心", "圖書館", "資訊管理科")
 
 # 學雜費減免的身分別 (政府補助，不用還)；連到學務處「學雜費減免、低收免住宿申請」官方頁
+# 第 4 欄：搜尋時的別稱 (打「身障」也要把「身心障礙」排第一)
 TUITION_IDENTITIES = [
-    ("低收入戶學生", "持低收入戶證明，可減免學雜費並免住宿費；本站可以線上申請", "/#low-income"),
-    ("中低收入戶學生", "持中低收入戶證明，依規定減免部分學雜費", None),
-    ("身心障礙學生／身心障礙人士子女", "依障礙程度與家庭所得減免學雜費", None),
-    ("原住民族學生", "具原住民身分，依規定減免學雜費", None),
-    ("特殊境遇家庭子女", "持特殊境遇家庭證明，依規定減免部分學雜費", None),
-    ("軍公教遺族、現役軍人子女", "依撫卹或現役證明，減免學雜費", None),
+    ("低收入戶學生", "持低收入戶證明，可減免學雜費並免住宿費；本站可以線上申請", "/#low-income", ("低收入", "低收")),
+    ("中低收入戶學生", "持中低收入戶證明，依規定減免部分學雜費", None, ("中低收入", "中低收", "中低")),
+    ("身心障礙學生／身心障礙人士子女", "依障礙程度與家庭所得減免學雜費", None, ("身障", "身心障礙", "障礙", "殘障")),
+    ("原住民族學生", "具原住民身分，依規定減免學雜費", None, ("原住民", "原民")),
+    ("特殊境遇家庭子女", "持特殊境遇家庭證明，依規定減免部分學雜費", None, ("特殊境遇", "特境")),
+    ("軍公教遺族、現役軍人子女", "依撫卹或現役證明，減免學雜費", None, ("遺族", "軍公教", "軍人", "撫卹")),
 ]
+LOAN_WORDS = ("就學貸款", "助學貸款", "學貸", "就貸", "貸款", "對保")
 TUITION_OFFICIAL = "https://ukn05.ukn.edu.tw/p/412-1003-4710.php?Lang=zh-tw"
 
 
@@ -84,15 +86,21 @@ def office_item(name, contacts=()):
 # ---------- 固定分類 ----------
 # triggers：問題裡出現就用這一類 (依順序比，前面的優先)；groups(rules, contacts) 產生分組
 def _tuition(rules, contacts):
-    loan = kb_items(rules, r"就學貸款|就貸|對保", limit=4)
+    loan = [{**it, "words": LOAN_WORDS} for it in kb_items(rules, r"就學貸款|就貸|對保", limit=4)]
     reduce = kb_items(rules, r"減免", exclude_re=r"獎學金", limit=4)
     return [
         {"name": "① 就學貸款", "desc": "自己向銀行貸款繳學費，畢業後再分期還；學校負責收件與對保文件",
-         "items": loan + [office_item("學務處課外活動組", contacts)]},
+         "items": loan + [{**office_item("學務處課外活動組", contacts), "words": LOAN_WORDS}]},
         {"name": "② 身分別學雜費減免", "desc": "符合身分由政府補助學雜費，不用還；每學期開學前後收件",
-         "items": [{"title": t, "desc": d, "url": u or TUITION_OFFICIAL, "kind": "本站" if u else "官網"} for t, d, u in TUITION_IDENTITIES]
-                  + reduce},
+         "items": [{"title": t, "desc": d, "url": u or TUITION_OFFICIAL, "kind": "本站" if u else "官網", "words": w}
+                   for t, d, u, w in TUITION_IDENTITIES] + reduce},
     ]
+
+
+def _tuition_pay(rules, contacts):
+    """問到「繳學費」才多列這一組 (學雜費怎麼繳是出納組，不是減免)"""
+    return {"name": "③ 繳學費", "desc": "學雜費繳費單、繳費方式與期限；有減免或貸款的人繳費金額會先扣掉",
+            "items": [office_item("總務處出納組", contacts)]}
 
 
 def _scholarship(rules, contacts):
@@ -152,8 +160,10 @@ def _im(rules, contacts):
 TOPICS = [
     {"key": "tuition", "title": "學雜費減免與就學貸款",
      "note": "減免分兩類：① 就學貸款 (自己貸款抵學費) ② 身分別學雜費減免 (政府補助)。獎學金、清寒助學金是另一類。",
-     "triggers": ("減免", "學雜費", "就學貸款", "學貸", "就貸", "對保", "低收", "中低收", "身障", "身心障礙", "特殊境遇", "遺族"),
-     "groups": _tuition, "related": [("獎學金與助學金", "獎學金")]},
+     "triggers": ("減免", "學雜費", "學費", "就學貸款", "學貸", "就貸", "貸款", "對保", "低收", "中低收", "身障", "身心障礙", "障礙",
+                  "原住民", "原民", "特殊境遇", "特境", "遺族", "軍公教", "身分別", "身份別", "特殊身分", "特殊身份", "特殊生"),
+     "groups": _tuition, "related": [("獎學金與助學金", "獎學金")],
+     "hide_features": ("獎助學金檢核",)},  # 「助學貸款」跟「獎助學金」只差一個字，詳細結果不要混進去
     {"key": "scholarship", "title": "獎學金與助學金",
      "note": "依成績、表現或家庭經濟狀況申請；學雜費減免、就學貸款是另一類。",
      "triggers": ("獎學金", "助學金", "獎助", "清寒", "弱勢"),
@@ -198,16 +208,29 @@ def build_digest(question, rules_all, contacts, flows=(), rules=(), office_names
     沒有東西可以列時回 None (畫面就直接顯示原本的搜尋結果)"""
     topic = match_topic(question)
     if topic:
-        groups = _clean(topic["groups"](rules_all, contacts))
-        # 跟搜尋字直接相關的排前面 (例如「借書」：圖書館那一組、借閱辦法先列)
         q = str(question or "").lower().strip()
+        raw = topic["groups"](rules_all, contacts)
+        if topic["key"] == "tuition" and any(w in q for w in ("繳", "學費", "繳費")):
+            raw.append(_tuition_pay(rules_all, contacts))
+        groups = _clean(raw)
+        # 跟搜尋字直接相關的排前面 (例如「借書」：圖書館那一組、借閱辦法先列)
+        # 指名某個身分別／貸款 (「身障」→ 身心障礙)；對到的字越長越準 (「中低收入戶」排中低收，不是低收)
+        word_len = lambda it: max((len(w) for w in it.get("words") or () if w in q), default=0)
+        word_hit = lambda it: word_len(it) > 0
         hit = lambda it: q and (q in it["title"].lower() or q in it["desc"].lower())
         for g in groups:
-            g["items"].sort(key=lambda it: 0 if hit(it) else 1)
-        if not any(g["name"][:1] in "①②③" for g in groups):  # 有編號的 (① 就學貸款 ② 身分別減免) 照編號順序
+            g["items"].sort(key=lambda it: (-word_len(it), 0 if hit(it) else 1))
+        if any(g["name"][:1] in "①②③" for g in groups):
+            # 有編號的照編號順序；只有指名某個身分或貸款時，那一組移到最前面 (「減免」這種總稱維持 ①②)
+            groups.sort(key=lambda g: 0 if any(word_hit(it) for it in g["items"]) else 1)
+        else:
             groups.sort(key=lambda g: 0 if any(hit(it) for it in g["items"]) else 1)
+        for g in groups:
+            for it in g["items"]:
+                it.pop("words", None)
         if groups:
             return {"topic": topic["key"], "title": topic["title"], "note": topic["note"], "groups": groups,
+                    "hide_features": list(topic.get("hide_features") or ()),
                     "related": [{"label": lbl, "q": q} for lbl, q in topic["related"]]}
     # 對不到固定分類：本站功能照列；其他處室的問題只給處室連結 (不列其他處室的規章細節)
     features = [site(r["title"], r.get("excerpt", "")[:60], r["url"]) for r in rules if r.get("feature") and r.get("url")]

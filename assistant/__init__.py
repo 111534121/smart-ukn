@@ -182,6 +182,12 @@ def ask():
         return jsonify({"status": "error", "message": "問得太頻繁了，請稍後再試"}), 429
 
     found = retrieve(question, deps.load_checklists(), deps.load_rules(), deps.load_synonyms())
+    # 固定分類要排除的本站功能 (例：「助學貸款」只差一個字配到「獎助學金檢核」，但貸款不是獎助學金)
+    from .topics import match_topic
+    hide = set((match_topic(question) or {}).get("hide_features") or ())
+    if hide:
+        found["rules"] = [(sc, r) for sc, r in found["rules"] if not (r.get("feature") and r.get("keyword") in hide)]
+        found["terms"] = [t for t in found["terms"] if t not in hide]
     flows = [f for _, f in found["flows"]]
     rules = [r for _, r in found["rules"]]
     places = find_places(question)

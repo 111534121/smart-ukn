@@ -28,8 +28,8 @@ def test_tuition_topic_has_two_kinds(client, q):
     d = ask(client, q)["digest"]
     assert d["topic"] == "tuition"
     names = [g["name"] for g in d["groups"]]
-    assert names[0].startswith("① 就學貸款") and names[1].startswith("② 身分別學雜費減免")
-    titles = " ".join(i["title"] for i in d["groups"][1]["items"])
+    assert sorted(names[:2]) == ["① 就學貸款", "② 身分別學雜費減免"]  # 指名身分時 ② 排前面 (見下面的測試)
+    titles = " ".join(i["title"] for g in d["groups"] if g["name"].startswith("②") for i in g["items"])
     for identity in ("低收入戶", "中低收入戶", "身心障礙"):
         assert identity in titles
     assert "/#scholarship" not in urls(d)  # 減免不是獎助學金
@@ -81,3 +81,39 @@ def test_digest_items_are_safe_links(client):
 def test_unrelated_question_still_answers(client):
     data = ask(client, "<script>alert(1)</script>")
     assert data["status"] == "success"
+
+
+@pytest.mark.parametrize("q, first", [
+    ("低收", "低收入戶學生"), ("中低收入戶", "中低收入戶學生"), ("身障", "身心障礙學生／身心障礙人士子女"),
+    ("身心障礙", "身心障礙學生／身心障礙人士子女"), ("原住民", "原住民族學生"), ("特殊境遇", "特殊境遇家庭子女"),
+    ("軍公教遺族", "軍公教遺族、現役軍人子女"),
+])
+def test_identity_query_puts_that_identity_first(client, q, first):
+    """指名某個身分別：② 身分別減免那組排最前面、那個身分是第一項，其他身分別照樣列在下面"""
+    d = ask(client, q)["digest"]
+    assert d["topic"] == "tuition"
+    assert d["groups"][0]["name"].startswith("② 身分別學雜費減免")
+    items = [i["title"] for i in d["groups"][0]["items"]]
+    assert items[0] == first and len([t for t in items if t.endswith(("學生", "子女"))]) >= 6
+
+
+@pytest.mark.parametrize("q", ["助學貸款", "學貸", "貸款", "就學貸款"])
+def test_loan_query_is_not_scholarship(client, q):
+    data = ask(client, q)
+    assert data["digest"]["topic"] == "tuition"
+    assert data["digest"]["groups"][0]["name"].startswith("① 就學貸款")
+    assert "獎助學金檢核" not in data["understood_as"]
+    assert all(r.get("title") != "獎助學金檢核" for r in data["rules"])
+
+
+@pytest.mark.parametrize("q", ["身分別", "特殊身分"])
+def test_identity_general_words(client, q):
+    names = [g["name"] for g in ask(client, q)["digest"]["groups"]]
+    assert names[:2] == ["① 就學貸款", "② 身分別學雜費減免"]
+
+
+def test_pay_tuition_adds_cashier_group(client):
+    groups = ask(client, "繳學費")["digest"]["groups"]
+    assert groups[-1]["name"] == "③ 繳學費"
+    assert any("出納組" in i["title"] for i in groups[-1]["items"])
+    assert all(g["name"] != "③ 繳學費" for g in ask(client, "減免")["digest"]["groups"])

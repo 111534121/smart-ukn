@@ -11109,13 +11109,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "assistant/__init__.py",
-          "line": 248,
+          "line": 254,
           "function": "status",
           "tables": [],
           "files": [
             {
               "file": "assistant/__init__.py",
-              "line": 248,
+              "line": 254,
               "function": "status"
             },
             {
