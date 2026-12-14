@@ -1,2 +1,8 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Binary files: never convert line endings (otherwise the demo PDFs break)
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
