@@ -229,7 +229,7 @@ function renderNav() {
             ${toolRow('compass', '網站導覽', 'toggleMobileMenu(false); startSiteTour()')}
             ${toolRow('font', `字級：<span class="mobile-font-size">${escapeHtml(document.getElementById('fontSizeText')?.textContent || '標準')}</span>`, 'cycleFontSize(); document.querySelectorAll(\'.mobile-font-size\').forEach(e => e.textContent = document.getElementById(\'fontSizeText\')?.textContent || \'\')')}
             ${toolRow('phone', '加入手機主畫面', 'toggleMobileMenu(false); toolbarInstall()')}
-            ${['老師', '教職員', '行政人員'].includes(currentUser.role) ? toolRow('bell', '待辦通知', "switchTab('tab-notices')") : ''}
+            ${isStaff() ? `<button type="button" onclick="toggleMobileMenu(false); switchTab('tab-notifcenter')" class="sm:hidden flex items-center gap-3 w-full px-3 py-2.5 rounded text-sm text-slate-800 hover:bg-slate-100">${lineIcon('bell', 'w-5 h-5 text-ukn-800')}<span class="flex-1 text-left">通知與待辦</span><span class="mobile-notif-count hidden shrink-0 min-w-5 h-5 px-1.5 rounded-full bg-rose-600 text-white text-[11px] font-bold leading-5 text-center"></span></button>` : ''}
             ${document.getElementById('adminEntryLink')?.getAttribute('href') && !document.getElementById('adminEntryLink').classList.contains('hidden') ? `<a href="${escapeHtml(document.getElementById('adminEntryLink').getAttribute('href'))}" target="_blank" class="flex items-center gap-3 w-full px-3 py-2.5 rounded text-sm text-slate-800 hover:bg-slate-100">${lineIcon('shield', 'w-5 h-5 text-ukn-800')}<span>管理後台 ↗</span></a>` : ''}
         </div>
         <div id="mobileFavs" class="px-3 py-2 border-b border-slate-100"></div>
@@ -301,6 +301,7 @@ function toggleMegaPanel(group) {
 function toggleMobileMenu(force) {
     const menu = document.getElementById('mobileMenu');
     const open = force !== undefined ? force : menu.classList.contains('hidden');
+    if (open && typeof renderNotifications === 'function') renderNotifications();  // ☰ 裡的未讀數保持最新
     const wasOpen = !menu.classList.contains('hidden');
     menu.classList.toggle('hidden', !open);
     document.getElementById('mobileMenuBackdrop')?.classList.toggle('hidden', !open);
@@ -866,9 +867,7 @@ async function pollStaffAlerts() {
         const prev = new Set(staffAlerts.map(a => a.key));
         const fresh = staffAlerts.length ? data.data.filter(a => !prev.has(a.key)) : [];
         staffAlerts = data.data;
-        const el = document.getElementById('notifyBellCount');
-        el.textContent = staffAlerts.length;
-        el.classList.toggle('hidden', !staffAlerts.length);
+        if (typeof renderNotifications === 'function') renderNotifications();
         if (fresh.length) toast(`🔔 ${fresh[0].title}`);
     } catch (e) { /* 網路中斷時下次再試 */ }
 }
@@ -937,7 +936,10 @@ function campusInit() {
     loadHomeUpcoming();
     // 右上角只留一個鈴鐺：學生、家長用「通知中心」(作業、缺曠、公告、請假、獎學金、班級通知)；
     // 老師與行政人員用「待辦通知」(下方 isStaff 區塊)
-    document.getElementById('notificationDropdownContainer')?.classList.toggle('hidden', !['學生', '家長'].includes(currentUser.role));
+    // 老師、行政人員也用同一個鈴鐺 (未讀數＋下拉清單)，待辦事項併進清單；手機版收進 ☰ 選單，頁首不放
+    const bellWrap = document.getElementById('notificationDropdownContainer');
+    bellWrap?.classList.toggle('hidden', !(['學生', '家長'].includes(currentUser.role) || isStaff()));
+    bellWrap?.classList.toggle('max-sm:!hidden', isStaff());
     if (currentUser.role === '家長') pollNotices(false);
     if (currentUser.role === '學生') {
         pollNotices(false);
@@ -947,10 +949,6 @@ function campusInit() {
         }
     }
     if (isStaff()) {
-        const bell = document.getElementById('notifyBellBtn');
-        bell.classList.remove('hidden');
-        bell.title = '待辦通知';
-        bell.onclick = openStaffAlerts;
         pollStaffAlerts();
         setInterval(() => { if (document.visibilityState === 'visible') { pollStaffAlerts(); if (!document.getElementById('tab-home').classList.contains('hidden')) loadStaffHome(); } }, NOTIFY_POLL_MS);
     }
