@@ -567,7 +567,9 @@
             gap: 1.5rem;
         }
         #tab-home.simple-home > * { margin-top: 0 !important; order: 10; }
-        #tab-home.simple-home > #homeSearch { order: 0; }  /* 首頁智慧搜尋放最上面 */
+        #tab-home.simple-home > #homeSearch { order: 0; }
+        /* 智慧搜尋結果：搜尋的字標亮 (assistant.js 的 hl) */
+        mark.search-hit { background: #fde68a; color: inherit; padding: 0 1px; border-radius: 2px; }  /* 首頁智慧搜尋放最上面 */
         #tab-home.simple-home > #staffHome { order: 1; }
         #tab-home.simple-home > #homeDashboard { order: 2; }
         #tab-home.simple-home > #homeLeaveReview { order: 3; }
@@ -4777,7 +4779,7 @@
     <script src="/js/retake.js?v=20261109"></script>
     <script src="/js/forms-finder.js?v=20261212"></script>
     <script src="/js/meetings.js?v=20261029b"></script>
-    <script src="/js/assistant.js?v=20261214-dates"></script>
+    <script src="/js/assistant.js?v=20261214-hl"></script>
     <script src="/js/tour.js?v=20261214-nohomesvc"></script>
     <script src="/js/issue-report.js?v=20261212"></script>
     <script src="/js/week-schedule.js?v=20261213-sat"></script>

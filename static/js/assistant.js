@@ -170,6 +170,27 @@ async function askAssistant(question) {
     }
 }
 
+// ---------- 搜尋字標亮：回答、流程、規章、期限、地點裡出現搜尋的字就用黃底標出來 ----------
+// 標「自己打的字」(去掉怎麼、申請…這類贅字) 與系統理解到的短關鍵詞 (例：獎金 → 獎勵)；太長的正式名稱不標，整段變黃反而看不出重點
+const HL_FILLER = /請問|我要|我想|想要|如何|怎麼辦|怎麼|怎樣|要怎|哪裡|在哪|可以|需要|什麼|申請|辦理|[的了嗎呢吧要辦去找？?！!，,。.\s]/g;
+let assistantHlTerms = [];
+
+function assistantHighlightTerms(a) {
+    const core = String(a.question || '').replace(HL_FILLER, '');
+    const terms = [core, ...(a.understood_as || [])]
+        .map(t => String(t || '').trim())
+        .filter(t => t.length >= 2 && t.length <= 6 && !/^(amp|lt|gt|quot)$/i.test(t));
+    // 長的先比，「學生獎勵」不會先被「獎勵」切開
+    return [...new Set(terms)].sort((x, y) => y.length - x.length);
+}
+
+function hl(text) {
+    const safe = escapeHtml(text);
+    if (!assistantHlTerms.length || !safe) return safe;
+    const re = new RegExp(assistantHlTerms.map(t => escapeHtml(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
+    return safe.replace(re, m => `<mark class="search-hit">${m}</mark>`);
+}
+
 function renderAssistantFlow(f, open) {
     const links = [
         f.form_download_url ? `<a href="${escapeHtml(f.form_download_url)}" class="text-ukn-700 hover:underline">⬇️ 下載表單</a>` : '',
@@ -179,12 +200,12 @@ function renderAssistantFlow(f, open) {
     return `
         <details class="rounded border border-slate-200 group" ${open ? 'open' : ''}>
             <summary class="cursor-pointer list-none px-3 py-2 flex items-center justify-between gap-2">
-                <span class="font-semibold text-sm text-slate-900">${escapeHtml(f.business_name)} <span class="text-xs font-normal text-slate-500">${escapeHtml(f.category_name || '')}</span> ${applyMethodBadge(splitApplyInfo(f.required_docs).method)}</span>
+                <span class="font-semibold text-sm text-slate-900">${hl(f.business_name)} <span class="text-xs font-normal text-slate-500">${escapeHtml(f.category_name || '')}</span> ${applyMethodBadge(splitApplyInfo(f.required_docs).method)}</span>
                 <span class="text-xs text-slate-400 group-open:rotate-180 transition">▾</span>
             </summary>
             <div class="px-3 pb-3 space-y-2 text-sm">
-                <ol class="list-decimal pl-5 space-y-1 text-slate-700">${f.steps.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
-                ${splitApplyInfo(f.required_docs).rest ? `<p class="text-xs whitespace-pre-line"><span class="font-semibold text-slate-700">要準備：</span>${escapeHtml(splitApplyInfo(f.required_docs).rest)}</p>` : ''}
+                <ol class="list-decimal pl-5 space-y-1 text-slate-700">${f.steps.map(s => `<li>${hl(s)}</li>`).join('')}</ol>
+                ${splitApplyInfo(f.required_docs).rest ? `<p class="text-xs whitespace-pre-line"><span class="font-semibold text-slate-700">要準備：</span>${hl(splitApplyInfo(f.required_docs).rest)}</p>` : ''}
                 <p class="text-xs text-slate-600">📍 ${escapeHtml(f.office_location || '')}　☎️ ${escapeHtml(f.contact_phone || '')}${f.office_hours ? `　🕘 ${escapeHtml(f.office_hours)}` : ''}</p>
                 ${f.deadline_week_info ? `<p class="text-xs text-amber-800">⏰ 受理期間：${escapeHtml(f.deadline_week_info)}</p>` : ''}
                 ${links ? `<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs pt-1">${links}</div>` : ''}
@@ -200,6 +221,7 @@ function renderAssistantAnswers() {
         return;
     }
     box.innerHTML = assistantHistory.map((a, i) => {
+        assistantHlTerms = a.error ? [] : assistantHighlightTerms(a);
         if (a.error) {
             return `<article class="rounded border border-rose-200 bg-rose-50 p-4 text-sm"><div class="font-semibold text-slate-900 mb-1">🙋 ${escapeHtml(a.question)}</div><p class="text-rose-700">${escapeHtml(a.error)}</p></article>`;
         }
@@ -209,32 +231,32 @@ function renderAssistantAnswers() {
                 <div class="flex gap-2">
                     <span class="text-xl leading-none">🤖</span>
                     <div class="space-y-1 min-w-0">
-                        <p class="text-sm text-slate-800 leading-relaxed whitespace-pre-line">${escapeHtml(a.answer)}</p>
+                        <p class="text-sm text-slate-800 leading-relaxed whitespace-pre-line">${hl(a.answer)}</p>
                         <p class="text-[11px] text-slate-400">${a.mode === 'claude' ? '由 Claude 依資料庫內容整理' : '資料庫比對結果'}${a.understood_as.length ? `・理解為：${a.understood_as.map(escapeHtml).join('、')}` : ''}</p>
                     </div>
                 </div>
                 ${(a.places || []).length ? `<div class="space-y-1.5"><h3 class="text-xs font-bold text-slate-600">📍 地點（${a.places.length}）</h3>${a.places.map(p => `
                     <div class="flex items-center justify-between gap-2 text-xs rounded bg-emerald-50 border border-emerald-200 px-3 py-2">
-                        <div class="min-w-0"><span class="font-semibold text-slate-900">${escapeHtml(p.name)}</span>
+                        <div class="min-w-0"><span class="font-semibold text-slate-900">${hl(p.name)}</span>
                             <span class="text-[10px] text-slate-500 border border-slate-200 rounded px-1 ml-1">${escapeHtml(p.type)}</span>
                             <div class="text-slate-600">${escapeHtml(p.where)}</div></div>
                         <button type="button" onclick="assistantShowPlace(${escapeHtml(JSON.stringify(p))})" class="shrink-0 px-2 py-1 rounded bg-emerald-700 text-white font-semibold hover:bg-emerald-800">在地圖上看 →</button>
                     </div>`).join('')}</div>` : ''}
                 ${(a.dates || []).length ? `<div class="space-y-1.5"><h3 class="text-xs font-bold text-slate-600">📅 相關期限</h3>${a.dates.map(d => `
                     <div class="flex items-center justify-between gap-2 text-xs rounded bg-amber-50 border border-amber-200 px-3 py-2">
-                        <div class="min-w-0"><span class="font-semibold text-slate-900">${escapeHtml(d.title)}</span>
+                        <div class="min-w-0"><span class="font-semibold text-slate-900">${hl(d.title)}</span>
                             <div class="text-slate-600">${escapeHtml(d.start_date === d.end_date ? d.end_date : `${d.start_date} ～ ${d.end_date}`)}・<span class="${d.status.startsWith('進行中') || d.status === '今天截止' ? 'text-rose-700 font-semibold' : ''}">${escapeHtml(d.status)}</span>${d.office ? `・${escapeHtml(d.office)}` : ''}</div></div>
                         ${d.url ? `<a href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2 py-1 rounded bg-amber-600 text-white font-semibold hover:bg-amber-700">去辦理 ↗</a>` : ''}
                     </div>`).join('')}</div>` : ''}
                 ${a.flows.length ? `<div class="space-y-2"><h3 class="text-xs font-bold text-slate-600">相關申請步驟</h3>${a.flows.map((f, j) => renderAssistantFlow(f, i === 0 && j === 0)).join('')}</div>` : ''}
                 ${a.rules.some(r => r.feature) ? `<div class="space-y-1.5"><h3 class="text-xs font-bold text-slate-600">本站可以辦的功能</h3>${a.rules.filter(r => r.feature).map(r => `
-                    <a href="${escapeHtml(r.url)}" class="block text-xs rounded bg-ukn-50 border border-ukn-200 px-3 py-2 hover:bg-ukn-100"><span class="font-semibold text-ukn-800">${escapeHtml(r.title)} →</span>
-                        <p class="text-slate-600 mt-0.5">${escapeHtml(r.excerpt)}</p></a>`).join('')}</div>` : ''}
+                    <a href="${escapeHtml(r.url)}" class="block text-xs rounded bg-ukn-50 border border-ukn-200 px-3 py-2 hover:bg-ukn-100"><span class="font-semibold text-ukn-800">${hl(r.title)} →</span>
+                        <p class="text-slate-600 mt-0.5">${hl(r.excerpt)}</p></a>`).join('')}</div>` : ''}
                 ${a.rules.some(r => !r.feature) ? `<div class="space-y-1.5"><h3 class="text-xs font-bold text-slate-600">相關規章</h3>${a.rules.filter(r => !r.feature).map(r => `
                     <div class="flex items-center justify-between gap-2 text-xs rounded bg-slate-50 border border-slate-200 px-3 py-2">
-                        <div class="min-w-0"><span class="font-semibold text-slate-900">${escapeHtml(r.title)}</span>
+                        <div class="min-w-0"><span class="font-semibold text-slate-900">${hl(r.title)}</span>
                             ${r.doc_name && r.doc_name !== r.title ? `<span class="text-[10px] text-slate-500 border border-slate-200 rounded px-1 ml-1">《${escapeHtml(r.doc_name)}》${r.page > 1 ? ` 第 ${escapeHtml(r.page)} 頁` : ''}</span>` : ''}
-                            <div class="text-slate-600">${escapeHtml(r.excerpt)}</div></div>
+                            <div class="text-slate-600">${hl(r.excerpt)}</div></div>
                         ${r.url ? `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2 py-1 rounded bg-ukn-800 text-white font-semibold hover:bg-ukn-900">${/\.pdf($|\?)/i.test(r.url) ? '看 PDF' : '打開原文'} ↗</a>` : ''}
                     </div>`).join('')}</div>` : ''}
                 ${a.contacts.length ? `<div class="space-y-2 rounded border border-amber-200 bg-amber-50 p-3">
@@ -250,6 +272,7 @@ function renderAssistantAnswers() {
                     <p class="text-[11px] text-slate-500">這個問題已記錄下來，管理員會補上答案；也可以換個說法再問一次。</p></div>` : ''}
             </article>`;
     }).join('');
+    assistantHlTerms = [];
 }
 
 // 智慧搜尋找到的地點 → 切到校園地圖並標出那棟建築 (教室、處室、老師用地圖搜尋列出細節)
