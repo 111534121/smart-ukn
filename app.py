@@ -1048,6 +1048,87 @@ def _clear_login_failures(ip):
     with _login_rate_lock:
         _login_failures.pop(ip, None)
 
+def login_blocked_reason(user_record):
+    """帳號停用或系統維護中不能登入：回傳 (訊息, 狀態碼)；可以登入回傳 None。密碼登入與 Google 登入共用"""
+    if user_record.get("is_active") is not None and int(user_record["is_active"]) == 0:
+        return "此帳號已停用，請洽系統管理員", 403
+    role_for_check = "行政人員" if user_record.get("role") == "教職員" else user_record.get("role")
+    if role_for_check not in ADMIN_ROLES:
+        from campus.common import is_maintenance_mode, maintenance_message
+        if is_maintenance_mode():
+            return maintenance_message(), 503
+    return None
+
+
+def start_login_session(user_record, remember=True):
+    """驗證通過後寫入登入狀態，回傳給前端的使用者資料 (含登入後要去的 workbench_url)。密碼登入與 Google 登入共用"""
+    user_record = dict(user_record)
+    session.clear()
+    session.permanent = bool(remember)
+    session["user_id"] = user_record["user_id"]
+    session["username"] = user_record["username"]
+    if user_record.get("role") == "教職員":  # 舊帳號：教職員已併入行政人員
+        user_record["role"] = "行政人員"
+    session["role"] = user_record["role"]
+    session["is_active"] = user_record.get("is_active", 1)
+    session["permissions"] = user_record.get("permissions")
+    session["office"] = user_record.get("office", "")
+    session["full_name"] = user_record["full_name"]
+    session["student_id"] = user_record.get("student_id")
+    session["dept_id"] = user_record.get("dept_id", "CS")
+    session["dept_name"] = user_record.get("dept_name", "資訊管理科（五專）")
+    session["class_name"] = user_record.get("class_name", "")
+    session["advised_class"] = user_record.get("advised_class")
+    session["can_manage_dorm"] = bool(user_record.get("can_manage_dorm")) or user_record["role"] in ('系統管理員', '管理員')
+    return {
+        "user_id": user_record["user_id"],
+        "username": user_record["username"],
+        "role": user_record["role"],
+        "permissions": user_record.get("permissions"),
+        "office": user_record.get("office", ""),
+        "can_manage_dorm": bool(session.get("can_manage_dorm")),
+        "workbench_url": (
+            "/admin" if user_record["role"] in ('系統管理員', '管理員')
+            else ("/staff-admin" if (user_record["role"] in DIRECT_STAFF_BACKEND_ROLES and not session.get("can_manage_dorm"))
+                  else "/")
+        ),
+        "full_name": user_record["full_name"],
+        "student_id": user_record.get("student_id"),
+        "dept_name": user_record.get("dept_name", "資訊管理科（五專）"),
+        "class_name": user_record.get("class_name", ""),
+        "advised_class": user_record.get("advised_class"),
+    }
+
+
+def load_login_user(username):
+    """依帳號 (不分大小寫) 取整筆帳號資料 (含科系、班級)，不檢查密碼：給 Google 登入用 (綁定時已確認是本人)。
+    跟密碼登入一樣 MySQL → SQLite 備援 → 示範帳號"""
+    key = str(username or "").strip().lower()
+    if not key:
+        return None
+    rows = fetch_db_rows(
+        "SELECT u.*, s.dept_id, s.class_name, d.dept_name FROM users u "
+        "LEFT JOIN students s ON u.student_id = s.student_id LEFT JOIN departments d ON s.dept_id = d.dept_id "
+        "WHERE LOWER(u.username) = %s LIMIT 1", (key,))
+    if rows:
+        return dict(rows[0])
+    candidates = []
+    if rows is not None and not app.config.get("TESTING"):
+        try:
+            import admin_db
+            candidates = admin_db.query_db("SELECT * FROM users WHERE LOWER(username) = %s LIMIT 1", (key,)) or []
+        except Exception as e:
+            app.logger.error("Google 登入時查詢 SQLite 備援帳號失敗：%s", e)
+    record = dict(candidates[0]) if candidates else next((dict(u) for u in DEMO_USERS if u["username"].lower() == key), None)
+    if record and record.get("student_id"):
+        stu = next((st for st in DEMO_STUDENTS if st["student_id"] == record["student_id"]), None)
+        if stu:
+            record.setdefault("dept_id", stu["dept_id"])
+            record.setdefault("class_name", stu["class_name"])
+            record.setdefault("dept_name", stu.get("dept_name", "資訊管理科（五專）"))
+    return record
+
+
 @app.route("/api/auth/login", methods=["POST"])
 def auth_login():
     data = request.get_json(silent=True) or {}
@@ -1145,54 +1226,12 @@ def auth_login():
                 break
 
     if user_record:
-        if user_record.get("is_active") is not None and int(user_record["is_active"]) == 0:
-            return jsonify({"status": "error", "message": "此帳號已停用，請洽系統管理員"}), 403
-        role_for_check = "行政人員" if user_record.get("role") == "教職員" else user_record.get("role")
-        if role_for_check not in ADMIN_ROLES:
-            from campus.common import is_maintenance_mode, maintenance_message
-            if is_maintenance_mode():
-                return jsonify({"status": "error", "message": maintenance_message()}), 503
+        blocked = login_blocked_reason(user_record)
+        if blocked:
+            return jsonify({"status": "error", "message": blocked[0]}), blocked[1]
         _clear_login_failures(ip)
-        session.clear()
-        session.permanent = data.get("remember", True) is not False
-        session["user_id"] = user_record["user_id"]
-        session["username"] = user_record["username"]
-        if user_record.get("role") == "教職員":  # 舊帳號：教職員已併入行政人員
-            user_record["role"] = "行政人員"
-        session["role"] = user_record["role"]
-        session["is_active"] = user_record.get("is_active", 1)
-        session["permissions"] = user_record.get("permissions")
-        session["office"] = user_record.get("office", "")
-        session["full_name"] = user_record["full_name"]
-        session["student_id"] = user_record.get("student_id")
-        session["dept_id"] = user_record.get("dept_id", "CS")
-        session["dept_name"] = user_record.get("dept_name", "資訊管理科（五專）")
-        session["class_name"] = user_record.get("class_name", "")
-        session["advised_class"] = user_record.get("advised_class")
-        session["can_manage_dorm"] = bool(user_record.get("can_manage_dorm")) or user_record["role"] in ('系統管理員', '管理員')
-
-        return jsonify({
-            "status": "success",
-            "message": f"歡迎登入！{user_record['full_name']} ({user_record['role']})",
-            "user": {
-                "user_id": user_record["user_id"],
-                "username": user_record["username"],
-                "role": user_record["role"],
-                "permissions": user_record.get("permissions"),
-                "office": user_record.get("office", ""),
-                "can_manage_dorm": bool(session.get("can_manage_dorm")),
-                "workbench_url": (
-                    "/admin" if user_record["role"] in ('系統管理員', '管理員')
-                    else ("/staff-admin" if (user_record["role"] in DIRECT_STAFF_BACKEND_ROLES and not session.get("can_manage_dorm"))
-                          else "/")
-                ),
-                "full_name": user_record["full_name"],
-                "student_id": user_record.get("student_id"),
-                "dept_name": user_record.get("dept_name", "資訊管理科（五專）"),
-                "class_name": user_record.get("class_name", ""),
-                "advised_class": user_record.get("advised_class")
-            }
-        }), 200
+        user = start_login_session(user_record, data.get("remember", True) is not False)
+        return jsonify({"status": "success", "message": f"歡迎登入！{user['full_name']} ({user['role']})", "user": user}), 200
 
     _record_login_failure(ip)
     return jsonify({"status": "error", "message": "帳號或密碼錯誤，請重新確認！"}), 401
@@ -5299,6 +5338,15 @@ import faculty
 faculty.init_app(app, SimpleNamespace(
     fetch_db_rows=fetch_db_rows,
     db_execute=db_execute,
+    write_audit_log=write_audit_log,
+))
+
+# 用 Google 帳號登入 (google_login 套件)：先用學號登入綁定，之後可直接用 Google 登入
+import google_login
+google_login.init_app(app, SimpleNamespace(
+    load_user=load_login_user,
+    login_blocked_reason=login_blocked_reason,
+    start_session=start_login_session,
     write_audit_log=write_audit_log,
 ))
 

@@ -725,8 +725,12 @@
                     <h2 class="ukn-title text-xl font-bold text-slate-900">全部功能</h2>
                     <p class="text-xs text-slate-600 mt-1">按功能旁的 ☆ 加進上方「常用功能」，存在帳號裡，下次登入還在。</p>
                 </div>
-                <button type="button" data-line-bind onclick="openLineBindModal()"
-                    class="hidden rounded border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-ukn-700 hover:border-ukn-300 hover:bg-ukn-50">🔗 綁定 LINE，在 LINE 使用我的常用功能</button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Google 綁定 (google_login 套件)：綁好之後登入頁可以直接按「使用 Google 帳號登入」 -->
+                    <span id="googleBindBox" class="hidden"></span>
+                    <button type="button" data-line-bind onclick="openLineBindModal()"
+                        class="hidden rounded border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-ukn-700 hover:border-ukn-300 hover:bg-ukn-50">🔗 綁定 LINE，在 LINE 使用我的常用功能</button>
+                </div>
             </div>
             <div id="allServicesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start"></div>
         </div>
@@ -4767,7 +4771,7 @@
         // 分頁切換 switchTab()：見 campus-shell.js (同步網址 #hash、選單反白、分頁第一次打開時才載入資料)
     </script>
     <script src="/js/field-validate.js"></script>
-    <script src="/js/campus-shell.js?v=20261214-nohomesvc"></script>
+    <script src="/js/campus-shell.js?v=20261214-google"></script>
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=53"></script>
     <script src="/js/campus-features.js?v=20261213-night4"></script>

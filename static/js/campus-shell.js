@@ -534,7 +534,42 @@ async function loadPinned() {
 function canBindLine() { return isLoggedIn() && currentUser.role !== '家長'; }
 function paintLineBindButtons() {
     document.querySelectorAll('[data-line-bind]').forEach(b => b.classList.toggle('hidden', !canBindLine()));
+    paintGoogleBind();
 }
+
+// ---------- 綁定 Google 帳號 (google_login 套件)：綁好之後登入頁可以直接用 Google 登入 ----------
+const GOOGLE_BIND_CLS = 'rounded border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-ukn-700 hover:border-ukn-300 hover:bg-ukn-50';
+
+async function paintGoogleBind() {
+    const box = document.getElementById('googleBindBox');
+    if (!box) return;
+    if (!isLoggedIn() || currentUser.role === '訪客') { box.classList.add('hidden'); return; }
+    let st = { enabled: false, linked: null };
+    try { st = await api('/api/auth/google/status'); } catch (e) { /* 讀不到就當沒設定 */ }
+    box.classList.remove('hidden');
+    box.innerHTML = st.linked
+        ? `<span class="inline-flex items-center gap-2 rounded border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-800">✅ 已綁定 Google：${escapeHtml(st.linked.email)}
+               <button type="button" onclick="unlinkGoogle()" class="text-rose-700 hover:underline">解除</button></span>`
+        : st.enabled
+            ? `<a href="/auth/google/start?mode=link" class="${GOOGLE_BIND_CLS} inline-block">🔑 綁定 Google 帳號，之後可用 Google 登入</a>`
+            : `<span class="text-[11px] text-slate-500">Google 登入尚未開放</span>`;
+}
+
+async function unlinkGoogle() {
+    if (!confirm('要解除 Google 帳號綁定嗎？之後只能用學號密碼登入。')) return;
+    try { toast((await api('/api/auth/google/unlink', { method: 'POST' })).message); }
+    catch (e) { toast(e.message, 'error'); }
+    paintGoogleBind();
+}
+
+// 從 Google 綁定頁回來：網址帶 ?google_linked= 或 ?google_error=，顯示結果後把網址清乾淨
+(function showGoogleBindResult() {
+    const q = new URLSearchParams(location.search);
+    const linked = q.get('google_linked'), err = q.get('google_error');
+    if (!linked && !err) return;
+    history.replaceState(null, '', location.pathname + location.hash);
+    setTimeout(() => toast(linked ? `已綁定 Google 帳號 ${linked}，下次可以在登入頁按「使用 Google 帳號登入」` : err, linked ? 'success' : 'error'), 800);
+})();
 
 // ---------- 綁定 LINE：取代碼，在 LINE「設定常用功能」輸入即可同步置頂清單 ----------
 
