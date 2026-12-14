@@ -18,6 +18,14 @@ def _as(client, login, username):
     login(username)
 
 
+def test_create_meeting_rejects_past_start_time(client, login):
+    login("teacher1")
+    past = (datetime.now() - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M")
+    res = client.post("/api/campus/meetings", json={"title": "測試", "start_at": past, "duration_min": 60})
+    assert res.status_code == 400
+    assert "過去" in res.get_json()["message"]
+
+
 def test_chat_between_members_only(client, login):
     mid = _start_now_meeting(client, login)
     assert client.post(f"/api/campus/meetings/{mid}/chat", json={"content": "大家好，先報告進度"}).status_code == 200

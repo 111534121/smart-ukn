@@ -1,5 +1,6 @@
 """我的科系 (分系)、教師專長查詢、AI 申辦小幫手"""
 import copy
+from datetime import date, timedelta
 
 import pytest
 
@@ -163,7 +164,7 @@ def test_search_filters(client):
     names = {t["name"] for t in data["data"]}
     assert {"葉美玉", "劉璧瑜", "呂莉婷", "嚴惠宇", "王凱立", "陳秀珍"} == names  # 林宛萱目前不收專題生
     assert "林宛萱" not in names
-    assert client.get("/api/faculty?dept=護理科").get_json()["data"][0]["office"]["room"].startswith("B")  # 護理科教室在第二教學大樓 (B 棟)
+    assert client.get("/api/faculty?dept=護理科").get_json()["data"][0]["office"]["room"].startswith("A")  # 護理科老師研究室在行政大樓 5～6 樓 (官方分機表 A5xx/A6xx)
     assert client.get("/api/faculty?q=量子物理").get_json()["data"] == []
 
 
@@ -239,10 +240,17 @@ def test_assistant_falls_back_when_claude_fails(client, monkeypatch):
     assert data["mode"] == "local" and "學生請假" in data["answer"]
 
 
-def test_assistant_validation_and_rate_limit(client):
-    assert client.post("/api/assistant/ask", json={"question": "a"}).status_code == 400
+def test_assistant_validation_and_rate_limit(client, monkeypatch):
+    # 沒啟用 Claude 時不限次數
+    assert all(client.post("/api/assistant/ask", json={"question": "請假"}).status_code == 200
+               for _ in range(assistant.RATE_LIMIT + 1))
+    assistant._recent.clear()
+    # 啟用 Claude (依用量計費) 時才限制次數
+    monkeypatch.setattr(assistant, "claude_enabled", lambda: True)
+    monkeypatch.setattr(assistant, "ask_claude", lambda q, f, r: None)
+    assert client.post("/api/assistant/ask", json={"question": "   "}).status_code == 400  # 空白不行；一個字可以 (見 test_short_keyword_search)
     assert client.post("/api/assistant/ask", json={"question": "字" * 201}).status_code == 400
-    codes = [client.post("/api/assistant/ask", json={"question": "請假"}).status_code for _ in range(21)]
+    codes = [client.post("/api/assistant/ask", json={"question": "請假"}).status_code for _ in range(assistant.RATE_LIMIT + 1)]
     assert codes[-1] == 429 and codes[0] == 200
 
 
@@ -256,3 +264,182 @@ def test_context_marks_question_as_data():
 def test_bigram_stopwords():
     assert "怎麼" not in assistant_logic.bigrams("怎麼請病假")
     assert "病假" in assistant_logic.bigrams("怎麼請病假")
+
+
+def test_smart_search_uses_official_rules_and_site_features(client):
+    """資料庫只有幾筆示範規章時，官網規章與本站功能也要找得到"""
+    def ask(q):
+        return client.post("/api/assistant/ask", json={"question": q}).get_json()
+    assert any(r["title"] == "休學與復學規定" for r in ask("我想休學")["rules"])
+    data = ask("獎學金怎麼申請")
+    feat = [r for r in data["rules"] if r["feature"]]
+    assert feat and feat[0]["url"] == "/#scholarship" and "獎助學金檢核" in data["answer"]
+    assert ask("我要請假")["flows"]  # 流程名稱裡有「請假」就要找到
+
+
+def test_smart_search_typos_and_fuzzy():
+    from assistant import site_features
+    syn = site_features.SYNONYMS
+    assert "休學與復學規定" in assistant_logic.expand_terms(assistant_logic.fix_typos("休血怎麼辦"), syn)
+    assert "轉系科規定" in assistant_logic.expand_terms(assistant_logic.fix_typos("轉係"), syn)
+    assert assistant_logic.fuzzy_in("登不進去", "我登不近去了")      # 三個字以上打錯一個字也算
+    assert not assistant_logic.fuzzy_in("請假", "請家")              # 兩個字不做模糊比對
+    assert set(syn["被當"]) >= {"學期成績不及格處理", "重補修推薦"}  # 一個說法可以對到多個地方
+
+
+def test_smart_search_dorm_parking_and_transcript_ranking():
+    """12/13：「宿舍申請」先列學校宿舍 (不是護理科實習醫院宿舍)、「停車證」對到線上申請、「成績單」先講成績單辦法"""
+    L = assistant_logic
+    flows = [
+        {"id": 1, "business_name": "雙和醫院 宿舍申請表", "category_name": "護理科"},
+        {"id": 2, "business_name": "住宿申請單", "category_name": "學務處 生活輔導組(宿舍)"},
+        {"id": 3, "business_name": "汽機車停車申請異動單", "category_name": "總務處 事務組"},
+        {"id": 4, "business_name": "115-1 汽機車停車線上申請（新會員）", "category_name": "總務處 事務組"},
+        {"id": 5, "business_name": "役期折抵-成績單", "category_name": "學務處 軍訓室"},
+    ]
+    rules = [{"id": 9, "official_term": "中文成績單", "keyword": "中文成績單", "content": "每份10元，二樓自動繳費列印機列印。"}]
+    top = lambda q: (L.retrieve(q, flows, rules, {})["flows"] or [(0, {"business_name": ""})])[0][1]["business_name"]
+    assert top("宿舍申請") == "住宿申請單"
+    assert top("宿捨申請") == "住宿申請單"                       # 錯字也一樣
+    assert top("雙和醫院宿舍") == "雙和醫院 宿舍申請表"           # 有講醫院就給醫院的
+    assert top("停車證怎麼申請") == "115-1 汽機車停車線上申請（新會員）"
+    r = L.retrieve("成績單", flows, rules, {})
+    answer = L.local_answer([f for _, f in r["flows"]], [x for _, x in r["rules"]], "成績單")
+    assert answer.index("中文成績單") < answer.index("役期折抵")
+
+
+def test_smart_search_hands_off_to_office(client):
+    data = client.post("/api/assistant/ask", json={"question": "學生證掉了怎麼辦"}).get_json()
+    assert not data["matched"] and data["office_suggested"]
+    assert data["contacts"][0]["office"] == "教務處註冊組" and "教務處註冊組" in data["answer"]
+    data = client.post("/api/assistant/ask", json={"question": "asdfgh"}).get_json()
+    assert not data["matched"] and not data["office_suggested"] and data["contacts"]
+
+
+def test_smart_search_finds_places_on_map(client):
+    def places(q):
+        return client.post("/api/assistant/ask", json={"question": q}).get_json()["places"]
+    p = places("註冊組在哪裡")
+    assert p and p[0]["name"] == "教務處註冊組" and p[0]["building"] == "A"
+    assert any(x["name"] == "彭賓鈺 老師" for x in places("彭老師辦公室在哪"))   # 只有姓氏也列出可能的老師
+    assert places("C305 在哪")[0]["query"] == "C305"
+    assert places("C999 在哪") == []                                          # 沒有 9 樓
+    assert places("圖書館怎麼去")[0]["type"] == "建築物"
+    assert places("宿舍怎麼申請") == []                                       # 沒有問位置就不列地點
+    # 只打大樓、處室、科辦的名字 (不加「在哪」) 也要找得到 (12/12 待辦：只打「停車」回答空白)
+    assert places("停車")[0]["name"] == "停車場"
+    assert places("總務處")[0]["name"] == "總務處"
+    assert any(x["name"] == "資管科辦公室" and x["building"] == "C" for x in places("資管科辦公室在哪"))
+    assert places("宿舍")[0]["building"] == "CIH"                              # 宿舍在慈暉樓
+
+
+def test_smart_search_lists_all_possibilities_for_short_query(client):
+    data = client.post("/api/assistant/ask", json={"question": "申請獎"}).get_json()
+    titles = {r["title"] for r in data["rules"]} | {f["business_name"] for f in data["flows"]}
+    assert "獎助學金檢核" in titles and any("獎" in t and t != "獎助學金檢核" for t in titles)
+    assert len(titles) >= 3
+
+
+def test_every_menu_feature_is_searchable():
+    """選單上的每個功能都要能被智慧搜尋找到並直接連過去 (新增功能時記得加到 assistant/site_features.py)"""
+    import re
+    from pathlib import Path
+    from assistant import site_features
+    shell = Path(__file__).resolve().parent.parent / "static" / "js" / "campus-shell.js"
+    keys = set(re.findall(r"\{ key: '([a-z-]+)', tab:", shell.read_text(encoding="utf-8"))) - {"assistant"}
+    urls = {url for _, url, _, _ in site_features.SITE_FEATURES}
+    missing = sorted(k for k in keys if f"/#{k}" not in urls)
+    assert not missing, f"智慧搜尋還找不到這些功能：{missing}"
+
+
+def test_leave_day_schedule_flags_calendar_holiday(client, login):
+    """請假表單選日期時要連上行事曆：放假日要提醒，一般上課日不顯示提醒"""
+    login("student1")
+    res = client.get("/api/student/leave-requests/day-schedule?date=2026-12-25").get_json()
+    assert res["holiday_info"] and res["holiday_info"]["name"] == "行憲紀念日" and res["holiday_info"]["is_holiday"]
+
+    res2 = client.get("/api/student/leave-requests/day-schedule?date=2026-12-02").get_json()
+    assert res2["holiday_info"] is None
+
+
+def test_leave_blocked_during_calendar_break(client, login, monkeypatch):
+    """寒暑假等行事曆上的放假區間 (多天) 也不能請假，不是只有國定假日單天才擋"""
+    from campus.common import store
+    monkeypatch.setitem(store.data, "ukn_ics_events", [
+        {"uid": "winter-break", "title": "寒假", "start_date": "2027-01-20", "end_date": "2027-02-20", "category": "放假"},
+    ])
+    login("student1")
+
+    res = client.get("/api/student/leave-requests/day-schedule?date=2027-01-25").get_json()
+    assert res["holiday_info"] == {"name": "寒假", "is_holiday": True}
+
+    res2 = client.post("/api/student/leave-requests", json={
+        "leave_type": "事假", "start_date": "2027-01-25", "end_date": "2027-01-25", "reason": "測試寒假擋請假"})
+    assert res2.status_code == 400
+    assert "寒假" in res2.get_json()["message"]
+
+    # 範圍外的平常上課日不受影響 (請假最多只能請 90 天內，挑一個不在寒假裡的平日)
+    normal_day = next(d.isoformat() for d in (date.today() + timedelta(days=n) for n in range(2, 90))
+                      if d.isoweekday() <= 5 and not ("2027-01-18" <= d.isoformat() <= "2027-02-21"))
+    res3 = client.post("/api/student/leave-requests", json={
+        "leave_type": "事假", "start_date": normal_day, "end_date": normal_day, "reason": "測試正常請假"})
+    assert res3.status_code == 201
+
+
+def test_course_plan_treats_official_names_as_same_course():
+    """正式課名修過就算通過：一年英文 = 基礎英文、資訊科技 = 計算機概論、資料庫管理實務 = 資料庫系統概論"""
+    from campus.courses_ext import Passed
+    course_map = [
+        {"course_id": "5341519", "course_name": "一年英文"}, {"course_id": "5341519B", "course_name": "一年英文"},
+        {"course_id": "5341521", "course_name": "資訊科技"}, {"course_id": "5344109", "course_name": "資料庫管理實務(SQL)"},
+        {"course_id": "EN101", "course_name": "基礎英文(一)"}, {"course_id": "EN102", "course_name": "基礎英文(二)"},
+        {"course_id": "CS101", "course_name": "計算機概論"}, {"course_id": "CS302", "course_name": "資料庫系統概論"},
+        {"course_id": "CS301", "course_name": "演算法分析"},
+    ]
+    p = Passed({"5341519", "5341519B", "5341521", "5344109"}, course_map)
+    assert all(c in p for c in ("EN101", "EN102", "CS101", "CS302"))
+    assert "CS301" not in p
+
+
+def test_short_keyword_search(client):
+    """只打一兩個字也要找得到東西，不能叫使用者自己找"""
+    for q in ("假", "宿", "退", "休學", "宿舍"):
+        data = client.post("/api/assistant/ask", json={"question": q}).get_json()
+        assert data["status"] == "success" and data["matched"], q
+        assert data["flows"] or data["rules"], q
+    # 「假」：名稱有「假」的 (請假) 要排在前面
+    data = client.post("/api/assistant/ask", json={"question": "假"}).get_json()
+    names = [f["business_name"] for f in data["flows"]] + [r["title"] for r in data["rules"]]
+    assert any("假" in n for n in names[:3])
+    # 兩個字不能只對上一個字就亂配 (「停車」不能找出只有「停」的「停修」)
+    data = client.post("/api/assistant/ask", json={"question": "停車"}).get_json()
+    assert not any("停修" in f["business_name"] for f in data["flows"])
+
+
+def test_regulation_lookup_does_not_drag_in_features_by_synonym():
+    """找某條規章 (「學生事務會議」) 時，不能因為同義詞「會議→線上會議」就推薦本站的視訊會議"""
+    from assistant import logic
+    rules = [{"id": 1, "keyword": "學生事務會議設置辦法", "official_term": "學生事務會議設置辦法", "subcategory": "法規",
+              "content": "「學生事務會議設置辦法」是學務處的規定。", "doc_name": "學生事務會議設置辦法"},
+             {"id": 2, "feature": True, "keyword": "線上會議", "official_term": "線上會議", "subcategory": "本站功能",
+              "content": "開視訊會議、邀請同學和老師", "doc_name": "本站功能"}]
+    synonyms = {"會議": "線上會議"}
+    found = logic.retrieve("學生事務會議", [], rules, synonyms)
+    assert [r["id"] for _, r in found["rules"]] == [1]
+    # 直接問「會議」還是要推薦線上會議
+    assert 2 in [r["id"] for _, r in logic.retrieve("我要開會議", [], rules, synonyms)["rules"]]
+
+
+def test_week_schedule_for_home(client, login):
+    """首頁整週課表：跟今日課表同一份資料，學生與家長看得到，老師不行"""
+    login("student1")
+    data = client.get("/api/student/week-schedule").get_json()
+    days = {r["weekday"] for r in data["data"]}
+    assert data["class_name"] and len(days) >= 3 and data["periods"]
+    today = client.get("/api/student/dashboard").get_json()["schedule"]
+    if today.get("is_today") and today["classes"]:
+        wd = data["today"]
+        assert {c["course_name"] for c in today["classes"]} <= {r["course_name"] for r in data["data"] if r["weekday"] == wd}
+    client.post("/api/auth/logout")
+    login("teacher1")
+    assert client.get("/api/student/week-schedule").status_code == 403

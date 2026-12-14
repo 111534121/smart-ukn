@@ -34,7 +34,7 @@ async function loadFormsList(prefix) {
 
 function renderFormsList(r, prefix) {
     if (!r.data.length) {
-        return `<div class="text-sm text-slate-500 bg-slate-50 border border-slate-200 rounded p-4 text-center">找不到「${esc(formsFinder.q)}」相關的表單，換個說法試試，或到「AI 智慧校規查詢」描述你要辦的事。</div>`;
+        return `<div class="text-sm text-slate-500 bg-slate-50 border border-slate-200 rounded p-4 text-center">找不到「${esc(formsFinder.q)}」相關的表單，換個說法試試，或到「智慧搜尋」描述你要辦的事。</div>`;
     }
     const favCount = r.data.filter(f => f.is_favorite).length;
     const head = r.logged_in

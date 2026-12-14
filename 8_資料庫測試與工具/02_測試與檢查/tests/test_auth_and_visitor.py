@@ -38,6 +38,15 @@ def test_login_rate_limited_after_repeated_failures(client):
     assert still_blocked.status_code == 429
 
 
+def test_login_lockout_only_blocks_that_account(client):
+    """ngrok 公開網址下所有人 IP 相同：一個人把某帳號打錯到上限，其他帳號仍要能登入"""
+    for _ in range(app_module.LOGIN_RATE_LIMIT):
+        client.post("/api/auth/login", json={"username": "student1", "password": "wrong"})
+    assert client.post("/api/auth/login", json={"username": "student1", "password": "123456"}).status_code == 429
+    other = client.post("/api/auth/login", json={"username": "teacher1", "password": "123456"})
+    assert other.status_code == 200, other.get_json()
+
+
 def test_login_success_clears_failure_count(client):
     client.post("/api/auth/login", json={"username": "student1", "password": "wrong"})
     client.post("/api/auth/login", json={"username": "student1", "password": "wrong"})
@@ -52,7 +61,7 @@ def test_login_success_clears_failure_count(client):
 
 def test_visitor_register_creates_visitor_session(client):
     res = client.post("/api/visitor/register", json={
-        "visitor_name": "測試訪客", "phone": "0912345678", "school_from": "南港高中",
+        "visitor_name": "測試訪客", "phone": "0912345678", "school_from": "台北市立南港高中",
         "purpose": "升學諮詢與科系探索", "visitor_type": "未來家長"
     })
     assert res.status_code == 201
@@ -68,7 +77,7 @@ def test_visitor_register_creates_visitor_session(client):
 
 def test_visitor_register_defaults_to_prospective_student(client):
     res = client.post("/api/visitor/register", json={
-        "visitor_name": "沒填身份", "phone": "0911111111", "school_from": "南港高中", "purpose": "校園參觀"
+        "visitor_name": "沒填身份", "phone": "0911111111", "school_from": "台北市立南港高中", "purpose": "校園參觀"
     })
     assert res.status_code == 201
     user = client.get("/api/auth/me").get_json()["user"]
@@ -78,7 +87,7 @@ def test_visitor_register_defaults_to_prospective_student(client):
 def test_visitor_register_accepts_general_visitor_type(client):
     """第三種身分「一般訪客」(不是準新生也不是未來家長，例如單純校外人士) 要能登記成功"""
     res = client.post("/api/visitor/register", json={
-        "visitor_name": "純參觀", "phone": "0933222111", "school_from": "無", "purpose": "校園參觀",
+        "visitor_name": "純參觀", "phone": "0933222111", "school_from": "其他國高中職學校", "purpose": "校園參觀",
         "visitor_type": "一般訪客",
     })
     assert res.status_code == 201
@@ -94,7 +103,7 @@ def test_anonymous_user_has_no_visitor_type(client):
 
 def test_visitor_register_rejects_bad_phone(client):
     res = client.post("/api/visitor/register", json={
-        "visitor_name": "亂填電話", "phone": "abc", "school_from": "南港高中", "purpose": "參觀校園",
+        "visitor_name": "亂填電話", "phone": "abc", "school_from": "台北市立南港高中", "purpose": "參觀校園",
     })
     assert res.status_code == 400
     assert "手機號碼" in res.get_json()["message"]
@@ -106,9 +115,9 @@ def test_visitor_register_requires_fields(client):
 
 def test_admin_visitor_logs_masks_phone_and_export_is_audited(client, login):
     client.post("/api/visitor/register", json={
-        "visitor_name": "匯出測試", "phone": "0987-654-321", "school_from": "安樂高中", "purpose": "校園環境參觀"
+        "visitor_name": "匯出測試", "phone": "0987-654-321", "school_from": "基隆市立安樂高中", "purpose": "校園環境參觀"
     })
-    login("admin", "admin123")
+    login("admin", "123456")
     data = client.get("/api/admin/visitor-logs?days=7").get_json()
     row = next(v for v in data["data"] if v["visitor_name"] == "匯出測試")
     assert row["phone"] == "0987-***-321"

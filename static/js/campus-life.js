@@ -179,7 +179,6 @@ function renderScholarships() {
         <button type="button" onclick="filterScholarshipCategory('')" class="text-xs font-bold px-3 py-1.5 rounded-full ${!scholarshipCategory ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">全部</button>
         ${cats.map(c => `<button type="button" onclick="filterScholarshipCategory('${esc(c)}')" class="text-xs font-bold px-3 py-1.5 rounded-full ${scholarshipCategory === c ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${esc(c)}</button>`).join('')}
         </div>` : '';
-    const applyLink = (typeof studentLinksCache !== 'undefined' ? studentLinksCache : []).find(l => l.title.includes('獎助學金線上申請'));
     body.innerHTML = catBar + (scholarshipAuto?.avg != null ? `<div class="md:col-span-2 text-xs text-slate-600 bg-ukn-50 border border-ukn-100 rounded px-3 py-2">已依你的成績自動判斷部分條件（上學期平均 ${scholarshipAuto.avg} 分），其他請自己勾選。</div>` : '') +
         shown.map(s => `
         <div class="rounded border ${s.expired ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-slate-200 bg-white'} p-4 space-y-3" data-sch="${s.id}" id="sch-card-${esc(s.id)}">
@@ -198,7 +197,7 @@ function renderScholarships() {
             <div data-sch-result class="text-sm font-semibold"></div>
             ${s.can_check ? '' : `<div class="text-[11px] text-slate-500">🔒 ${s.expired ? '已截止，條件不能再勾選' : (isLoggedIn() ? '只有學生本人可以勾選條件' : '登入學生帳號才能勾選條件，勾過的會幫你保存')}</div>`}
             ${(s.prepare || []).length ? `<div class="text-xs text-slate-600"><span class="font-semibold text-slate-700">📋 要準備：</span>${s.prepare.map(esc).join('、')}</div>` : ''}
-            ${!s.expired && applyLink && applyLink.url !== '#' ? `<a href="${esc(applyLink.url)}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs bg-ukn-800 text-white rounded px-3 py-1.5">前往線上申請 ↗</a>` : ''}
+            ${!s.expired && (s.apply_url || s.internal_id) ? `<div class="text-[11px] text-slate-500">申請管道：${s.internal_id ? '本系統線上申請（上傳證明文件）' : esc(s.apply_label || '官方申請頁')}</div>` : ''}
         </div>`).join('') +
         '<p class="md:col-span-2 text-[11px] text-slate-400">獎助學金項目為示範資料，實際條件與金額以生輔組或各主辦機關最新公告為準。</p>';
     shown.forEach(s => updateScholarship(s.id));
@@ -231,6 +230,23 @@ async function toggleScholarshipFav(id, on) {
     if (typeof loadScholarshipFavsForHome === 'function') loadScholarshipFavsForHome();
 }
 
+function scholarshipApplyButton(s) {
+    const cls = 'ml-2 inline-flex items-center gap-1 align-middle text-xs font-bold bg-ukn-800 hover:bg-ukn-900 text-white rounded px-3 py-1.5';
+    if (s.internal_id) return `<button type="button" onclick="openInternalScholarshipApply(${Number(s.internal_id)})" class="${cls}">📎 線上申請</button>`;
+    if (s.apply_url) return `<a href="${esc(s.apply_url)}" target="_blank" rel="noopener noreferrer" class="${cls}" title="${esc(s.apply_label || '')}">前往申請 ↗</a>`;
+    return '';
+}
+
+// 本系統可線上申請的獎學金：申請表在本頁上方「系統自動比對」區 (要先通過系統的資格比對才能送件)
+function openInternalScholarshipApply(internalId) {
+    if (!isLoggedIn() || currentUser.role !== '學生') return toast('請先用學生帳號登入，才能線上申請', 'error');
+    const form = document.querySelector(`#scholarshipMatchBody form[onsubmit*="submitScholarshipApply(event, ${internalId})"]`);
+    if (!form) return toast('系統比對你目前還不符合這項獎學金的送件資格 (或已截止)，請看上方「系統自動比對」的說明', 'error');
+    const box = form.closest('details');
+    box.open = true;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
 function updateScholarship(id, save) {
     const card = document.querySelector(`[data-sch="${id}"]`);
     const boxes = [...card.querySelectorAll('[data-crit]')];
@@ -239,6 +255,8 @@ function updateScholarship(id, save) {
     const s = scholarshipData.find(x => String(x.id) === String(id));
     el.className = `text-sm font-semibold ${s && s.expired ? 'text-slate-500' : miss ? 'text-amber-800' : 'text-emerald-700'}`;
     el.textContent = s && s.expired ? (miss ? `已截止（當時還有 ${miss} 項沒勾）` : '已截止') : miss ? `還有 ${miss} 項條件不符合或還沒確認` : '✓ 條件都符合，可以申請！';
+    // 條件都符合：旁邊直接放「前往申請」，不用自己再去找申請入口
+    if (s && !s.expired && !miss) el.insertAdjacentHTML('beforeend', scholarshipApplyButton(s));
     if (!save || !s || !s.can_check) return;
     // 保存勾選：重新整理或重新登入後還在
     const checks = boxes.map(b => b.checked);
@@ -714,18 +732,85 @@ function renderMap(infoHtml) {
             <div class="text-xs text-slate-600 space-y-1"><div class="font-bold">教室代碼怎麼看？</div><div>第一個字母是大樓，第一個數字是樓層：C402 = 第一教學大樓 (C) 4 樓。</div></div>`}</div>`;
 }
 
-function selectBuilding(code) {
+// 處室只有位置文字 (例如「行政大樓 2 樓 教務處」)，從文字抓樓層；抓不到回傳 null
+// 「B1」→ -1 (地下室)；「1～5 樓」這種跨好幾層的不算單一樓層，回傳 null (以前會被當成 5 樓)
+function floorFromText(text) {
+    const t = String(text || '');
+    const b = /\bB(\d)\b/i.exec(t);
+    if (b) return -Number(b[1]);
+    if (/\d+\s*[～~\-–至到]\s*\d+\s*(?:樓|F)/i.test(t)) return null;
+    const m = /(\d+)\s*(?:樓|F)/i.exec(t);
+    return m ? Number(m[1]) : null;
+}
+const floorLabel = f => (f < 0 ? `B${-f}` : `${f}F`);
+const UNKNOWN_FLOOR = 'x';  // 「樓層待確認」那一格
+
+let mapFloor = null;  // 目前展開的是哪一層 (null = 還沒點樓層)
+
+// 點建築物：旁邊展開「樓層剖面圖」，每一層顯示有幾間教室 / 處室 / 老師，點某一層再列出那一層的內容
+function selectBuilding(code, floor = null) {
+    if (code !== mapHighlight) mapFloor = null;
     mapHighlight = code;
+    if (floor !== null) mapFloor = (mapFloor === floor ? null : floor);  // 再點同一層 = 收起
     const x = mapData.buildings.find(b => b.code === code);
     if (!x) return;
-    const rooms = mapData.rooms.filter(r => r.building === code);
-    const offices = mapData.offices.filter(o => o.building === code);
-    const teachers = mapData.teachers.filter(t => t.building === code);
+    const allRooms = mapData.rooms.filter(r => r.building === code);
+    const allOffices = mapData.offices.filter(o => o.building === code).map(o => ({ ...o, floor: o.floor ?? floorFromText(o.location) }));
+    const allTeachers = mapData.teachers.filter(t => t.building === code);
     const buildingLabel = x.hide_code ? `${esc(x.name)}（${x.floors} 層）` : `${esc(x.name)}（${esc(x.code)} 棟，${x.floors} 層）`;
+
+    // 樓層：地下室 (B1…) ~ 建築物樓高，再加上資料裡出現、但超出樓高的樓層；由高往低排，看起來像大樓剖面
+    const floorSet = new Set(Array.from({ length: Math.max(x.floors || 1, 1) }, (_, i) => i + 1));
+    for (let i = 1; i <= (x.basements || 0); i++) floorSet.add(-i);
+    [...allRooms, ...allOffices, ...allTeachers].forEach(i => { if (Number.isFinite(Number(i.floor)) && i.floor !== null) floorSet.add(Number(i.floor)); });
+    // 還沒確認在幾樓的老師、處室 (試算表寫「樓層待核對」)：不屬於任何一層，另外放在剖面圖最下面一格
+    const noFloor = i => i.floor === null || i.floor === undefined || i.floor === '' || !Number.isFinite(Number(i.floor));
+    const hasUnknown = [...allRooms, ...allOffices, ...allTeachers].some(noFloor);
+    const floors = [...[...floorSet].sort((a, b) => b - a), ...(hasUnknown ? [UNKNOWN_FLOOR] : [])];
+    const onFloor = (list, f) => list.filter(i => (f === UNKNOWN_FLOOR ? noFloor(i) : !noFloor(i) && Number(i.floor) === f));
+    const isOutdoor = (x.floors || 1) < 2 && !allRooms.length && !allOffices.length && !allTeachers.length;
+    if (mapFloor !== null && !floors.includes(mapFloor)) mapFloor = null;
+
+    const chip = (n, label, tone) => n ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${tone}">${label} ${n}</span>` : '';
+    const floorStack = isOutdoor ? '' : `
+        <div>
+            <div class="text-xs font-bold text-slate-600 mb-1">樓層（點一層看裡面有什麼）</div>
+            <div class="border-2 border-ukn-700/60 rounded-t-lg overflow-hidden bg-white" role="list" aria-label="${esc(x.name)} 樓層">
+                ${floors.map(f => {
+                    const r = onFloor(allRooms, f).length, o = onFloor(allOffices, f).length, t = onFloor(allTeachers, f).length;
+                    const on = mapFloor === f, empty = !r && !o && !t;
+                    const arg = f === UNKNOWN_FLOOR ? `'${UNKNOWN_FLOOR}'` : f;
+                    return `<button type="button" role="listitem" onclick="selectBuilding('${esc(code)}', ${arg})" aria-pressed="${on}"
+                        class="w-full flex items-center gap-2 px-2 py-2 border-b last:border-b-0 border-slate-200 text-left transition
+                               ${on ? 'bg-accent-500 text-white' : empty ? 'bg-slate-50 hover:bg-slate-100' : 'hover:bg-ukn-50'}">
+                        <span class="${f === UNKNOWN_FLOOR ? 'w-auto text-xs px-1' : 'w-9 text-sm'} shrink-0 text-center font-black ${on ? 'text-white' : 'text-ukn-800'}">${f === UNKNOWN_FLOOR ? '樓層待確認' : floorLabel(f)}</span>
+                        <span class="flex flex-wrap gap-1 flex-1">
+                            ${empty ? `<span class="text-[11px] ${on ? 'text-white/90' : 'text-slate-400'}">沒有登錄的教室或辦公室</span>` :
+                                chip(o, '處室', on ? 'bg-white/25 text-white' : 'bg-amber-100 text-amber-800') +
+                                chip(r, '教室', on ? 'bg-white/25 text-white' : 'bg-sky-100 text-sky-800') +
+                                chip(t, '老師', on ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-800')}
+                        </span>
+                        <span class="text-xs ${on ? 'text-white' : 'text-slate-400'}">${on ? '▾' : '▸'}</span>
+                    </button>`;
+                }).join('')}
+            </div>
+            <div class="h-1.5 bg-slate-300 rounded-b"></div>
+        </div>`;
+
+    // 點了某一層就只列那一層；還沒點就列整棟 (跟以前一樣)
+    const rooms = mapFloor === null ? allRooms : onFloor(allRooms, mapFloor);
+    const offices = mapFloor === null ? allOffices : onFloor(allOffices, mapFloor);
+    const teachers = mapFloor === null ? allTeachers : onFloor(allTeachers, mapFloor);
+    const scopeName = mapFloor === UNKNOWN_FLOOR ? '樓層待確認的' : `${floorLabel(mapFloor)} 有什麼`;
+    const scope = mapFloor === null ? '' : `<div class="flex items-center justify-between"><div class="text-sm font-bold text-accent-500">${scopeName}</div><button type="button" onclick="selectBuilding('${esc(code)}', ${mapFloor === UNKNOWN_FLOOR ? `'${UNKNOWN_FLOOR}'` : mapFloor})" class="text-[11px] text-ukn-700 hover:underline">看整棟</button></div>`;
+    const nothing = mapFloor !== null && !rooms.length && !offices.length && !teachers.length
+        ? `<div class="text-sm text-slate-500">${floorLabel(mapFloor)} 目前沒有登錄的教室、處室或老師研究室。</div>` : '';
     renderMap(`
         <div class="rounded border border-accent-500/40 bg-accent-50 p-3"><div class="font-bold text-slate-900">${buildingLabel}</div><div class="text-xs text-slate-600 mt-1">${esc(x.desc)}</div></div>
+        ${floorStack}
+        ${scope}${nothing}
         ${offices.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">處室</div>${offices.map(o => `<div class="text-sm">${esc(o.name)}<span class="text-xs text-slate-500"> · ${esc(o.location)}${o.phone ? ` · ${esc(o.phone)}` : ''}</span></div>`).join('')}</div>` : ''}
-        ${rooms.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">教室（${rooms.length}）</div>${rooms.map(r => `<div class="text-sm">${esc(r.name)}<span class="text-xs text-slate-500"> · ${r.floor}F · ${r.capacity || 0}人${r.desc ? ` · ${esc(r.desc)}` : ''}</span></div>`).join('')}</div>` : ''}
+        ${rooms.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">教室（${rooms.length}）</div>${rooms.map(r => `<div class="text-sm">${esc(r.name)}<span class="text-xs text-slate-500"> · ${floorLabel(r.floor)} · ${r.capacity || 0}人${r.desc ? ` · ${esc(r.desc)}` : ''}</span></div>`).join('')}</div>` : ''}
         ${teachers.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">老師研究室（${teachers.length}）</div><div class="space-y-1.5 max-h-64 overflow-y-auto pr-1">${teachers.map(t => {
             const safeName = JSON.stringify(t.name).replace(/"/g, '&quot;');
             const roomInfo = (t.classrooms && t.classrooms.length) ? `<span class="text-[11px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">教室：${esc(t.classrooms.join('、'))}</span>` : '';
@@ -748,7 +833,7 @@ async function findOnMap(text) {
         if (!results.length) { renderMap(`<div class="text-sm text-slate-500">找不到「${esc(q)}」，試試教室代碼（例如 C402）或處室名稱。</div>`); mapHighlight = null; return; }
         mapHighlight = results[0].building;
         renderMap(`<div class="text-xs font-bold text-slate-600">搜尋「${esc(q)}」</div>` + results.map(r => `
-            <button type="button" onclick="selectBuilding('${esc(r.building)}')" class="w-full text-left rounded border border-slate-200 px-3 py-2 hover:border-ukn-400">
+            <button type="button" onclick="mapFloor = null; selectBuilding('${esc(r.building)}', ${floorFromText(r.where) ?? 'null'})" class="w-full text-left rounded border border-slate-200 px-3 py-2 hover:border-ukn-400">
                 <div class="text-sm font-semibold text-slate-900">${esc(r.name)} <span class="text-[10px] text-slate-500 border border-slate-200 rounded px-1">${esc(r.type)}</span></div>
                 <div class="text-xs text-slate-600">📍 ${esc(r.where)}</div></button>`).join(''));
     } catch (e) { toast(e.message, 'error'); }
@@ -793,17 +878,21 @@ function showTeacherTimetable(name) {
     const t = window._teachers?.data?.find(x => x.name === name);
     if (!t) { toast('尚無該老師的課表資料', 'error'); return; }
     const periods = window._teachers.periods;
+    // 格子只畫第 1-9 節；夜間第 10 節以後的課在下面另外列 (splitTeacherTimetable，campus-shell.js)
+    const { grid, night, days } = splitTeacherTimetable(t.timetable);
+    const rows = Object.keys(periods).map(Number);
     const cell = (wd, p) => {
-        const c = t.timetable.find(s => s.weekday === wd && s.period_start <= p && s.period_end >= p);
-        const oh = t.office_hours.find(o => o.weekday === wd && o.start <= periods[p][0] && o.end >= periods[p][1]);
+        const c = grid.find(s => s.weekday === wd && s.period_start <= p && s.period_end >= p);
+        const oh = periods[p] && t.office_hours.find(o => o.weekday === wd && o.start <= periods[p][0] && o.end >= periods[p][1]);
         return c ? `<td class="border border-slate-100 bg-ukn-100 text-ukn-900 text-[10px] leading-tight p-0.5"><div class="font-semibold">${esc(c.course_name)}</div>${c.class_name ? `<div class="text-ukn-700">${esc(c.class_name)}</div>` : ''}<div class="text-slate-500">${esc(c.classroom)}</div></td>`
             : oh ? '<td class="border border-slate-100 bg-emerald-50 text-emerald-700 text-[10px]">可找</td>' : '<td class="border border-slate-100"></td>';
     };
     openModal(`${t.name} 老師的課表`, `
         <div class="overflow-x-auto"><table class="w-full min-w-[420px] table-fixed text-center text-xs border-collapse">
-            <thead><tr class="text-slate-500"><th></th>${[1, 2, 3, 4, 5].map(d => `<th class="py-1">週${WEEKDAY_TEXT[d]}</th>`).join('')}</tr></thead>
-            <tbody>${Object.keys(periods).map(p => `<tr><td class="text-[10px] text-slate-400 w-12">${p}<div>${periods[p][0]}</div></td>${[1, 2, 3, 4, 5].map(d => cell(d, Number(p))).join('')}</tr>`).join('')}</tbody>
+            <thead><tr class="text-slate-500"><th></th>${days.map(d => `<th class="py-1">週${WEEKDAY_TEXT[d]}</th>`).join('')}</tr></thead>
+            <tbody>${rows.map(p => `<tr><td class="text-[10px] text-slate-400 w-12">${p}<div>${periods[p] ? periods[p][0] : ''}</div></td>${days.map(d => cell(d, p)).join('')}</tr>`).join('')}</tbody>
         </table></div>
+        ${nightClassesHtml(night)}
         <p class="text-xs text-slate-500">藍色是上課時段（顯示課程、授課班級與教室），綠色是可以找老師的時間，空白代表沒有排課（可能在${t.office ? `辦公室 ${esc(t.office)}` : '辦公室'}）。</p>`);
 }
 

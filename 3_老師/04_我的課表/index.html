@@ -12,11 +12,13 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="校園智慧官網">
     <title>校園智慧官網｜Smart UKN 康寧校園服務</title>
+    <!-- 隱私防護：越早載入越好，盡量縮短瀏覽器用上一頁/前進鍵還原舊畫面到被導回登入頁之間的時間 -->
+    <script src="/js/nav-guard.js?v=1"></script>
     <!-- Google Fonts & Tailwind CSS CDN -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/vendor/tailwindcss-3.4.17.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -457,6 +459,16 @@
             color: #003377;
         }
 
+        /* 點了之後瀏覽器預設會留一圈藍色外框 (不是取消置頂，只是按鈕本身的點擊焦點樣式)；
+           用鍵盤 Tab 切換時仍保留外框方便操作，滑鼠點擊就不留痕跡 */
+        .service-tile:focus {
+            outline: none;
+        }
+        .service-tile:focus-visible {
+            outline: 2px solid #5b86c0;
+            outline-offset: 1px;
+        }
+
         .service-pin {
             position: absolute;
             top: 1px;
@@ -569,62 +581,51 @@
         #tab-home.simple-home > #homeMyApplications {
             display: none !important;
         }
+        /* 淺灰字 (text-slate-400) 在白底對比只有 2.6:1，看不清楚；統一加深到 slate-500 (4.8:1，達 WCAG AA) */
+        body .text-slate-400 { color: #64748b; }
     </style>
-    <link rel="stylesheet" href="/css/home-portal.css?v=49">
-    <link rel="stylesheet" href="/css/campus-access.css?v=47">
+    <link rel="stylesheet" href="/css/home-portal.css?v=50">
+    <link rel="stylesheet" href="/css/campus-access.css?v=48">
 </head>
 
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-ukn-700 selection:text-white">
 
     <!-- 頁首 (版型參考臺大官網：上方工具列 + 校徽 + 分組大選單) -->
     <header class="ukn-header sticky top-0 z-40">
-        <!-- 上方工具列：日期週次、天氣、快速連結、帳號 -->
-        <div class="ukn-topbar text-[12px]">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 h-9">
-                <div class="flex items-center gap-3 min-w-0 overflow-hidden">
-                    <span id="radarWeekText" class="whitespace-nowrap">本學期</span>
-                    <button type="button" onclick="switchTab('tab-traffic')" id="topbarWeather"
-                        class="hidden sm:inline-flex items-center gap-1 hover:underline whitespace-nowrap"
-                        title="查看天氣與交通"></button>
-                </div>
-                <div class="flex items-center gap-3 sm:gap-4 shrink-0">
-                    <button type="button" id="tourReplayBtn" onclick="startSiteTour()"
-                        class="inline-flex items-center gap-1 opacity-80 hover:opacity-100 hover:underline whitespace-nowrap"
-                        title="重新觀看網站導覽" aria-label="重新觀看網站導覽">🧭<span class="hidden sm:inline">導覽</span></button>
-                    <button type="button" onclick="openFormsFinder()"
-                        class="inline-flex items-center gap-1 hover:underline whitespace-nowrap" title="查詢與下載申請表單"
-                        aria-label="查詢與下載申請表單">📄<span class="hidden sm:inline">表單</span></button>
-                    <button type="button" onclick="switchTab('tab-map')"
-                        class="topbar-quick hidden md:inline hover:underline">校園地圖</button>
-                    <button type="button" onclick="switchTab('tab-traffic')"
-                        class="topbar-quick hidden md:inline hover:underline">交通資訊</button>
-                    <button type="button" onclick="switchTab('tab-links')"
-                        class="topbar-quick hidden md:inline hover:underline">常用系統</button>
-                    <button type="button" id="fontSizeBtn" onclick="cycleFontSize()"
-                        class="hover:underline whitespace-nowrap" title="調整字體大小">字級：<span
-                            id="fontSizeText">標準</span></button>
-                    <button type="button" id="notifyBellBtn" onclick="switchTab('tab-notices')"
-                        class="hidden relative hover:underline" title="班級通知">
-                        🔔<span id="notifyBellCount"
-                            class="hidden absolute -top-1.5 -right-2.5 bg-accent-500 text-white text-[10px] font-bold rounded-full min-w-4 h-4 px-1 leading-4 text-center"></span>
-                    </button>
-                    <a href="/admin" target="_blank" id="adminEntryLink" class="hidden hover:underline">校務管理後台 ↗</a>
-                    <a href="/login" id="loginLink" class="font-bold hover:underline">登入</a>
-                </div>
+        <!-- 上方工具列 (12/12 加回來，固定 6 個)：手機只顯示圖示，電腦圖示＋文字 -->
+        <nav id="topToolbar" aria-label="工具列" class="max-sm:!hidden border-b border-slate-200 bg-slate-50/80">
+            <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 flex justify-end items-center gap-0.5 sm:gap-2 text-xs text-slate-600">
+                <button type="button" id="tourReplayBtn" onclick="startSiteTour()" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="重新觀看網站導覽" aria-label="網站導覽"><span data-line-icon="compass"></span><span class="hidden sm:inline">導覽</span></button>
+                <button type="button" id="toolbarInstallBtn" onclick="toolbarInstall()" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="加入手機主畫面" aria-label="加入手機主畫面"><span data-line-icon="phone"></span><span class="hidden sm:inline">加入主畫面</span></button>
+                <button type="button" onclick="switchTab('tab-home')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="回首頁" aria-label="回主頁"><span data-line-icon="home"></span><span class="hidden sm:inline">回主頁</span></button>
+                <button type="button" onclick="switchTab('tab-map')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="校園地圖" aria-label="校園地圖"><span data-line-icon="map"></span><span class="hidden sm:inline">校園地圖</span></button>
+                <button type="button" id="fontSizeBtn" onclick="cycleFontSize()" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="調整字體大小" aria-label="調整字級"><span data-line-icon="font"></span><span class="hidden sm:inline">字級：<span id="fontSizeText">標準</span></span></button>
+                <button type="button" onclick="switchTab('tab-links')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="常用系統" aria-label="常用系統"><span data-line-icon="link"></span><span class="hidden sm:inline">常用系統</span></button>
             </div>
-        </div>
-
+        </nav>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center gap-4 py-3">
                 <a href="#home" onclick="switchTab('tab-home'); return false;" class="flex items-center gap-3 min-w-0">
                     <img src="/img/ukn-logo.png" alt="康寧大學 University of Kang Ning" class="h-9 sm:h-11 w-auto shrink-0">
-                    <span class="hidden md:block border-l border-slate-300 pl-3 leading-tight">
-                        <span id="siteNameText" class="block text-ukn-800 font-bold text-base">學生學習與校務服務系統</span>
-                        <span class="block text-[11px] text-slate-500 mt-0.5">校園智慧官網 · UKN Campus Services</span>
+                    <span class="hidden md:block border-l border-slate-300 pl-3 leading-tight min-w-0">
+                        <span id="siteNameText" class="block truncate text-ukn-800 font-bold text-base">學生學習與校務服務系統</span>
+                        <span class="block truncate text-[11px] text-slate-500 mt-0.5">校園智慧官網 · UKN Campus Services</span>
                     </span>
                 </a>
 
-                <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                <div id="headerActions" class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                    <!-- 老師、行政人員的待辦通知鈴鐺 (原本在上方工具列) -->
+                    <button type="button" id="notifyBellBtn" onclick="switchTab('tab-notices')"
+                        class="hidden max-sm:!hidden relative p-2 rounded-full text-slate-600 hover:text-ukn-800 hover:bg-slate-100" title="待辦通知">
+                        🔔<span id="notifyBellCount"
+                            class="hidden absolute -top-0.5 -right-0.5 bg-accent-500 text-white text-[10px] font-bold rounded-full min-w-4 h-4 px-1 leading-4 text-center"></span>
+                    </button>
+                    <!-- 「把校園智慧官網帶著走」收合後的按鈕 (原本在上方工具列) -->
+                    <button type="button" id="campusAccessFab" hidden
+                        class="max-sm:!hidden items-center gap-1 text-xs border border-slate-300 text-slate-600 hover:border-ukn-700 hover:text-ukn-800 px-2.5 py-1.5 rounded whitespace-nowrap"
+                        title="分享與加入手機主畫面" aria-label="展開分享與加入主畫面">📲<span class="hidden sm:inline">加入主畫面</span></button>
+                    <a href="/admin" target="_blank" id="adminEntryLink"
+                        class="hidden max-sm:!hidden text-xs border border-ukn-200 text-ukn-800 hover:bg-ukn-50 px-3 py-1.5 rounded whitespace-nowrap">校務管理後台 ↗</a>
                     <!-- 通知鈴鐺按鈕 (Notification Bell) -->
                     <div class="relative" id="notificationDropdownContainer">
                         <button id="notificationBellBtn" onclick="toggleNotificationMenu(event)"
@@ -680,7 +681,7 @@
                         </div>
                     </div>
 
-                    <div id="currentUserBadge" class="text-right text-xs">
+                    <div id="currentUserBadge" class="max-sm:!hidden text-right text-xs">
                         <div class="font-bold text-slate-800 flex items-center justify-end gap-1.5">
                             <span id="userFullName" class="truncate max-w-[6rem] sm:max-w-none">訪客</span>
                             <span id="userRoleTag"
@@ -688,8 +689,10 @@
                         </div>
                         <div class="text-[11px] text-slate-500 hidden md:block" id="userSubInfo"></div>
                     </div>
+                    <a href="/login" id="loginLink"
+                        class="max-sm:!hidden text-xs font-bold border border-ukn-700 text-ukn-800 hover:bg-ukn-50 px-3 py-1.5 rounded whitespace-nowrap">登入</a>
                     <button type="button" id="logoutBtn" onclick="logoutUser()"
-                        class="hidden text-xs border border-slate-300 text-slate-600 hover:border-ukn-700 hover:text-ukn-800 px-3 py-1.5 rounded transition whitespace-nowrap">登出</button>
+                        class="hidden max-sm:!hidden text-xs border border-slate-300 text-slate-600 hover:border-ukn-700 hover:text-ukn-800 px-3 py-1.5 rounded transition whitespace-nowrap">登出</button>
                     <button type="button" id="mobileMenuBtn" onclick="toggleMobileMenu()"
                         class="lg:hidden border border-slate-300 rounded px-2.5 py-1.5 text-slate-700" aria-label="開啟選單"
                         aria-expanded="false">☰</button>
@@ -703,8 +706,9 @@
         <div id="megaPanel"
             class="hidden absolute left-0 right-0 top-full bg-white border-t-2 border-accent-500 shadow-lg"></div>
         <!-- 手機選單 -->
-        <div id="mobileMenu" class="hidden lg:hidden border-t border-slate-200 bg-white max-h-[75vh] overflow-y-auto">
-        </div>
+        <div id="mobileMenuBackdrop" onclick="toggleMobileMenu(false)" class="hidden lg:hidden fixed inset-0 z-[54] bg-slate-900/40"></div>
+        <nav id="mobileMenu" aria-label="手機選單" class="hidden lg:hidden fixed inset-y-0 right-0 z-[55] w-[86vw] max-w-sm bg-white shadow-2xl overflow-y-auto">
+        </nav>
     </header>
 
     <!-- 主要內容區 -->
@@ -712,6 +716,12 @@
         <!-- ======================================================== -->
         <!-- 首頁 (版型參考臺大官網：大圖輪播 → 常用服務 → 公告 / 行事曆 / 天氣) -->
         <!-- ======================================================== -->
+        <!-- 所有服務：依身分列出全部功能 (campus-shell.js 的 renderAllServices) -->
+        <div id="tab-allservices" class="tab-content hidden space-y-4">
+            <h2 class="ukn-title text-xl font-bold text-slate-900">所有服務</h2>
+            <div id="allServicesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start"></div>
+        </div>
+
         <div id="tab-home" class="tab-content space-y-6">
 
             <!-- 教職員登入後優先顯示今日工作台 -->
@@ -731,6 +741,15 @@
                 <!-- 摘要數字 -->
                 <div id="dashStats" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
 
+                <!-- 本週課表 (week-schedule.js)：可收合，收合狀態會記住 -->
+                <div id="dashWeekCard" class="hidden rounded border border-slate-200 p-4 space-y-3">
+                    <button type="button" id="dashWeekToggle" onclick="toggleWeekSchedule()" aria-expanded="true" aria-controls="dashWeekBody"
+                        class="w-full flex items-center justify-between font-bold text-slate-900 text-sm">
+                        <span>📅 本週課表</span><span class="week-chevron text-xs font-normal text-slate-600">收合 ▴</span>
+                    </button>
+                    <div id="dashWeekBody"></div>
+                </div>
+
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     <div id="dashScheduleCard" class="rounded border border-slate-200 p-4 space-y-3">
                         <h3 class="font-bold text-slate-900 text-sm flex items-center justify-between">
@@ -746,6 +765,8 @@
                             <span id="dashMoodleStatus"
                                 class="text-[11px] font-normal text-slate-500 flex items-center gap-2"></span>
                         </h3>
+                        <a href="https://moodle.ukn.edu.tw/" target="_blank" rel="noopener noreferrer"
+                            class="inline-block text-xs font-semibold text-ukn-700 hover:underline">開啟 Moodle 數位學習平台 ↗</a>
                         <p id="dashMoodleError"
                             class="hidden text-xs rounded border border-amber-200 bg-amber-50 text-amber-900 px-2.5 py-1.5">
                         </p>
@@ -758,7 +779,7 @@
                         <form onsubmit="submitMoodleLink(event)" class="p-5 space-y-4 text-sm">
                             <div>
                                 <h3 class="ukn-title text-base font-bold text-slate-900">連結 Moodle 數位學習平台</h3>
-                                <p class="text-xs text-slate-500 mt-1">連結後會自動同步 Moodle 上的作業與繳交狀態，交完的作業會自動從待繳清單移除。</p>
+                                <p class="text-xs text-slate-500 mt-1">連結後會自動同步 Moodle 作業與繳交狀態。</p>
                             </div>
                             <label class="block space-y-1">
                                 <span class="text-xs font-semibold text-slate-700">Moodle 帳號</span>
@@ -791,83 +812,66 @@
                     <div id="dashLeaveCard" class="rounded border border-slate-200 p-4 space-y-3">
                         <h3 class="font-bold text-slate-900 text-sm flex items-center justify-between">
                             <span>我的請假</span>
-                            <button type="button" id="leaveFormToggle" onclick="toggleLeaveForm()"
+                            <button type="button" id="leaveFormToggle" onclick="openLeaveModal()"
                                 class="hidden text-xs font-semibold text-ukn-700 hover:underline">＋ 線上請假</button>
                         </h3>
-                        <form id="leaveForm" onsubmit="submitLeaveRequest(event)"
-                            class="hidden space-y-2 rounded border border-ukn-200 bg-ukn-50/50 p-3 text-xs">
-                            <div class="grid grid-cols-2 gap-2">
+                        <ul id="dashLeaveList" class="space-y-2"></ul>
+                    </div>
+                </div>
+
+                <!-- 線上請假：全螢幕彈窗 (選日期後下面會顯示那天的真實課表，用勾的選節次) -->
+                <div id="leaveModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+                    onclick="if (event.target === this) closeLeaveModal()">
+                    <div class="bg-white w-full sm:max-w-lg rounded-t-lg sm:rounded-lg shadow-xl max-h-[92vh] flex flex-col">
+                        <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+                            <h3 class="ukn-title font-bold text-slate-900">線上請假</h3>
+                            <button type="button" onclick="closeLeaveModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+                        </div>
+                        <form id="leaveForm" onsubmit="submitLeaveRequest(event)" class="overflow-y-auto p-5 space-y-3 text-sm">
+                            <div class="grid grid-cols-2 gap-3">
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">假別</span>
-                                    <select id="leaveType"
+                                    <select id="leaveType" onchange="onLeaveTypeChange()"
                                         class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white">
                                         <option>病假</option>
                                         <option>事假</option>
                                         <option>公假</option>
+                                        <option>公假疫苗</option>
                                         <option>喪假</option>
                                         <option>生理假</option>
-                                    </select></label>
-                                <label class="space-y-1"><span class="block font-semibold text-slate-700">節次 (選填)</span>
-                                    <input id="leavePeriods" placeholder="例如 3-4"
-                                        class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                        <option>心理假</option>
+                                        <option>住院</option>
+                                        <option>產假</option>
+                                        <option>婚假</option>
+                                        <option>朝會未到</option>
+                                        <option>其他</option>
+                                    </select>
+                                    <span class="block text-[11px] text-slate-400 mt-0.5">事假須提前至少一天申請；其他假別可回溯最多 7 天補請假，過去的事假請洽生輔組跑實體流程</span></label>
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">開始日期</span>
-                                    <input id="leaveStart" type="date" required
+                                    <input id="leaveStart" type="date" required onchange="onLeaveStartChange()"
                                         class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">結束日期</span>
-                                    <input id="leaveEnd" type="date"
+                                    <input id="leaveEnd" type="date" required
                                         class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
                             </div>
+                            <div>
+                                <span class="block font-semibold text-slate-700 mb-1">節次 (選填，照開始日期當天的課表勾選)</span>
+                                <p id="leaveHolidayNotice" class="hidden rounded bg-amber-50 border border-amber-200 text-amber-800 text-[11px] px-2.5 py-1.5 mb-1.5"></p>
+                                <input type="hidden" id="leavePeriods">
+                                <div id="leavePeriodPicker" class="rounded border border-slate-200 divide-y divide-slate-100 text-xs max-h-64 overflow-y-auto">
+                                    <p class="text-slate-400 px-3 py-2">請先選開始日期</p>
+                                </div>
+                            </div>
                             <label class="block space-y-1"><span class="block font-semibold text-slate-700">事由</span>
-                                <input id="leaveReason" required maxlength="255" placeholder="例如：發燒就醫"
+                                <input id="leaveReason" required minlength="2" maxlength="255" placeholder="例如：發燒就醫"
                                     class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                            <label class="block space-y-1"><span class="block font-semibold text-slate-700">附加證明 (選填，PDF／JPG／PNG／WEBP)</span>
+                                <input id="leaveAttachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp"
+                                    class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white text-xs"></label>
                             <p id="leaveFormMsg" class="hidden"></p>
                             <button type="submit"
                                 class="w-full py-2 rounded bg-ukn-800 hover:bg-ukn-900 text-white font-bold">送出假單</button>
                         </form>
-                        <ul id="dashLeaveList" class="space-y-2"></ul>
                     </div>
-                </div>
-            </section>
-
-            <section class="portal-welcome" aria-labelledby="portalTitle">
-                <div class="portal-intro">
-                    <div>
-                        <p class="portal-eyebrow">UKN CAMPUS · 校園服務入口</p>
-                        <h1 id="portalTitle">你的校園日常，從這裡開始。</h1>
-                        <p>找資訊、辦事情、掌握最新消息，一個入口就能出發。</p>
-                    </div><a class="portal-login" href="/login">登入個人服務 ↗</a>
-                </div>
-                <form id="portalSearchForm" class="portal-search" role="search" aria-label="整合搜尋">
-                    <label for="portalQuery">今天想找什麼？</label>
-                    <div class="portal-search-row"><input id="portalQuery" type="search" enterkeyhint="search"
-                            maxlength="100" required placeholder="搜尋服務、公告、校規，例如：請假、獎學金" autocomplete="off"><button
-                            type="submit">搜尋 →</button></div>
-                    <div class="portal-popular">熱門搜尋 <button type="button" data-query="請假">請假</button><button
-                            type="button" data-query="獎學金">獎學金</button><button type="button"
-                            data-query="行事曆">行事曆</button><button type="button" data-query="校園地圖">校園地圖</button></div>
-                </form>
-                <section id="portalResults" class="portal-results" aria-label="搜尋結果" hidden>
-                    <div class="portal-result-heading">
-                        <h2>搜尋結果</h2><button type="button" id="portalSearchClose">收合結果 ×</button>
-                    </div>
-                    <p id="portalSearchStatus" role="status" aria-live="polite"></p>
-                    <div id="portalResultList"></div>
-                </section>
-            </section>
-            <section class="portal-audiences" aria-labelledby="portalAudienceTitle">
-                <div class="portal-section-heading">
-                    <div>
-                        <p class="portal-eyebrow">YOUR CAMPUS, YOUR WAY</p>
-                        <h2 id="portalAudienceTitle">從你的身分開始</h2>
-                    </div>
-                    <p>選擇入口，快速找到需要的服務</p>
-                </div>
-                <div id="portalAudienceButtons" class="portal-audience-buttons" role="group" aria-label="選擇服務身分"></div>
-                <div class="portal-audience-detail">
-                    <div>
-                        <h3 id="portalAudienceName"></h3>
-                        <p id="portalAudienceHint"></p>
-                    </div>
-                    <div id="portalAudienceLinks" class="portal-audience-links"></div>
                 </div>
             </section>
 
@@ -883,7 +887,6 @@
                         type="button">加入手機主畫面</button><a id="campusLineOa" class="campus-line" hidden target="_blank"
                         rel="noopener noreferrer">加 LINE 好友 ↗</a></div>
             </section>
-            <button id="campusAccessFab" type="button" hidden aria-label="展開分享與加入主畫面">📲</button>
 
             <!-- 主視覺輪播 (老師、教職員不顯示) -->
             <section id="heroSection" class="hero -mx-4 sm:-mx-6 lg:-mx-8 -mt-6 relative overflow-hidden"
@@ -957,7 +960,6 @@
                 <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                     <div>
                         <h2 class="ukn-title text-lg sm:text-xl font-bold text-slate-900">常用服務</h2>
-                        <p class="text-xs text-slate-500 mt-1">點右上角的 ☆ 可以把功能置頂，下次打開就排在最前面。</p>
                     </div>
                     <button type="button" onclick="toggleAllServices()" id="toggleServicesBtn"
                         class="text-xs text-ukn-700 font-semibold hover:underline self-start sm:self-auto">顯示全部服務
@@ -968,12 +970,10 @@
                     <div id="portalRecommended" class="portal-recommended"></div>
                 </div>
                 <div>
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 mb-2">
-                        <div class="text-[11px] font-bold text-accent-500 tracking-wider">★ 我的置頂</div>
-                        <button type="button" id="lineBindBtn" onclick="openLineBindModal()"
-                            class="hidden text-xs text-ukn-700 hover:underline font-semibold text-left sm:text-right">🔗 綁定 LINE，用 LINE 看我的常用功能</button>
-                    </div>
+                    <div class="text-[11px] font-bold text-accent-500 tracking-wider mb-2">★ 我的置頂</div>
                     <div id="pinnedServices" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5"></div>
+                    <button type="button" id="lineBindBtn" onclick="openLineBindModal()"
+                        class="hidden mt-3 max-w-full rounded border border-slate-200 px-3 py-1.5 text-left text-xs font-semibold text-ukn-700 hover:border-ukn-300 hover:bg-ukn-50">🔗 綁定 LINE，在 LINE 使用我的常用功能</button>
                 </div>
                 <div id="allServicesWrap" class="hidden space-y-4 pt-3 border-t border-slate-100"></div>
             </section>
@@ -1069,7 +1069,6 @@
                 class="hidden rounded border border-ukn-200 bg-ukn-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <h2 class="ukn-title font-bold text-slate-900">登入一次，今天的事一頁看完</h2>
-                    <p class="text-xs text-slate-600 mt-1">今日課表、未讀公告、待繳作業、請假進度與缺曠紀錄，不用再一個個系統點進去。</p>
                 </div>
                 <a href="/login"
                     class="shrink-0 text-center bg-ukn-800 hover:bg-ukn-700 text-white text-sm font-bold px-4 py-2 rounded transition">登入看我今天的重點</a>
@@ -1168,12 +1167,16 @@
                     </div>
                     <div id="gradAuditTotal" class="text-sm text-slate-700"></div>
                 </div>
+                <!-- 統計圖表：學分進度、科目狀態、各學期取得學分、各類別完成度 -->
+                <div id="gradAuditStats" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+                <div id="gradAuditStatus" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+                <div id="gradAuditTermChart" class="rounded border border-slate-200 p-4"></div>
                 <div id="gradAuditTodo" class="space-y-2"></div>
-                <div id="gradAuditCategories" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+                <div id="gradAuditCategories" class="rounded border border-slate-200 p-4 space-y-2.5"></div>
                 <div id="gradAuditElective"
-                    class="rounded border border-slate-200 p-4 text-xs text-slate-700 space-y-2"></div>
+                    class="rounded border border-slate-200 p-4 text-xs text-slate-700 space-y-2 overflow-x-auto"></div>
                 <details class="rounded border border-slate-200">
-                    <summary class="cursor-pointer px-4 py-2.5 text-sm font-semibold text-slate-800">查看全部必修科目對照
+                    <summary class="cursor-pointer px-4 py-2.5 text-sm font-semibold text-slate-800">查看全部必修科目對照（含學期與年級）
                     </summary>
                     <div id="gradAuditAll" class="px-4 pb-4 overflow-x-auto"></div>
                 </details>
@@ -1189,7 +1192,7 @@
                             <span
                                 class="text-[10px] bg-rose-100 text-rose-800 font-bold px-2 py-0.5 rounded">修業進度預警</span>
                         </div>
-                        <p class="text-xs text-slate-500 mt-1">選取關鍵核心科目，系統自動分析若該科未取得學分，將連帶影響後續哪些必修課程與修業期程。</p>
+                        <p class="text-xs text-slate-500 mt-1">選一門科目，看沒過會影響哪些後續課程。</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <select id="whatIfCourseSelect"
@@ -1287,8 +1290,9 @@
                         <span class="text-[10px] bg-ukn-50 text-ukn-800 font-bold px-2 py-0.5 rounded">線上簽核</span>
                         <button type="button" onclick="openUploadModal()" class="ml-auto bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-bold px-3 py-1.5 rounded transition">📎 上傳自己的申請表</button>
                     </div>
-                    <p class="text-xs text-slate-500 mt-1">線上送出後依序由老師、處室簽核。✓ 綠色為已通過、藍框閃爍為目前這一關、✕ 紅色為被退回、灰色為還沒到。下方清單沒有的表單，可以按「上傳自己的申請表」，自己選要給哪幾關蓋章。</p>
+                    <p class="text-xs text-slate-500 mt-1">✓ 已通過 · 藍框為目前關卡 · ✕ 被退回 · 灰色還沒到</p>
                 </div>
+                <div id="applyDraftsList"></div>
                 <div id="onlineAppsList" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
             </section>
 
@@ -1302,7 +1306,6 @@
                             <span
                                 class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">系統自動保存</span>
                         </div>
-                        <p class="text-xs text-slate-500 mt-1">各申辦步驟勾選進度（例如：等候導師簽章中）均自動儲存於帳號中，隨時登入皆可追蹤續辦。</p>
                     </div>
                 </div>
 
@@ -1312,11 +1315,10 @@
                 </div>
             </section>
 
-            <!-- 表單下載：查詢 + 常用表單 (static/js/forms-finder.js；上方工具列「📄 表單」也能隨時開) -->
+            <!-- 表單下載：查詢 + 常用表單 (static/js/forms-finder.js) -->
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-4">
                 <div class="border-b border-slate-100 pb-3">
                     <h3 class="ukn-title text-lg font-bold text-slate-900">表單下載</h3>
-                    <p class="text-xs text-slate-500 mt-1">輸入關鍵字找表單，按 ☆ 加入常用；在任何頁面都可以按上方的「📄 表單」隨時查詢。</p>
                 </div>
                 <div id="formsFinder"></div>
             </section>
@@ -1325,7 +1327,6 @@
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-6">
                 <div class="border-b border-slate-100 pb-3">
                     <h3 class="ukn-title text-lg font-bold text-slate-900">各處室行政申辦檢核流程與表單下載</h3>
-                    <p class="text-xs text-slate-500 mt-1">完整提供承辦單位辦公室位置、校內分機、辦理期限與官方申請表下載。</p>
                 </div>
 
                 <div id="checklistItemsList" class="space-y-5">
@@ -1473,7 +1474,6 @@
                     <div>
                         <h3 class="ukn-title text-lg font-bold text-slate-900">同屆（<span id="gdCohortYearText">-</span>
                             學年度入學）證照統計</h3>
-                        <p class="text-xs text-slate-500 mt-1">與同屆同學比較，了解自己的證照取得進度</p>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1530,8 +1530,7 @@
                 </div>
                 <div id="attWarning" class="hidden"></div>
                 <div id="attCourseList" class="space-y-2.5"></div>
-                <p class="text-[11px] text-slate-400">
-                    依官網學則，計算一般缺曠課時數；普通病假亦列入。公假、重大傷病及核准排除情形須另核對。缺少實際時數時顯示估算，正式扣考由任課教師與教務處確認。</p>
+                <p class="text-[11px] text-slate-400">依學則計算缺曠時數，正式扣考由任課教師與教務處確認。 <span class="cursor-help underline decoration-dotted" title="依官網學則，計算一般缺曠課時數；普通病假亦列入。公假、重大傷病及核准排除情形須另核對。缺少實際時數時顯示估算，正式扣考由任課教師與教務處確認。">ⓘ 詳細</span></p>
             </section>
 
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-6">
@@ -1587,7 +1586,7 @@
                 <!-- 緊急聯絡電話：學生與家長皆可查看、更新 -->
                 <div class="bg-slate-50 border border-slate-200 p-5 rounded space-y-3">
                     <div class="font-bold text-slate-800 text-sm">緊急聯絡電話</div>
-                    <p class="text-xs text-slate-500">發生緊急狀況（意外、突發疾病等）時，學務處會優先撥打這支電話；學生或家長都可以直接更新，不需要跑行政流程。</p>
+                    <p class="text-xs text-slate-500">緊急時學務處會優先撥打這支電話，學生或家長都能直接更新。</p>
                     <form onsubmit="updateEmergencyContact(event)" class="flex flex-col sm:flex-row gap-2">
                         <input type="tel" id="emergencyContactInput" placeholder="例如 0912-345-678"
                             class="flex-1 border border-slate-300 rounded px-3 py-2 text-sm">
@@ -1740,7 +1739,6 @@
                 <div class="border-b border-slate-100 pb-4">
                     <h2 class="ukn-title text-xl font-bold text-slate-900"><span
                             id="calendarYearText">本學年度</span>重要日程與申辦期限</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">連動本學期行事曆，即時列出各項行政申請截止日期與重要教務日程。</p>
                 </div>
 
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
@@ -1778,8 +1776,7 @@
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <div class="border-b border-slate-100 pb-3">
                     <h2 class="ukn-title text-xl font-bold text-slate-900">選課檢查：學分夠不夠、有沒有撞修</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">勾選下學期想修的課，系統會用五專畢業 220
-                        學分幫你打分數，並檢查衝堂、重複修習、同一門課選兩班與擋修。</p>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">以五專 220 學分試算，並檢查衝堂、重複修習與擋修。</p>
                 </div>
                 <div id="planBody" class="grid grid-cols-1 lg:grid-cols-5 gap-6"></div>
             </section>
@@ -1792,7 +1789,7 @@
                     class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                     <div>
                         <h2 class="ukn-title text-xl font-bold text-slate-900">證照、競賽與作品集</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-1">上傳證照、比賽獎狀或作品，班導按「確認」後才會列入紀錄與畢業門檻。</p>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">班導確認後才會列入紀錄與畢業門檻。</p>
                     </div>
                 </div>
                 <div id="certsBody" class="space-y-6"></div>
@@ -1812,7 +1809,7 @@
                 <div class="border-b border-slate-100 pb-3 flex items-start justify-between gap-2">
                     <div>
                         <h2 class="ukn-title text-xl font-bold text-slate-900">🔔 系統自動比對結果</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-1">依你在校的成績、GPA、操行與身分別自動判定；通知信就是依這份結果寄出的。</p>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">依成績、GPA、操行與身分別自動判定。</p>
                     </div>
                     <span id="scholarshipMatchParentNote"
                         class="hidden shrink-0 text-[11px] bg-ukn-50 text-ukn-800 border border-ukn-200 rounded px-2 py-1">家長檢視：僅顯示符合／不符合，不顯示具體成績</span>
@@ -1832,7 +1829,6 @@
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <div class="border-b border-slate-100 pb-3">
                     <h2 class="ukn-title text-xl font-bold text-slate-900">我可以申請哪些獎助學金</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">逐條勾選自己是否符合，系統能判斷的（例如學業平均、證照）會自動幫你勾好。</p>
                 </div>
                 <div id="scholarshipBody" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </section>
@@ -1842,20 +1838,17 @@
         <div id="tab-services" class="tab-content hidden space-y-6">
             <section class="bg-white rounded border border-slate-200 p-6 space-y-3">
                 <h2 class="ukn-title text-xl font-bold text-slate-900">行政申請與補件</h2>
-                <p class="text-sm text-slate-500">送出行政申請、查看承辦進度與補件要求；行政人員可依處室受理及分派案件。</p>
                 <a href="/admin-workbench" class="inline-block bg-ukn-800 text-white rounded px-4 py-2">開啟行政案件工作台 →</a>
             </section>
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <div class="border-b border-slate-100 pb-3">
                     <h2 class="ukn-title text-xl font-bold text-slate-900">宿舍床位申請與送件進度</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">線上送件，隨時查看審查、排序、分配到繳費入住的每一步。</p>
                 </div>
                 <div id="dormBody"></div>
             </section>
             <section id="affairsSection" class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <div class="border-b border-slate-100 pb-3">
                     <h2 class="ukn-title text-xl font-bold text-slate-900">總務處：報帳與成果報告</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">線上繳交前先幫你檢查有沒有漏填，並提醒報帳截止日與成果報告次數是否達標。</p>
                 </div>
                 <div id="affairsBody"></div>
             </section>
@@ -1868,8 +1861,7 @@
                     class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                     <div>
                         <h2 class="ukn-title text-xl font-bold text-slate-900">教室租借</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-1">直接看哪間教室哪一節有空，點空格就能送出借用申請；也會寫清楚每間教室歸誰管、去哪裡辦。
-                        </p>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">點空格就能借用；每間教室都標明管理單位。</p>
                     </div>
                     <input type="date" id="roomDate" class="border border-slate-300 rounded px-3 py-2 text-sm">
                 </div>
@@ -1879,7 +1871,6 @@
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <div class="border-b border-slate-100 pb-3">
                     <h2 class="ukn-title text-xl font-bold text-slate-900">櫃子租借</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">直接點選想要的格子線上保留，再到現場繳費就完成，不用擔心好位置被搶走。</p>
                 </div>
                 <div id="lockersBody"></div>
             </section>
@@ -1892,7 +1883,7 @@
                     class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                     <div>
                         <h2 class="ukn-title text-xl font-bold text-slate-900">校園活動</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-1">瀏覽目前開放報名的活動，點「我要報名」填一次資料就好；名額滿了會自動排候補。</p>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">名額滿了會自動排候補。</p>
                     </div>
                     <div class="flex gap-2 items-center">
                         <input type="search" id="eventsSearch" placeholder="搜尋活動名稱" class="border border-slate-300 rounded px-3 py-2 text-sm w-44">
@@ -1905,7 +1896,6 @@
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <div class="border-b border-slate-100 pb-3">
                     <h2 class="ukn-title text-xl font-bold text-slate-900">我的報名</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">目前與過去報名過的活動，可以看到確認信/候補信有沒有寄成功；活動結束後可以在這裡評分。</p>
                 </div>
                 <div id="myEventsBody" class="space-y-3"></div>
             </section>
@@ -1918,10 +1908,9 @@
                     class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                     <div>
                         <h2 class="ukn-title text-xl font-bold text-slate-900">新生校園地圖</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-1">輸入教室代碼、處室或老師名字，地圖會標出在哪一棟。</p>
                     </div>
                     <div class="flex gap-2">
-                        <input type="search" id="mapSearch" placeholder="例如 A402、註冊組、彭賓鈺"
+                        <input type="search" id="mapSearch" placeholder="例如 C402、註冊組、彭賓鈺"
                             class="border border-slate-300 rounded px-3 py-2 text-sm w-56">
                         <button type="button" onclick="findOnMap()"
                             class="bg-ukn-800 hover:bg-ukn-900 text-white text-sm font-bold px-4 py-2 rounded">找</button>
@@ -1934,8 +1923,7 @@
                     class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                     <div>
                         <h2 class="ukn-title text-xl font-bold text-slate-900">老師辦公室與目前狀態</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-1">連結老師課表與專長資料，可查看老師現在是不是在上課、辦公室與可找時間，也能輸入關鍵字（例如
-                            AI、資安、長照、多益）或依領域找專題指導老師。</p>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">可用專長關鍵字（例如 AI、長照、多益）找專題指導老師。</p>
                     </div>
                     <button type="button" id="facultyEditMineBtn" onclick="openMyFacultyProfile()"
                         class="hidden text-xs border border-ukn-300 text-ukn-800 hover:bg-ukn-50 rounded px-3 py-1.5 font-semibold whitespace-nowrap">✏️
@@ -1954,11 +1942,16 @@
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <h2 class="ukn-title text-xl font-bold text-slate-900">上學交通</h2>
                 <div id="transportBody"></div>
+                <div class="pt-2 border-t border-slate-100">
+                    <h3 class="font-bold text-slate-800 text-sm mb-2">交通位置圖</h3>
+                    <img src="/img/campus-traffic-map.png" alt="康寧大學台北校區交通位置圖" loading="lazy"
+                        class="w-full max-w-2xl mx-auto rounded border border-slate-200">
+                </div>
             </section>
         </div>
 
 
-        <!-- 購書與常用系統 -->
+        <!-- 常用系統 -->
         <div id="tab-links" class="tab-content hidden space-y-6">
             <!-- 學生專區統一入口 (連結由 /api/links 載入，於 links.json 或後台維護) -->
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-4">
@@ -2009,7 +2002,6 @@
                     class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                     <div>
                         <h2 class="ukn-title text-xl font-bold text-slate-900">我的課表</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-1">依課表列出您本學期的課，今天會標示出來。</p>
                     </div>
                 </div>
                 <div id="myScheduleBody"></div>
@@ -2023,7 +2015,6 @@
                     class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                     <div>
                         <h2 class="ukn-title text-xl font-bold text-slate-900" id="classOverviewTitle">我的導師班</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-1">需要關心的學生排在最前面；點學生名字可以一次看他的出缺勤、成績和關懷紀錄。</p>
                     </div>
                     <div class="flex gap-2 self-start sm:self-auto">
                         <button type="button" onclick="openCadreEditor()"
@@ -2033,6 +2024,12 @@
                             class="hidden border border-slate-300 rounded px-3 py-2 text-sm bg-white"></select>
                     </div>
                 </div>
+                <label class="block max-w-sm text-sm font-semibold text-slate-700" for="classOverviewSearch">
+                    搜尋班級學生
+                    <input id="classOverviewSearch" type="search" autocomplete="off" placeholder="輸入姓名或學號"
+                        oninput="overviewSearch = this.value; renderClassOverview()"
+                        class="mt-1 block w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-ukn-600 focus:outline-none focus:ring-1 focus:ring-ukn-600">
+                </label>
                 <div id="classOverviewBody"></div>
             </section>
         </div>
@@ -2044,8 +2041,7 @@
                     class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                     <div>
                         <h2 class="ukn-title text-xl font-bold text-slate-900" id="classAttendTitle">班級出缺勤</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                            依最新官網學則核對缺曠課門檻；列出預警、實際或估算時數與請假紀錄。達門檻仍須由任課教師及教務處確認，可一鍵提醒學生。</p>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">依學則核對缺曠課門檻，達門檻仍須由任課教師及教務處確認。 <span class="cursor-help underline decoration-dotted" title="依最新官網學則核對缺曠課門檻；列出預警、實際或估算時數與請假紀錄。達門檻仍須由任課教師及教務處確認，可一鍵提醒學生。">ⓘ 詳細</span></p>
                     </div>
                     <select id="classAttendPicker" onchange="loadClassAttendance(this.value)"
                         class="hidden border border-slate-300 rounded px-3 py-2 text-sm bg-white self-start sm:self-auto"></select>
@@ -2061,8 +2057,7 @@
                     class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                     <div>
                         <h2 class="ukn-title text-xl font-bold text-slate-900" id="counselTitle">導生關懷紀錄</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-1">記下和學生談了什麼、要不要追蹤；只有導師和學校行政人員看得到，期末可以匯出交導師輔導紀錄。
-                        </p>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">只有導師和學校行政人員看得到。</p>
                     </div>
                     <div class="flex items-center gap-2 self-start sm:self-auto">
                         <select id="counselPicker" onchange="counselState.student = ''; loadCounseling(this.value)"
@@ -2080,7 +2075,7 @@
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <div class="border-b border-slate-100 pb-3">
                     <h2 class="ukn-title text-xl font-bold text-slate-900">報表與文件下載</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">公告、表單、活動資料下載；可收藏分類，有新資料上架會寄信通知你。</p>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">有新資料上架會寄信通知你。</p>
                 </div>
                 <div id="reportsBody"></div>
             </section>
@@ -2091,8 +2086,7 @@
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <div class="border-b border-slate-100 pb-3">
                     <h2 class="ukn-title text-xl font-bold text-slate-900">重補修推薦</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                        從你的歷年成績找出還沒通過的科目，對照本學期其他班級的開課時間，排除跟你課表衝堂的班別。實際加選仍以學校選課系統為準。</p>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">已排除跟你課表衝堂的班別；實際加選以學校選課系統為準。</p>
                 </div>
                 <div id="retakeBody"></div>
             </section>
@@ -2104,7 +2098,6 @@
                 <div class="border-b border-slate-100 pb-3 flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <h2 class="ukn-title text-xl font-bold text-slate-900">線上會議</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-1">開視訊會議並邀請同學、老師；收到邀請碼的人輸入邀請碼就能加入。老師邀請整班時，學生會在通知中心看到。</p>
                     </div>
                     <button type="button" id="meetingNewBtn" onclick="toggleMeetingForm(true)" class="bg-ukn-800 hover:bg-ukn-900 text-white text-sm font-bold px-4 py-2 rounded">＋ 開新會議</button>
                 </div>
@@ -2123,8 +2116,7 @@
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <div class="border-b border-slate-100 pb-3">
                     <h2 class="ukn-title text-xl font-bold text-slate-900">我的操行</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">每學期的操行成績與計算方式：基本分 + 導師評分 + 獎懲 +
-                        缺曠扣分。本學期分數為暫定，期末導師評分與獎懲確定後才定案。</p>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">操行 = 基本分 + 導師評分 + 獎懲 + 缺曠扣分；本學期為暫定分數。</p>
                 </div>
                 <div id="conductBody"></div>
             </section>
@@ -2135,9 +2127,7 @@
         <div id="tab-assistant" class="tab-content hidden space-y-6">
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <div class="border-b border-slate-100 pb-3">
-                    <h2 class="ukn-title text-xl font-bold text-slate-900">申請問題小幫手</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">用一句話描述你的狀況，小幫手會從學校的申辦流程與規章資料庫找出要辦什麼、步驟、要帶的文件和去哪裡辦。
-                    </p>
+                    <h2 class="ukn-title text-xl font-bold text-slate-900">智慧搜尋</h2>
                 </div>
                 <div id="assistantBody"></div>
             </section>
@@ -2162,7 +2152,9 @@
             <div
                 class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-[11px] text-white/60 flex flex-col sm:flex-row justify-between gap-1">
                 <span>教務處 · 學務處 · 總務處 · 電子計算機中心 聯合維護</span>
-                <span>非官方學生專題作品，資料以各處室正式公告為準</span>
+                <span>非官方學生專題作品，資料以各處室正式公告為準 ·
+                    <button type="button" data-tab="tab-allservices" onclick="switchTab('tab-allservices')" class="underline text-white/80 hover:text-white">所有服務</button> ·
+                    <button type="button" onclick="openIssueReport()" class="underline text-white/80 hover:text-white">問題反映</button></span>
             </div>
         </div>
     </footer>
@@ -2237,6 +2229,21 @@
         let checklistsCache = [];
         let allCoursesCache = [];
 
+        // 用瀏覽器上一頁/前進鍵回到這裡一律要求重新登入 (隱私防護)：見 /js/nav-guard.js
+
+        // LINE 等 App 內建瀏覽器常常不會真的關閉分頁，只是把它背景化保留在記憶體裡，不會觸發
+        // nav-guard.js 的 bfcache 偵測；同一支手機背景切換帳號登入後回到這個分頁，currentUser 可能還停在切換前那個人。
+        // 這裡在分頁恢復前景時重新跟伺服器核對一次目前登入的帳號，跟畫面上記住的不一樣就整頁重新載入。
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState !== 'visible') return;
+            try {
+                const res = await fetch('/api/auth/me');
+                const data = await res.json();
+                const liveUsername = data.is_authenticated ? data.user.username : null;
+                if (liveUsername !== (currentUser.username || null)) location.reload();
+            } catch (e) { /* 離線時不處理 */ }
+        });
+
         document.addEventListener('DOMContentLoaded', async () => {
             // 網址是 #announcements 時先跳過去，不用等下面兩個非同步請求跑完
             // (homeNewsSection 本來就在靜態 HTML 裡，不需要 currentUser/科系資料才能捲過去)
@@ -2251,12 +2258,14 @@
             loadLeaveReview();
             loadAppReview();
             loadOnlineApps();
+            if (typeof loadMyIssueReports === 'function') loadMyIssueReports().then(renderNotifications);
             loadCalendarNow();
             await loadChecklists();
             await loadCalendarWeek();
             await loadPersonalizedCourses();
             await loadMyApplications();
             loadMyAttendance();
+            loadMyCounseling();
             setupGraduationDashboard();
             await loadEarlyWarning();
             loadSchoolCalendar();
@@ -2331,7 +2340,7 @@
         async function loadStudentLinks() {
             const grid = document.getElementById('studentLinksGrid');
             try {
-                const res = await fetch('/api/links');
+                const res = await fetch('/api/links?with_systems=1');
                 const data = await res.json();
                 if (!res.ok || data.status === 'error') throw new Error(data.message || '連結讀取失敗');
                 studentLinksCache = data.data || [];
@@ -2471,14 +2480,43 @@
                 </button>`;
         }
 
+        // 課表的「上課中 / 已下課」原本只在打開頁面時由伺服器算一次，頁面開著就一直停在那個狀態
+        // (上課前打開，上課了還顯示沒標記；下課了也不會變)。改成每 30 秒用現在時間重算一次。
+        let lastDashboardData = null;
+        function refreshClassStatus(schedule) {
+            if (!schedule?.date) return;
+            const now = new Date();
+            const at = hm => new Date(`${schedule.date}T${hm}:00`);
+            schedule.classes.forEach(c => {
+                c.status = now >= at(c.end_time) ? 'done' : now >= at(c.start_time) ? 'ongoing' : 'upcoming';
+            });
+        }
+        function tickDashboardClock() {
+            if (!lastDashboardData || document.hidden) return;
+            // 頁面開著過了一天 (例如昨天打開、今天切回來看)：整份重抓，不然會一直顯示昨天的課表狀態
+            const today = new Date().toLocaleDateString('sv-SE');  // YYYY-MM-DD (本機時間)
+            if (lastDashboardData.now && lastDashboardData.now.slice(0, 10) !== today) { lastDashboardData = null; loadDashboard(); return; }
+            const before = lastDashboardData.schedule.classes.map(c => c.status).join();
+            refreshClassStatus(lastDashboardData.schedule);
+            if (lastDashboardData.schedule.classes.map(c => c.status).join() === before) return;
+            // 今天的課全部上完：重新跟伺服器要一次 (會改顯示下一個有課的日子)
+            if (lastDashboardData.schedule.is_today && lastDashboardData.schedule.classes.every(c => c.status === 'done')) loadDashboard();
+            else renderDashboard(lastDashboardData);
+        }
+        setInterval(tickDashboardClock, 30000);
+        // 手機切到別的 App 再切回來：馬上更新，不用等 30 秒
+        document.addEventListener('visibilitychange', tickDashboardClock);
+
         function renderDashboard(d) {
+            lastDashboardData = d;
+            refreshClassStatus(d.schedule);
             const hour = Number(d.now.slice(11, 13));
             document.getElementById('dashGreeting').textContent = `${greetingByHour(hour)}，${currentUser.role === '家長' ? '家長' : currentUser.full_name}`;
             document.getElementById('dashSubtitle').textContent =
                 `${d.now.slice(5, 10).replace('-', '/')} ${d.weekday} · ${d.class_name || ''}${currentUser.role === '家長' ? `（學號 ${d.student_id}）` : ''}`;
             const sourceTag = document.getElementById('dashSourceTag');
-            sourceTag.textContent = d.source === 'memory' ? '示範資料' : '';
-            sourceTag.classList.toggle('hidden', d.source !== 'memory');
+            sourceTag.textContent = d.source === 'official_snapshot' ? '課表：校方1151學期快照 · 非即時同步' : d.source === 'memory' ? '示範資料' : '';
+            sourceTag.classList.toggle('hidden', !['memory', 'official_snapshot'].includes(d.source));
 
             const s = d.schedule, a = d.assignments, ann = d.announcements, lv = d.leave, att = d.attendance;
             const upcoming = s.classes.filter(c => c.status !== 'done');
@@ -2556,7 +2594,6 @@
 
             // 請假
             const leaveTone = { '待審核': 'bg-amber-50 border-amber-200 text-amber-900', '已核准': 'bg-emerald-50 border-emerald-200 text-emerald-800', '已退回': 'bg-rose-50 border-rose-200 text-rose-800' };
-            const leaveLink = studentLinksCache.find(l => l.title === '學生請假系統' && l.url && l.url !== '#');
             document.getElementById('dashLeaveList').innerHTML = (lv.items.length
                 ? lv.items.map(r => {
                     const range = r.start_date === r.end_date ? r.start_date.slice(5).replace('-', '/') : `${r.start_date.slice(5).replace('-', '/')}–${r.end_date.slice(5).replace('-', '/')}`;
@@ -2568,11 +2605,13 @@
                             </div>
                             <div class="text-xs text-slate-500 flex justify-between gap-2"><span>${escapeHtml(r.reason || '')}</span>
                                 ${r.status === '待審核' && dashboardCanMarkRead ? `<button type="button" onclick="cancelLeaveRequest(${Number(r.id)})" class="text-slate-500 hover:text-rose-700 whitespace-nowrap">撤回</button>` : ''}</div>
+                            ${r.status === '待審核' && r.total_stages > 1 ? `<div class="text-[11px] text-amber-700 mt-0.5">審核進度：第 ${r.approval_stage}／${r.total_stages} 關，目前等「${escapeHtml(r.stage_label)}」審核</div>` : ''}
+                            ${r.attachment_url ? `<a href="${escapeHtml(r.attachment_url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-ukn-700 font-semibold hover:underline">📎 ${escapeHtml(r.attachment_name || '附加證明')}</a>` : ''}
                             ${r.review_note ? `<div class="text-xs text-rose-700 mt-0.5">審核意見：${escapeHtml(r.review_note)}</div>` : ''}
                         </li>`;
                 }).join('')
-                : '<li class="text-xs text-slate-400">本學期沒有請假紀錄。</li>')
-                + (leaveLink ? `<li><a href="${escapeHtml(leaveLink.url)}" target="_blank" rel="noopener noreferrer" class="text-xs text-ukn-700 font-semibold hover:underline">前往學生請假系統 ↗</a></li>` : '');
+                : '<li class="text-xs text-slate-400">本平台目前沒有請假紀錄；校方請假系統不會自動同步至此。</li>')
+                + ((d.external_leave_snapshot || []).length ? `<li class="mt-3 border-t border-slate-200 pt-3"><div class="text-xs font-bold text-ukn-800">校方請假畫面紀錄（截圖手動匯入，非即時同步）</div><div class="text-[11px] text-slate-500">僅供本人核對；最新結果請以校方請假系統為準。</div></li>` + d.external_leave_snapshot.map(r => `<li class="rounded border border-slate-200 px-3 py-2"><div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold text-slate-900">${escapeHtml(r.leave_type)} · ${escapeHtml(r.start_date)}${r.end_date !== r.start_date ? ' 至 ' + escapeHtml(r.end_date) : ''}</span><span class="text-[11px] border rounded px-1.5 py-0.5 ${leaveTone['已核准']}">${escapeHtml(r.status)}</span></div><div class="text-[11px] text-slate-500">校方假單編號 ${escapeHtml(r.external_id)}</div></li>`).join('') : '');
         }
 
         async function onAnnouncementToggle(el) {
@@ -2595,8 +2634,9 @@
             // 精簡首頁：登入後所有身分都用 (排版見 <style> 的 #tab-home.simple-home)；訪客維持完整入口頁
             document.getElementById('tab-home').classList.toggle('simple-home', !!currentUser.role && currentUser.role !== '訪客');
             if (!isStudentLoggedIn()) {
-                // 教職員/管理員不顯示登入提示
+                // 教職員/管理員不顯示登入提示；之前顯示過的學生區塊 (例如換帳號登入) 也要收起來
                 guest.classList.toggle('hidden', currentUser.role !== '訪客');
+                section.classList.add('hidden');
                 return;
             }
             try {
@@ -2605,6 +2645,7 @@
                 if (data.status !== 'success') return;
                 dashboardCanMarkRead = data.can_mark_read;
                 notifSources.dashboard = data;
+                if (typeof loadWeekSchedule === 'function') loadWeekSchedule();
                 renderNotifications();
                 renderDashboard(data);
                 loadScholarshipFavsForHome();
@@ -2617,13 +2658,85 @@
         }
 
         // 線上請假 (學生) 與請假審核 (老師/教職員/管理員)
-        const LEAVE_REVIEW_ROLES = ['老師', '教職員', '管理員'];
+        const LEAVE_REVIEW_ROLES = ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'];
 
-        function toggleLeaveForm() {
-            const form = document.getElementById('leaveForm');
-            form.classList.toggle('hidden');
-            if (!form.classList.contains('hidden') && !document.getElementById('leaveStart').value) {
-                document.getElementById('leaveStart').value = new Date().toLocaleDateString('sv-SE');
+        function openLeaveModal() {
+            document.getElementById('leaveModal').classList.remove('hidden');
+            const startInput = document.getElementById('leaveStart'), endInput = document.getElementById('leaveEnd');
+            const min = leaveMinStartDate();
+            startInput.min = min;
+            endInput.min = min;
+            if (!startInput.value) {
+                startInput.value = min;
+                onLeaveStartChange();
+            }
+        }
+        function closeLeaveModal() {
+            document.getElementById('leaveModal').classList.add('hidden');
+        }
+        // 只有病假可以當天請 (臨時生病)；其他假別都要提前一天 (跟後端的檢查規則一致)
+        function leaveMinStartDate() {
+            const base = new Date();
+            if (document.getElementById('leaveType').value === '事假') base.setDate(base.getDate() + 1);
+            else base.setDate(base.getDate() - 7);
+            return base.toLocaleDateString('sv-SE');
+        }
+        function onLeaveTypeChange() {
+            const startInput = document.getElementById('leaveStart');
+            const min = leaveMinStartDate();
+            startInput.min = min;
+            if (startInput.value && startInput.value < min) {
+                startInput.value = min;
+                onLeaveStartChange();
+            }
+        }
+        // 開始日期一選：結束日期的最小值跟著變 (不能選比開始日期更早的結束日期)，並重新抓那天的課表給他勾節次
+        async function onLeaveStartChange() {
+            const startInput = document.getElementById('leaveStart'), endInput = document.getElementById('leaveEnd');
+            endInput.min = startInput.value || endInput.min;
+            await loadLeavePeriodPicker();
+        }
+        async function loadLeavePeriodPicker() {
+            const picker = document.getElementById('leavePeriodPicker');
+            const notice = document.getElementById('leaveHolidayNotice');
+            const dateStr = document.getElementById('leaveStart').value;
+            document.getElementById('leavePeriods').value = '';
+            notice.classList.add('hidden');
+            if (!dateStr) { picker.innerHTML = '<p class="text-slate-400 px-3 py-2">請先選開始日期</p>'; return; }
+            picker.innerHTML = '<p class="text-slate-400 px-3 py-2">課表讀取中…</p>';
+            try {
+                const res = await fetch(`/api/student/leave-requests/day-schedule?date=${encodeURIComponent(dateStr)}`);
+                const data = await res.json();
+                if (!res.ok || data.status !== 'success') { picker.innerHTML = '<p class="text-rose-500 px-3 py-2">課表讀取失敗</p>'; return; }
+                // 行事曆上這天是放假日或補班補課日時提醒一下，課表仍照平常星期幾顯示 (學校目前未提供補課對應星期)
+                if (data.holiday_info) {
+                    const h = data.holiday_info;
+                    notice.textContent = h.is_holiday
+                        ? `📅 行事曆上這天是「${h.name}」，學校沒有上課，請確認是否還需要請假。`
+                        : `📅 行事曆上這天標注「${h.name}」（補班補課日），下方課表仍依平常星期幾顯示，實際上課內容請以導師公告為準。`;
+                    notice.classList.remove('hidden');
+                }
+                picker.innerHTML = data.data.map(p => `
+                    <label class="flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" value="${p.period}" onchange="onLeavePeriodToggle()" class="leave-period-check">
+                        <span class="font-semibold text-slate-700 w-10">第${p.period}節</span>
+                        <span class="text-slate-400 w-24 text-[11px] whitespace-nowrap">${p.start_time ? `${p.start_time}-${p.end_time}` : ''}</span>
+                        <span class="text-slate-500">${escapeHtml(p.course_name || '（無課）')}</span>
+                    </label>`).join('') || '<p class="text-slate-400 px-3 py-2">當天沒有排課</p>';
+            } catch (err) {
+                picker.innerHTML = '<p class="text-rose-500 px-3 py-2">課表讀取失敗，請稍後再試</p>';
+            }
+        }
+        // 只能選連續一段：勾選後把最小~最大之間的節次全部一起勾起來，不會出現中間漏勾的狀況
+        function onLeavePeriodToggle() {
+            const boxes = [...document.querySelectorAll('.leave-period-check')];
+            const checked = boxes.filter(b => b.checked).map(b => Number(b.value));
+            if (checked.length) {
+                const lo = Math.min(...checked), hi = Math.max(...checked);
+                boxes.forEach(b => { b.checked = Number(b.value) >= lo && Number(b.value) <= hi; });
+                document.getElementById('leavePeriods').value = lo === hi ? `${lo}` : `${lo}-${hi}`;
+            } else {
+                document.getElementById('leavePeriods').value = '';
             }
         }
 
@@ -2635,22 +2748,33 @@
 
         async function submitLeaveRequest(e) {
             e.preventDefault();
-            const payload = {
-                leave_type: document.getElementById('leaveType').value,
-                start_date: document.getElementById('leaveStart').value,
-                end_date: document.getElementById('leaveEnd').value || document.getElementById('leaveStart').value,
-                periods: document.getElementById('leavePeriods').value.trim(),
-                reason: document.getElementById('leaveReason').value.trim()
-            };
+            const payload = new FormData();
+            payload.set('leave_type', document.getElementById('leaveType').value);
+            payload.set('start_date', document.getElementById('leaveStart').value);
+            payload.set('end_date', document.getElementById('leaveEnd').value);
+            payload.set('periods', document.getElementById('leavePeriods').value.trim());
+            payload.set('reason', document.getElementById('leaveReason').value.trim());
+            const file = document.getElementById('leaveAttachment').files[0];
+            if (file) payload.set('attachment', file);
             try {
-                const res = await fetch('/api/student/leave-requests', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-                });
+                const res = await fetch('/api/student/leave-requests', { method: 'POST', body: payload });
                 const data = await res.json();
+                if (res.status === 401 || res.status === 403) {
+                    // 常見原因：在別的分頁登出或換成老師/行政帳號，這頁還停在學生畫面
+                    const me = await fetch('/api/auth/me').then(r => r.json()).catch(() => ({}));
+                    const role = me.role || me.user?.role;
+                    showLeaveFormMsg(role && role !== '學生'
+                        ? `目前登入的是「${role}」帳號，只有學生能請假。畫面將重新整理…`
+                        : '登入狀態已變更，請重新登入學生帳號。畫面將重新整理…', false);
+                    setTimeout(() => location.reload(), 2500);
+                    return;
+                }
                 showLeaveFormMsg(data.message || (res.ok ? '已送出' : '送出失敗'), res.ok);
                 if (res.ok) {
                     e.target.reset();
+                    document.getElementById('leavePeriodPicker').innerHTML = '<p class="text-slate-400 px-3 py-2">請先選開始日期</p>';
                     loadDashboard();
+                    closeLeaveModal();
                 }
             } catch (err) {
                 showLeaveFormMsg('連不上系統，請稍後再試', false);
@@ -2686,6 +2810,8 @@
                                 <span class="text-[11px] border rounded px-1.5 py-0.5 ${tone[r.status] || ''}">${escapeHtml(r.status)}</span>
                             </div>
                             <div class="text-xs text-slate-700">${escapeHtml(r.leave_type)} · ${range}${r.periods ? ` 第 ${escapeHtml(r.periods)} 節` : ''} · ${escapeHtml(r.reason || '')}</div>
+                            ${r.total_stages > 1 ? `<div class="text-[11px] text-amber-700">多日請假逐級審核：第 ${r.approval_stage}／${r.total_stages} 關 (目前輪到「${escapeHtml(r.stage_label)}」)</div>` : ''}
+                            ${r.attachment_url ? `<a href="${escapeHtml(r.attachment_url)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] text-ukn-700 font-semibold hover:underline">📎 ${escapeHtml(r.attachment_name || '附加證明')}</a>` : ''}
                             <div class="text-[11px] text-slate-400">送出時間 ${escapeHtml(r.submitted_at)}</div>
                             ${r.review_note ? `<div class="text-xs text-slate-600">審核意見：${escapeHtml(r.review_note)}</div>` : ''}
                             ${r.status === '待審核' ? `
@@ -2711,7 +2837,7 @@
             const data = await res.json();
             if (!res.ok) return alert(data.message || '審核失敗');
             loadLeaveReview();
-            if (typeof loadStaffHome === "function" && ["老師", "教職員", "管理員"].includes(currentUser?.role)) loadStaffHome();
+            if (typeof loadStaffHome === "function" && ["老師", "教職員", "行政人員", "內容管理人員", "處室承辦", "科助", "管理員", "系統管理員"].includes(currentUser?.role)) loadStaffHome();
         }
 
         // 從背景切回 (例如手機桌面再次打開) 時更新儀表板，讓「上課中」與截止倒數保持正確
@@ -2795,6 +2921,27 @@
             }
         }
 
+        // 老師新增導生關懷紀錄後，學生鈴鐺知道「有這件事」就好 (只有日期跟記錄老師，主題/內容屬個人隱私不顯示)
+        async function loadMyCounseling() {
+            if (!isStudentLoggedIn()) return;
+            try {
+                const res = await fetch('/api/campus/counseling/mine');
+                const data = await res.json();
+                if (data.status !== 'success') return;
+                const prevIds = new Set((notifSources.counseling?.recent_records || []).map(r => r.id));
+                const fresh = notifSources.counseling
+                    ? (data.recent_records || []).filter(r => r.id != null && !prevIds.has(r.id)) : [];
+                notifSources.counseling = data;
+                renderNotifications();
+                if (fresh.length) toast(`💬 ${fresh[0].counselor_name} 老師跟你記錄了一次關懷`);
+            } catch (e) { /* 離線時不處理 */ }
+        }
+
+        // 學生每 2 分鐘重抓一次：老師剛記了一筆，不用重新整理就會收到通知
+        setInterval(() => {
+            if (isStudentLoggedIn() && document.visibilityState === 'visible') loadMyCounseling();
+        }, 120000);
+
         // 1. 載入當前使用者身分
         async function loadCurrentUser() {
             try {
@@ -2808,8 +2955,8 @@
                         window.location.replace('/admin');
                         return;
                     }
-                    const isDormOnlyStaff = currentUser.role === '住宿管理員' || (currentUser.role === '教職員' && Boolean(currentUser.can_manage_dorm));
-                    if (['內容管理人員', '處室承辦', '科助'].includes(currentUser.role) && !isDormOnlyStaff) {
+                    const isDormOnlyStaff = currentUser.role === '住宿管理員' || (['教職員', '行政人員'].includes(currentUser.role) && Boolean(currentUser.can_manage_dorm));
+                    if (['行政人員', '內容管理人員', '處室承辦', '科助'].includes(currentUser.role) && !isDormOnlyStaff) {
                         window.location.replace('/staff-admin');
                         return;
                     }
@@ -2817,14 +2964,15 @@
                     document.getElementById('userRoleTag').textContent = isDormOnlyStaff ? '宿舍行政人員' : currentUser.role;
                     document.getElementById('userSubInfo').textContent = (currentUser.student_id ? `學號 ${currentUser.student_id} · ` : '') + (isDormOnlyStaff ? '學生事務處／住宿管理' : (currentUser.dept_name || ''));
                     if (adminBtn) {
-                        if (!isDormOnlyStaff && ['教職員', '處室承辦', '科助', '內容管理人員'].includes(currentUser.role)) {
+                        if (!isDormOnlyStaff && ['行政人員', '教職員', '處室承辦', '科助', '內容管理人員'].includes(currentUser.role)) {
                             adminBtn.href = '/staff-admin';
-                            adminBtn.textContent = '行政管理後台 ↗';
+                            // 手機上只顯示「後台 ↗」，工具列才不會被擠成三行
+                            adminBtn.innerHTML = '<span class="sm:hidden">後台</span><span class="hidden sm:inline">行政管理後台</span> ↗';
                             adminBtn.classList.remove('hidden');
                             adminBtn.classList.add('flex');
                         } else if (['管理員', '系統管理員'].includes(currentUser.role)) {
                             adminBtn.href = '/admin';
-                            adminBtn.textContent = '系統管理後台 ↗';
+                            adminBtn.innerHTML = '<span class="sm:hidden">後台</span><span class="hidden sm:inline">系統管理後台</span> ↗';
                             adminBtn.classList.remove('hidden');
                             adminBtn.classList.add('flex');
                         } else {
@@ -2855,7 +3003,8 @@
                 const res = await fetch('/api/calendar/current-week');
                 const data = await res.json();
                 if (data.status === 'success') {
-                    document.getElementById('radarWeekText').textContent = `${data.semester_name} 第 ${data.current_week} 週`;
+                    const weekEl = document.getElementById('radarWeekText');
+                    if (weekEl) weekEl.textContent = `${data.semester_name} 第 ${data.current_week} 週`;
                     document.getElementById('calendarYearText').textContent = `${data.academic_year} 學年度`;
                     renderRadarPills(data.active_highlights);
                 }
@@ -3333,6 +3482,7 @@
         const NOTIF_ABSENCE_DAYS = 3;
         const NOTIF_APP_DAYS = 14;
         const NOTIF_CALENDAR_DAYS = 7;
+        const NOTIF_COUNSELING_DAYS = 7;
         const NOTIF_STYLES = {
             urgent: 'bg-rose-50 text-rose-700 border-rose-200',
             warning: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -3448,6 +3598,16 @@
                     time: relativeDayLabel(String(r.date).slice(0, 10)), anchor: 'homeAttendance'
                 });
             });
+            // 導生關懷紀錄：老師剛記的 (7 天內)，只通知「有這件事」，不顯示主題/內容 (個人隱私)
+            (notifSources.counseling?.recent_records || []).forEach(r => {
+                if (daysAgo(r.talk_date) > NOTIF_COUNSELING_DAYS) return;
+                list.push({
+                    id: `counsel-${r.id}`, level: 'info', icon: '💬',
+                    title: `${r.counselor_name} 老師記錄了一次關懷`,
+                    desc: `${String(r.talk_date).slice(5, 10).replace('-', '/')}，想聊聊可以主動找老師約時間。`,
+                    time: relativeDayLabel(r.talk_date)
+                });
+            });
             if (att) {
                 att.courses.filter(c => c.level !== 'ok').forEach(c => {
                     const banned = c.level === 'banned';
@@ -3529,6 +3689,16 @@
                         title: cancelled ? `會議已取消：${m.title}` : m.is_open ? `會議可以進入了：${m.title}` : `會議邀請：${m.title}`,
                         desc: `${m.host_name}（${m.host_role}）· ${m.start_at.slice(5).replace('-', '/')} 開始，${m.duration_min} 分鐘`,
                         time: m.start_at.slice(5, 10).replace('-', '/'), tab: 'tab-meetings'
+                    });
+                });
+            }
+            // 自己按「問題反映」回報過、管理員已處理完的 (issue-report.js)
+            if (typeof issueReportsMine !== 'undefined') {
+                issueReportsMine.filter(r => r.status === '已處理').slice(0, 5).forEach(r => {
+                    list.push({
+                        id: `issue-${r.id}-done`, level: 'info', icon: '✅', title: `你反映的問題已處理：${r.kind}`,
+                        desc: r.admin_note ? `回覆：${r.admin_note.slice(0, 80)}` : `「${(r.description || '').slice(0, 40)}」已處理完成，謝謝你的回報。`,
+                        time: relativeDayLabel((r.updated_at || r.created_at || '').slice(0, 10))
                     });
                 });
             }
@@ -3671,6 +3841,69 @@
             missing: ['未通過・需重補修', 'bg-rose-50 text-rose-800 border-rose-300']
         };
         const termLabel = t => `${t.slice(0, 3)} 學年第 ${t.slice(4)} 學期`;
+        const GRADE_NAMES = ['一', '二', '三', '四', '五', '六'];
+        let gradAdmissionYear = null; // 入學學年 (從修業科目表標題「111 學年度入學」取得)
+
+        // 學期代碼 → 年級，例：113-2 → 三年級下；113-3 → 三年級暑修
+        function termGrade(term) {
+            const m = /^(\d{3})-(\d)$/.exec(String(term || ''));
+            if (!m || !gradAdmissionYear) return '';
+            const g = Number(m[1]) - gradAdmissionYear + 1;
+            if (g < 1 || g > GRADE_NAMES.length) return '';
+            return `${GRADE_NAMES[g - 1]}年級${{ 1: '上', 2: '下', 3: '暑修' }[m[2]] || ''}`;
+        }
+        // 「113-2（三年級下）」
+        const termWithGrade = t => t ? `${t}${termGrade(t) ? `（${termGrade(t)}）` : ''}` : '—';
+
+        function gradBar(value, max, color) {
+            const pct = max ? Math.min(100, Math.round(value / max * 100)) : 0;
+            return `<div class="h-2.5 rounded-full bg-slate-100 overflow-hidden" role="img" aria-label="${pct}%"><div class="h-full rounded-full ${color}" style="width:${pct}%"></div></div>`;
+        }
+
+        // 各學期取得學分：必修對到的修課紀錄 + 選修 (科內、跨科)，依學期加總；本學期再加上修課中的學分
+        function gradCreditsByTerm(d) {
+            const byTerm = {};
+            const add = (term, credits) => { if (term && credits) byTerm[term] = (byTerm[term] || 0) + Number(credits); };
+            d.requirements.forEach(r => r.matched.forEach(m => add(m.semester, m.credits)));
+            [...(d.elective.in_dept || []), ...(d.elective.cross_dept || [])].forEach(i => add(i.semester, i.credits));
+            const inProgress = d.requirements.filter(r => r.status === 'in_progress').reduce((s, r) => s + r.remaining, 0)
+                + (d.elective.in_progress || []).reduce((s, i) => s + (i.credits || 0), 0);
+            const terms = Object.keys(byTerm);
+            if (d.current_term && !terms.includes(d.current_term)) terms.push(d.current_term);
+            terms.sort();
+            return terms.map(t => ({ term: t, earned: byTerm[t] || 0, inProgress: t === d.current_term ? inProgress : 0 }));
+        }
+
+        function renderGradTermChart(d) {
+            const rows = gradCreditsByTerm(d);
+            const max = Math.max(1, ...rows.map(r => r.earned + r.inProgress));
+            const total = rows.reduce((s, r) => s + r.earned, 0);
+            document.getElementById('gradAuditTermChart').innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h4 class="text-sm font-bold text-slate-900">各學期取得學分</h4>
+                    <div class="flex items-center gap-3 text-[11px] text-slate-600">
+                        <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-ukn-700"></span>已取得</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-ukn-200 border border-ukn-400 border-dashed"></span>本學期修課中</span>
+                    </div>
+                </div>
+                <div class="flex items-end gap-1.5 sm:gap-2.5 h-44 border-b border-slate-200 pb-0.5">
+                    ${rows.map(r => {
+                        const h1 = Math.round(r.earned / max * 150), h2 = Math.round(r.inProgress / max * 150);
+                        const tip = `${termWithGrade(r.term)}：已取得 ${r.earned} 學分${r.inProgress ? `，修課中 ${r.inProgress} 學分` : ''}`;
+                        return `<div class="flex-1 min-w-0 flex flex-col items-center justify-end h-full group cursor-default" title="${escapeHtml(tip)}">
+                            <span class="text-[10px] sm:text-[11px] font-semibold text-slate-700 mb-0.5">${r.earned + r.inProgress}</span>
+                            ${h2 ? `<div class="w-full max-w-[38px] rounded-t bg-ukn-200 border border-ukn-400 border-dashed" style="height:${h2}px"></div>` : ''}
+                            <div class="w-full max-w-[38px] ${h2 ? '' : 'rounded-t'} bg-ukn-700 group-hover:bg-ukn-900" style="height:${Math.max(h1, r.earned ? 2 : 0)}px"></div>
+                        </div>`;
+                    }).join('')}
+                </div>
+                <div class="flex gap-1.5 sm:gap-2.5 mt-1">
+                    ${rows.map(r => `<div class="flex-1 min-w-0 text-center leading-tight"><div class="text-[10px] sm:text-[11px] font-semibold text-slate-700 truncate">${escapeHtml(termGrade(r.term) || r.term)}</div><div class="text-[9px] sm:text-[10px] text-slate-400">${escapeHtml(r.term)}</div></div>`).join('')}
+                </div>
+                <p class="text-[11px] text-slate-500 mt-2">已取得學分合計 ${total}（依修課紀錄的學期加總；滑鼠移到長條上可看細節）</p>
+                <table class="sr-only" data-download-name="各學期取得學分"><thead><tr><th>學期</th><th>年級</th><th>已取得學分</th><th>修課中學分</th></tr></thead>
+                    <tbody>${rows.map(r => `<tr><td>${r.term}</td><td>${termGrade(r.term)}</td><td>${r.earned}</td><td>${r.inProgress}</td></tr>`).join('')}</tbody></table>`;
+        }
 
         async function loadGraduationAudit() {
             if (!isStudentLoggedIn()) return;
@@ -3682,13 +3915,40 @@
                 return;
             }
             if (d.status !== 'success' || !d.available) return;
+            gradAdmissionYear = Number(d.admission_year || (/(\d{3})\s*學年度入學/.exec(d.title || '') || [])[1]) || null;
             document.getElementById('whatIfSection').classList.add('hidden');
             document.getElementById('gradAuditSection').classList.remove('hidden');
 
             document.getElementById('gradAuditSource').innerHTML =
-                `${escapeHtml(d.title)}（<a href="${escapeHtml(d.source_url)}" target="_blank" rel="noopener noreferrer" class="text-ukn-700 hover:underline">資管科官網 PDF ↗</a>）・資管科沒有先修擋修規定，未通過的必修需重補修`;
+                `${escapeHtml(d.title)}（<a href="${escapeHtml(d.source_url)}" target="_blank" rel="noopener noreferrer" class="text-ukn-700 hover:underline">資管科官網 PDF ↗</a>）・資管科沒有先修擋修規定，未通過的必修需重補修${d.current_term ? `・現在是 ${escapeHtml(termWithGrade(d.current_term))}` : ''}`;
             document.getElementById('gradAuditTotal').innerHTML =
                 `已通過 <strong class="text-ukn-900 text-lg">${d.total.earned}</strong> / ${d.total.required} 學分・必修 ${d.required.earned}/${d.required.required}・選修 ${d.elective.earned}/${d.elective.required}`;
+
+            // 學分進度：總學分、必修、選修
+            document.getElementById('gradAuditStats').innerHTML = [
+                ['畢業總學分', d.total.earned, d.total.required],
+                ['必修學分', d.required.earned, d.required.required],
+                ['選修學分', d.elective.earned, d.elective.required],
+            ].map(([name, v, max]) => {
+                const pct = max ? Math.round(v / max * 100) : 0;
+                return `<div class="rounded border border-slate-200 p-3.5">
+                    <div class="text-[11px] text-slate-500">${name}</div>
+                    <div class="flex items-baseline gap-1.5 mt-0.5"><span class="text-2xl font-bold text-slate-900">${v}</span><span class="text-sm text-slate-500">/ ${max}</span><span class="ml-auto text-sm font-semibold text-slate-700">${pct}%</span></div>
+                    <div class="mt-2">${gradBar(v, max, pct >= 100 ? 'bg-emerald-600' : 'bg-ukn-700')}</div>
+                    <div class="text-[11px] text-slate-500 mt-1.5">${v >= max ? '✅ 已達標' : `還差 ${max - v} 學分`}</div>
+                </div>`;
+            }).join('');
+
+            // 科目狀態統計
+            const count = st => d.requirements.filter(r => r.status === st).length;
+            document.getElementById('gradAuditStatus').innerHTML = [
+                ['passed', '✅'], ['in_progress', '📘'], ['planned', '🗓️'], ['missing', '⚠️']
+            ].map(([st, icon]) => {
+                const [label, style] = GRAD_STATUS[st];
+                return `<div class="rounded border ${style} px-3 py-2.5"><div class="text-[11px]">${icon} ${label}</div><div class="text-xl font-bold">${count(st)} <span class="text-xs font-normal">科必修</span></div></div>`;
+            }).join('');
+
+            renderGradTermChart(d);
 
             const todo = d.requirements.filter(r => r.status !== 'passed')
                 .sort((a, b) => ['missing', 'in_progress', 'planned'].indexOf(a.status) - ['missing', 'in_progress', 'planned'].indexOf(b.status));
@@ -3696,52 +3956,69 @@
                 ? `<h4 class="text-sm font-bold text-slate-900">還沒完成的必修（${todo.length} 科，${todo.reduce((s, r) => s + r.remaining, 0)} 學分）</h4>` +
                 todo.map(r => {
                     const [label, style] = GRAD_STATUS[r.status];
-                    const when = r.status === 'missing' ? `原排在 ${termLabel(r.term)}` : r.status === 'planned' ? `排在 ${termLabel(r.term)}` : '';
+                    const when = r.status === 'missing' ? `原排在 ${termWithGrade(r.term)}`
+                        : r.status === 'planned' ? `排在 ${termWithGrade(r.term)}` : `${termWithGrade(d.current_term)} 修課中`;
                     return `
                         <div class="flex items-center justify-between gap-3 rounded border ${style} px-3 py-2">
                             <div class="min-w-0">
                                 <div class="text-sm font-semibold">${escapeHtml(r.name)}</div>
-                                <div class="text-[11px] opacity-80">${escapeHtml(r.category)}・還差 ${r.remaining} 學分${when ? '・' + when : ''}</div>
+                                <div class="text-[11px] opacity-80">${escapeHtml(r.category)}・${r.credits} 學分・還差 ${r.remaining} 學分・${escapeHtml(when)}</div>
                             </div>
                             <span class="shrink-0 text-[11px] font-bold">${label}</span>
                         </div>`;
                 }).join('')
                 : '<p class="text-sm text-emerald-700 font-semibold">🎉 所有必修都已通過！</p>';
 
-            document.getElementById('gradAuditCategories').innerHTML = d.categories.map(c => `
-                <div class="rounded border ${c.done === c.count ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-slate-50'} px-3 py-2">
-                    <div class="text-[11px] text-slate-500">${escapeHtml(c.category)}</div>
-                    <div class="text-sm font-bold text-slate-900">${c.earned} / ${c.credits} 學分</div>
-                    <div class="text-[11px] text-slate-500">${c.done} / ${c.count} 科完成</div>
-                </div>`).join('') + `
-                <div class="rounded border ${d.elective.earned >= d.elective.required ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-slate-50'} px-3 py-2">
-                    <div class="text-[11px] text-slate-500">專業選修</div>
-                    <div class="text-sm font-bold text-slate-900">${d.elective.earned} / ${d.elective.required} 學分</div>
-                    <div class="text-[11px] text-slate-500">還差 ${Math.max(0, d.elective.required - d.elective.earned)} 學分</div>
+            // 各類別完成度 (橫條圖)
+            const cats = [...d.categories.map(c => ({ name: c.category, earned: c.earned, credits: c.credits, note: `${c.done} / ${c.count} 科完成` })),
+                { name: '專業選修', earned: d.elective.earned, credits: d.elective.required, note: d.elective.earned >= d.elective.required ? '已達標' : `還差 ${d.elective.required - d.elective.earned} 學分` }];
+            document.getElementById('gradAuditCategories').innerHTML = `<h4 class="text-sm font-bold text-slate-900">各類別完成度</h4>` + cats.map(c => {
+                const pct = c.credits ? Math.round(c.earned / c.credits * 100) : 0;
+                return `<div class="grid grid-cols-[6.5rem_1fr_7.5rem] sm:grid-cols-[8rem_1fr_10rem] items-center gap-3 text-xs" title="${escapeHtml(`${c.name}：${c.earned}/${c.credits} 學分（${pct}%），${c.note}`)}">
+                    <span class="text-slate-700 font-semibold truncate">${escapeHtml(c.name)}</span>
+                    ${gradBar(c.earned, c.credits, pct >= 100 ? 'bg-emerald-600' : 'bg-ukn-700')}
+                    <span class="text-slate-600 text-right">${c.earned}/${c.credits} 學分・${escapeHtml(c.note)}</span>
                 </div>`;
+            }).join('') + `<table class="sr-only" data-download-name="各類別完成度"><thead><tr><th>類別</th><th>已取得學分</th><th>應修學分</th><th>說明</th></tr></thead>
+                <tbody>${cats.map(c => `<tr><td>${escapeHtml(c.name)}</td><td>${c.earned}</td><td>${c.credits}</td><td>${escapeHtml(c.note)}</td></tr>`).join('')}</tbody></table>`;
 
+            // 選修學分明細：每門課都標學期與年級
             const e = d.elective;
-            const list = items => items.map(i => `${escapeHtml(i.course_name)} ${i.credits}`).join('、') || '無';
             const progressCredits = e.in_progress.reduce((s, i) => s + (i.credits || 0), 0);
+            const electiveRows = [
+                ...e.in_dept.map(i => ({ ...i, kind: '科內選修', state: '已取得' })),
+                ...e.cross_dept.map(i => ({ ...i, kind: '跨科選修', state: '已取得' })),
+                ...e.in_progress.map(i => ({ ...i, semester: d.current_term, kind: i.cross_dept ? '跨科選修' : '科內選修', state: '修課中' })),
+            ].sort((a, b) => String(a.semester).localeCompare(String(b.semester)));
             document.getElementById('gradAuditElective').innerHTML = `
-                <div class="font-bold text-slate-900 text-sm">選修學分明細</div>
-                <div>科內選修：${list(e.in_dept)}</div>
-                <div>跨科選修（最多採計 ${e.cross_dept_cap} 學分，目前 ${e.cross_dept_earned}）：${list(e.cross_dept)}</div>
-                ${e.in_progress.length ? `<div>本學期修課中：${e.in_progress.map(i => `${escapeHtml(i.course_name)}${i.credits ? ' ' + i.credits : ''}${i.cross_dept ? '（跨科／學分依課程而定）' : ''}`).join('、')}</div>` : ''}
-                <div class="text-slate-500">全部通過後預估選修 ${e.earned + progressCredits}${e.in_progress.some(i => !i.credits) ? ' 以上' : ''} / ${e.required} 學分</div>`;
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <div class="font-bold text-slate-900 text-sm">選修學分明細（${electiveRows.length} 門）</div>
+                    <div class="text-slate-500">跨科選修最多採計 ${e.cross_dept_cap} 學分，目前 ${e.cross_dept_earned}・全部通過後預估 ${e.earned + progressCredits}${e.in_progress.some(i => !i.credits) ? ' 以上' : ''} / ${e.required} 學分</div>
+                </div>
+                <div class="overflow-x-auto"><table class="w-full text-xs" data-download-name="選修學分明細">
+                    <thead><tr class="text-left text-slate-500 border-b border-slate-200"><th class="py-1.5 pr-2">課程</th><th class="pr-2">學分</th><th class="pr-2">學期</th><th class="pr-2">年級</th><th class="pr-2">類型</th><th>狀態</th></tr></thead>
+                    <tbody>${electiveRows.map(i => `<tr class="border-b border-slate-100">
+                        <td class="py-1.5 pr-2 font-semibold text-slate-800">${escapeHtml(i.course_name)}</td>
+                        <td class="pr-2">${i.credits ?? '依課程而定'}</td>
+                        <td class="pr-2 whitespace-nowrap">${escapeHtml(i.semester || '')}</td>
+                        <td class="pr-2 whitespace-nowrap">${escapeHtml(termGrade(i.semester))}</td>
+                        <td class="pr-2 whitespace-nowrap">${i.kind}</td>
+                        <td class="whitespace-nowrap ${i.state === '修課中' ? 'text-ukn-800 font-semibold' : 'text-emerald-700'}">${i.state}</td></tr>`).join('')}</tbody>
+                </table></div>`;
 
             document.getElementById('gradAuditAll').innerHTML = `
-                <table class="w-full text-xs mt-2">
-                    <thead><tr class="text-left text-slate-500 border-b border-slate-200"><th class="py-1.5 pr-2">類別</th><th class="pr-2">科目</th><th class="pr-2">學分</th><th class="pr-2">對應到的修課紀錄</th><th>狀態</th></tr></thead>
+                <div class="overflow-x-auto"><table class="w-full text-xs mt-2" data-download-name="必修科目對照">
+                    <thead><tr class="text-left text-slate-500 border-b border-slate-200"><th class="py-1.5 pr-2">類別</th><th class="pr-2">科目</th><th class="pr-2">學分</th><th class="pr-2">排定學期（年級）</th><th class="pr-2">對應到的修課紀錄（學期・年級）</th><th>狀態</th></tr></thead>
                     <tbody>${d.requirements.map(r => `
                         <tr class="border-b border-slate-100 align-top">
                             <td class="py-1.5 pr-2 text-slate-500 whitespace-nowrap">${escapeHtml(r.category)}</td>
                             <td class="pr-2 font-semibold text-slate-800">${escapeHtml(r.name)}</td>
                             <td class="pr-2 whitespace-nowrap">${r.earned}/${r.credits}</td>
-                            <td class="pr-2 text-slate-600">${r.matched.map(m => `${escapeHtml(m.course_name)}（${escapeHtml(m.semester)}）`).join('、') || '—'}</td>
-                            <td class="whitespace-nowrap">${GRAD_STATUS[r.status][0]}</td>
+                            <td class="pr-2 whitespace-nowrap">${escapeHtml(termWithGrade(r.term))}</td>
+                            <td class="pr-2 text-slate-600">${r.matched.map(m => `${escapeHtml(m.course_name)}（${escapeHtml(termWithGrade(m.semester))}）${m.is_retake ? '補修' : ''}`).join('、') || '—'}</td>
+                            <td class="whitespace-nowrap"><span class="px-1.5 py-0.5 rounded border text-[11px] font-semibold ${GRAD_STATUS[r.status][1]}">${GRAD_STATUS[r.status][0]}</span></td>
                         </tr>`).join('')}</tbody>
-                </table>`;
+                </table></div>`;
         }
 
         async function runWhatIfSimulation() {
@@ -3974,7 +4251,7 @@
         }
 
         // 9. 畢業門檻儀表板：學分進度環、各類學分、證照門檻、同屆證照統計
-        const GD_STAFF_ROLES = ['老師', '教職員', '管理員'];
+        const GD_STAFF_ROLES = ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'];
         let gdLastStudentId = null; // 最後一次查詢的學號，供下載 CSV 使用
 
         function setupGraduationDashboard() {
@@ -4251,7 +4528,7 @@
         }
 
         async function loadEarlyWarning() {
-            if (['老師', '教職員', '管理員'].includes(currentUser.role)) return loadStaffWarning();
+            if (['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'].includes(currentUser.role)) return loadStaffWarning();
             loadEmergencyContact();
             try {
                 const res = await fetch('/api/student/early-warning');
@@ -4479,20 +4756,22 @@
         // 分頁切換 switchTab()：見 campus-shell.js (同步網址 #hash、選單反白、分頁第一次打開時才載入資料)
     </script>
     <script src="/js/field-validate.js"></script>
-    <script src="/js/campus-shell.js?v=20261127-no-dept-scope"></script>
-    <script src="/js/home-portal.js?v=51"></script>
-    <script src="/js/campus-access.js?v=49"></script>
-    <script src="/js/campus-features.js?v=20261128-merge"></script>
-    <script src="/js/campus-life.js?v=20261128-merge"></script>
+    <script src="/js/campus-shell.js?v=20261213-drawer"></script>
+    <script src="/js/home-portal.js?v=54"></script>
+    <script src="/js/campus-access.js?v=52"></script>
+    <script src="/js/campus-features.js?v=20261202-nodupe"></script>
+    <script src="/js/campus-life.js?v=20261210-apply"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
-    <script src="/js/applications.js"></script>
-    <script src="/js/conduct.js"></script>
+    <script src="/js/applications.js?v=20261212-drafts"></script>
+    <script src="/js/conduct.js?v=20261203-rules"></script>
     <script src="/js/retake.js?v=20261109"></script>
-    <script src="/js/forms-finder.js?v=20261029"></script>
+    <script src="/js/forms-finder.js?v=20261212"></script>
     <script src="/js/meetings.js?v=20261029b"></script>
-    <script src="/js/assistant.js?v=20261126-merge-rules"></script>
-    <script src="/js/tour.js?v=20261127-no-dept-scope"></script>
+    <script src="/js/assistant.js?v=20261210-card"></script>
+    <script src="/js/tour.js?v=20261213-drawer"></script>
+    <script src="/js/issue-report.js?v=20261212"></script>
+    <script src="/js/week-schedule.js?v=20261212"></script>
     <script src="/js/anniversary.js"></script>
     <script>
         // PWA：註冊 Service Worker (需 https 或 localhost 才會生效)
@@ -4507,6 +4786,12 @@
             const el = document.getElementById('fontSizeText');
             if (el) el.textContent = (FONT_SIZES.find(f => f[0] === cur) || FONT_SIZES[0])[1];
         }
+        // 工具列「加入主畫面」：用首頁分享區塊同一套流程 (Android 跳安裝提示、iPhone 顯示教學)
+        function toolbarInstall() {
+            if (typeof installCampusHome === 'function' && document.getElementById('campusAccessStatus')) installCampusHome();
+            else switchTab('tab-home');
+        }
+
         function cycleFontSize() {
             const cur = document.documentElement.dataset.font || 'normal';
             const i = FONT_SIZES.findIndex(f => f[0] === cur);
@@ -4517,9 +4802,9 @@
         }
         showFontSize();
 
-        // 系統名稱：老師、教職員、管理員看到「教職員校務服務系統」，學生、家長、訪客看到「學生學習與校務服務系統」
+        // 系統名稱：老師、行政人員、管理員看到「教職員校務服務系統」，學生、家長、訪客看到「學生學習與校務服務系統」
         function siteName() {
-            return ['老師', '教職員', '管理員'].includes(currentUser && currentUser.role) ? '教職員校務服務系統' : '學生學習與校務服務系統';
+            return ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'].includes(currentUser && currentUser.role) ? '教職員校務服務系統' : '學生學習與校務服務系統';
         }
         function applySiteName() {
             const name = siteName();
@@ -4534,6 +4819,7 @@
         </div>
         <div id="campusAccessBody"></div>
     </dialog>
+    <script src="/js/table-download.js?v=20261201"></script>
 </body>
 
 </html>

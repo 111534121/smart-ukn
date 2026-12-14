@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/vendor/tailwindcss-3.4.17.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -127,6 +127,8 @@
         #usersTableTopScroll::-webkit-scrollbar-thumb:hover {
             background: #64748b;
         }
+        /* 淺灰字 (text-slate-400) 在白底對比只有 2.6:1，看不清楚；統一加深到 slate-500 (4.8:1，達 WCAG AA) */
+        body .text-slate-400 { color: #64748b; }
     </style>
 </head>
 
@@ -147,14 +149,14 @@
                 </button>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+            <div class="flex items-center justify-end gap-2 min-w-0 flex-wrap">
                 <div id="dbStatusBadge"
                     class="flex items-center gap-1.5 text-xs text-slate-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                     <span id="dbModeText">校務資料庫連線中...</span>
                 </div>
                 <div
-                    class="hidden md:flex items-center gap-1 text-xs bg-slate-100 border border-slate-300 px-2.5 py-1 rounded">
+                    class="hidden lg:flex items-center gap-1 text-xs bg-slate-100 border border-slate-300 px-2.5 py-1 rounded">
                     <span class="text-slate-500">操作者:</span>
                     <span id="adminIdentityBadge" class="font-bold text-slate-800">系統管理員</span>
                     <button onclick="quickLoginAsAdmin()" title="以管理員身分作業"
@@ -2641,6 +2643,11 @@
         </div>
     </div>
     <script>
+        // 首頁統計卡改版後有幾張被拿掉了；找不到格子就略過，不要讓整個載入流程中斷 (後面的列表會畫不出來)
+        function setStatText(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value;
+        }
         let rulesCache = [];
         let synonymsCache = [];
         let checklistsCache = [];
@@ -2784,20 +2791,20 @@
 
                 const tbody = document.getElementById('unmatchedTableBody');
                 tbody.innerHTML = '';
-                unmatchedCache.forEach(u => {
+                unmatchedCache.forEach((u, idx) => {
                     const tr = document.createElement('tr');
                     tr.className = 'hover:bg-slate-50 transition';
                     tr.innerHTML = `
-                        <td class="p-3 font-mono">${u.query_id}</td>
-                        <td class="p-3 font-bold text-slate-900">${u.query_text}</td>
-                        <td class="p-3"><span class="bg-rose-100 text-rose-800 font-semibold px-2 py-0.5 rounded text-xs">${u.search_count} 次搜尋</span></td>
-                        <td class="p-3 text-xs text-slate-400">${u.last_searched_at || '剛剛'}</td>
-                        <td class="p-3"><span class="text-xs ${u.status === '待處理' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'} font-semibold px-2 py-0.5 rounded">${u.status}</span></td>
+                        <td class="p-3 font-mono">${escapeHtml(u.query_id)}</td>
+                        <td class="p-3 font-bold text-slate-900">${escapeHtml(u.query_text)}</td>
+                        <td class="p-3"><span class="bg-rose-100 text-rose-800 font-semibold px-2 py-0.5 rounded text-xs">${escapeHtml(u.search_count)} 次搜尋</span></td>
+                        <td class="p-3 text-xs text-slate-400">${escapeHtml(u.last_searched_at || '剛剛')}</td>
+                        <td class="p-3"><span class="text-xs ${u.status === '待處理' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'} font-semibold px-2 py-0.5 rounded">${escapeHtml(u.status)}</span></td>
                         <td class="p-3 text-center space-x-1.5">
-                            <button onclick="openConvertModal(${u.query_id}, '${u.query_text}')" class="bg-ukn-800 hover:bg-ukn-700 text-white font-bold px-2.5 py-1 rounded text-xs">
+                            <button onclick="openConvertModal(${Number(u.query_id)}, unmatchedCache[${idx}].query_text)" class="bg-ukn-800 hover:bg-ukn-700 text-white font-bold px-2.5 py-1 rounded text-xs">
                                 轉同義詞
                             </button>
-                            <button onclick="openAddRuleWithKeyword('${u.query_text}')" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold px-2.5 py-1 rounded text-xs">
+                            <button onclick="openAddRuleWithKeyword(unmatchedCache[${idx}].query_text)" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold px-2.5 py-1 rounded text-xs">
                                 新增法規
                             </button>
                         </td>
@@ -2849,18 +2856,18 @@
                 const res = await fetch('/api/admin/search-feedback/stats');
                 const data = await res.json();
                 if (data.status === 'success') {
-                    document.getElementById('statSatisfaction').textContent = `${data.satisfaction_rate}%`;
+                    setStatText('statSatisfaction', `${data.satisfaction_rate}%`);
                     const tbody = document.getElementById('feedbackAdminTableBody');
                     tbody.innerHTML = '';
                     (data.recent_feedbacks || []).forEach(f => {
                         const tr = document.createElement('tr');
                         tr.className = 'hover:bg-slate-50 transition';
                         tr.innerHTML = `
-                            <td class="p-3 font-mono">${f.feedback_id}</td>
-                            <td class="p-3 font-bold text-slate-900">${f.query_text}</td>
+                            <td class="p-3 font-mono">${escapeHtml(f.feedback_id)}</td>
+                            <td class="p-3 font-bold text-slate-900">${escapeHtml(f.query_text)}</td>
                             <td class="p-3">${f.is_helpful ? '<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-xs font-semibold">👍 有幫助</span>' : '<span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded text-xs font-semibold">👎 沒幫助</span>'}</td>
-                            <td class="p-3 text-xs text-slate-600">${f.comment || '（無附加文字）'}</td>
-                            <td class="p-3 text-xs text-slate-400">${f.created_at || ''}</td>
+                            <td class="p-3 text-xs text-slate-600">${escapeHtml(f.comment || '（無附加文字）')}</td>
+                            <td class="p-3 text-xs text-slate-400">${escapeHtml(f.created_at || '')}</td>
                         `;
                         tbody.appendChild(tr);
                     });
@@ -2875,18 +2882,18 @@
                 const res = await fetch('/api/rules');
                 const data = await res.json();
                 rulesCache = data.data || [];
-                document.getElementById('statRules').textContent = rulesCache.length;
+                setStatText('statRules', rulesCache.length);
                 const tbody = document.getElementById('ruleTableBody');
                 tbody.innerHTML = '';
                 rulesCache.forEach(r => {
                     const tr = document.createElement('tr');
                     tr.className = 'hover:bg-slate-50 transition';
                     tr.innerHTML = `
-                        <td class="p-3 font-mono">${r.id}</td>
-                        <td class="p-3 font-bold text-slate-900">${r.subcategory} / <span class="text-slate-600">${r.keyword}</span></td>
-                        <td class="p-3 text-slate-700">${r.official_term}</td>
-                        <td class="p-3 text-xs text-slate-500 max-w-xs truncate">${r.content}</td>
-                        <td class="p-3 text-xs text-slate-400">${r.doc_name} (第 ${r.page} 頁)</td>
+                        <td class="p-3 font-mono">${escapeHtml(r.id)}</td>
+                        <td class="p-3 font-bold text-slate-900">${escapeHtml(r.subcategory)} / <span class="text-slate-600">${escapeHtml(r.keyword)}</span></td>
+                        <td class="p-3 text-slate-700">${escapeHtml(r.official_term)}</td>
+                        <td class="p-3 text-xs text-slate-500 max-w-xs truncate">${escapeHtml(r.content)}</td>
+                        <td class="p-3 text-xs text-slate-400">${escapeHtml(r.doc_name)} (第 ${escapeHtml(r.page)} 頁)</td>
                         <td class="p-3 text-center space-x-2">
                             <button onclick="editRule(${r.id})" class="text-ukn-700 hover:underline font-semibold">編輯</button>
                             <button onclick="deleteRule(${r.id})" class="text-rose-600 hover:underline font-semibold">刪除</button>
@@ -2911,9 +2918,9 @@
                     const tr = document.createElement('tr');
                     tr.className = 'hover:bg-slate-50 transition';
                     tr.innerHTML = `
-                        <td class="p-3 font-mono">${s.synonym_id}</td>
-                        <td class="p-3 font-bold text-slate-800">${s.user_keyword}</td>
-                        <td class="p-3 font-semibold text-slate-700">${s.official_term}</td>
+                        <td class="p-3 font-mono">${escapeHtml(s.synonym_id)}</td>
+                        <td class="p-3 font-bold text-slate-800">${escapeHtml(s.user_keyword)}</td>
+                        <td class="p-3 font-semibold text-slate-700">${escapeHtml(s.official_term)}</td>
                         <td class="p-3 text-center">
                             <button onclick="deleteSynonym(${s.synonym_id})" class="text-rose-600 hover:underline font-semibold">刪除</button>
                         </td>
@@ -2930,19 +2937,19 @@
                 const res = await fetch('/api/checklists');
                 const data = await res.json();
                 checklistsCache = data.data || [];
-                document.getElementById('statChecklists').textContent = checklistsCache.length;
+                setStatText('statChecklists', checklistsCache.length);
                 const tbody = document.getElementById('checklistTableBody');
                 tbody.innerHTML = '';
                 checklistsCache.forEach(c => {
                     const tr = document.createElement('tr');
                     tr.className = 'hover:bg-slate-50 transition';
                     tr.innerHTML = `
-                        <td class="p-3 font-mono">${c.item_id}</td>
-                        <td class="p-3 font-bold text-ukn-700">${c.category_name}</td>
-                        <td class="p-3 font-bold text-slate-900">${c.business_name}</td>
-                        <td class="p-3 text-xs text-slate-600">${c.office_location || '康寧樓 2 樓'}</td>
-                        <td class="p-3 text-xs text-slate-600">${c.contact_phone || '分機 310'}</td>
-                        <td class="p-3 text-xs text-slate-600 font-semibold">${c.deadline_week_info || '受理中'}</td>
+                        <td class="p-3 font-mono">${escapeHtml(c.item_id)}</td>
+                        <td class="p-3 font-bold text-ukn-700">${escapeHtml(c.category_name)}</td>
+                        <td class="p-3 font-bold text-slate-900">${escapeHtml(c.business_name)}</td>
+                        <td class="p-3 text-xs text-slate-600">${escapeHtml(c.office_location || '—')}</td>
+                        <td class="p-3 text-xs text-slate-600">${escapeHtml(c.contact_phone || '—')}</td>
+                        <td class="p-3 text-xs text-slate-600 font-semibold">${escapeHtml(c.deadline_week_info || '受理中')}</td>
                     `;
                     tbody.appendChild(tr);
                 });
@@ -2956,19 +2963,19 @@
                 const res = await fetch('/api/deadlines');
                 const data = await res.json();
                 deadlinesCache = data.data || [];
-                document.getElementById('statDeadlines').textContent = deadlinesCache.length;
+                setStatText('statDeadlines', deadlinesCache.length);
                 const tbody = document.getElementById('deadlineTableBody');
                 tbody.innerHTML = '';
                 deadlinesCache.forEach(d => {
                     const tr = document.createElement('tr');
                     tr.className = 'hover:bg-slate-50 transition';
                     tr.innerHTML = `
-                        <td class="p-3 font-mono">${d.deadline_id}</td>
-                        <td class="p-3 font-bold text-slate-900">${d.title}</td>
-                        <td class="p-3 text-xs font-semibold text-ukn-700">${d.category}</td>
-                        <td class="p-3 text-xs">第 ${d.semester_week || 11} 週</td>
-                        <td class="p-3 text-xs font-semibold text-slate-700">${d.end_date}</td>
-                        <td class="p-3 text-xs"><span class="bg-rose-100 text-rose-800 font-semibold px-2 py-0.5 rounded">${d.status_badge}</span></td>
+                        <td class="p-3 font-mono">${escapeHtml(d.deadline_id)}</td>
+                        <td class="p-3 font-bold text-slate-900">${escapeHtml(d.title)}</td>
+                        <td class="p-3 text-xs font-semibold text-ukn-700">${escapeHtml(d.category)}</td>
+                        <td class="p-3 text-xs">第 ${escapeHtml(d.semester_week || 11)} 週</td>
+                        <td class="p-3 text-xs font-semibold text-slate-700">${escapeHtml(d.end_date)}</td>
+                        <td class="p-3 text-xs"><span class="bg-rose-100 text-rose-800 font-semibold px-2 py-0.5 rounded">${escapeHtml(d.status_badge)}</span></td>
                     `;
                     tbody.appendChild(tr);
                 });
@@ -3437,6 +3444,7 @@
                 auditCache = data.data || [];
                 // 篩選選單只列出有紀錄的資料類別
                 const filter = document.getElementById('auditTableFilter');
+                if (!filter) return;  // 這段是舊版，實際由 /js/admin-core.js 的 loadAuditLogs 接手
                 const current = filter.value;
                 const tables = [...new Set(auditCache.map(l => l.table_name))];
                 filter.innerHTML = '<option value="">全部資料</option>' + tables.map(t =>
@@ -3560,8 +3568,8 @@
         }
 
         function renderAuditLogs() {
-            const tableFilter = document.getElementById('auditTableFilter').value;
-            const actionFilter = document.getElementById('auditActionFilter').value;
+            const tableFilter = document.getElementById('auditTableFilter')?.value || '';
+            const actionFilter = document.getElementById('auditActionFilter')?.value || '';
             const rows = auditCache.filter(l => (!tableFilter || l.table_name === tableFilter) && (!actionFilter || l.action === actionFilter));
             const tbody = document.getElementById('auditTableBody');
             if (!rows.length) {
@@ -3671,9 +3679,9 @@
 
         async function saveSynonym(e) {
             e.preventDefault();
-            const uk = document.getElementById('sKeyword').value.trim();
-            const ot = document.getElementById('sOfficial').value.trim();
-            const cid = document.getElementById('sCategory').value;
+            const uk = (document.getElementById('sKeyword')?.value || '').trim();
+            const ot = (document.getElementById('sOfficial')?.value || '').trim();
+            const cid = document.getElementById('sCategory')?.value || '';
 
             try {
                 await adminWrite('/api/synonyms', 'POST', { user_keyword: uk, official_term: ot, category_id: cid });
@@ -3930,10 +3938,10 @@
                 const res = await fetch('/api/admin/search-stats');
                 const data = await res.json();
                 if (data.status !== 'success') return;
-                document.getElementById('statWeekSearches').textContent = data.week_search_count;
-                document.getElementById('statWeekSince').textContent = `自 ${data.week_start}（週一）起算`;
-                document.getElementById('statUnmatchedRate').textContent = data.unmatched_rate === null ? '—' : `${data.unmatched_rate}%`;
-                document.getElementById('statUnmatchedDetail').textContent = `查無結果 ${data.week_unmatched_count} / ${data.week_search_count} 次`;
+                setStatText('statWeekSearches', data.week_search_count);
+                setStatText('statWeekSince', `自 ${data.week_start}（週一）起算`);
+                setStatText('statUnmatchedRate', data.unmatched_rate === null ? '—' : `${data.unmatched_rate}%`);
+                setStatText('statUnmatchedDetail', `查無結果 ${data.week_unmatched_count} / ${data.week_search_count} 次`);
             } catch (e) {
                 console.error(e);
             }
@@ -3970,8 +3978,11 @@
         // 以索引取值，避免查詢文字含引號時破壞 onclick 屬性
         function addMissedAsSynonym(idx) {
             openSynonymModal();
-            document.getElementById('sKeyword').value = missedCache[idx].query;
-            document.getElementById('sOfficial').focus();
+            // 同義詞表單改版後欄位叫 mSynUserKeyword / mSynOfficialTerm (舊的 sKeyword 已經不在頁面上，會直接當掉)
+            const kw = document.getElementById('mSynUserKeyword') || document.getElementById('sKeyword');
+            const off = document.getElementById('mSynOfficialTerm') || document.getElementById('sOfficial');
+            if (kw) kw.value = missedCache[idx].query;
+            off?.focus();
         }
 
         function addMissedAsRule(idx) {
@@ -4088,7 +4099,8 @@
             }
         }
     </script>
-    <script src="/js/admin-core.js?v=20261202-namecheck"></script>
+    <script src="/js/admin-issues.js?v=20261212"></script>
+    <script src="/js/admin-core.js?v=20261212-issues"></script>
     <script src="/js/table-download.js?v=20261201"></script>
 </body>
 

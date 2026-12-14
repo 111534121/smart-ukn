@@ -64,7 +64,7 @@ def test_classes_endpoint_matches_what_teacher_can_publish_to(client, login):
     assert "護理四忠" not in classes  # 不是自己任教或導師班，不該出現在可選清單
     client.post("/api/auth/logout")
 
-    login("admin", "admin123")
+    login("admin", "123456")
     assert "護理四忠" in client.get("/api/campus/course-changes/classes").get_json()["data"]  # 教職員/管理員看全部
 
 

@@ -179,7 +179,6 @@ function renderScholarships() {
         <button type="button" onclick="filterScholarshipCategory('')" class="text-xs font-bold px-3 py-1.5 rounded-full ${!scholarshipCategory ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">全部</button>
         ${cats.map(c => `<button type="button" onclick="filterScholarshipCategory('${esc(c)}')" class="text-xs font-bold px-3 py-1.5 rounded-full ${scholarshipCategory === c ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${esc(c)}</button>`).join('')}
         </div>` : '';
-    const applyLink = (typeof studentLinksCache !== 'undefined' ? studentLinksCache : []).find(l => l.title.includes('獎助學金線上申請'));
     body.innerHTML = catBar + (scholarshipAuto?.avg != null ? `<div class="md:col-span-2 text-xs text-slate-600 bg-ukn-50 border border-ukn-100 rounded px-3 py-2">已依你的成績自動判斷部分條件（上學期平均 ${scholarshipAuto.avg} 分），其他請自己勾選。</div>` : '') +
         shown.map(s => `
         <div class="rounded border ${s.expired ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-slate-200 bg-white'} p-4 space-y-3" data-sch="${s.id}" id="sch-card-${esc(s.id)}">
@@ -191,13 +190,14 @@ function renderScholarships() {
                 </div>
             </div>
             <div class="space-y-1.5">${s.criteria.map((c, ci) => `
-                <label class="flex items-start gap-2 text-sm cursor-pointer">
-                    <input type="checkbox" data-crit="${ci}" onchange="updateScholarship('${s.id}')" ${c.auto_value ? 'checked' : ''} class="mt-1 h-4 w-4">
+                <label class="flex items-start gap-2 text-sm ${s.can_check ? 'cursor-pointer' : 'cursor-not-allowed text-slate-500'}">
+                    <input type="checkbox" data-crit="${ci}" onchange="updateScholarship('${s.id}', true)" ${c.checked ? 'checked' : ''} ${s.can_check ? '' : 'disabled'} class="mt-1 h-4 w-4">
                     <span>${esc(c.text)}${c.auto_value != null ? `<span class="text-[10px] ${c.auto_value ? 'text-emerald-700' : 'text-rose-700'} ml-1">（系統判斷：${c.auto_value ? '符合' : '不符合'}）</span>` : ''}</span>
                 </label>`).join('')}</div>
             <div data-sch-result class="text-sm font-semibold"></div>
+            ${s.can_check ? '' : `<div class="text-[11px] text-slate-500">🔒 ${s.expired ? '已截止，條件不能再勾選' : (isLoggedIn() ? '只有學生本人可以勾選條件' : '登入學生帳號才能勾選條件，勾過的會幫你保存')}</div>`}
             ${(s.prepare || []).length ? `<div class="text-xs text-slate-600"><span class="font-semibold text-slate-700">📋 要準備：</span>${s.prepare.map(esc).join('、')}</div>` : ''}
-            ${!s.expired && applyLink && applyLink.url !== '#' ? `<a href="${esc(applyLink.url)}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs bg-ukn-800 text-white rounded px-3 py-1.5">前往線上申請 ↗</a>` : ''}
+            ${!s.expired && (s.apply_url || s.internal_id) ? `<div class="text-[11px] text-slate-500">申請管道：${s.internal_id ? '本系統線上申請（上傳證明文件）' : esc(s.apply_label || '官方申請頁')}</div>` : ''}
         </div>`).join('') +
         '<p class="md:col-span-2 text-[11px] text-slate-400">獎助學金項目為示範資料，實際條件與金額以生輔組或各主辦機關最新公告為準。</p>';
     shown.forEach(s => updateScholarship(s.id));
@@ -230,13 +230,39 @@ async function toggleScholarshipFav(id, on) {
     if (typeof loadScholarshipFavsForHome === 'function') loadScholarshipFavsForHome();
 }
 
-function updateScholarship(id) {
+function scholarshipApplyButton(s) {
+    const cls = 'ml-2 inline-flex items-center gap-1 align-middle text-xs font-bold bg-ukn-800 hover:bg-ukn-900 text-white rounded px-3 py-1.5';
+    if (s.internal_id) return `<button type="button" onclick="openInternalScholarshipApply(${Number(s.internal_id)})" class="${cls}">📎 線上申請</button>`;
+    if (s.apply_url) return `<a href="${esc(s.apply_url)}" target="_blank" rel="noopener noreferrer" class="${cls}" title="${esc(s.apply_label || '')}">前往申請 ↗</a>`;
+    return '';
+}
+
+// 本系統可線上申請的獎學金：申請表在本頁上方「系統自動比對」區 (要先通過系統的資格比對才能送件)
+function openInternalScholarshipApply(internalId) {
+    if (!isLoggedIn() || currentUser.role !== '學生') return toast('請先用學生帳號登入，才能線上申請', 'error');
+    const form = document.querySelector(`#scholarshipMatchBody form[onsubmit*="submitScholarshipApply(event, ${internalId})"]`);
+    if (!form) return toast('系統比對你目前還不符合這項獎學金的送件資格 (或已截止)，請看上方「系統自動比對」的說明', 'error');
+    const box = form.closest('details');
+    box.open = true;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function updateScholarship(id, save) {
     const card = document.querySelector(`[data-sch="${id}"]`);
     const boxes = [...card.querySelectorAll('[data-crit]')];
     const miss = boxes.filter(b => !b.checked).length;
     const el = card.querySelector('[data-sch-result]');
-    el.className = `text-sm font-semibold ${miss ? 'text-amber-800' : 'text-emerald-700'}`;
-    el.textContent = miss ? `還有 ${miss} 項條件不符合或還沒確認` : '✓ 條件都符合，可以申請！';
+    const s = scholarshipData.find(x => String(x.id) === String(id));
+    el.className = `text-sm font-semibold ${s && s.expired ? 'text-slate-500' : miss ? 'text-amber-800' : 'text-emerald-700'}`;
+    el.textContent = s && s.expired ? (miss ? `已截止（當時還有 ${miss} 項沒勾）` : '已截止') : miss ? `還有 ${miss} 項條件不符合或還沒確認` : '✓ 條件都符合，可以申請！';
+    // 條件都符合：旁邊直接放「前往申請」，不用自己再去找申請入口
+    if (s && !s.expired && !miss) el.insertAdjacentHTML('beforeend', scholarshipApplyButton(s));
+    if (!save || !s || !s.can_check) return;
+    // 保存勾選：重新整理或重新登入後還在
+    const checks = boxes.map(b => b.checked);
+    s.criteria.forEach((c, i) => { c.checked = checks[i]; });
+    api(`/api/campus/scholarships/${encodeURIComponent(id)}/checks`, { method: 'PUT', json: { checks } })
+        .catch(e => toast(e.message, 'error'));
 }
 
 // =====================================================================
@@ -247,7 +273,7 @@ async function loadDorm() {
     const body = document.getElementById('dormBody');
     if (!isLoggedIn()) { body.innerHTML = loginPrompt('登入學生帳號即可線上申請宿舍床位。'); return; }
     if (isStaff()) {
-        if (currentUser.role === '管理員' || (currentUser.role === '教職員' && currentUser.can_manage_dorm)) loadDormAdmin();
+        if (currentUser.role === '管理員' || (['教職員', '行政人員'].includes(currentUser.role) && currentUser.can_manage_dorm)) loadDormAdmin();
         else body.innerHTML = '<div class="text-sm text-slate-500">宿舍管理僅限行政人員與管理員。</div>';
         return;
     }
@@ -293,8 +319,11 @@ function dormProgressHtml(a) {
 async function submitDorm(event) {
     event.preventDefault();
     const f = Object.fromEntries(new FormData(event.target));
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try { const r = await api('/api/campus/dorm/apply', { json: f }); toast(r.message); loadDorm(); }
     catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 let dormApps = [];
@@ -309,7 +338,7 @@ async function loadDormAdmin() {
         const r = await api('/api/campus/dorm/applications');
         dormApps = r.data; dormStages = r.stages;
         dormOpenId = null; dormOpenKind = null; dormSelectedBed = '';
-        const canEdit = currentUser.role === '管理員' || (currentUser.role === '教職員' && currentUser.can_manage_dorm);
+        const canEdit = currentUser.role === '管理員' || (['教職員', '行政人員'].includes(currentUser.role) && currentUser.can_manage_dorm);
         body.innerHTML = r.data.length ? `<div class="overflow-x-auto"><table class="w-full text-sm text-left">
             <thead><tr class="text-xs text-slate-500 bg-slate-50"><th class="p-2">學生</th><th class="p-2">學期 / 房型</th><th class="p-2">通勤</th><th class="p-2">目前進度</th><th class="p-2"></th></tr></thead>
             <tbody class="divide-y divide-slate-100">${r.data.map(a => `<tr>
@@ -414,11 +443,14 @@ async function submitDormAction(event, id, reject) {
     const f = Object.fromEntries(new FormData(event.target));
     const note = (f.note || '').trim();
     if (reject && !note) { toast('不通過請填寫原因', 'error'); return; }
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         await api(`/api/campus/dorm/applications/${id}`, { json: { action: reject ? 'reject' : 'advance', note, bed: reject ? '' : dormSelectedBed } });
         dormBedCatalog = null; // 占用狀態變了，下次打開重新抓
         loadDormAdmin();
     } catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 // =====================================================================
@@ -488,6 +520,8 @@ async function checkAffairs() {
 
 async function submitAffairs(event) {
     event.preventDefault();
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         const res = await fetch('/api/campus/affairs/submit', { method: 'POST', body: new FormData(event.target) });
         const data = await res.json();
@@ -495,6 +529,7 @@ async function submitAffairs(event) {
         toast(data.message);
         loadAffairs();
     } catch (e) { toast(e.message, 'error'); checkAffairs(); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 // =====================================================================
@@ -564,16 +599,19 @@ function openBookRoom(roomId, period) {
 async function submitBookRoom(event, roomId) {
     event.preventDefault();
     const f = Object.fromEntries(new FormData(event.target));
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         const r = await api('/api/campus/rooms/book', { json: { ...f, room_id: roomId, date: roomsData.date } });
         closeModal(); toast(r.message); loadRooms();
     } catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 async function loadMyBookings() {
     const box = document.getElementById('myBookingsBody');
     if (!isLoggedIn()) { box.innerHTML = ''; return; }
-    const admin = ['管理員', '教職員'].includes(currentUser.role);
+    const admin = ['管理員', '系統管理員', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助'].includes(currentUser.role);
     try {
         const items = (await api(`/api/campus/rooms/bookings${admin ? '?scope=all' : ''}`)).data;
         const tone = { '審核中': 'amber', '已核准': 'green', '未核准': 'red', '已取消': 'gray' };
@@ -646,9 +684,23 @@ async function cancelLocker(id) {
 let mapData = null, mapHighlight = null;
 
 async function loadMap() {
-    if (mapData) { renderMap(); return; }
-    try { mapData = await api('/api/campus/map'); renderMap(); }
-    catch (e) { document.getElementById('mapBody').innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`; }
+    try {
+        mapData = await api('/api/campus/map');
+        if (mapHighlight && mapData.buildings.some(b => b.code === mapHighlight)) {
+            selectBuilding(mapHighlight);
+        } else {
+            mapHighlight = null;
+            renderMap();
+        }
+    } catch (e) {
+        document.getElementById('mapBody').innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`;
+    }
+}
+
+// 手動按「重新整理地圖」：資料沒變時畫面可能看起來一模一樣，加個提示讓使用者確定有按到、有重新抓資料
+async function refreshMap() {
+    await loadMap();
+    toast('地圖已重新整理');
 }
 
 function renderMap(infoHtml) {
@@ -661,8 +713,8 @@ function renderMap(infoHtml) {
                 <path d="M2 42 L2 64" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="1 1"/>
                 ${b.map(x => {
                     const on = mapHighlight === x.code;
-                    const sub = x.floors >= 2 ? `${x.code} 棟 · ${x.floors}F` : '戶外空間';
-                    return `<g role="button" tabindex="0" onclick="selectBuilding('${x.code}')" onkeydown="if(event.key==='Enter')selectBuilding('${x.code}')" style="cursor:pointer">
+                    const sub = x.floors < 2 ? '戶外空間' : (x.hide_code ? `${x.floors}F` : `${x.code} 棟 · ${x.floors}F`);
+                    return `<g role="button" tabindex="0" onclick="selectBuilding('${esc(x.code)}')" onkeydown="if(event.key==='Enter')selectBuilding('${esc(x.code)}')" style="cursor:pointer">
                         <rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" rx="1.2" fill="${on ? '#ff5511' : '#003c9d'}" fill-opacity="${on ? 0.9 : 0.14}" stroke="${on ? '#c2410c' : '#003c9d'}" stroke-width="${on ? 0.6 : 0.3}"/>
                         <text x="${x.x + x.w / 2}" y="${x.y + x.h / 2 - 0.5}" text-anchor="middle" font-size="2.3" font-weight="700" fill="${on ? '#fff' : '#00295f'}">${esc(x.name)}</text>
                         <text x="${x.x + x.w / 2}" y="${x.y + x.h / 2 + 2.6}" text-anchor="middle" font-size="1.9" fill="${on ? '#fff' : '#475569'}">${sub}</text>
@@ -671,23 +723,92 @@ function renderMap(infoHtml) {
                 }).join('')}
                 <circle cx="${mapData.gate.x}" cy="${mapData.gate.y}" r="1.5" fill="#ff5511"/><text x="${mapData.gate.x + 2.5}" y="${mapData.gate.y + 0.8}" font-size="2.3" fill="#9a3412">${esc(mapData.gate.name.split('(')[0].trim())}</text>
             </svg>
-            <p class="text-[11px] text-slate-400 mt-1">校園配置示意圖（非實際比例），點建築物可查看裡面有什麼。</p>
+            <div class="flex items-center justify-between mt-1">
+                <p class="text-[11px] text-slate-400">校園配置示意圖（由後台動態維護），點建築物可查看教室、處室與老師資料。</p>
+                <button type="button" onclick="refreshMap()" class="text-[11px] text-ukn-700 hover:underline font-semibold">↻ 重新整理地圖</button>
+            </div>
         </div>
-        <div id="mapInfo" class="space-y-3">${infoHtml || `<div class="text-sm text-slate-500">點地圖上的建築物，或在上方搜尋教室代碼、處室、老師。</div>
-            <div class="text-xs text-slate-600 space-y-1"><div class="font-bold">教室代碼怎麼看？</div><div>第一個字母是大樓，第一個數字是樓層：A402 = 第一教學大樓 (A) 4 樓。</div></div>`}</div>`;
+        <div id="mapInfo" class="space-y-3">${infoHtml || `<div class="text-sm text-slate-500">點地圖上的建築物，或在上方搜尋教室代碼、班級、處室、老師。</div>
+            <div class="text-xs text-slate-600 space-y-1"><div class="font-bold">教室代碼怎麼看？</div><div>第一個字母是大樓，第一個數字是樓層：C402 = 第一教學大樓 (C) 4 樓。</div></div>`}</div>`;
 }
 
-function selectBuilding(code) {
+// 處室只有位置文字 (例如「行政大樓 2 樓 教務處」)，從文字抓樓層；抓不到回傳 null
+function floorFromText(text) {
+    const m = /(\d+)\s*(?:樓|F)/i.exec(String(text || ''));
+    return m ? Number(m[1]) : null;
+}
+
+let mapFloor = null;  // 目前展開的是哪一層 (null = 還沒點樓層)
+
+// 點建築物：旁邊展開「樓層剖面圖」，每一層顯示有幾間教室 / 處室 / 老師，點某一層再列出那一層的內容
+function selectBuilding(code, floor = null) {
+    if (code !== mapHighlight) mapFloor = null;
     mapHighlight = code;
+    if (floor !== null) mapFloor = (mapFloor === floor ? null : floor);  // 再點同一層 = 收起
     const x = mapData.buildings.find(b => b.code === code);
-    const rooms = mapData.rooms.filter(r => r.building === code);
-    const offices = mapData.offices.filter(o => o.building === code);
-    const teachers = mapData.teachers.filter(t => t.building === code);
+    if (!x) return;
+    const allRooms = mapData.rooms.filter(r => r.building === code);
+    const allOffices = mapData.offices.filter(o => o.building === code).map(o => ({ ...o, floor: o.floor ?? floorFromText(o.location) }));
+    const allTeachers = mapData.teachers.filter(t => t.building === code);
+    const buildingLabel = x.hide_code ? `${esc(x.name)}（${x.floors} 層）` : `${esc(x.name)}（${esc(x.code)} 棟，${x.floors} 層）`;
+
+    // 樓層：1 ~ 建築物樓高，再加上資料裡出現、但超出樓高的樓層；由高往低排，看起來像大樓剖面
+    const floorSet = new Set(Array.from({ length: Math.max(x.floors || 1, 1) }, (_, i) => i + 1));
+    [...allRooms, ...allOffices, ...allTeachers].forEach(i => { if (Number.isFinite(Number(i.floor)) && i.floor !== null) floorSet.add(Number(i.floor)); });
+    const floors = [...floorSet].sort((a, b) => b - a);
+    const onFloor = (list, f) => list.filter(i => Number(i.floor) === f);
+    const isOutdoor = (x.floors || 1) < 2 && !allRooms.length && !allOffices.length && !allTeachers.length;
+    if (mapFloor !== null && !floorSet.has(mapFloor)) mapFloor = null;
+
+    const chip = (n, label, tone) => n ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${tone}">${label} ${n}</span>` : '';
+    const floorStack = isOutdoor ? '' : `
+        <div>
+            <div class="text-xs font-bold text-slate-600 mb-1">樓層（點一層看裡面有什麼）</div>
+            <div class="border-2 border-ukn-700/60 rounded-t-lg overflow-hidden bg-white" role="list" aria-label="${esc(x.name)} 樓層">
+                ${floors.map(f => {
+                    const r = onFloor(allRooms, f).length, o = onFloor(allOffices, f).length, t = onFloor(allTeachers, f).length;
+                    const on = mapFloor === f, empty = !r && !o && !t;
+                    return `<button type="button" role="listitem" onclick="selectBuilding('${esc(code)}', ${f})" aria-pressed="${on}"
+                        class="w-full flex items-center gap-2 px-2 py-2 border-b last:border-b-0 border-slate-200 text-left transition
+                               ${on ? 'bg-accent-500 text-white' : empty ? 'bg-slate-50 hover:bg-slate-100' : 'hover:bg-ukn-50'}">
+                        <span class="w-9 shrink-0 text-center font-black text-sm ${on ? 'text-white' : 'text-ukn-800'}">${f}F</span>
+                        <span class="flex flex-wrap gap-1 flex-1">
+                            ${empty ? `<span class="text-[11px] ${on ? 'text-white/90' : 'text-slate-400'}">沒有登錄的教室或辦公室</span>` :
+                                chip(o, '處室', on ? 'bg-white/25 text-white' : 'bg-amber-100 text-amber-800') +
+                                chip(r, '教室', on ? 'bg-white/25 text-white' : 'bg-sky-100 text-sky-800') +
+                                chip(t, '老師', on ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-800')}
+                        </span>
+                        <span class="text-xs ${on ? 'text-white' : 'text-slate-400'}">${on ? '▾' : '▸'}</span>
+                    </button>`;
+                }).join('')}
+            </div>
+            <div class="h-1.5 bg-slate-300 rounded-b"></div>
+        </div>`;
+
+    // 點了某一層就只列那一層；還沒點就列整棟 (跟以前一樣)
+    const rooms = mapFloor === null ? allRooms : onFloor(allRooms, mapFloor);
+    const offices = mapFloor === null ? allOffices : onFloor(allOffices, mapFloor);
+    const teachers = mapFloor === null ? allTeachers : onFloor(allTeachers, mapFloor);
+    const scope = mapFloor === null ? '' : `<div class="flex items-center justify-between"><div class="text-sm font-bold text-accent-500">${mapFloor}F 有什麼</div><button type="button" onclick="selectBuilding('${esc(code)}', ${mapFloor})" class="text-[11px] text-ukn-700 hover:underline">看整棟</button></div>`;
+    const nothing = mapFloor !== null && !rooms.length && !offices.length && !teachers.length
+        ? `<div class="text-sm text-slate-500">${mapFloor}F 目前沒有登錄的教室、處室或老師研究室。</div>` : '';
     renderMap(`
-        <div class="rounded border border-accent-500/40 bg-accent-50 p-3"><div class="font-bold text-slate-900">${esc(x.name)}（${x.code} 棟，${x.floors} 層）</div><div class="text-xs text-slate-600 mt-1">${esc(x.desc)}</div></div>
-        ${offices.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">處室</div>${offices.map(o => `<div class="text-sm">${esc(o.name)}<span class="text-xs text-slate-500"> · ${esc(o.location)} · ${esc(o.phone)}</span></div>`).join('')}</div>` : ''}
-        ${rooms.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">教室</div>${rooms.map(r => `<div class="text-sm">${esc(r.name)}<span class="text-xs text-slate-500"> · ${r.floor}F${r.desc ? ` · ${esc(r.desc)}` : ''}</span></div>`).join('')}</div>` : ''}
-        ${teachers.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">老師研究室</div>${teachers.map(t => `<div class="text-sm">${esc(t.name)} 老師<span class="text-xs text-slate-500"> · ${esc(t.office)}</span></div>`).join('')}</div>` : ''}`);
+        <div class="rounded border border-accent-500/40 bg-accent-50 p-3"><div class="font-bold text-slate-900">${buildingLabel}</div><div class="text-xs text-slate-600 mt-1">${esc(x.desc)}</div></div>
+        ${floorStack}
+        ${scope}${nothing}
+        ${offices.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">處室</div>${offices.map(o => `<div class="text-sm">${esc(o.name)}<span class="text-xs text-slate-500"> · ${esc(o.location)}${o.phone ? ` · ${esc(o.phone)}` : ''}</span></div>`).join('')}</div>` : ''}
+        ${rooms.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">教室（${rooms.length}）</div>${rooms.map(r => `<div class="text-sm">${esc(r.name)}<span class="text-xs text-slate-500"> · ${r.floor}F · ${r.capacity || 0}人${r.desc ? ` · ${esc(r.desc)}` : ''}</span></div>`).join('')}</div>` : ''}
+        ${teachers.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">老師研究室（${teachers.length}）</div><div class="space-y-1.5 max-h-64 overflow-y-auto pr-1">${teachers.map(t => {
+            const safeName = JSON.stringify(t.name).replace(/"/g, '&quot;');
+            const roomInfo = (t.classrooms && t.classrooms.length) ? `<span class="text-[11px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">教室：${esc(t.classrooms.join('、'))}</span>` : '';
+            return `<div class="text-sm border-b border-slate-100 pb-1 last:border-0">
+                <div class="flex items-center justify-between gap-2">
+                    <div><span class="font-semibold text-slate-900">${esc(t.name)} 老師</span><span class="text-xs text-slate-500"> · ${esc(t.office)}${t.ext ? ` · ${esc(t.ext)}` : ''}</span></div>
+                    <button type="button" onclick="showTeacherTimetable(${safeName})" class="text-[11px] text-ukn-700 hover:underline shrink-0">課表</button>
+                </div>
+                ${roomInfo ? `<div class="flex flex-wrap gap-1 mt-0.5">${roomInfo}</div>` : ''}
+            </div>`;
+        }).join('')}</div></div>` : ''}`);
 }
 
 async function findOnMap(text) {
@@ -696,10 +817,10 @@ async function findOnMap(text) {
     if (!mapData) await loadMap();
     try {
         const results = (await api(`/api/campus/map/find?q=${encodeURIComponent(q)}`)).data;
-        if (!results.length) { renderMap(`<div class="text-sm text-slate-500">找不到「${esc(q)}」，試試教室代碼（例如 A402）或處室名稱。</div>`); mapHighlight = null; return; }
+        if (!results.length) { renderMap(`<div class="text-sm text-slate-500">找不到「${esc(q)}」，試試教室代碼（例如 C402）或處室名稱。</div>`); mapHighlight = null; return; }
         mapHighlight = results[0].building;
         renderMap(`<div class="text-xs font-bold text-slate-600">搜尋「${esc(q)}」</div>` + results.map(r => `
-            <button type="button" onclick="selectBuilding('${esc(r.building)}')" class="w-full text-left rounded border border-slate-200 px-3 py-2 hover:border-ukn-400">
+            <button type="button" onclick="mapFloor = null; selectBuilding('${esc(r.building)}', ${floorFromText(r.where) ?? 'null'})" class="w-full text-left rounded border border-slate-200 px-3 py-2 hover:border-ukn-400">
                 <div class="text-sm font-semibold text-slate-900">${esc(r.name)} <span class="text-[10px] text-slate-500 border border-slate-200 rounded px-1">${esc(r.type)}</span></div>
                 <div class="text-xs text-slate-600">📍 ${esc(r.where)}</div></button>`).join(''));
     } catch (e) { toast(e.message, 'error'); }
@@ -747,7 +868,7 @@ function showTeacherTimetable(name) {
     const cell = (wd, p) => {
         const c = t.timetable.find(s => s.weekday === wd && s.period_start <= p && s.period_end >= p);
         const oh = t.office_hours.find(o => o.weekday === wd && o.start <= periods[p][0] && o.end >= periods[p][1]);
-        return c ? `<td class="border border-slate-100 bg-ukn-100 text-ukn-900 text-[10px] leading-tight p-0.5">${esc(c.course_name)}<div class="text-slate-500">${esc(c.classroom)}</div></td>`
+        return c ? `<td class="border border-slate-100 bg-ukn-100 text-ukn-900 text-[10px] leading-tight p-0.5"><div class="font-semibold">${esc(c.course_name)}</div>${c.class_name ? `<div class="text-ukn-700">${esc(c.class_name)}</div>` : ''}<div class="text-slate-500">${esc(c.classroom)}</div></td>`
             : oh ? '<td class="border border-slate-100 bg-emerald-50 text-emerald-700 text-[10px]">可找</td>' : '<td class="border border-slate-100"></td>';
     };
     openModal(`${t.name} 老師的課表`, `
@@ -755,7 +876,7 @@ function showTeacherTimetable(name) {
             <thead><tr class="text-slate-500"><th></th>${[1, 2, 3, 4, 5].map(d => `<th class="py-1">週${WEEKDAY_TEXT[d]}</th>`).join('')}</tr></thead>
             <tbody>${Object.keys(periods).map(p => `<tr><td class="text-[10px] text-slate-400 w-12">${p}<div>${periods[p][0]}</div></td>${[1, 2, 3, 4, 5].map(d => cell(d, Number(p))).join('')}</tr>`).join('')}</tbody>
         </table></div>
-        <p class="text-xs text-slate-500">藍色是上課時段，綠色是可以找老師的時間，空白代表沒有排課（可能在${t.office ? `辦公室 ${esc(t.office)}` : '辦公室'}）。</p>`);
+        <p class="text-xs text-slate-500">藍色是上課時段（顯示課程、授課班級與教室），綠色是可以找老師的時間，空白代表沒有排課（可能在${t.office ? `辦公室 ${esc(t.office)}` : '辦公室'}）。</p>`);
 }
 
 // =====================================================================
@@ -1175,7 +1296,7 @@ async function loadEvents() {
     const params = new URLSearchParams();
     if (q) params.set('q', q);
     if (openOnly) params.set('open_only', '1');
-    document.getElementById('eventsCreateBtn').classList.toggle('hidden', !['管理員', '教職員', '老師'].includes(currentUser.role));
+    document.getElementById('eventsCreateBtn').classList.toggle('hidden', !['管理員', '系統管理員', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '老師'].includes(currentUser.role));
     try {
         const listRes = await api(`/api/campus/events?${params.toString()}`);
         eventsList = listRes.data;
@@ -1247,23 +1368,29 @@ function openEditEventModal(id) {
 async function submitCreateEvent(event) {
     event.preventDefault();
     const f = Object.fromEntries(new FormData(event.target));
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         await api('/api/campus/events', { method: 'POST', json: f });
         toast('活動已建立');
         closeModal();
         loadEvents();
     } catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 async function submitEditEvent(event, id) {
     event.preventDefault();
     const f = Object.fromEntries(new FormData(event.target));
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         await api(`/api/campus/events/${id}`, { method: 'PUT', json: f });
         toast('活動已更新');
         closeModal();
         loadEvents();
     } catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 async function openEventRegistrationsModal(id, title) {
@@ -1327,6 +1454,8 @@ async function submitEventCheckin(event, id) {
     event.preventDefault();
     const code = document.getElementById('eventCheckinCode').value.trim();
     const resultEl = document.getElementById('eventCheckinResult');
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         const r = await api(`/api/campus/events/${id}/checkin`, { method: 'POST', json: { checkin_code: code } });
         resultEl.textContent = `✅ ${r.message}`;
@@ -1335,7 +1464,7 @@ async function submitEventCheckin(event, id) {
     } catch (e) {
         resultEl.textContent = `⚠ ${e.message}`;
         resultEl.className = 'text-xs w-full text-rose-700 font-semibold';
-    }
+    } finally { if (btn) btn.disabled = false; }
 }
 
 // ---------- 團體名單匯入 (教職員/管理員)：貼上多人名單 → 預覽 → 逐筆送進既有的代登記 API，
@@ -1430,7 +1559,7 @@ function renderEventsList() {
 
 function eventCardHtml(e) {
     const myReg = myEventsList.find(r => r.event_id === e.id && r.status !== '已取消');
-    const isStaff = ['管理員', '教職員', '老師'].includes(currentUser.role);
+    const isStaff = ['管理員', '系統管理員', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '老師'].includes(currentUser.role);
     let actionHtml;
     if (e.cancelled) actionHtml = statusBadge('活動已取消', 'red');
     else if (myReg) actionHtml = statusBadge(myReg.status === '候補中' ? '已候補' : '已報名', myReg.status === '候補中' ? 'amber' : 'green');
@@ -1488,12 +1617,15 @@ function eventRegisterFormHtml(e) {
 async function submitEventRegister(event, id) {
     event.preventDefault();
     const f = Object.fromEntries(new FormData(event.target));
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         const r = await api(`/api/campus/events/${id}/register`, { method: 'POST', json: f });
         toast(r.message, r.data.notified === false ? 'error' : 'ok');
         eventsOpenRegisterId = null;
         loadEvents();
     } catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 function renderMyEvents() {
@@ -1589,12 +1721,15 @@ function eventFeedbackFormHtml(eventId) {
 async function submitEventFeedback(event, eventId) {
     event.preventDefault();
     const f = Object.fromEntries(new FormData(event.target));
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
     try {
         const r = await api(`/api/campus/events/${eventId}/feedback`, { method: 'POST', json: f });
         toast(r.message);
         eventsFeedbackOpenId = null;
         loadEvents();
     } catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
 }
 
 async function sendBroadcast(event) {

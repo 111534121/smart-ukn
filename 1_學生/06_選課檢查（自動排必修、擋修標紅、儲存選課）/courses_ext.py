@@ -16,17 +16,17 @@ SEMESTER_MAX_CREDITS = 28
 SEMESTERS_TOTAL = 10  # 五專共 10 學期
 
 # 下學期 (115-2) 開課時段 (示範)：同一門課可能有多個班別。
-# 只列資管科修業科目表排在「下學期」的課；時段、老師、教室為示範值
+# 只列資管科修業科目表排在「下學期」的課；時段、老師為示範值，教室代碼依資管五忠真實課表 (class_schedule) 採用的教室
 COURSE_OFFERINGS = [
-    {"offering_id": "CS102-A", "course_id": "CS102", "weekday": 1, "period_start": 6, "period_end": 8, "teacher": "朱錦文", "classroom": "A303"},
-    {"offering_id": "CS102-B", "course_id": "CS102", "weekday": 4, "period_start": 6, "period_end": 8, "teacher": "朱錦文", "classroom": "A303"},
-    {"offering_id": "CS301-A", "course_id": "CS301", "weekday": 3, "period_start": 6, "period_end": 8, "teacher": "謝樹明", "classroom": "A302"},
-    {"offering_id": "CS302-A", "course_id": "CS302", "weekday": 3, "period_start": 3, "period_end": 5, "teacher": "彭賓鈺", "classroom": "A402"},
-    {"offering_id": "CS303-A", "course_id": "CS303", "weekday": 2, "period_start": 4, "period_end": 6, "teacher": "嚴竹華", "classroom": "A305 電腦教室"},
-    {"offering_id": "CS304-A", "course_id": "CS304", "weekday": 5, "period_start": 1, "period_end": 3, "teacher": "嚴竹華", "classroom": "A305 電腦教室"},
-    {"offering_id": "CS401-A", "course_id": "CS401", "weekday": 5, "period_start": 6, "period_end": 7, "teacher": "彭賓鈺", "classroom": "A301"},
-    {"offering_id": "EN102-A", "course_id": "EN102", "weekday": 2, "period_start": 1, "period_end": 2, "teacher": "李智偉", "classroom": "L201"},
-    {"offering_id": "EN102-B", "course_id": "EN102", "weekday": 3, "period_start": 3, "period_end": 4, "teacher": "李智偉", "classroom": "L202"},
+    {"offering_id": "CS102-A", "course_id": "CS102", "weekday": 1, "period_start": 6, "period_end": 8, "teacher": "朱錦文", "classroom": "C4070"},
+    {"offering_id": "CS102-B", "course_id": "CS102", "weekday": 4, "period_start": 6, "period_end": 8, "teacher": "朱錦文", "classroom": "C4070"},
+    {"offering_id": "CS301-A", "course_id": "CS301", "weekday": 3, "period_start": 6, "period_end": 8, "teacher": "謝樹明", "classroom": "C4110"},
+    {"offering_id": "CS302-A", "course_id": "CS302", "weekday": 3, "period_start": 3, "period_end": 5, "teacher": "彭賓鈺", "classroom": "C4060"},
+    {"offering_id": "CS303-A", "course_id": "CS303", "weekday": 2, "period_start": 4, "period_end": 6, "teacher": "嚴竹華", "classroom": "C3060 電腦教室"},
+    {"offering_id": "CS304-A", "course_id": "CS304", "weekday": 5, "period_start": 1, "period_end": 3, "teacher": "嚴竹華", "classroom": "C3060 電腦教室"},
+    {"offering_id": "CS401-A", "course_id": "CS401", "weekday": 5, "period_start": 6, "period_end": 7, "teacher": "彭賓鈺", "classroom": "C4100"},
+    {"offering_id": "EN102-A", "course_id": "EN102", "weekday": 2, "period_start": 1, "period_end": 2, "teacher": "李智偉", "classroom": "C2060"},
+    {"offering_id": "EN102-B", "course_id": "EN102", "weekday": 3, "period_start": 3, "period_end": 4, "teacher": "李智偉", "classroom": "C3050"},
 ]
 
 
@@ -49,20 +49,68 @@ def offerings_with_course():
     return result
 
 
+def _norm(name):
+    """課名比對用：去空白、全形括號換半形"""
+    return str(name or "").replace(" ", "").replace("（", "(").replace("）", ")")
+
+
+# 學校正式課名 → 選課清單上的同一門課 (課名不同但內容相同，修過就算通過，不擋修)
+# 依 111534121 (資管科五專) 歷年成績單上的正式課名對照
+EQUIVALENT_COURSES = {
+    "一年英文": ["基礎英文(一)"],
+    "一年英文(二)": ["基礎英文(二)"],
+    "資訊科技": ["計算機概論"],
+    "資料庫管理實務(SQL)": ["資料庫系統概論"],
+    "資料庫伺服器管理與實作": ["資料庫系統概論"],
+    "行動應用服務開發": ["行動應用程式開發"],
+}
+
+
+class Passed:
+    """已及格的課。用課號比對，也用課名比對：
+    學校正式課號 (例如 5343113 資料結構) 和示範課號 (CS201 資料結構) 是同一門課，課號不同也算修過。
+    正式課號結尾是 B 的是下學期 (例如 5342829B 程式設計) → 也算修過「程式設計(二)」，沒有 B 的算「程式設計(一)」。
+    用起來跟原本的課號 set 一樣：`course_id in passed`、`for cid in passed`。"""
+
+    def __init__(self, ids, course_map=None):
+        self.ids = set(ids)
+        self.names_by_id = {c["course_id"]: c["course_name"] for c in (course_map if course_map is not None else deps.load_course_map())}
+        self.names = set()
+        for cid in self.ids:
+            name = _norm(self.names_by_id.get(cid))
+            if not name:
+                continue
+            base = name.split("(")[0] if name.endswith(("(一)", "(二)", "(三)")) else name
+            names = {name, base, base + ("(二)" if cid.endswith("B") else "(一)")}
+            for n in list(names):
+                names |= {_norm(x) for x in EQUIVALENT_COURSES.get(n, [])}
+            self.names |= names
+
+    def __contains__(self, course_id):
+        return course_id in self.ids or _norm(self.names_by_id.get(course_id)) in self.names
+
+    def __iter__(self):
+        return iter(self.ids)
+
+    def __len__(self):
+        return len(self.ids)
+
+
 def student_passed_ids():
     u = current_user()
     if u and u["role"] in ("學生", "家長") and u["student_id"]:
         passed, failed, _ = deps.summarize_credits(deps.load_student_credits(u["student_id"]))
-        return passed, failed, True
+        return Passed(passed), failed, True
     return None, set(), False
 
 
 @bp.route("/api/campus/course-plan/offerings", methods=["GET"])
 def list_offerings():
-    """開課清單；登入學生 / 家長每門課帶 blocked (已及格、擋修的原因)，前端標紅色並不能勾選。
-    未登入時 blocked 一律 None，passed_course_ids 由前端依使用者勾的「已通過的課」自己判斷"""
+    """開課清單；登入學生 / 家長：已經修過 (及格) 的課直接不列出來，其他每門課帶 blocked (擋修原因)，
+    前端標紅色並不能勾選。未登入時 blocked 一律 None，由前端依使用者勾的「已通過的課」自己判斷"""
     passed, _, from_record = student_passed_ids()
-    data = [{**o, "blocked": block_reason(o, passed) if from_record else None} for o in offerings_with_course()]
+    data = [{**o, "blocked": block_reason(o, passed) if from_record else None} for o in offerings_with_course()
+            if not (from_record and o["course_id"] in passed)]
     return ok(data=data, min_credits=SEMESTER_MIN_CREDITS, max_credits=SEMESTER_MAX_CREDITS,
               passed_course_ids=sorted(passed) if from_record else None)
 
@@ -82,7 +130,8 @@ def my_plan():
 @require("學生")
 def save_my_plan():
     """儲存前再檢查一次：有擋修、已及格、衝堂、同一門課兩班、超過學分上限就不給存"""
-    ids = [str(x) for x in (request.get_json(silent=True) or {}).get("offering_ids") or []]
+    raw = (request.get_json(silent=True) or {}).get("offering_ids")
+    ids = [str(x) for x in raw] if isinstance(raw, list) else []
     if not ids:
         return error("請至少選擇一門課")
     passed, failed, _ = student_passed_ids()
@@ -115,12 +164,13 @@ def block_reason(o, passed):
 def check_plan():
     """檢查選課清單。登入學生自動帶入已修成績；未登入可傳 passed_course_ids 模擬。"""
     data = request.get_json(silent=True) or {}
-    chosen_ids = [str(x) for x in data.get("offering_ids", [])]
+    raw = data.get("offering_ids")
+    chosen_ids = [str(x) for x in raw] if isinstance(raw, list) else []
     if not chosen_ids:
         return error("請至少選擇一門課")
     passed, failed, from_record = student_passed_ids()
     if passed is None:
-        passed = {str(x) for x in data.get("passed_course_ids", [])}
+        passed = Passed({str(x) for x in data.get("passed_course_ids", [])})
     result, message = evaluate_plan(chosen_ids, passed, failed)
     if message:
         return error(message)
@@ -186,6 +236,9 @@ def evaluate_plan(chosen_ids, passed, failed):
     earned = sum(all_courses[c]["credits"] for c in passed if c in all_courses)
     projected = earned + planned_credits
     remaining = max(0, threshold - projected)
+    if projected > threshold:
+        issues.append({"type": "over_graduation_cap", "level": "error", "offering_ids": [],
+                       "message": f"已修 {earned} 學分 + 本次規劃 {planned_credits} 學分，合計 {projected} 學分會超過畢業學分上限 {threshold}，請減少選課學分數"})
 
     # 評分：以畢業 220 學分為 100 分，加上本學期選課健康度
     progress_score = round(min(100, projected / threshold * 100), 1)

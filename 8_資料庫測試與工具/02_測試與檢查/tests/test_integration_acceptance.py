@@ -1,4 +1,8 @@
+from datetime import date, timedelta
+
 from attendance.policy import summarize_attendance
+
+_TOMORROW = (date.today() + timedelta(days=1)).isoformat()
 
 
 def test_exam_ban_boundaries_and_nonabsence_types():
@@ -13,7 +17,7 @@ def test_exam_ban_boundaries_and_nonabsence_types():
 
 def test_class_attendance_integrates_leave_review(client, login):
     login('student1')
-    lid = client.post('/api/student/leave-requests', json={'leave_type': '事假', 'start_date': '2026-10-20', 'end_date': '2026-10-20', 'periods': '3-4', 'reason': '整合測試'}).get_json()['data']['id']
+    lid = client.post('/api/student/leave-requests', json={'leave_type': '事假', 'start_date': _TOMORROW, 'end_date': _TOMORROW, 'periods': '3-4', 'reason': '整合測試'}).get_json()['data']['id']
     login('teacher1')
     def mine():
         return next(s for s in client.get('/api/teacher/class-attendance').get_json()['students'] if s['student_id'] == 'S112001')
@@ -90,7 +94,7 @@ def test_dorm_parent_can_view_but_not_apply_or_review(client, login):
 def test_dorm_progress_complete_and_duplicate_block(client, login):
     login('student1'); aid = apply(client).get_json()['data']['id']
     assert apply(client).status_code == 409
-    login('admin', 'admin123')
+    login('admin', '123456')
     for stage in range(1, 6):
         r = client.post(f'/api/campus/dorm/applications/{aid}', json={'action': 'advance', 'note': '驗收推進', 'bed': 'DEMO-01'})
         assert r.status_code == 200 and r.get_json()['data']['stage'] == stage

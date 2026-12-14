@@ -295,7 +295,8 @@ def _init_sqlite_schema_internal(conn):
         try:
             cur.execute(alter_sql)
         except Exception as e:
-            print(f"⚠️ 略過（欄位可能已存在）：{alter_sql} -> {e}")
+            if "duplicate column" not in str(e).lower():  # 欄位已經有了是正常的，不用每次開網站都印一排
+                print(f"⚠️ 略過：{alter_sql} -> {e}")
 
     # 4. course_map
     cur.execute("""
@@ -502,7 +503,8 @@ def _init_sqlite_schema_internal(conn):
         try:
             cur.execute(alter_sql)
         except Exception as e:
-            print(f"⚠️ 略過（欄位可能已存在）：{alter_sql} -> {e}")
+            if "duplicate column" not in str(e).lower():  # 欄位已經有了是正常的，不用每次開網站都印一排
+                print(f"⚠️ 略過：{alter_sql} -> {e}")
 
     # 17. deadlines (重要日程與期限)
     cur.execute("""
@@ -524,7 +526,8 @@ def _init_sqlite_schema_internal(conn):
     try:
         cur.execute("ALTER TABLE deadlines ADD COLUMN semester_week INTEGER DEFAULT 1")
     except Exception as e:
-        print(f"⚠️ 略過（deadlines.semester_week 欄位可能已存在）：{e}")
+        if "duplicate column" not in str(e).lower():  # 欄位已經有了是正常的
+            print(f"⚠️ 略過（deadlines.semester_week）：{e}")
 
     # 18. academic_calendar (學期校曆事項)
     cur.execute("""
@@ -591,7 +594,8 @@ def _init_sqlite_schema_internal(conn):
         try:
             cur.execute(alter_sql)
         except Exception as e:
-            print(f"⚠️ 略過（欄位可能已存在）：{alter_sql} -> {e}")
+            if "duplicate column" not in str(e).lower():  # 欄位已經有了是正常的，不用每次開網站都印一排
+                print(f"⚠️ 略過：{alter_sql} -> {e}")
 
     cur.execute("""
         CREATE TABLE IF NOT EXISTS anniversary_wishes (
@@ -616,7 +620,8 @@ def _init_sqlite_schema_internal(conn):
         try:
             cur.execute(alter_sql)
         except Exception as e:
-            print(f"⚠️ 略過（欄位可能已存在）：{alter_sql} -> {e}")
+            if "duplicate column" not in str(e).lower():  # 欄位已經有了是正常的，不用每次開網站都印一排
+                print(f"⚠️ 略過：{alter_sql} -> {e}")
 
     # 21. user_seals (老師與行政人員電子印章)
     cur.execute("""

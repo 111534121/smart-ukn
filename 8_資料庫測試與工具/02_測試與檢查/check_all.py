@@ -3,14 +3,16 @@
     python check_all.py            完整檢查，報告存到 evidence/check_reports/
     python check_all.py --quick    只跑語法與 pytest (約 15 秒)，平常改程式時用
     python check_all.py --no-report 不存報告 (GitHub 自動檢查用)
+    python check_all.py --ui       再加「瀏覽器實測」：真的開 Chrome 每種身分每個分頁點一次 (多 4～5 分鐘)
 
 檢查項目：
   1. 目前分支與未存檔的修改
   2. Python 語法 (所有 .py 能不能編譯)
-  3. JavaScript 語法 (static/ 底下的 .js，電腦有裝 Node.js 才檢查)
+  3. JavaScript 語法 (static/ 底下的 .js；沒裝 Node.js 時借用 VS Code 內建的)
   4. 合併前常見錯誤：殘留的衝突標記 (<<<<<<<)、.env 被加入 git、改了網頁卻沒更新 sw.js 快取版本
   5. pytest 自動測試 (tests/ 底下全部)
   6. 全站功能檢測 self_check.py (60 項，--quick 時略過)
+  7. 瀏覽器實測 tools/ui_crawl.py (只有加 --ui 才跑)
 
 全部通過結束碼為 0，有任何失敗為 1 (GitHub 會顯示紅色 ✗)。
 一律使用示範資料，不會動到 MySQL，也不會寄出 Email。
@@ -89,10 +91,11 @@ def check_python_syntax():
 
 
 def check_js_syntax():
-    node = shutil.which("node")
+    from js_runtime import find_node
+    node = find_node()
     js = list(files(".js", "static"))
     if not node:
-        return {"name": "JavaScript 語法", "ok": None, "summary": "電腦沒有安裝 Node.js，略過", "details": []}
+        return {"name": "JavaScript 語法", "ok": None, "summary": "電腦沒有安裝 Node.js 也沒有 VS Code，略過", "details": []}
     bad = []
     for path in js:
         code, out = run([node, "--check", path], timeout=60)
@@ -180,6 +183,13 @@ def check_self_check():
             "details": bad}
 
 
+def check_ui():
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import ui_crawl
+    ok, summary, details = ui_crawl.run(log=lambda line: None)
+    return {"name": "瀏覽器實測", "ok": ok, "summary": summary, "details": details}
+
+
 # ---------------------------------------------------------------------
 
 def icon(r):
@@ -214,6 +224,8 @@ def main():
     steps = [check_git, check_python_syntax, check_js_syntax, check_merge_hygiene, check_pytest]
     if not quick:
         steps.append(check_self_check)
+    if "--ui" in sys.argv:
+        steps.append(check_ui)
     print("🔍 Smart UKN 一鍵檢查" + ("（快速模式）" if quick else "") + "\n")
     results = []
     for step in steps:

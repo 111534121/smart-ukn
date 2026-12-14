@@ -3,10 +3,17 @@ let publicSiteConfig = null;
 let lineOaConfig = null;
 let pendingCampusInstall = null;
 const CAMPUS_ACCESS_USED_KEY = 'campus_access_used';
-function collapseCampusAccess() {
+// 收合後改由頁首工具列的「加入主畫面」(#toolbarInstallBtn) 接手，舊的頁首小按鈕 (campusAccessFab) 不再顯示
+function collapseCampusAccess(flash = false) {
     document.getElementById('campusAccessSection').classList.add('collapsed');
-    document.getElementById('campusAccessFab').hidden = false;
+    document.getElementById('campusAccessFab').hidden = true;
     try { localStorage.setItem(CAMPUS_ACCESS_USED_KEY, '1'); } catch (e) { /* 無痕模式 */ }
+    // 剛按完才收合時，工具列那顆按鈕閃一下，讓人知道卡片收到哪裡去了
+    const btn = document.getElementById('toolbarInstallBtn');
+    if (flash && btn) {
+        btn.classList.add('ring-2', 'ring-amber-400', 'bg-amber-50');
+        setTimeout(() => btn.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-50'), 2500);
+    }
 }
 function expandCampusAccess() {
     document.getElementById('campusAccessSection').classList.remove('collapsed');
@@ -88,8 +95,9 @@ async function installCampusHome() {
             await prompt.prompt();
             const result = await prompt.userChoice;
             document.getElementById('campusAccessStatus').textContent = result.outcome === 'accepted' ? '已接受加入主畫面，請依瀏覽器提示完成。' : '已取消加入，仍可隨時透過網址開啟。';
-            // 真的按「加入」才收合；按取消代表還沒裝好，面板留著讓他可以再按一次
-            if (result.outcome === 'accepted') collapseCampusAccess();
+            // 不管加入或取消都收合到頁首工具列的「加入主畫面」，之後要再加從那裡按
+            collapseCampusAccess(true);
+            if (result.outcome !== 'accepted' && typeof toast === 'function') toast('已取消加入，之後可以從上方「加入主畫面」再按一次');
             return;
         } catch { /* Fall back to manual browser instructions. */ }
     }
@@ -101,7 +109,8 @@ async function installCampusHome() {
     html += isApple ? '<ol><li>使用 Safari 開啟網站。</li><li>點選「分享」按鈕。</li><li>選擇「加入主畫面」，再點「加入」。</li></ol>' : '<ol><li>在 Chrome 或 Edge 開啟網站。</li><li>點選瀏覽器選單。</li><li>選擇「加入主畫面」或「安裝應用程式」，依畫面提示完成。</li></ol>';
     html += '<p class="campus-access-note">各版本瀏覽器的選單名稱可能不同。個人服務仍需登入，離線時無法查詢即時資料。</p>';
     showCampusAccessDialog('加入手機主畫面', html);
-    // 這裡只是顯示手動安裝步驟，使用者還沒真的裝好，面板不收合，按鈕留著方便再次操作
+    // 顯示手動安裝步驟後也收合到頁首工具列，之後要再看步驟從「加入主畫面」按
+    collapseCampusAccess(true);
 }
 function initCampusAccess() {
     document.getElementById('campusQr').addEventListener('click', showCampusQr);

@@ -1,6 +1,7 @@
 """行政服務線上化：宿舍床位申請與進度、總務處報帳 / 成果報告檢查、獎助學金資格自我檢核、
 申辦資料自評表、常用功能置頂設定。
 """
+import re
 from datetime import date, datetime
 from functools import wraps
 
@@ -106,7 +107,8 @@ def prefs():
         if request.method == "PUT":
             # 只更新有送來的欄位，置頂與網站導覽分開存不會互相蓋掉
             if "pinned" in data:
-                mine["pinned"] = [str(p)[:40] for p in data["pinned"] or []][:12]
+                pinned = data["pinned"] if isinstance(data["pinned"], list) else []
+                mine["pinned"] = [str(p)[:40] for p in pinned][:12]
             if "tour_seen" in data:
                 mine["tour_seen"] = bool(data["tour_seen"])
             store.save()
@@ -260,10 +262,10 @@ def can_manage_dorm(user):
     if user.get("role") == "住宿管理員":
         rows = deps.fetch_db_rows("SELECT role FROM users WHERE username=%s", (user.get("username"),))
         return rows[0]["role"] == "住宿管理員" if rows else True
-    if user.get("role") != "教職員": return False
+    if user.get("role") not in ("教職員", "行政人員"): return False
     rows = deps.fetch_db_rows("SELECT role, can_manage_dorm FROM users WHERE username=%s", (user.get("username"),))
     if rows:
-        return bool(rows[0].get("role") == "教職員" and rows[0].get("can_manage_dorm"))
+        return bool(rows[0].get("role") in ("教職員", "行政人員") and rows[0].get("can_manage_dorm"))
     return bool(user.get("can_manage_dorm"))
 
 
@@ -307,7 +309,7 @@ def dorm_bed_catalog():
 
 
 @bp.route("/api/campus/dorm/beds", methods=["GET"])
-@require("管理員", "教職員", "住宿管理員")
+@require("管理員", "行政人員", "住宿管理員")
 @dorm_manager_required
 def dorm_beds():
     return ok(data=dorm_bed_catalog())
@@ -338,8 +340,12 @@ def dorm_apply():
         commute = 0
     missing = [label for label, v in (("房型", room_type), ("通勤時間", 0 < commute <= 1440), ("緊急聯絡人電話", data.get("emergency_phone")))
                if not v]
-    if len(str(data.get("emergency_phone") or "").strip()) > 20:
+    emergency_phone = str(data.get("emergency_phone") or "").strip()
+    if len(emergency_phone) > 20:
         return error("緊急聯絡電話最多 20 字")
+    if emergency_phone and (not re.fullmatch(r"[0-9+\-\s()#]+", emergency_phone)
+                            or len(re.sub(r"\D", "", emergency_phone)) < 7):
+        return error("緊急聯絡電話只能填數字（可含 - 或空白），至少 7 碼")
     if missing:
         return error(f"還沒填：{'、'.join(missing)}")
     with store.lock:
@@ -359,14 +365,14 @@ def dorm_apply():
 
 
 @bp.route("/api/campus/dorm/applications", methods=["GET"])
-@require("管理員", "教職員", "住宿管理員")
+@require("管理員", "行政人員", "住宿管理員")
 @dorm_manager_required
 def dorm_all():
     return ok(data=sorted(dorm_apps(), key=lambda a: (-a["commute_minutes"], a["created_at"])), stages=DORM_STAGES)
 
 
 @bp.route("/api/campus/dorm/applications/<int:app_id>", methods=["POST"])
-@require("管理員", "教職員", "住宿管理員")
+@require("管理員", "行政人員", "住宿管理員")
 @dorm_manager_required
 def dorm_update(app_id):
     data = request.get_json(silent=True) or {}
@@ -483,6 +489,8 @@ def affairs_mine():
 def affairs_check():
     data = request.get_json(silent=True) or {}
     kind = data.get("kind")
+    if not isinstance(kind, str):
+        return error("請選擇計畫與表單類型")
     project = next((p for p in DEMO_PROJECTS if p["project_id"] == data.get("project_id")
                     and p["owner"] == current_user()["student_id"]), None)
     if kind not in FORM_FIELDS or not project:
@@ -527,32 +535,34 @@ def affairs_submit():
 # 市府／就業／升學／出國四筆為政府既有計畫的示範條目，金額與期限請以各主辦機關最新公告為準，
 # 本系統不提供線上申請連結，僅作為「有這個管道」的提醒，實際申請請洽對應單位或研發處實習就業組。
 SCHOLARSHIPS = [
-    {"id": "SCH01", "prepare": ["上學期成績單", "獎學金申請表"], "name": "校內學業優秀獎學金", "category": "校內", "amount": "5,000 元", "deadline": "2026-10-16", "office": "學務處生輔組",
+    # 條件都符合時「前往申請」要去哪：internal_id = 本系統可線上上傳文件申請 (對應 /api/scholarships/<id>/apply)；
+    # apply_url = 校外或校方系統的申請 / 公告頁
+    {"id": "SCH01", "internal_id": 1, "prepare": ["上學期成績單", "獎學金申請表"], "name": "校內學業優秀獎學金", "category": "校內", "amount": "5,000 元", "deadline": "2027-03-26", "office": "學務處生輔組",
      "criteria": [{"id": "avg", "text": "前一學期學業平均 80 分以上", "auto": "avg_80"},
                   {"id": "conduct", "text": "前一學期未受記過以上處分"},
                   {"id": "credits", "text": "前一學期修習 12 學分以上"}]},
-    {"id": "SCH02", "prepare": ["家庭年所得證明 (國稅局所得清單)", "戶口名簿影本", "上學期成績單", "獎學金申請表"], "name": "清寒助學金", "category": "校內", "amount": "10,000 元", "deadline": "2026-10-16", "office": "學務處生輔組",
+    {"id": "SCH02", "apply_url": "https://ec2.ukn.edu.tw/WebRemit/login.aspx", "apply_label": "學雜費減免暨弱勢助學金申請系統", "prepare": ["家庭年所得證明 (國稅局所得清單)", "戶口名簿影本", "上學期成績單", "獎學金申請表"], "name": "清寒助學金", "category": "校內", "amount": "10,000 元", "deadline": "2027-03-26", "office": "學務處生輔組",
      "criteria": [{"id": "income", "text": "家庭年所得 70 萬元以下"},
                   {"id": "avg", "text": "前一學期學業平均 60 分以上", "auto": "avg_60"},
                   {"id": "other", "text": "本學期未領取其他政府助學金"}]},
-    {"id": "SCH03", "prepare": ["證照影本 (正反面)", "郵局存摺封面影本", "獎勵金申請表"], "name": "專業證照獎勵金", "category": "校內", "amount": "3,000 – 10,000 元", "deadline": "2026-10-09", "office": "研發處實習就業組",
+    {"id": "SCH03", "apply_url": "https://oes3.ukn.edu.tw/~license/", "apply_label": "學生證照上傳管理系統", "prepare": ["證照影本 (正反面)", "郵局存摺封面影本", "獎勵金申請表"], "name": "專業證照獎勵金", "category": "校內", "amount": "3,000 – 10,000 元", "deadline": "2027-03-19", "office": "研發處實習就業組",
      "criteria": [{"id": "cert", "text": "在學期間取得乙級以上技術士或國際認證", "auto": "has_cert"},
                   {"id": "first", "text": "同一張證照未曾申請過獎勵"}]},
-    {"id": "SCH04", "prepare": ["本學期課表 (排可工讀時段)", "工讀申請表"], "name": "工讀助學金", "category": "校內", "amount": "時薪 190 元", "deadline": "2026-10-02", "office": "學務處生輔組",
+    {"id": "SCH04", "apply_url": "https://sa.ukn.edu.tw/p/412-1003-4377.php?Lang=zh-tw", "apply_label": "學務處獎助學金公告 (申請表與期限)", "prepare": ["本學期課表 (排可工讀時段)", "工讀申請表"], "name": "工讀助學金", "category": "校內", "amount": "時薪 190 元", "deadline": "2027-03-12", "office": "學務處生輔組",
      "criteria": [{"id": "time", "text": "每週可排 4 小時以上工讀時段"},
                   {"id": "avg", "text": "前一學期沒有不及格科目", "auto": "no_warning"}]},
-    {"id": "SCH05", "prepare": ["戶口名簿影本 (設籍臺北市證明)", "低收／中低收入戶證明", "在學證明"], "name": "臺北市希望助學金", "category": "市府", "amount": "依核定金額發給（參考金額，依公告為準）", "deadline": "2026-10-20", "office": "臺北市政府社會局（可洽學務處生輔組協助）",
+    {"id": "SCH05", "apply_url": "https://sa.ukn.edu.tw/p/412-1003-4377.php?Lang=zh-tw", "apply_label": "學務處獎助學金公告 (生輔組協助送件)", "prepare": ["戶口名簿影本 (設籍臺北市證明)", "低收／中低收入戶證明", "在學證明"], "name": "臺北市希望助學金", "category": "市府", "amount": "依核定金額發給（參考金額，依公告為準）", "deadline": "2027-03-30", "office": "臺北市政府社會局（可洽學務處生輔組協助）",
      "criteria": [{"id": "residence", "text": "學生本人或監護人設籍臺北市"},
                   {"id": "need", "text": "符合低收入戶、中低收入戶或特殊境遇家庭等經濟弱勢資格"},
                   {"id": "enrolled", "text": "現為在學學生，無休學"}]},
-    {"id": "SCH06", "prepare": ["畢業證書影本", "勞保投保證明", "就業服務機構媒合紀錄"], "name": "勞動部青年就業讚計畫", "category": "就業", "amount": "依穩定就業情形核發獎勵金（依公告為準）", "deadline": "2026-11-30", "office": "勞動部勞動力發展署（可洽研發處實習就業組）",
+    {"id": "SCH06", "apply_url": "https://special.taiwanjobs.gov.tw/internet/2025/YNGSRH/index.html", "apply_label": "勞動部青年就業方案專區", "prepare": ["畢業證書影本", "勞保投保證明", "就業服務機構媒合紀錄"], "name": "勞動部青年就業讚計畫", "category": "就業", "amount": "依穩定就業情形核發獎勵金（依公告為準）", "deadline": "2027-05-10", "office": "勞動部勞動力發展署（可洽研發處實習就業組）",
      "criteria": [{"id": "grad", "text": "應屆畢業或畢業未滿 1 年"},
                   {"id": "match", "text": "經公立就業服務機構媒合並受僱"},
                   {"id": "stay", "text": "於同一雇主連續在職達規定月數"}]},
-    {"id": "SCH07", "prepare": ["畢業證書或在學證明", "體驗學習計畫書"], "name": "青年教育與就業儲蓄帳戶方案", "category": "升學", "amount": "每月定額存款＋政府相對提撥（依公告為準）", "deadline": "2026-12-31", "office": "教育部青年發展署",
+    {"id": "SCH07", "apply_url": "https://www.yda.gov.tw/", "apply_label": "教育部青年發展署", "prepare": ["畢業證書或在學證明", "體驗學習計畫書"], "name": "青年教育與就業儲蓄帳戶方案", "category": "升學", "amount": "每月定額存款＋政府相對提撥（依公告為準）", "deadline": "2027-06-10", "office": "教育部青年發展署",
      "criteria": [{"id": "age", "text": "高中職畢業或在學應屆畢業，15–20 歲"},
                   {"id": "plan", "text": "規劃以體驗學習銜接未來升學或就業方向"}]},
-    {"id": "SCH08", "prepare": ["歷年成績單", "外語能力證明", "研修計畫書", "系所推薦函"], "name": "教育部學海飛颺獎學金（海外研修）", "category": "出國", "amount": "依研修期間核給（參考金額，依公告為準）", "deadline": "2026-09-15", "office": "教育部國際及兩岸教育司（可洽研發處國際交流窗口）",
+    {"id": "SCH08", "internal_id": 9, "prepare": ["歷年成績單", "外語能力證明", "研修計畫書", "系所推薦函"], "name": "教育部學海飛颺獎學金（海外研修）", "category": "出國", "amount": "依研修期間核給（參考金額，依公告為準）", "deadline": "2027-02-23", "office": "教育部國際及兩岸教育司（可洽研發處國際交流窗口）",
      "criteria": [{"id": "grade", "text": "大二以上在學學生，學業成績達一定標準"},
                   {"id": "school", "text": "已取得國外姊妹校或合作學校研修名額"},
                   {"id": "plan", "text": "完成研修計畫書並經系所推薦"}]},
@@ -560,6 +570,7 @@ SCHOLARSHIPS = [
 
 
 def auto_answers(student_id):
+    """獎助學金條件的系統判斷：依學生上學期成績平均、證照、有無不及格自動判斷符不符合 (前台顯示「系統判斷：符合／不符合」)"""
     records = deps.load_student_credits(student_id)
     if records:
         last_sem = max(r["semester"] for r in records)
@@ -589,20 +600,27 @@ def favorite_scholarships(student_id):
     return [i for i in favs if i in SCHOLARSHIP_BY_ID]
 
 
+# 學生自己勾的條件也要保存 (重新整理、重新登入後還在)：scholarship_checks = {學號: {獎學金 id: [true, false, ...]}}
+def scholarship_checks(student_id):
+    return dict(store.section("scholarship_checks", dict).get(student_id) or {})
+
+
 def scholarship_items(student_id=None, with_favs=False):
-    """前台用的獎學金清單：帶系統判斷、是否截止、剩幾天、是否收藏 (只有學生本人有收藏)"""
+    """前台用的獎學金清單：帶系統判斷、是否截止、剩幾天、是否收藏、學生自己勾過的條件 (只有學生本人有收藏/勾選)"""
     auto = auto_answers(student_id) if student_id else None
     favs = set(favorite_scholarships(student_id)) if student_id and with_favs else set()
+    checks = scholarship_checks(student_id) if student_id and with_favs else {}
     today = date.today()
     items = []
     for s in SCHOLARSHIPS:
         crit = []
-        for c in s["criteria"]:
+        saved = checks.get(s["id"]) or []
+        for i, c in enumerate(s["criteria"]):
             val = auto.get(c["auto"]) if auto and c.get("auto") else None
-            crit.append({**c, "auto_value": val})
+            crit.append({**c, "auto_value": val, "checked": bool(saved[i]) if i < len(saved) else bool(val)})
         days_left = (date.fromisoformat(s["deadline"]) - today).days
         items.append({**s, "criteria": crit, "expired": days_left < 0, "days_left": days_left,
-                      "favorited": s["id"] in favs})
+                      "favorited": s["id"] in favs, "can_check": bool(with_favs) and days_left >= 0})
     return items, auto
 
 
@@ -611,6 +629,26 @@ def scholarships():
     u = current_user()
     items, auto = scholarship_items(u.get("student_id") if u else None, with_favs=bool(u) and u.get("role") == "學生")
     return ok(data=items, auto=auto, is_demo=True)
+
+
+@bp.route("/api/campus/scholarships/<sch_id>/checks", methods=["PUT"])
+@require("學生")
+def save_scholarship_checks(sch_id):
+    """body {"checks": [true, false, ...]}：保存學生自己勾的條件；已截止的不能再改"""
+    s = SCHOLARSHIP_BY_ID.get(sch_id)
+    if not s:
+        return error("找不到這項獎學金", 404)
+    if s["deadline"] < date.today().isoformat():
+        return error("這項獎學金已經截止，不能再勾選")
+    checks = (request.get_json(silent=True) or {}).get("checks")
+    if not isinstance(checks, list) or len(checks) != len(s["criteria"]):
+        return error("勾選資料格式不正確")
+    sid = current_user()["student_id"]
+    with store.lock:
+        section = store.section("scholarship_checks", dict)
+        section[sid] = {**(section.get(sid) or {}), sch_id: [bool(c) for c in checks]}
+        store.save()
+    return ok(message="已保存勾選", checks=[bool(c) for c in checks])
 
 
 @bp.route("/api/campus/scholarships/<sch_id>/favorite", methods=["POST"])

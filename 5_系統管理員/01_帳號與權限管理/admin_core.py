@@ -14,6 +14,7 @@ Smart UKN 管理員核心業務與系統稽核藍圖 (admin_core.py)
    - search_logs (搜尋日誌與效能)
    - unmatched_queries (未匹配紀錄與一鍵轉同義詞)
    - visitor_logs (訪客日誌與匯出)
+   - password_reset_requests (登入頁「忘記密碼」請求與處理)
    - student_credits (歷年成績歷史)
    - attendance_records (出缺勤紀錄歷史)
    - student_records (獎懲與幹部歷史)
@@ -22,6 +23,9 @@ Smart UKN 管理員核心業務與系統稽核藍圖 (admin_core.py)
 import csv
 import io
 import json
+import threading
+import time
+from collections import deque
 from datetime import datetime
 from functools import wraps
 from flask import Blueprint, current_app, jsonify, request, session, Response
@@ -34,12 +38,46 @@ bp = Blueprint("admin_core", __name__)
 SYS_ADMIN_ROLES = ("系統管理員", "管理員")
 CONTENT_MANAGER_ROLES = ("內容管理人員",)
 DORM_ONLY_ROLES = ("住宿管理員",)
-STAFF_ADMIN_ROLES = ("內容管理人員", "處室承辦", "科助", "教職員")
+STAFF_ADMIN_ROLES = ("行政人員", "內容管理人員", "處室承辦", "科助", "教職員")
 ALL_ADMIN_ROLES = SYS_ADMIN_ROLES + CONTENT_MANAGER_ROLES
 STAFF_AND_ADMIN_ROLES = SYS_ADMIN_ROLES + STAFF_ADMIN_ROLES
 VALID_USER_ROLES = (
-    "系統管理員", "管理員", "內容管理人員", "處室承辦", "科助", "住宿管理員", "教職員", "老師", "學生", "家長"
+    "系統管理員", "管理員", "行政人員", "內容管理人員", "處室承辦", "科助", "住宿管理員", "教職員", "老師", "學生", "家長"
 )
+
+
+def _display_role(u):
+    """統一對齊角色顯示名稱：明確區分系統管理員、行政人員與宿舍行政人員"""
+    r = u.get("role")
+    if r in SYS_ADMIN_ROLES:
+        return "系統管理員"
+    if r in DORM_ONLY_ROLES or (r in ("教職員", "行政人員") and int(u.get("can_manage_dorm") or 0) == 1):
+        return "宿舍行政人員"
+    if r in ("行政人員", "內容管理人員", "教職員"):
+        return "行政人員"
+    return r
+
+
+def _sync_admin_workbench_office(username, role, office, can_manage_dorm=0):
+    """將行政人員之所屬處室同步至行政案件工作台 (campus.admin_cases)，讓新建立之行政人員能立即受理所屬處室案件"""
+    try:
+        from campus import admin_cases, office_catalog as catalog
+        with admin_cases.store.lock:
+            members = admin_cases.assignments()
+            valid_offices = set(admin_cases.offices())
+            if role in DORM_ONLY_ROLES or (role in STAFF_ADMIN_ROLES and int(can_manage_dorm or 0) == 1):
+                members[username] = "學生事務處／住宿管理"
+                admin_cases.store.save()
+            elif role in STAFF_ADMIN_ROLES and office:
+                canon = catalog.canonical(office)
+                if canon in valid_offices:
+                    members[username] = canon
+                    admin_cases.store.save()
+            elif username in members and (role not in STAFF_ADMIN_ROLES or not office):
+                members.pop(username, None)
+                admin_cases.store.save()
+    except Exception as e:
+        current_app.logger.warning("同步行政案件工作台處室失敗：%s", e)
 
 
 def _default_permissions_for_role(role):
@@ -51,8 +89,8 @@ def _default_permissions_for_role(role):
 
 
 def _system_default_password(role):
-    """依身分角色回傳系統預設密碼（系統管理員 admin123，其餘師生家長 123456）"""
-    return "admin123" if role in SYS_ADMIN_ROLES else "123456"
+    """全校統一 6 位數預設密碼（123456）"""
+    return "123456"
 
 
 def _matches_password(pw_hash, plain):
@@ -284,7 +322,9 @@ def list_users():
         if role_filter in SYS_ADMIN_ROLES:
             sql += " AND u.role IN ('系統管理員', '管理員')"
         elif role_filter == "住宿管理員":
-            sql += " AND (u.role = '住宿管理員' OR (u.role = '教職員' AND COALESCE(u.can_manage_dorm, 0) = 1))"
+            sql += " AND (u.role = '住宿管理員' OR (u.role IN ('教職員', '行政人員') AND COALESCE(u.can_manage_dorm, 0) = 1))"
+        elif role_filter == "行政人員":
+            sql += " AND u.role IN ('行政人員', '內容管理人員', '處室承辦', '科助', '教職員') AND COALESCE(u.can_manage_dorm, 0) = 0"
         elif role_filter == "教職員":
             sql += " AND u.role IN ('教職員', '處室承辦') AND COALESCE(u.can_manage_dorm, 0) = 0"
         else:
@@ -310,14 +350,7 @@ def list_users():
         u["is_default_password"] = _matches_password(pw_hash, sys_def)
         u["permissions"] = _sanitize_permissions(u.get("role"), u.get("permissions"))
         # 對齊角色顯示名稱：明確區分系統管理員、行政人員與宿舍行政人員
-        if u.get("role") in SYS_ADMIN_ROLES:
-            u["role_display"] = "系統管理員"
-        elif u.get("role") in DORM_ONLY_ROLES or (u.get("role") == "教職員" and int(u.get("can_manage_dorm") or 0) == 1):
-            u["role_display"] = "宿舍行政人員"
-        elif u.get("role") == "內容管理人員":
-            u["role_display"] = "行政人員"
-        else:
-            u["role_display"] = u.get("role")
+        u["role_display"] = _display_role(u)
     return jsonify({"status": "success", "data": users, "total": len(users)}), 200
 
 @bp.route("/api/admin/users", methods=["POST"])
@@ -325,10 +358,10 @@ def list_users():
 def create_user():
     import re
     data = request.get_json(silent=True) or {}
-    username = (data.get("username") or "").strip()
-    password = (data.get("password") or "").strip()
+    username = str(data.get("username") or "").strip()
+    password = str(data.get("password") or "").strip()
     role_raw = data.get("role")
-    full_name = (data.get("full_name") or "").strip()
+    full_name = str(data.get("full_name") or "").strip()
 
     if not username or not full_name:
         return jsonify({"status": "error", "message": "帳號名稱與姓名為必填欄位"}), 400
@@ -336,6 +369,8 @@ def create_user():
         return jsonify({"status": "error", "message": "帳號格式不正確：請使用 3～50 字元的英數字、底線、點或連字號"}), 400
     if len(full_name) > 50:
         return jsonify({"status": "error", "message": "姓名長度不可超過 50 字元"}), 400
+    if not re.match(r"^[A-Za-z一-鿿㐀-䶿·\s]+$", full_name):
+        return jsonify({"status": "error", "message": "姓名只能是中文或英文字母，不可包含數字或符號"}), 400
 
     # 防呆：嚴格檢查身分角色，非空且必須為系統合法角色，拒絕非法角色
     if not role_raw or not str(role_raw).strip():
@@ -344,10 +379,10 @@ def create_user():
     if role not in VALID_USER_ROLES:
         return jsonify({
             "status": "error",
-            "message": f"不支援或非法的身分角色類型：{role}。合法角色為：系統管理員、內容管理人員、處室承辦、科助、住宿管理員、教職員、老師、學生、家長"
+            "message": f"不支援或非法的身分角色類型：{role}。合法角色為：系統管理員、行政人員、住宿管理員、老師、學生、家長"
         }), 400
 
-    office = (data.get("office") or "").strip()[:100]
+    office = str(data.get("office") or "").strip()[:100]
     permissions = _sanitize_permissions(role, data.get("permissions"))
     is_active = 0 if data.get("is_active") in (0, "0", False, "false") else 1
     
@@ -364,8 +399,8 @@ def create_user():
     advised_class = (str(data.get("advised_class")).strip() or None) if data.get("advised_class") is not None and role == "老師" else None
     can_manage_dorm = 1 if (data.get("can_manage_dorm") or role == "住宿管理員") else 0
 
-    if not password or len(password) < 8 or len(password) > 100:
-        return jsonify({"status": "error", "message": "密碼為必填欄位，長度須為 8～100 字元"}), 400
+    if not password or len(password) < 6 or len(password) > 100:
+        return jsonify({"status": "error", "message": "密碼為必填欄位，長度須為 6～100 字元"}), 400
 
     # 檢查帳號重疊 (大小寫不敏感)
     existing = admin_db.query_one("SELECT user_id FROM users WHERE LOWER(username) = LOWER(%s)", (username,))
@@ -410,6 +445,8 @@ def create_user():
     except Exception as e:
         current_app.logger.warning("新增使用者同步 DEMO_USERS 失敗（資料庫已寫入，不影響正式資料）：%s", e)
 
+    _sync_admin_workbench_office(username, role, office, can_manage_dorm)
+
     return jsonify({"status": "success", "message": f"已成功建立使用者「{username}」({full_name})", "user_id": new_id, "data": new_dict}), 201
 
 @bp.route("/api/admin/users/<int:user_id>", methods=["PUT"])
@@ -429,7 +466,7 @@ def update_user(user_id):
         if role_clean not in VALID_USER_ROLES:
             return jsonify({
                 "status": "error",
-                "message": f"不支援或非法的身分角色類型：{role_clean}。合法角色為：系統管理員、內容管理人員、處室承辦、科助、住宿管理員、教職員、老師、學生、家長"
+                "message": f"不支援或非法的身分角色類型：{role_clean}。合法角色為：系統管理員、行政人員、住宿管理員、老師、學生、家長"
             }), 400
         role = role_clean
     else:
@@ -440,6 +477,8 @@ def update_user(user_id):
         return jsonify({"status": "error", "message": "姓名不可為空白"}), 400
     if len(full_name) > 50:
         return jsonify({"status": "error", "message": "姓名長度不可超過 50 字元"}), 400
+    if not re.match(r"^[A-Za-z一-鿿㐀-䶿·\s]+$", full_name):
+        return jsonify({"status": "error", "message": "姓名只能是中文或英文字母，不可包含數字或符號"}), 400
 
     office = (data.get("office") if data.get("office") is not None else (before.get("office") or "")).strip()[:100]
     raw_perms = data.get("permissions") if data.get("permissions") is not None else before.get("permissions")
@@ -492,8 +531,8 @@ def update_user(user_id):
     password = data.get("password")
     if password and str(password).strip():
         pw_clean = str(password).strip()
-        if len(pw_clean) < 8 or len(pw_clean) > 100:
-            return jsonify({"status": "error", "message": "新密碼長度須介於 8～100 字元之間"}), 400
+        if len(pw_clean) < 6 or len(pw_clean) > 100:
+            return jsonify({"status": "error", "message": "新密碼長度須介於 6～100 字元之間"}), 400
         pw_hash = generate_password_hash(pw_clean)
         admin_db.execute_db("""
             UPDATE users SET role = %s, full_name = %s, student_id = %s, advised_class = %s,
@@ -533,6 +572,8 @@ def update_user(user_id):
     except Exception as e:
         current_app.logger.warning("更新使用者同步 DEMO_USERS 失敗（資料庫已寫入，不影響正式資料）：%s", e)
 
+    _sync_admin_workbench_office(before["username"], role, office, can_manage_dorm)
+
     return jsonify({"status": "success", "message": f"使用者「{before['username']}」資料已更新", "data": after}), 200
 
 @bp.route("/api/admin/users/<int:user_id>", methods=["DELETE"])
@@ -565,6 +606,8 @@ def delete_user(user_id):
     except Exception as e:
         current_app.logger.warning("刪除使用者同步 DEMO_USERS 失敗（資料庫已寫入，不影響正式資料）：%s", e)
 
+    _sync_admin_workbench_office(before["username"], "", "", 0)
+
     return jsonify({"status": "success", "message": f"使用者「{before['username']}」已成功刪除"}), 200
 
 # -------------------------------------------------------------------------
@@ -592,7 +635,9 @@ def query_user_credentials():
         if role_filter in SYS_ADMIN_ROLES:
             sql += " AND u.role IN ('系統管理員', '管理員')"
         elif role_filter == "住宿管理員":
-            sql += " AND (u.role = '住宿管理員' OR (u.role = '教職員' AND COALESCE(u.can_manage_dorm, 0) = 1))"
+            sql += " AND (u.role = '住宿管理員' OR (u.role IN ('教職員', '行政人員') AND COALESCE(u.can_manage_dorm, 0) = 1))"
+        elif role_filter == "行政人員":
+            sql += " AND u.role IN ('行政人員', '內容管理人員', '處室承辦', '科助', '教職員') AND COALESCE(u.can_manage_dorm, 0) = 0"
         elif role_filter == "教職員":
             sql += " AND u.role IN ('教職員', '處室承辦') AND COALESCE(u.can_manage_dorm, 0) = 0"
         else:
@@ -640,7 +685,7 @@ def query_user_credentials():
             is_default = False
             suggested_pwd = None
 
-        role_disp = "系統管理員" if u.get("role") in SYS_ADMIN_ROLES else u.get("role")
+        role_disp = _display_role(u)
         result.append({
             "user_id": u["user_id"],
             "username": u["username"],
@@ -665,9 +710,9 @@ def query_user_credentials():
 @bp.route("/api/admin/users/<int:user_id>/reset-password", methods=["POST"])
 @sys_admin_required
 def reset_user_password(user_id):
-    """管理員重設使用者密碼：可選擇一鍵恢復系統預設密碼 (123456 / admin123) 或指定新密碼。"""
+    """管理員重設使用者密碼：可選擇一鍵恢復系統預設密碼 (123456) 或指定新密碼（6～100 字元）。"""
     data = request.get_json(silent=True) or {}
-    custom_pwd = (data.get("new_password") or "").strip()
+    custom_pwd = str(data.get("new_password") or "").strip()
     mode = data.get("mode", "custom" if custom_pwd else "default")
 
     target = admin_db.query_one("SELECT user_id, username, role, full_name, is_active FROM users WHERE user_id = %s", (user_id,))
@@ -677,8 +722,8 @@ def reset_user_password(user_id):
     if mode == "custom":
         if not custom_pwd:
             return jsonify({"status": "error", "message": "請輸入欲設定的新密碼"}), 400
-        if len(custom_pwd) < 8 or len(custom_pwd) > 100:
-            return jsonify({"status": "error", "message": "新密碼長度須介於 8～100 字元之間"}), 400
+        if len(custom_pwd) < 6 or len(custom_pwd) > 100:
+            return jsonify({"status": "error", "message": "新密碼長度須介於 6～100 字元之間"}), 400
         new_pwd = custom_pwd
     else:
         new_pwd = _system_default_password(target["role"])
@@ -763,7 +808,7 @@ def get_user_credential_info(user_id):
         is_default = False
         suggested_pwd = None
 
-    role_disp = "系統管理員" if u.get("role") in SYS_ADMIN_ROLES else u.get("role")
+    role_disp = _display_role(u)
     return jsonify({
         "status": "success",
         "data": {
@@ -806,9 +851,9 @@ def list_departments():
 def create_department():
     import re
     data = request.get_json(silent=True) or {}
-    dept_id = (data.get("dept_id") or "").strip().upper()
-    dept_name = (data.get("dept_name") or "").strip()
-    college_name = (data.get("college_name") or "").strip()
+    dept_id = str(data.get("dept_id") or "").strip().upper()
+    dept_name = str(data.get("dept_name") or "").strip()
+    college_name = str(data.get("college_name") or "").strip()
 
     if not dept_id or not dept_name or not college_name:
         return jsonify({"status": "error", "message": "科系代碼、科系名稱與學院名稱皆為必填"}), 400
@@ -971,8 +1016,8 @@ def list_course_map():
 def create_course():
     import re
     data = request.get_json(silent=True) or {}
-    course_id = (data.get("course_id") or "").strip().upper()
-    course_name = (data.get("course_name") or "").strip()
+    course_id = str(data.get("course_id") or "").strip().upper()
+    course_name = str(data.get("course_name") or "").strip()
     try:
         credits = int(data.get("credits") if data.get("credits") is not None else 2)
         semester_hours = float(data.get("semester_hours") if data.get("semester_hours") is not None else credits)
@@ -984,9 +1029,9 @@ def create_course():
 
     prerequisite_id = (str(data.get("prerequisite_id")).strip().upper() or None) if data.get("prerequisite_id") is not None else None
     is_required = 1 if data.get("is_required", True) else 0
-    course_type = (data.get("course_type") or "專業必修").strip()
-    dept_id = (data.get("dept_id") or "CS").strip().upper()
-    semester_suggest = (data.get("semester_suggest") or "大一上").strip()
+    course_type = str(data.get("course_type") or "專業必修").strip()
+    dept_id = str(data.get("dept_id") or "CS").strip().upper()
+    semester_suggest = str(data.get("semester_suggest") or "大一上").strip()
     description = (str(data.get("description")).strip() or None) if data.get("description") is not None else None
 
     if not course_id or not course_name:
@@ -1066,9 +1111,9 @@ def update_course(course_id):
             return jsonify({"status": "error", "message": f"找不到指定的先修科目代碼「{prerequisite_id}」"}), 400
 
     is_required = 1 if data.get("is_required", before["is_required"]) else 0
-    course_type = (data.get("course_type") or before["course_type"]).strip()
-    dept_id = (data.get("dept_id") or before["dept_id"]).strip().upper()
-    semester_suggest = (data.get("semester_suggest") or before["semester_suggest"]).strip()
+    course_type = str(data.get("course_type") or before["course_type"]).strip()
+    dept_id = str(data.get("dept_id") or before["dept_id"]).strip().upper()
+    semester_suggest = str(data.get("semester_suggest") or before["semester_suggest"]).strip()
     description = (str(data.get("description")).strip() or None) if data.get("description") is not None else before.get("description")
 
     admin_db.execute_db("""
@@ -1156,7 +1201,7 @@ def _validate_grad_req_values(data, defaults=None):
     if (major_required + major_elective + general_req) > total_credits:
         return None, f"防呆檢查：專業必修({major_required}) + 專業選修({major_elective}) + 通識學分({general_req}) 的加總({major_required + major_elective + general_req}) 不可大於畢業總學分要求({total_credits})"
 
-    english_name = (data.get("english_threshold_name") if data.get("english_threshold_name") is not None else defaults.get("english_threshold_name", "多益 550 分或通過進階英文檢定")).strip()
+    english_name = str(data.get("english_threshold_name") if data.get("english_threshold_name") is not None else defaults.get("english_threshold_name", "多益 550 分或通過進階英文檢定")).strip()
     if not english_name:
         return None, "語文檢定門檻說明不可為空白"
 
@@ -1185,7 +1230,7 @@ def list_graduation_requirements():
 @staff_admin_required
 def create_graduation_requirement():
     data = request.get_json(silent=True) or {}
-    dept_id = (data.get("dept_id") or "").strip().upper()
+    dept_id = str(data.get("dept_id") or "").strip().upper()
     if not dept_id:
         return jsonify({"status": "error", "message": "必須選擇所屬科系"}), 400
 
@@ -1247,7 +1292,7 @@ def update_graduation_requirement(req_id):
     if not before:
         return jsonify({"status": "error", "message": "找不到該畢業門檻設定"}), 404
 
-    dept_id = (data.get("dept_id") or before["dept_id"]).strip().upper()
+    dept_id = str(data.get("dept_id") or before["dept_id"]).strip().upper()
     vals, err = _validate_grad_req_values(data, before)
     if err:
         return jsonify({"status": "error", "message": err}), 400
@@ -1310,8 +1355,8 @@ def list_knowledge_categories():
 @staff_admin_required
 def create_knowledge_category():
     data = request.get_json(silent=True) or {}
-    category_name = (data.get("category_name") or "").strip()
-    icon = (data.get("icon") or "📖").strip() or "📖"
+    category_name = str(data.get("category_name") or "").strip()
+    icon = str(data.get("icon") or "📖").strip() or "📖"
     try:
         sort_order = int(data.get("sort_order", 1))
     except (ValueError, TypeError):
@@ -1352,8 +1397,8 @@ def update_knowledge_category(category_id):
     if not before:
         return jsonify({"status": "error", "message": "找不到該規章分類"}), 404
 
-    category_name = (data.get("category_name") if data.get("category_name") is not None else before["category_name"]).strip()
-    icon = (data.get("icon") if data.get("icon") is not None else before["icon"]).strip() or "📖"
+    category_name = str(data.get("category_name") if data.get("category_name") is not None else before["category_name"]).strip()
+    icon = str(data.get("icon") if data.get("icon") is not None else before["icon"]).strip() or "📖"
     try:
         sort_order = int(data.get("sort_order", before["sort_order"]))
     except (ValueError, TypeError):
@@ -1449,8 +1494,8 @@ def list_synonyms():
 @staff_admin_required
 def create_synonym():
     data = request.get_json(silent=True) or {}
-    user_keyword = (data.get("user_keyword") or "").strip()
-    official_term = (data.get("official_term") or "").strip()
+    user_keyword = str(data.get("user_keyword") or "").strip()
+    official_term = str(data.get("official_term") or "").strip()
     category_id = data.get("category_id")
     if category_id:
         try:
@@ -1501,8 +1546,8 @@ def update_synonym(synonym_id):
     if not before:
         return jsonify({"status": "error", "message": "找不到該同義詞項目"}), 404
 
-    user_keyword = (data.get("user_keyword") if data.get("user_keyword") is not None else before["user_keyword"]).strip()
-    official_term = (data.get("official_term") if data.get("official_term") is not None else before["official_term"]).strip()
+    user_keyword = str(data.get("user_keyword") if data.get("user_keyword") is not None else before["user_keyword"]).strip()
+    official_term = str(data.get("official_term") if data.get("official_term") is not None else before["official_term"]).strip()
     category_id = data.get("category_id", before["category_id"])
     if category_id:
         try: category_id = int(category_id)
@@ -1562,7 +1607,6 @@ def delete_synonym(synonym_id):
 # 1. 系統安全稽核日誌 (audit_logs)
 # -------------------------------------------------------------------------
 @bp.route("/api/admin/core/audit-logs", methods=["GET"])
-@bp.route("/api/admin/audit-logs", methods=["GET"])
 @admin_required
 def list_audit_logs():
     table_filter = request.args.get("table_name")
@@ -1654,7 +1698,6 @@ def list_search_logs():
 # 3. 未匹配紀錄 (unmatched_queries)
 # -------------------------------------------------------------------------
 @bp.route("/api/admin/core/unmatched-queries", methods=["GET"])
-@bp.route("/api/admin/unmatched-queries", methods=["GET"])
 @staff_admin_required
 def list_unmatched_queries():
     status = request.args.get("status")
@@ -1668,13 +1711,12 @@ def list_unmatched_queries():
     return jsonify({"status": "success", "data": queries, "total": len(queries)}), 200
 
 @bp.route("/api/admin/core/unmatched-queries/convert-synonym", methods=["POST"])
-@bp.route("/api/admin/unmatched-queries/convert-synonym", methods=["POST"])
 @staff_admin_required
 def convert_unmatched_to_synonym():
     data = request.get_json() or {}
     query_id = data.get("query_id")
-    user_keyword = data.get("user_keyword", "").strip()
-    official_term = data.get("official_term", "").strip()
+    user_keyword = str(data.get("user_keyword") or "").strip()
+    official_term = str(data.get("official_term") or "").strip()
     category_id = data.get("category_id")
     if category_id:
         try: category_id = int(category_id)
@@ -1736,8 +1778,10 @@ def convert_unmatched_to_synonym():
 @staff_admin_required
 def update_unmatched_status(query_id):
     data = request.get_json() or {}
-    new_status = data.get("status", "待處理").strip()
-    allowed_statuses = {"待處理", "已轉同義詞", "已新增法規", "已忽略"}
+    new_status = str(data.get("status") or "待處理").strip()
+    if new_status == "已新增法規":
+        new_status = "已建條文"
+    allowed_statuses = {"待處理", "已轉同義詞", "已建條文", "已忽略"}
     if new_status not in allowed_statuses:
         return jsonify({"status": "error", "message": f"不合法的處理狀態：{new_status}"}), 400
     before = admin_db.query_one("SELECT * FROM unmatched_queries WHERE query_id = %s", (query_id,))
@@ -1762,7 +1806,6 @@ def update_unmatched_status(query_id):
 # 4. 訪客登記日誌 (visitor_logs)
 # -------------------------------------------------------------------------
 @bp.route("/api/admin/core/visitor-logs", methods=["GET"])
-@bp.route("/api/admin/visitor-logs", methods=["GET"])
 @staff_admin_required
 def list_visitor_logs():
     try:
@@ -1783,7 +1826,6 @@ def list_visitor_logs():
     return jsonify({"status": "success", "data": logs, "total": len(logs)}), 200
 
 @bp.route("/api/admin/core/visitor-logs/export.csv", methods=["GET"])
-@bp.route("/api/admin/visitor-logs/export.csv", methods=["GET"])
 @staff_admin_required
 def export_visitor_logs():
     logs = admin_db.query_db("SELECT * FROM visitor_logs ORDER BY log_id DESC")
@@ -1798,6 +1840,105 @@ def export_visitor_logs():
         mimetype="text/csv",
         headers={"Content-Disposition": f"attachment; filename=ukn_visitors_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"}
     )
+
+# -------------------------------------------------------------------------
+# 4b. 忘記密碼請求 (password_reset_requests)：登入頁公開送出，管理員在這裡處理
+# -------------------------------------------------------------------------
+_forgot_pwd_rate_lock = threading.Lock()
+_forgot_pwd_attempts = {}
+FORGOT_PWD_RATE_LIMIT, FORGOT_PWD_RATE_WINDOW_SECONDS = 5, 600  # 同一 IP 10 分鐘內最多 5 次，擋濫用
+
+def _forgot_password_too_many(ip):
+    now = time.monotonic()
+    with _forgot_pwd_rate_lock:
+        recent = _forgot_pwd_attempts.setdefault(ip, deque())
+        while recent and now - recent[0] > FORGOT_PWD_RATE_WINDOW_SECONDS:
+            recent.popleft()
+        if len(recent) >= FORGOT_PWD_RATE_LIMIT:
+            return True
+        recent.append(now)
+        return False
+
+@bp.route("/api/account/forgot-password", methods=["POST"])
+def request_password_reset():
+    """忘記密碼：登入頁公開提交，不需登入。只記錄請求通知管理員，不會自動改密碼；
+    不管帳號存不存在都回覆同樣的成功訊息，避免被拿來測試帳號是否存在。"""
+    ip = request.remote_addr or "127.0.0.1"
+    if _forgot_password_too_many(ip):
+        return jsonify({"status": "error", "message": "請求太頻繁，請稍後再試"}), 429
+
+    account = str((request.get_json(silent=True) or {}).get("account", "")).strip()[:50]
+    if not account:
+        return jsonify({"status": "error", "message": "請輸入帳號 (學號 / 教職員代號)"}), 400
+
+    user = admin_db.query_one("SELECT user_id FROM users WHERE LOWER(username) = %s", (account.lower(),))
+    admin_db.execute_db(
+        "INSERT INTO password_reset_requests (account, matched_user_id, ip_address) VALUES (%s, %s, %s)",
+        (account, user["user_id"] if user else None, ip)
+    )
+    return jsonify({"status": "success", "message": "已通知系統管理員協助處理，請稍待聯繫或直接洽系統管理員。"}), 201
+
+@bp.route("/api/admin/password-reset-requests", methods=["GET"])
+@sys_admin_required
+def list_password_reset_requests():
+    status = request.args.get("status", "pending")
+    sql = ("SELECT r.*, u.username AS matched_username, u.full_name AS matched_full_name, u.role AS matched_role "
+           "FROM password_reset_requests r LEFT JOIN users u ON r.matched_user_id = u.user_id WHERE 1=1")
+    params = []
+    if status in ("pending", "resolved"):
+        sql += " AND r.status = %s"
+        params.append(status)
+    sql += " ORDER BY r.request_id DESC LIMIT 200"
+    rows = admin_db.query_db(sql, tuple(params))
+    return jsonify({"status": "success", "data": rows, "total": len(rows)}), 200
+
+@bp.route("/api/admin/password-reset-requests/<int:request_id>/resolve", methods=["POST"])
+@sys_admin_required
+def resolve_password_reset_request(request_id):
+    row = admin_db.query_one("SELECT * FROM password_reset_requests WHERE request_id = %s", (request_id,))
+    if not row:
+        return jsonify({"status": "error", "message": "找不到這筆請求"}), 404
+    actor_name, actor_role, actor_ip = _get_current_actor()
+    admin_db.execute_db(
+        "UPDATE password_reset_requests SET status = 'resolved', resolved_at = CURRENT_TIMESTAMP, resolved_by = %s WHERE request_id = %s",
+        (actor_name, request_id)
+    )
+    return jsonify({"status": "success", "message": "已標記為已處理"}), 200
+
+# -------------------------------------------------------------------------
+# 4c. 系統維護模式：開啟後一般帳號 (學生/老師/行政人員等) 都不能登入，
+#     只有系統管理員/管理員不受影響，才不會把自己也鎖在外面進不來關掉
+# -------------------------------------------------------------------------
+@bp.route("/api/admin/maintenance", methods=["GET"])
+@sys_admin_required
+def get_maintenance_mode():
+    from campus.common import store
+    info = store.data.get("maintenance_mode") or {"enabled": False, "message": ""}
+    return jsonify({"status": "success", "data": info}), 200
+
+@bp.route("/api/admin/maintenance", methods=["POST"])
+@sys_admin_required
+def set_maintenance_mode():
+    from campus.common import store
+    data = request.get_json(silent=True) or {}
+    enabled = bool(data.get("enabled"))
+    message = str(data.get("message", "")).strip()[:200]
+    actor_name, actor_role, actor_ip = _get_current_actor()
+    with store.lock:
+        before = dict(store.data.get("maintenance_mode") or {"enabled": False, "message": ""})
+        store.data["maintenance_mode"] = {
+            "enabled": enabled, "message": message, "updated_by": actor_name,
+            "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        }
+        store.save()
+    admin_db.log_audit_trail(
+        "system_settings", 0, "開啟系統維護模式" if enabled else "關閉系統維護模式",
+        before, store.data["maintenance_mode"], actor_name, actor_role, actor_ip
+    )
+    return jsonify({
+        "status": "success",
+        "message": f"系統維護模式已{'開啟，一般帳號現在都無法登入' if enabled else '關閉，恢復正常登入'}"
+    }), 200
 
 # -------------------------------------------------------------------------
 # 5. 學生歷年成績 (student_credits - 具法規佐證效力)
@@ -2138,123 +2279,4 @@ def admin_records_overview():
             "visitor_count": visitor_count["c"] if visitor_count else 0,
             "attendance_count": attendance_count["c"] if attendance_count else 0
         }
-    }), 200
-
-
-# -------------------------------------------------------------------------
-# 18. smart_insights（智慧校園 AI 決策與異常預警中樞）
-# -------------------------------------------------------------------------
-@bp.route("/api/admin/smart-insights", methods=["GET"])
-@admin_required
-def admin_smart_insights():
-    """智慧校園決策建議與異常預警 AI 洞察引擎"""
-    insights = []
-
-    # 1. 學業擋修風險分析 (Prerequisite Block Risk)
-    failed_credits = admin_db.query_db("""
-        SELECT sc.student_id, sc.course_id, sc.score, c.course_name, c.dept_id, s.full_name, s.class_name
-        FROM student_credits sc
-        JOIN course_map c ON sc.course_id = c.course_id
-        JOIN students s ON sc.student_id = s.student_id
-        WHERE sc.score < 60
-    """)
-    if failed_credits:
-        blocked_pairs = []
-        for fc in failed_credits:
-            subsequent = admin_db.query_db("SELECT course_id, course_name FROM course_map WHERE prerequisite_id = %s", (fc["course_id"],))
-            for sub in subsequent:
-                blocked_pairs.append({
-                    "student_id": fc["student_id"],
-                    "student_name": fc["full_name"],
-                    "class_name": fc["class_name"],
-                    "failed_course": f"{fc['course_name']} ({fc['score']}分)",
-                    "blocked_course": sub["course_name"]
-                })
-        if blocked_pairs:
-            insights.append({
-                "category": "學業擋修風險預警",
-                "severity": "high",
-                "icon": "⚠️",
-                "title": f"偵測到 {len(blocked_pairs)} 人次先修科目未通過引發擋修",
-                "summary": "發現學生先修科目未達 60 分及格門檻，下學期將被電腦選課自動擋修，無法修習後續必修課程。",
-                "recommendation": "建議教務處課務組與導師主動啟動重補修輔導計畫，或安排暑期重修課程以利如期畢業。",
-                "affected_items": blocked_pairs[:5]
-            })
-
-    # 2. 缺曠出勤預警分析 (Attendance Risk)
-    absences = admin_db.query_db("""
-        SELECT a.student_id, s.full_name, s.class_name, COUNT(*) as absence_count
-        FROM attendance_records a
-        JOIN students s ON a.student_id = s.student_id
-        WHERE a.type IN ('曠課', '缺席')
-        GROUP BY a.student_id
-        HAVING COUNT(*) >= 1
-        ORDER BY absence_count DESC
-    """)
-    if absences:
-        insights.append({
-            "category": "出勤扣考警戒預警",
-            "severity": "medium",
-            "icon": "⏱️",
-            "title": f"偵測到 {len(absences)} 位學生曠缺課達警戒閾值",
-            "summary": "依據校規，學生某科目缺曠達授課時數 1/3 將面臨扣考處分。已有部分同學累積多次未到課。",
-            "recommendation": "建議學務處生輔組與各班導師發送關懷提醒信，並於學生儀表板顯示出勤警示通知。",
-            "affected_items": [{"student_id": a["student_id"], "name": a["full_name"], "class": a["class_name"], "count": f"缺課 {a['absence_count']} 次"} for a in absences[:5]]
-        })
-
-    # 3. 搜尋意圖聚類與同義詞智慧推薦 (Search Intent & Synonym Gap)
-    unmatched = admin_db.query_db("""
-        SELECT query_id, query_text, search_count
-        FROM unmatched_queries
-        WHERE status = '待處理'
-        ORDER BY search_count DESC LIMIT 10
-    """)
-    if unmatched:
-        synonym_suggestions = []
-        import campus.official_rules as cor
-        rules = getattr(cor, "OFFICIAL_RULES", [])
-        for u in unmatched:
-            q = u["query_text"]
-            best_rule = None
-            for r in rules:
-                if any(w in r.get("keyword", "") or w in r.get("official_term", "") or w in r.get("subcategory", "") for w in [q[:2], q[-2:], q]):
-                    best_rule = r
-                    break
-            suggested_term = best_rule["official_term"] if best_rule else "校務規章導覽"
-            synonym_suggestions.append({
-                "query_id": u["query_id"],
-                "user_query": q,
-                "search_count": u["search_count"],
-                "suggested_official_term": suggested_term,
-                "suggested_doc": best_rule["doc_name"] if best_rule else "康寧大學法規彙編"
-            })
-        insights.append({
-            "category": "AI 知識庫擴充推薦",
-            "severity": "info",
-            "icon": "💡",
-            "title": f"有 {len(unmatched)} 筆高頻搜尋詞未命中規章，已智慧產生推薦對應詞",
-            "summary": "學生在搜尋或 AI 小幫手提問時經常使用口語詞彙，系統已自動比對並推薦最佳對應正式條文。",
-            "recommendation": "管理員可點選一鍵採納，直接將口語詞轉入同義詞字典，提升全校搜尋命中率。",
-            "affected_items": synonym_suggestions[:5]
-        })
-
-    # 4. 會議時段負載與排程分析 (Meeting Resource Load)
-    import campus.meetings_store as cms
-    meetings = cms.all_meetings()
-    if meetings:
-        insights.append({
-            "category": "線上會議與數位資源負載",
-            "severity": "low",
-            "icon": "📊",
-            "title": f"全校已排定/進行 {len(meetings)} 場線上視訊會議",
-            "summary": "全校師生與行政團隊積極運用 Jitsi 視訊系統辦理會報與線上指導，各會議室連線狀態正常。",
-            "recommendation": "持續監控尖峰時段頻寬，並建議各單位會議排程錯開，以維持最佳視訊與通訊品質。",
-            "affected_items": [{"title": m["title"], "host": m["host_name"], "time": str(m["start_at"])[:16]} for m in meetings[:3]]
-        })
-
-    return jsonify({
-        "status": "success",
-        "insights": insights,
-        "data": insights,
-        "total": len(insights)
     }), 200

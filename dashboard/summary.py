@@ -14,11 +14,15 @@ LEAVE_LIMIT = 5
 
 
 def _class_item(row, day, now):
-    start, _ = PERIOD_TIMES[row["period_start"]]
-    _, end = PERIOD_TIMES[row["period_end"]]
-    start_at = datetime.strptime(f"{day} {start}", "%Y-%m-%d %H:%M")
-    end_at = datetime.strptime(f"{day} {end}", "%Y-%m-%d %H:%M")
-    status = "done" if now >= end_at else "ongoing" if now >= start_at else "upcoming"
+    # 夜間 / 在職專班的第 10～15 節還沒有上課時間 (待問課務組)：時間空白，狀態當成「還沒上」
+    start = (PERIOD_TIMES.get(row["period_start"]) or ("", ""))[0]
+    end = (PERIOD_TIMES.get(row["period_end"]) or ("", ""))[1]
+    if start and end:
+        start_at = datetime.strptime(f"{day} {start}", "%Y-%m-%d %H:%M")
+        end_at = datetime.strptime(f"{day} {end}", "%Y-%m-%d %H:%M")
+        status = "done" if now >= end_at else "ongoing" if now >= start_at else "upcoming"
+    else:
+        status = "upcoming"
     return {
         "course_name": row["course_name"],
         "classroom": row.get("classroom") or "",

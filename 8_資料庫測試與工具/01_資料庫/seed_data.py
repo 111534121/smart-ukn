@@ -64,10 +64,10 @@ def seed_data():
             ON DUPLICATE KEY UPDATE `dept_id` = VALUES(`dept_id`), `class_name` = VALUES(`class_name`)
         """)
 
-        # 3. 寫入使用者帳號 (示範用：密碼皆為 123456 / admin 為 admin123)
+        # 3. 寫入使用者帳號 (示範用：密碼皆統一為 123456)
         #    學生可用帳號或學號登入；S112004、S112005 為示範學號登入帳號
         student_pw = generate_password_hash("123456")
-        admin_pw = generate_password_hash("admin123")
+        admin_pw = generate_password_hash("123456")
         cursor.executemany("""
             INSERT IGNORE INTO `users` (`user_id`, `username`, `password_hash`, `role`, `student_id`, `full_name`, `advised_class`)
             VALUES (%s, %s, %s, %s, %s, %s, %s)
@@ -75,7 +75,7 @@ def seed_data():
             (1, 'student1', student_pw, '學生', 'S112001', '王小明', None),
             (2, 'student2', student_pw, '學生', 'S112002', '李美華', None),
             (3, 'parent1', student_pw, '家長', 'S112001', '王大明 (小明家長)', None),
-            (4, 'staff1', student_pw, '教職員', None, '周立威 (教務處職員)', None),
+            (4, 'staff1', student_pw, '行政人員', None, '周立威 (教務處職員)', None),
             (5, 'admin', admin_pw, '管理員', None, '系統超級管理員', None),
             (6, 'teacher1', student_pw, '老師', None, '彭賓鈺 老師', '資管五忠'),
             (7, 'S112004', student_pw, '學生', 'S112004', '陳冠宇', None),
@@ -134,7 +134,10 @@ def seed_data():
             (1, '教務學則與選課', '📖', 1),
             (2, '學務生輔與請假', '📝', 2),
             (3, '證照抵免與獎助', '🏆', 3),
-            (4, '總務校園與設施', '🏢', 4)
+            (4, '總務校園與設施', '🏢', 4),
+            (5, '行政法規與秘書', '🏛️', 5),
+            (6, '資訊與圖書', '💻', 6),
+            (7, '研發與系科', '🔬', 7)
         """)
 
         # 7. 寫入知識庫條文
@@ -169,11 +172,7 @@ def seed_data():
         # 9. 寫入行政申辦流程指引 (含處室位置、分機、表單下載與規章關聯)
         cursor.execute("""
             INSERT IGNORE INTO `checklist_items` (`item_id`, `category_id`, `category_name`, `business_name`, `steps_json`, `required_docs`, `office_hours`, `office_location`, `contact_phone`, `form_download_url`, `system_url`, `deadline_week_info`, `related_kb_id`, `audience`) VALUES
-            (0, 0, '通用申辦', '自行上傳之申請表件',
-             '[\"線上下載或填寫申請表件\", \"上傳文件並填寫申辦資訊\", \"送出由承辦單位審核\"]',
-             '自行上傳之申請表及相關附件', '週一至週五 08:30 - 17:00', '各承辦單位辦公室', '02-2632-1181', '/forms/upload', '', '全學期受理', NULL, '學生'),
-
-            (1, 1, '課務組', '課程停修申請', 
+            (1, 1, '課務組', '課程停修申請',
              '[\"至校務資訊系統登入『停修申請表』\", \"列印紙本停修申請單\", \"親自送請任課教師簽章同意\", \"送請班級導師及科主任簽章\", \"於第12週五前送交教務處課程與教學組核備\"]',
              '停修申請單紙本、歷年成績單正本', '週一至週五 08:30 - 17:00', '行政大樓 2 樓 教務處 (課程與教學組)', '02-2632-1181 分機 323, 325', '/forms/course_withdraw_form', 'http://talk.ukn.edu.tw/class_redi/class.php', '第 10-12 週 (115-1：11/16-12/4，五專前三年除外)', 1, '學生'),
             
@@ -191,7 +190,11 @@ def seed_data():
              
             (5, 3, '研發處', '專業證照與競賽獲獎獎勵金申請', 
              '[\"登入研發處證照獎勵申請平台\", \"填寫證照/競賽名稱、證書字號與發證單位\", \"上傳證書正反面與郵局存摺封面圖檔\", \"列印紙本印領清冊並親筆簽名\", \"送科辦初審後，由研究發展處審核並撥款\"]',
-             '證照證書影本、郵局存摺封面影本、印領清冊', '週一至週五 09:00 - 17:00', '研究發展處 (先送所屬科辦)', '02-2632-1181 分機 107, 113', '/forms/certificate_reward_form', 'https://oes3.ukn.edu.tw/~license/', '每學期第 1-5 週', 5, '學生')
+             '證照證書影本、郵局存摺封面影本、印領清冊', '週一至週五 09:00 - 17:00', '研究發展處 (先送所屬科辦)', '02-2632-1181 分機 107, 113', '/forms/certificate_reward_form', 'https://oes3.ukn.edu.tw/~license/', '每學期第 1-5 週', 5, '學生'),
+
+            (6, NULL, '通用申辦', '自行上傳之申請表件',
+             '[\"線上下載或填寫申請表件\", \"上傳文件並填寫申辦資訊\", \"送出由承辦單位審核\"]',
+             '自行上傳之申請表及相關附件', '週一至週五 08:30 - 17:00', '各承辦單位辦公室', '02-2632-1181', '/forms/upload', '', '全學期受理', NULL, '學生')
         """)
 
         # 11. 寫入未命中關鍵字種子 (功能 4: 詞庫自動成長)

@@ -224,11 +224,15 @@ def create_cert():
     u = current_user()
     form = request.form
     kind = form.get("kind", "證照")
-    name = form.get("name", "").strip()[:80]
+    name = str(form.get("name") or "").strip()[:80]
     if kind not in KINDS:
         return error("類別只能是證照、競賽或作品")
     if not name:
         return error("請填寫名稱")
+    if str(form.get("issue_date") or "").strip():
+        date_err = deps.past_date_error(form.get("issue_date"), "取得／得獎日期")
+        if date_err:
+            return error(date_err)
     files = request.files.getlist("files")[:MAX_FILES]
     saved = []
     for f in files:
@@ -244,9 +248,9 @@ def create_cert():
     item = add_submission({
             "student_id": u["student_id"], "student_name": u["full_name"],
             "class_name": stu.get("class_name") or u["class_name"], "admission_year": stu.get("admission_year"),
-            "kind": kind, "name": name, "issuer": form.get("issuer", "").strip()[:80],
-            "number": form.get("number", "").strip()[:50], "issue_date": form.get("issue_date", "").strip()[:10],
-            "award": form.get("award", "").strip()[:60], "description": form.get("description", "").strip()[:500],
+            "kind": kind, "name": name, "issuer": str(form.get("issuer") or "").strip()[:80],
+            "number": str(form.get("number") or "").strip()[:50], "issue_date": str(form.get("issue_date") or "").strip()[:10],
+            "award": str(form.get("award") or "").strip()[:60], "description": str(form.get("description") or "").strip()[:500],
             "files": saved, "status": "待審核", "reviewer": "", "review_note": "", "created_at": now_str(),
             "reviewed_at": "",
     })

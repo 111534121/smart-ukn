@@ -15,6 +15,7 @@
 app.py 呼叫 applications.init_app(app, deps) 註冊；deps 提供 fetch_db_rows、db_execute、write_audit_log、
 load_checklists、load_student、class_student_ids、notify_student、forms_folder、upload_dir、seal_dir。
 """
+import base64
 import calendar
 import hashlib
 import json
@@ -483,7 +484,8 @@ def submit_application():
             return _error("找不到該申辦項目", 404)
         code, tpl = template_for_item(item)
 
-    given = data.get("fields") or {}
+    given = data.get("fields")
+    given = given if isinstance(given, dict) else {}
     fields, missing = {}, []
     for f in [c for c in COMMON_FIELDS if not c.get("auto")] + tpl["fields"]:
         value = str(given.get(f["key"]) or "").strip()
@@ -506,9 +508,72 @@ def submit_application():
     stages = stages_for(tpl)
     business_name = str(data.get("business_name") or item["business_name"]).strip()
     app_id = insert_application(student_id, item_id, code, business_name, fields, stages)
+    _drop_draft(student_id, item_id)  # 送出了，暫存就不用留
     app = get_application(app_id)
     return jsonify({"status": "success", "message": f"已線上送出，下一關：{stages[1]['name']}",
                     "data": describe(app, deps.load_student(student_id))}), 201
+
+
+# ---------- 暫存：文件還沒備齊時先存起來，下次 (換台電腦也可以) 再進來繼續填 ----------
+# 存在 campus_store.json 的 application_drafts：{學號: {項目編號: {fields, business_name, saved_at}}}；送出後自動刪掉
+
+DRAFT_MAX_FIELDS = 40
+
+
+def _drafts(student_id):
+    from campus.common import store
+    return store.section("application_drafts", dict).setdefault(student_id, {})
+
+
+def _drop_draft(student_id, item_id):
+    from campus.common import store
+    with store.lock:
+        if _drafts(student_id).pop(str(item_id), None) is not None:
+            store.save()
+
+
+def _draft_student():
+    if session.get("role") != "學生" or not session.get("student_id"):
+        return None
+    return session["student_id"]
+
+
+@bp.route("/api/applications/drafts", methods=["GET"])
+def list_drafts():
+    student_id = _draft_student()
+    if not student_id:
+        return jsonify({"status": "success", "data": []}), 200
+    items = [{"item_id": int(k), **v} for k, v in _drafts(student_id).items()]
+    items.sort(key=lambda d: d["saved_at"], reverse=True)
+    return jsonify({"status": "success", "data": items}), 200
+
+
+@bp.route("/api/applications/drafts/<int:item_id>", methods=["GET", "PUT", "DELETE"])
+def draft(item_id):
+    from campus.common import store
+    student_id = _draft_student()
+    if not student_id:
+        return _error("暫存僅限學生本人使用", 403)
+    if request.method == "GET":
+        return jsonify({"status": "success", "data": _drafts(student_id).get(str(item_id))}), 200
+    if request.method == "DELETE":
+        _drop_draft(student_id, item_id)
+        return jsonify({"status": "success", "message": "已刪除暫存"}), 200
+    item = _find_item(item_id)
+    if not item:
+        return _error("找不到該申辦項目", 404)
+    given = (request.get_json(silent=True) or {}).get("fields")
+    if not isinstance(given, dict):
+        return _error("暫存內容格式錯誤")
+    fields = {str(k)[:50]: str(v)[:FIELD_MAX] for k, v in list(given.items())[:DRAFT_MAX_FIELDS]
+              if isinstance(v, (str, int, float)) and str(v).strip()}
+    if not fields:
+        return _error("還沒有填任何內容，不需要暫存")
+    saved_at = _now()
+    with store.lock:
+        _drafts(student_id)[str(item_id)] = {"fields": fields, "business_name": item["business_name"], "saved_at": saved_at}
+        store.save()
+    return jsonify({"status": "success", "message": f"已暫存（{saved_at[:16]}），下次打開這張申請會自動帶入", "saved_at": saved_at}), 200
 
 
 def insert_application(student_id, item_id, code, business_name, fields, stages):
@@ -786,8 +851,13 @@ def signed_form(app_id):
     fields = [(f["label"], app["fields"].get(f["key"], "")) for f in tpl["fields"]]
     fields += [(k, v) for k, v in app["fields"].items() if k not in known and k != "phone" and not k.startswith("_") and v]
     approved = {h["stage"]: h for h in app["history"] if h["action"] == "核准"}
+    stamps = stamps_of(app)
+    # 每顆章一個查驗 QR code：任何人用手機掃描就能打開公開查驗頁 (不用登入)
+    verify_qrs = {i: {"url": _verify_url(st["code"]),
+                      "img": "data:image/svg+xml;base64," + base64.b64encode(_qr_svg(_verify_url(st["code"]))).decode()}
+                  for i, st in stamps.items() if st.get("code")}
     return render_template("application_signed.html", app=describe(app, student), tpl=tpl, fields=fields,
-                           student=student or {}, stamps=stamps_of(app), approved=approved,
+                           student=student or {}, stamps=stamps, approved=approved, verify_qrs=verify_qrs,
                            signers=list(enumerate(app["stages"]))[1:-1], name_seal=name_seal_svg)
 
 
@@ -811,21 +881,37 @@ def stamp_seal_image(app_id, stage):
     return send_from_directory(deps.seal_dir, os.path.basename(path))
 
 
-@bp.route("/api/applications/stamp/<code>", methods=["GET"])
-def verify_stamp(code):
-    """任何人拿到蓋章的申請表都能查；只回傳遮蔽後的姓名，不回傳學號與申請內容"""
-    code = code.strip().upper()
+def lookup_stamp(code):
+    """查驗電子章；只回傳遮蔽後的姓名，不回傳學號與申請內容"""
+    code = (code or "").strip().upper()
     for app in load_applications():
         for stage, stamp in stamps_of(app).items():
             if stamp.get("code") != code:
                 continue
             if stamp_code(app, stage, stamp["by"], stamp["at"], stamp.get("seal")) != code:
-                return jsonify({"status": "success", "valid": False, "message": "申請內容在蓋章後被變更過，這個章已失效"}), 200
+                return {"valid": False, "code": code, "message": "申請內容在蓋章後被變更過，這個章已失效"}
             name = (deps.load_student(app["student_id"]) or {}).get("full_name") or ""
             masked = name[:1] + "○" * max(len(name) - 2, 0) + (name[-1:] if len(name) > 1 else "")
-            return jsonify({"status": "success", "valid": True, "business_name": app["business_name"], "stage": stamp["name"],
-                            "by": stamp["by"], "at": stamp["at"], "student_name": masked}), 200
-    return jsonify({"status": "success", "valid": False, "message": "查無此驗證碼"}), 200
+            return {"valid": True, "code": code, "business_name": app["business_name"], "stage": stamp["name"],
+                    "by": stamp["by"], "at": stamp["at"], "student_name": masked}
+    return {"valid": False, "code": code, "message": "查無此驗證碼"}
+
+
+def _verify_url(code):
+    from campus.meetings import share_base  # 有設 PUBLIC_SITE_URL (ngrok) 就用公開網址，手機掃了才打得開
+    return f"{share_base()}/verify/stamp/{quote(code)}"
+
+
+@bp.route("/api/applications/stamp/<code>", methods=["GET"])
+def verify_stamp(code):
+    """任何人拿到蓋章的申請表都能查"""
+    return jsonify({"status": "success", **lookup_stamp(code)}), 200
+
+
+@bp.route("/verify/stamp/<code>", methods=["GET"])
+def verify_stamp_page(code):
+    """申請表上的 QR code 打開的公開查驗頁 (不用登入)"""
+    return render_template("stamp_verify.html", r=lookup_stamp(code))
 
 
 # ---------- 老師 / 行政人員：我的印章 ----------
@@ -951,7 +1037,9 @@ def create_sign_link():
         return denied
     now = datetime.now().timestamp()
     token, info = seal_store().new_sign_token(session["username"], session.get("full_name") or session["username"], now)
-    return jsonify({"status": "success", "token": token, "url": _sign_url(token),
+    url = _sign_url(token)
+    return jsonify({"status": "success", "token": token, "url": url,
+                    "public": url.startswith("https://") and ".local" not in url,  # 公開網址：手機用行動網路也打得開
                     "qr_url": f"/api/seals/sign-link/{token}/qr.svg",
                     "expires_at": datetime.fromtimestamp(info["expires"]).strftime("%H:%M")}), 201
 

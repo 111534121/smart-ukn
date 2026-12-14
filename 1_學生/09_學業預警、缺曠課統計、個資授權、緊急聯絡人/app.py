@@ -26,11 +26,11 @@ import threading
 import time
 from collections import deque
 from io import StringIO
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from attendance.sources import MemoryAttendanceSource, MySQLAttendanceSource, VALID_TYPES as ATTENDANCE_TYPES
 from attendance.policy import summarize_attendance
 from attendance.notify import send_pending_notifications, get_mailer, campus_email, NOTIFY_SUBJECT
-from dashboard.sources import MemoryDashboardSource, MySQLDashboardSource
+from dashboard.sources import MemoryDashboardSource, MySQLDashboardSource, PersonalScheduleSnapshotSource
 from dashboard.summary import build_dashboard
 from dashboard import demo_data as dashboard_demo
 from scholarship_demo import DEMO_SCHOLARSHIPS, DEMO_SCHOLARSHIP_PROFILES
@@ -105,7 +105,7 @@ def api_internal_error(e):
     """API 未預期的錯誤也回 JSON，前端才顯示得出原因，不會只剩「連線失敗 (500)」"""
     if request.path.startswith("/api/"):
         app.logger.error("API 錯誤 %s %s：%s", request.method, request.path, getattr(e, "original_exception", e))
-        return jsonify({"status": "error", "message": "伺服器處理時發生錯誤，請稍後再試；若持續發生請通知管理員"}), 500
+        return jsonify({"status": "error", "message": "暫時無法載入，請稍後再試；若一直這樣，可以按頁尾的「問題反映」告訴我們"}), 500
     return e
 
 # 檔案上傳設定 (支援 PDF 檔與證照、比賽照片)
@@ -118,6 +118,34 @@ ALLOWED_EXTENSIONS = {"pdf", "png", "jpg", "jpeg", "webp", "svg"}
 def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
+# 副檔名 → 檔頭：只看副檔名會被「把 .exe 改名成 .pdf」騙過
+FILE_SIGNATURES = {"pdf": (b"%PDF",), "png": (b"\x89PNG",), "jpg": (b"\xff\xd8\xff",), "jpeg": (b"\xff\xd8\xff",)}
+
+def file_signature_ok(file_obj, ext):
+    """看檔案開頭幾個位元組是不是真的跟副檔名一樣 (PDF/PNG/JPG/WEBP/SVG)；看完把讀取位置歸零"""
+    try:
+        head = file_obj.stream.read(64)
+        file_obj.stream.seek(0)
+    except Exception:
+        return False
+    if ext == "webp":
+        return head[:4] == b"RIFF" and head[8:12] == b"WEBP"
+    if ext == "svg":
+        return head.lstrip()[:1] == b"<"
+    return any(head.startswith(sig) for sig in FILE_SIGNATURES.get(ext, ()))
+
+def past_date_error(value, label):
+    """防呆：日期要是 YYYY-MM-DD、不能是未來 (證照取得日、得獎日這種已經發生的事)。沒問題回傳 None"""
+    try:
+        d = datetime.strptime(str(value or "").strip(), "%Y-%m-%d").date()
+    except ValueError:
+        return f"{label}格式須為 YYYY-MM-DD"
+    if d > date.today():
+        return f"{label}不能是未來的日期"
+    if d.year < 1950:
+        return f"{label}太早了，請確認年份"
+    return None
+
 def save_uploaded_file(file_obj, prefix="file"):
     """安全儲存上傳之 PDF 或照片檔案並回傳 (relative_url, original_filename, file_type)"""
     if not file_obj or not file_obj.filename:
@@ -127,6 +155,8 @@ def save_uploaded_file(file_obj, prefix="file"):
     if not allowed_file(basename):
         return None, None, None
     ext = basename.rsplit(".", 1)[1].lower() if "." in basename else ""
+    if not file_signature_ok(file_obj, ext):
+        return None, None, None
     unique_name = f"{prefix}_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}.{ext}"
     target_path = os.path.join(UPLOAD_FOLDER, unique_name)
     file_obj.save(target_path)
@@ -158,8 +188,8 @@ def user_seal_endpoint():
 
     if request.method == "GET":
         requested_user = request.args.get("username", username)
-        # 僅管理員/教職員可查閱他人印章
-        if requested_user != username and role not in ("管理員", "系統管理員", "教職員"):
+        # 僅管理員/行政人員可查閱他人印章
+        if requested_user != username and role not in STAFF_AND_ADMIN_ROLES:
             return jsonify({"status": "error", "message": "無權限查看其他人員之印章"}), 403
         seal = admin_db.get_user_seal(requested_user)
         if not seal:
@@ -170,7 +200,7 @@ def user_seal_endpoint():
             "data": {**seal, "seal_url": f"/seals/{seal['seal_filename']}"}
         }), 200
 
-    if role not in ("老師", "教職員", "管理員", "系統管理員"):
+    if role not in TEACHER_AND_STAFF_ROLES:
         return jsonify({"status": "error", "message": "僅限教師與行政人員上傳印章"}), 403
 
     file_obj = request.files.get("seal_file") or request.files.get("file")
@@ -252,14 +282,17 @@ def format_updated_at(value):
 # ==========================================
 
 ADMIN_ROLES = {"管理員", "系統管理員"}
-OFFICE_STAFF_ROLES = {"教職員", "內容管理人員", "處室承辦", "科助"}
+OFFICE_STAFF_ROLES = {"教職員", "行政人員", "內容管理人員", "處室承辦", "科助"}
+STAFF_AND_ADMIN_ROLES = ADMIN_ROLES | OFFICE_STAFF_ROLES
+TEACHER_AND_STAFF_ROLES = STAFF_AND_ADMIN_ROLES | {"老師"}
+DIRECT_STAFF_BACKEND_ROLES = ("行政人員", "內容管理人員", "處室承辦", "科助")
 
 def _expand_roles(roles):
     """將包含任一管理員或行政人員角色的身分集合自動展開為同等角色"""
     s = set(roles)
     if s & ADMIN_ROLES:
         s.update(ADMIN_ROLES)
-    if "教職員" in s:
+    if "教職員" in s or "行政人員" in s:
         s.update(OFFICE_STAFF_ROLES)
     return s
 
@@ -444,17 +477,17 @@ DEMO_STUDENTS = [
 ]
 
 _DEMO_PW_123456 = "123456"
-_DEMO_PW_ADMIN123 = "12345678"
+_DEMO_PW_ADMIN123 = "123456"
 
 DEMO_USERS = [
-    {"user_id": 20, "username": "dorm_demo", "password_hash": _DEMO_PW_123456, "role": "教職員", "student_id": None, "full_name": "宿舍管理示範員", "office": "學生事務處／住宿管理", "can_manage_dorm": True},
-    {"user_id": 21, "username": "staff_admin", "password_hash": _DEMO_PW_123456, "role": "內容管理人員", "student_id": None, "full_name": "林怡君 (校務行政人員)", "office": "教務處", "permissions": "查看,建立,修改", "can_manage_dorm": False},
+    {"user_id": 20, "username": "dorm_demo", "password_hash": _DEMO_PW_123456, "role": "行政人員", "student_id": None, "full_name": "宿舍管理示範員", "office": "學生事務處／住宿管理", "can_manage_dorm": True},
+    {"user_id": 21, "username": "staff_admin", "password_hash": _DEMO_PW_123456, "role": "行政人員", "student_id": None, "full_name": "林怡君 (校務行政人員)", "office": "教務處", "permissions": "查看,建立,修改", "can_manage_dorm": False},
     {"user_id": 1, "username": "student1", "password_hash": _DEMO_PW_123456, "role": "學生", "student_id": "S112001", "full_name": "王小明"},
     {"user_id": 2, "username": "student2", "password_hash": _DEMO_PW_123456, "role": "學生", "student_id": "S112002", "full_name": "李美華"},
     {"user_id": 3, "username": "parent1", "password_hash": _DEMO_PW_123456, "role": "家長", "student_id": "S112001", "full_name": "王大明 (小明家長)"},
     # S112002 尚未開啟家長預警授權 (DEMO_PRIVACY_SETTINGS)，用來示範「家長未授權時系統不會寄信」
     {"user_id": 9, "username": "parent2", "password_hash": _DEMO_PW_123456, "role": "家長", "student_id": "S112002", "full_name": "李建國 (美華家長)"},
-    {"user_id": 4, "username": "staff1", "password_hash": _DEMO_PW_123456, "role": "教職員", "student_id": None, "full_name": "周立威 (教務處職員)"},
+    {"user_id": 4, "username": "staff1", "password_hash": _DEMO_PW_123456, "role": "行政人員", "student_id": None, "full_name": "周立威 (教務處職員)"},
     {"user_id": 6, "username": "teacher1", "password_hash": _DEMO_PW_123456, "role": "老師", "student_id": None, "full_name": "彭賓鈺 老師", "dept_id": "CS", "dept_name": "資訊管理科（五專）", "advised_class": "資管五忠"},
     {"user_id": 5, "username": "admin", "password_hash": _DEMO_PW_ADMIN123, "role": "管理員", "student_id": None, "full_name": "系統超級管理員"},
     # 示範學號登入帳號 (密碼 123456，與 seed_data.py 一致)
@@ -728,14 +761,30 @@ DEMO_DEADLINES = [
      "start_date": "2026-12-21", "end_date": "2026-12-27", "applies_to_role": "學生", "applies_to_dept": None,
      "related_system_url": _CLASS_SYSTEM_URL, "status_badge": "依 115 學年度行事曆",
      "description": "下學期課程網路初選；加退選及重補修選課為 115-2 開學週 2/22-2/28。"},
-    {"deadline_id": 6, "title": "學分抵免申請", "category": "教務處註冊組", "semester_week": 1,
-     "start_date": "2026-09-14", "end_date": "2026-09-14", "applies_to_role": "學生", "applies_to_dept": None,
+    {"deadline_id": 6, "title": "115-2 學分抵免申請", "category": "教務處註冊組", "semester_week": 1,
+     "start_date": "2027-02-22", "end_date": "2027-02-22", "applies_to_role": "學生", "applies_to_dept": None,
      "related_system_url": _ACADEMIC_SYSTEM_URL, "status_badge": "依 115 學年度行事曆",
-     "description": "開學日 9/14 截止；115-2 為 2/22 截止。"},
-    {"deadline_id": 7, "title": "弱勢助學金、學產基金、台北市清寒午餐補助申請", "category": "學生事務處", "semester_week": 1,
-     "start_date": "2026-09-16", "end_date": "2026-10-01", "applies_to_role": "學生", "applies_to_dept": None,
+     "description": "下學期開學日 2/22 截止。"},
+    {"deadline_id": 7, "title": "學產基金、台北市清寒午餐補助申請", "category": "學生事務處", "semester_week": 1,
+     "start_date": "2027-02-23", "end_date": "2027-03-11", "applies_to_role": "學生", "applies_to_dept": None,
      "related_system_url": "", "status_badge": "依 115 學年度行事曆",
-     "description": "115 學年度申請期間。"},
+     "description": "115 學年度第 2 學期申請期間。"},
+    {"deadline_id": 8, "title": "115-1 期末考試", "category": "教務處", "semester_week": 18,
+     "start_date": "2027-01-09", "end_date": "2027-01-15", "applies_to_role": "學生", "applies_to_dept": None,
+     "related_system_url": _ACADEMIC_SYSTEM_URL, "status_badge": "依 115 學年度行事曆",
+     "description": "學期成績 1/13-1/25 上網登錄。"},
+    {"deadline_id": 9, "title": "115-2 網路加退選及重補修課程", "category": "教務處課程與教學組", "semester_week": 1,
+     "start_date": "2027-02-22", "end_date": "2027-02-28", "applies_to_role": "學生", "applies_to_dept": None,
+     "related_system_url": _CLASS_SYSTEM_URL, "status_badge": "依 115 學年度行事曆",
+     "description": "下學期開學週辦理；先修科目不及格需重修者請在這週選課。"},
+    {"deadline_id": 10, "title": "就學貸款申請、學雜費減免收件截止", "category": "學生事務處", "semester_week": 1,
+     "start_date": "2027-02-01", "end_date": "2027-02-23", "applies_to_role": "學生", "applies_to_dept": None,
+     "related_system_url": "", "status_badge": "依 115 學年度行事曆",
+     "description": "115-2 就學貸款與學雜費減免都在 2/23 截止。"},
+    {"deadline_id": 11, "title": "大學部申請本學期提前畢業", "category": "教務處註冊組", "semester_week": 1,
+     "start_date": "2027-02-22", "end_date": "2027-03-05", "applies_to_role": "學生", "applies_to_dept": None,
+     "related_system_url": _ACADEMIC_SYSTEM_URL, "status_badge": "依 115 學年度行事曆",
+     "description": "符合提前畢業資格者，於期限內向註冊組提出申請。"},
 ]
 
 # 學期校曆事項 (對應 academic_calendar 資料表，內容與 init_db.py 範例一致)
@@ -901,9 +950,12 @@ def serve_index():
     # 系統管理員導向系統管理員後台 (/admin)；行政人員直達行政人員後台 (/staff-admin)；宿舍行政人員維持前台宿舍審核頁面
     if session.get("role") in ('系統管理員', '管理員'):
         return redirect("/admin")
-    if session.get("role") in ('內容管理人員', '處室承辦', '科助') and not session.get("can_manage_dorm"):
+    if session.get("role") in DIRECT_STAFF_BACKEND_ROLES and not session.get("can_manage_dorm"):
         return redirect("/staff-admin")
-    return app.send_static_file("index.html")
+    response = app.make_response(app.send_static_file("index.html"))
+    # 不給瀏覽器快取這一頁：登出後按上一頁不該看到快取住的登入前畫面 (瀏覽器端另外有 pageshow/bfcache 偵測雙重防護)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 @app.route("/login")
 def serve_login():
@@ -958,13 +1010,22 @@ def serve_liff_notices():
         html = f.read()
     return html.replace("__LIFF_ID__", os.getenv("LINE_LIFF_ID_NOTICES", ""))
 
+@app.route("/liff/todo")
+def serve_liff_todo():
+    """LINE LIFF「待辦通知」頁面 (老師・行政人員專區)；LIFF ID 從環境變數注入，避免寫死在前端原始碼裡。"""
+    path = os.path.join(app.static_folder, "liff", "todo.html")
+    with open(path, encoding="utf-8") as f:
+        html = f.read()
+    return html.replace("__LIFF_ID__", os.getenv("LINE_LIFF_ID_TODO", ""))
+
 
 # ==========================================
 # 4. 身分認證與 Session 管理 API (/api/auth)
 # ==========================================
 
-# 登入防呆：同一個 IP 在 LOGIN_RATE_WINDOW_SECONDS 內連續失敗達 LOGIN_RATE_LIMIT 次就先擋著，
-# 不管帳號打對打錯都算一次失敗 (避免被拿來猜哪個帳號存在)；登入成功會清掉這個 IP 的失敗紀錄。
+# 登入防呆：同一個 IP「對同一個帳號」在 LOGIN_RATE_WINDOW_SECONDS 內連續失敗達 LOGIN_RATE_LIMIT 次就先擋著。
+# 用「IP＋帳號」當鍵：透過 ngrok 公開網址時所有人的 IP 都一樣，只看 IP 會讓一個人打錯就把全部人鎖住。
+# 帳號存不存在都一樣計次 (避免被拿來猜哪個帳號存在)；登入成功只清掉這組 IP＋帳號的失敗紀錄。
 LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW_SECONDS = 8, 300
 _login_rate_lock = threading.Lock()
 _login_failures = {}
@@ -987,15 +1048,14 @@ def _clear_login_failures(ip):
 
 @app.route("/api/auth/login", methods=["POST"])
 def auth_login():
-    ip = request.remote_addr or "unknown"
-    if _login_too_many(ip):
-        return jsonify({"status": "error", "message": "登入失敗次數過多，請 5 分鐘後再試"}), 429
-
     data = request.get_json(silent=True) or {}
     # 防呆：trim 頭尾空白、擋超長輸入 (例如貼錯整段文字)，帳號一律用小寫比對避免大小寫鎖死
     username = str(data.get("username", "")).strip()[:100]
     password = str(data.get("password", "")).strip()[:200]
     username_key = username.lower()
+    ip = f"{request.remote_addr or 'unknown'}|{username_key}"
+    if _login_too_many(ip):
+        return jsonify({"status": "error", "message": "這個帳號登入失敗次數過多，請 5 分鐘後再試"}), 429
 
     if not username or not password:
         return jsonify({"status": "error", "message": "請輸入帳號與密碼"}), 400
@@ -1009,7 +1069,7 @@ def auth_login():
             return False
         if str(stored_val) == str(input_val):
             return True
-        if str(stored_val) in ("12345678", "admin123") and str(input_val) in ("12345678", "admin123"):
+        if str(stored_val) in ("12345678", "admin123") and str(input_val) in ("123456", "12345678", "admin123"):
             return True
         try:
             if str(stored_val).startswith(("scrypt:", "pbkdf2:")):
@@ -1085,11 +1145,18 @@ def auth_login():
     if user_record:
         if user_record.get("is_active") is not None and int(user_record["is_active"]) == 0:
             return jsonify({"status": "error", "message": "此帳號已停用，請洽系統管理員"}), 403
+        role_for_check = "行政人員" if user_record.get("role") == "教職員" else user_record.get("role")
+        if role_for_check not in ADMIN_ROLES:
+            from campus.common import is_maintenance_mode, maintenance_message
+            if is_maintenance_mode():
+                return jsonify({"status": "error", "message": maintenance_message()}), 503
         _clear_login_failures(ip)
         session.clear()
         session.permanent = data.get("remember", True) is not False
         session["user_id"] = user_record["user_id"]
         session["username"] = user_record["username"]
+        if user_record.get("role") == "教職員":  # 舊帳號：教職員已併入行政人員
+            user_record["role"] = "行政人員"
         session["role"] = user_record["role"]
         session["is_active"] = user_record.get("is_active", 1)
         session["permissions"] = user_record.get("permissions")
@@ -1114,7 +1181,7 @@ def auth_login():
                 "can_manage_dorm": bool(session.get("can_manage_dorm")),
                 "workbench_url": (
                     "/admin" if user_record["role"] in ('系統管理員', '管理員')
-                    else ("/staff-admin" if (user_record["role"] in ('內容管理人員', '處室承辦', '科助') and not session.get("can_manage_dorm"))
+                    else ("/staff-admin" if (user_record["role"] in DIRECT_STAFF_BACKEND_ROLES and not session.get("can_manage_dorm"))
                           else "/")
                 ),
                 "full_name": user_record["full_name"],
@@ -1165,6 +1232,13 @@ def auth_me():
         }), 200
     return jsonify({"status": "success", "is_authenticated": False, "user": None}), 200
 
+# 跟 static/login.html 的 SCHOOL_OPTIONS 保持一致：就讀/畢業學校要從清單選，不能亂打
+VISITOR_SCHOOL_OPTIONS = (
+    "台北市立南港高中", "台北市立內湖高工", "台北市立瑞芳高工", "新北市立汐止高中", "新北市立秀峰高中",
+    "新北市立瑞芳高工", "新北市立基隆高中", "基隆市立安樂高中", "基隆市立八斗高中", "國立基隆商工",
+    "國立基隆高中", "新北市立淡水高中", "新北市立海山高中", "其他國高中職學校",
+)
+
 @app.route("/api/visitor/register", methods=["POST"])
 def register_visitor():
     """訪客/未來學生快速登記 (visitor_logs)，登記後以「訪客」身分進入系統"""
@@ -1179,9 +1253,14 @@ def register_visitor():
 
     if not vname or not phone or not school or not purpose:
         return jsonify({"status": "error", "message": "姓名、手機號碼、畢業學校與來訪目的為必填欄位！"}), 400
-    # 防呆：手機號碼至少要有 7 個數字 (容許 -、空白、+、() 等常見格式)，擋掉「abc」這類明顯打錯的輸入
-    if len(re.sub(r"\D", "", phone)) < 7:
-        return jsonify({"status": "error", "message": "手機號碼格式不正確，請確認後重新輸入"}), 400
+    # 防呆：手機號碼須為 09 開頭共 10 碼 (容許 -、空白等格式字元)，擋掉「abc」「09」這類明顯打錯或打太短的輸入
+    if not re.fullmatch(r"09\d{8}", re.sub(r"\D", "", phone)):
+        return jsonify({"status": "error", "message": "手機號碼格式不正確，請輸入 09 開頭共 10 碼的門號"}), 400
+    if school not in VISITOR_SCHOOL_OPTIONS:
+        return jsonify({"status": "error", "message": "請從清單選擇就讀/畢業學校"}), 400
+    from campus.common import is_maintenance_mode, maintenance_message
+    if is_maintenance_mode():
+        return jsonify({"status": "error", "message": maintenance_message()}), 503
 
     try:
         saved = db_execute(
@@ -1306,6 +1385,8 @@ def _deadline_visible_to_role(applies_to_role, viewer_role):
     if not applies_to_role or str(applies_to_role).strip().lower() == "all":
         return True
     allowed = [r.strip() for r in str(applies_to_role).split(",") if r.strip()]
+    if "教職員" in allowed:  # 教職員已併入行政人員
+        allowed.append("行政人員")
     return viewer_role in allowed
 
 def _compute_deadline_status(item, today):
@@ -1355,14 +1436,14 @@ def normalize_deadline_row(row):
     return item
 
 @app.route("/api/deadlines", methods=["GET", "POST"])
-@write_roles_required("管理員", "教職員")
+@write_roles_required("管理員", "行政人員")
 def manage_deadlines():
     if request.method == "GET":
         today = datetime.now().date()
         session_role = session.get("role")
         requested_role = request.args.get("role")
-        # 僅管理員/教職員可用 ?role= 預覽其他身分看到的內容；一般使用者一律只依自己登入的身分過濾
-        role = requested_role if (requested_role and session_role in ("管理員", "系統管理員", "教職員")) else session_role
+        # 僅管理員/行政人員可用 ?role= 預覽其他身分看到的內容；一般使用者一律只依自己登入的身分過濾
+        role = requested_role if (requested_role and session_role in STAFF_AND_ADMIN_ROLES) else session_role
 
         rows = fetch_db_rows("SELECT * FROM deadlines ORDER BY end_date ASC")
         rows = DEMO_DEADLINES if rows is None else [normalize_deadline_row(r) for r in rows]
@@ -1371,7 +1452,7 @@ def manage_deadlines():
         visible = [r for r in rows if _deadline_visible_to_role(r.get("applies_to_role"), role)]
         return jsonify({"status": "success", "data": [_compute_deadline_status(r, today) for r in visible]}), 200
 
-    if session.get("role") not in ("管理員", "系統管理員", "教職員"):
+    if session.get("role") not in STAFF_AND_ADMIN_ROLES:
         return jsonify({"status": "error", "message": "權限不足"}), 403
     data = request.get_json(silent=True) or {}
     title = str(data.get("title", "")).strip()
@@ -1392,7 +1473,7 @@ def manage_deadlines():
     dept = data.get("applies_to_dept") or None
     item = {
         "title": title,
-        "category": data.get("category", "課務組"),
+        "category": str(data.get("category") or "課務組").strip(),
         "semester_week": semester_week,
         "start_date": start_date,
         "end_date": end_date,
@@ -1400,7 +1481,7 @@ def manage_deadlines():
         "applies_to_dept": None if dept == "all" else dept,
         "related_system_url": data.get("related_system_url", ""),
         "description": data.get("description", ""),
-        "status_badge": "進行中"
+        "status_badge": str(data.get("status_badge") or "進行中").strip() or "進行中"
     }
     try:
         result = db_execute(
@@ -1417,6 +1498,76 @@ def manage_deadlines():
         DEMO_DEADLINES.append(item)
     write_audit_log("deadlines", item["deadline_id"], "新增", after=item)
     return jsonify({"status": "success", "message": "期限項目新增成功！", "data": _compute_deadline_status(item, datetime.now().date())}), 201
+
+
+@app.route("/api/deadlines/<int:deadline_id>", methods=["PUT", "DELETE"])
+@role_required("管理員", "行政人員")
+def update_or_delete_deadline(deadline_id):
+    global DEMO_DEADLINES
+    rows = fetch_db_rows("SELECT * FROM deadlines WHERE deadline_id = %s", (deadline_id,))
+    use_mysql = rows is not None
+    if use_mysql:
+        target = normalize_deadline_row(rows[0]) if rows else None
+    else:
+        target = next((d for d in DEMO_DEADLINES if d["deadline_id"] == deadline_id), None)
+    if not target:
+        return jsonify({"status": "error", "message": "找不到該期限項目"}), 404
+    before = dict(target)
+
+    if request.method == "DELETE":
+        try:
+            if use_mysql:
+                db_execute("DELETE FROM deadlines WHERE deadline_id = %s", (deadline_id,))
+            else:
+                DEMO_DEADLINES = [d for d in DEMO_DEADLINES if d["deadline_id"] != deadline_id]
+        except Exception as e:
+            return jsonify({"status": "error", "message": f"資料庫刪除失敗：{e}"}), 500
+        write_audit_log("deadlines", deadline_id, "刪除", before=before)
+        return jsonify({"status": "success", "message": "期限項目已刪除！"}), 200
+
+    data = request.get_json(silent=True) or {}
+    title = str(data.get("title", target.get("title", ""))).strip()
+    end_date = str(data.get("end_date", target.get("end_date", ""))).strip()
+    start_date = str(data.get("start_date") or target.get("start_date") or end_date).strip()
+    if not title or not end_date:
+        return jsonify({"status": "error", "message": "標題與截止日為必填"}), 400
+    try:
+        datetime.strptime(start_date, "%Y-%m-%d")
+        datetime.strptime(end_date, "%Y-%m-%d")
+        semester_week = int(data.get("semester_week", target.get("semester_week", 11)))
+    except (TypeError, ValueError):
+        return jsonify({"status": "error", "message": "日期格式須為 YYYY-MM-DD，週次須為數字"}), 400
+    if end_date < start_date:
+        start_date = end_date
+
+    dept = data.get("applies_to_dept", target.get("applies_to_dept")) or None
+    updated = {
+        "title": title,
+        "category": str(data.get("category", target.get("category", "課務組"))).strip() or "課務組",
+        "semester_week": semester_week,
+        "start_date": start_date,
+        "end_date": end_date,
+        "applies_to_role": data.get("applies_to_role", target.get("applies_to_role", "all")),
+        "applies_to_dept": None if dept == "all" else dept,
+        "related_system_url": data.get("related_system_url", target.get("related_system_url", "")),
+        "description": data.get("description", target.get("description", "")),
+        "status_badge": str(data.get("status_badge", target.get("status_badge", "進行中"))).strip() or "進行中",
+    }
+    try:
+        if use_mysql:
+            db_execute(
+                "UPDATE deadlines SET title=%s, category=%s, semester_week=%s, start_date=%s, end_date=%s, "
+                "applies_to_role=%s, applies_to_dept=%s, related_system_url=%s, description=%s, status_badge=%s "
+                "WHERE deadline_id=%s",
+                (*updated.values(), deadline_id)
+            )
+        else:
+            target.update(updated)
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"資料庫更新失敗：{e}"}), 500
+    after = {"deadline_id": deadline_id, **updated}
+    write_audit_log("deadlines", deadline_id, "修改", before=before, after=after)
+    return jsonify({"status": "success", "message": "期限項目已更新！", "data": _compute_deadline_status(after, datetime.now().date())}), 200
 
 # ---------- 學期校曆事項 (academic_calendar) ----------
 
@@ -1507,7 +1658,7 @@ def get_calendar_now():
     }), 200
 
 @app.route("/api/academic-calendar", methods=["GET", "POST"])
-@write_roles_required("管理員", "教職員")
+@write_roles_required("管理員", "行政人員")
 def manage_academic_calendar():
     if request.method == "GET":
         return jsonify({"status": "success", "data": fetch_calendar_events()}), 200
@@ -1540,7 +1691,7 @@ def manage_academic_calendar():
     return jsonify({"status": "success", "message": "校曆事項新增成功！", "data": item}), 201
 
 @app.route("/api/academic-calendar/<int:event_id>", methods=["PUT", "DELETE"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def update_or_delete_academic_calendar(event_id):
     item = None
     if request.method == "PUT":
@@ -1688,7 +1839,7 @@ def load_unmatched_queries():
     return rows
 
 # 【功能：首頁快速搜尋】先把口語換成正式名稱 (同義詞)，再依關鍵字/名稱/分類/內文命中給分，取最高分的規章
-# (原「AI 智慧校規」頁面已併入「申請問題小幫手」；這支 API 現由首頁快速搜尋 home-portal.js 使用)
+# (原「AI 智慧校規」頁面已併入「智慧搜尋」；這支 API 現由首頁快速搜尋 home-portal.js 使用)
 @app.route("/api/search", methods=["POST"])
 def search_knowledge():
     data = request.get_json(silent=True) or {}
@@ -1840,7 +1991,7 @@ def submit_search_feedback():
     return jsonify({"status": "success", "message": "感謝您的評價與回饋！這將幫助系統更加完善。"}), 201
 
 @app.route("/api/admin/missed-queries", methods=["GET"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def get_missed_queries():
     """學生找不到的問題：查無結果的關鍵字 + 被按 👎 的查詢，依總次數排序"""
     unmatched = fetch_db_rows("SELECT query, COUNT(*) AS cnt, MAX(created_at) AS last_at FROM search_logs WHERE matched = 0 GROUP BY query")
@@ -1872,7 +2023,7 @@ def get_missed_queries():
     return jsonify({"status": "success", "data": items}), 200
 
 @app.route("/api/admin/search-stats", methods=["GET"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def get_search_stats():
     """本週 (週一 00:00 起) 搜尋次數與未命中率"""
     now = datetime.now()
@@ -1897,13 +2048,13 @@ def get_search_stats():
     }), 200
 
 @app.route("/api/admin/unmatched-queries", methods=["GET"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def get_unmatched_queries():
     """後台查看學生搜了但找不到的關鍵字 (功能 4)"""
     return jsonify({"status": "success", "data": load_unmatched_queries()}), 200
 
 @app.route("/api/admin/unmatched-queries/convert-synonym", methods=["POST"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def convert_unmatched_to_synonym():
     """管理員一鍵將未命中關鍵字轉為同義詞 (功能 4 閉環)"""
     data = request.get_json(silent=True) or {}
@@ -1911,7 +2062,8 @@ def convert_unmatched_to_synonym():
     official_term = str(data.get("official_term", "")).strip()
     try:
         query_id = int(data.get("query_id")) if data.get("query_id") not in (None, "") else None
-        category_id = int(data.get("category_id", 1))
+        raw_cat = data.get("category_id")
+        category_id = int(raw_cat) if raw_cat not in (None, "") else 1
     except (TypeError, ValueError):
         return jsonify({"status": "error", "message": "query_id 與分類必須是數字"}), 400
 
@@ -1937,7 +2089,7 @@ def convert_unmatched_to_synonym():
     return jsonify({"status": "success", "message": f"成功將「{user_keyword}」轉換為同義詞「{official_term}」！詞庫已即時更新。"}), 200
 
 @app.route("/api/admin/audit-logs", methods=["GET"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def get_audit_logs():
     """後台修改紀錄：誰在何時新增/修改/刪除了規章、同義詞、期限、申辦流程、連結 (R5)"""
     rows = fetch_db_rows("SELECT * FROM audit_logs ORDER BY changed_at DESC, log_id DESC LIMIT 200")
@@ -1986,7 +2138,7 @@ def _visitor_days():
         return 30
 
 @app.route("/api/admin/visitor-logs", methods=["GET"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def get_visitor_logs():
     """訪客登記紀錄與統計 (來訪目的、感興趣科系、每日人數)，供招生與公關參考"""
     days = _visitor_days()
@@ -2010,7 +2162,7 @@ def get_visitor_logs():
     }), 200
 
 @app.route("/api/admin/visitor-logs/export.csv", methods=["GET"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def export_visitor_logs():
     days = _visitor_days()
     rows = load_visitor_logs(days)
@@ -2025,7 +2177,7 @@ def export_visitor_logs():
                     headers={"Content-Disposition": f"attachment; filename=visitor_logs_{datetime.now():%Y%m%d}.csv"})
 
 @app.route("/api/admin/search-feedback/stats", methods=["GET"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def get_search_feedback_stats():
     """後台搜尋滿意度統計 (功能 4)"""
     feedbacks = fetch_db_rows("SELECT * FROM search_feedback")
@@ -2129,7 +2281,8 @@ def check_courses_prerequisites():
     if request.method == "POST":
         mode = "manual"
         data = request.get_json(silent=True) or {}
-        passed_ids = {str(cid) for cid in data.get("passed_course_ids", [])}
+        raw_ids = data.get("passed_course_ids")
+        passed_ids = {str(cid) for cid in raw_ids} if isinstance(raw_ids, list) else set()
     else:
         student_id = current_student_id()
         if not student_id:
@@ -2290,9 +2443,18 @@ def graduation_audit():
         return jsonify({"status": "success", "available": False}), 200
 
     course_by_id = {c["course_id"]: c for c in load_course_map()}
+    credit_history = load_student_credits(student_id)
+    # 這門課在更早的學期被當過，後來這筆才過的話算補修 (用來在修課紀錄後面標「補修」)
+    earliest_fail_semester = {}
+    for r in credit_history:
+        if not r["is_passed"]:
+            cid = r["course_id"]
+            if cid not in earliest_fail_semester or r["semester"] < earliest_fail_semester[cid]:
+                earliest_fail_semester[cid] = r["semester"]
     passed = [{"course_name": course_by_id[r["course_id"]]["course_name"], "credits": course_by_id[r["course_id"]]["credits"],
-               "semester": r["semester"]}
-              for r in load_student_credits(student_id) if r["is_passed"] and r["course_id"] in course_by_id]
+               "semester": r["semester"],
+               "is_retake": r["course_id"] in earliest_fail_semester and earliest_fail_semester[r["course_id"]] < r["semester"]}
+              for r in credit_history if r["is_passed"] and r["course_id"] in course_by_id]
     current = [c["course_name"] for c in get_dashboard_source().list_schedule(stu["class_name"], student_id)]
     term = current_academic_term(datetime.now().date())
     result = audit_curriculum(curriculum, passed, current, f"{term['academic_year']}-{term['semester']}")
@@ -2376,7 +2538,7 @@ def _resolve_graduation_target_student(role, session_student_id, requested_id):
         if requested_id and requested_id != session_student_id:
             return None, ("無權查詢非本人子女之學生資料", 403)
         return session_student_id, None
-    if role in ("教職員", "管理員", "系統管理員", "老師"):
+    if role in TEACHER_AND_STAFF_ROLES:
         if not requested_id:
             return None, ("請提供欲查詢之學號 (student_id)", 400)
         return requested_id, None
@@ -2558,7 +2720,7 @@ def _get_class_student_ids(class_name):
     return [s["student_id"] for s in DEMO_STUDENTS if s["class_name"] == class_name]
 
 @app.route("/api/teacher/class-summary", methods=["GET"])
-@role_required("老師", "教職員", "管理員")
+@role_required("老師", "行政人員", "管理員")
 def teacher_class_summary():
     """導師班級總表：老師只能看自己帶的班，教職員/管理員可用 ?class_name= 指定班級"""
     class_name = request.args.get("class_name") or session.get("advised_class")
@@ -2592,7 +2754,7 @@ def _list_class_names():
     return sorted({s["class_name"] for s in DEMO_STUDENTS if s.get("class_name")})
 
 @app.route("/api/teacher/class-attendance", methods=["GET"])
-@role_required("老師", "教職員", "管理員")
+@role_required("老師", "行政人員", "管理員")
 def teacher_class_attendance():
     """班級出缺勤一覽 (T13)：班導只能看自己的導師班；教職員/管理員可用 ?class_name= 指定班級
     每位學生：曠課 / 遲到 / 病假次數、扣考風險 (ok / warning / banned)、快扣考的科目、近 7 天曠課、最近一次紀錄"""
@@ -2650,7 +2812,7 @@ def teacher_class_attendance():
     }), 200
 
 @app.route("/api/teacher/class-overview", methods=["GET"])
-@role_required("老師", "教職員", "管理員")
+@role_required("老師", "行政人員", "管理員")
 def teacher_class_overview():
     """我的導師班總覽 (T16)：每位學生的出缺勤、學業預警、導生關懷一次看完
     班導只能看自己的導師班；教職員/管理員可用 ?class_name= 切換
@@ -2719,7 +2881,7 @@ def _student_parent_phone(student_id):
     return (stu or {}).get("parent_phone") or ""
 
 @app.route("/api/teacher/student-profile", methods=["GET"])
-@role_required("老師", "教職員", "管理員")
+@role_required("老師", "行政人員", "管理員")
 def teacher_student_profile():
     """學生個人總覽 (T17)：班導找學生談話前一頁看完一位學生的
     基本資料、出缺勤、學業預警、畢業門檻、請假紀錄、證照與競賽、獎懲與幹部、導生關懷紀錄
@@ -3006,8 +3168,8 @@ def manage_emergency_contact():
         phone = str(data.get("parent_phone", "")).strip()[:30]
         if not phone:
             return jsonify({"status": "error", "message": "請輸入聯絡電話"}), 400
-        # 防呆：至少要有 7 個數字 (容許 -、空白、+、() 等常見格式)，理由同訪客登記的手機號碼檢查
-        if len(re.sub(r"\D", "", phone)) < 7:
+        # 防呆：只能有數字和 -、空白、+、() 這些常見符號 (擋英文字)，而且至少要有 7 個數字
+        if not re.fullmatch(r"[0-9+\-\s()#]+", phone) or len(re.sub(r"\D", "", phone)) < 7:
             return jsonify({"status": "error", "message": "聯絡電話格式不正確，請確認後重新輸入"}), 400
         saved = db_execute("UPDATE students SET parent_phone = %s WHERE student_id = %s", (phone, student_id))
         if saved is None:
@@ -3096,7 +3258,7 @@ def get_student_early_warning():
     role = session.get("role")
     if role in ("學生", "家長"):
         student_id = session.get("student_id")
-    elif role in ("老師", "教職員", "管理員", "系統管理員"):
+    elif role in TEACHER_AND_STAFF_ROLES:
         student_id = (request.args.get("student_id") or "").strip().upper()
         if not student_id:
             return jsonify({"status": "error", "message": "請提供學號 (student_id)"}), 400
@@ -3147,28 +3309,36 @@ def get_student_early_warning():
 # 11. 同義詞與行政申辦流程 API (功能 7)
 # ==========================================
 
+def load_knowledge_categories():
+    """知識庫主分類：有連 MySQL 時讀 knowledge_categories，離線時回退 DEMO_CATEGORIES"""
+    rows = fetch_db_rows("SELECT * FROM knowledge_categories ORDER BY sort_order ASC, category_id ASC")
+    return rows if rows is not None else DEMO_CATEGORIES
+
 @app.route("/api/categories", methods=["GET"])
 def get_categories():
-    return jsonify({"status": "success", "data": DEMO_CATEGORIES}), 200
+    return jsonify({"status": "success", "data": load_knowledge_categories()}), 200
 
 @app.route("/api/checklists", methods=["GET", "POST"])
-@write_roles_required("管理員", "教職員")
+@write_roles_required("管理員", "行政人員")
 def manage_checklists():
     if request.method == "GET":
         return jsonify({"status": "success", "data": load_checklists()}), 200
 
-    if session.get("role") not in ("管理員", "系統管理員", "教職員"):
+    if session.get("role") not in STAFF_AND_ADMIN_ROLES:
         return jsonify({"status": "error", "message": "權限不足"}), 403
     data = request.get_json(silent=True) or {}
     try:
         category_id = int(data.get("category_id", 1))
     except (TypeError, ValueError):
         return jsonify({"status": "error", "message": "類別 ID 格式錯誤"}), 400
+    raw_steps = data.get("steps_json") if data.get("steps_json") is not None else data.get("steps", [])
+    if isinstance(raw_steps, str):
+        raw_steps = [s.strip() for s in raw_steps.splitlines() if s.strip()]
     item = {
         "category_id": category_id,
         "category_name": data.get("category_name", "課務組"),
         "business_name": str(data.get("business_name", "")).strip(),
-        "steps_json": data.get("steps_json", []),
+        "steps_json": raw_steps if isinstance(raw_steps, list) else [],
         "required_docs": data.get("required_docs", ""),
         "office_hours": data.get("office_hours", "週一至週五 08:30 - 17:00"),
         "office_location": data.get("office_location", "行政大樓 2 樓"),
@@ -3200,6 +3370,83 @@ def manage_checklists():
     write_audit_log("checklist_items", item["item_id"], "新增", after=item)
     return jsonify({"status": "success", "message": "申辦指引流程新增成功！", "data": item}), 201
 
+
+@app.route("/api/checklists/<int:item_id>", methods=["PUT", "DELETE"])
+@role_required("管理員", "行政人員")
+def update_or_delete_checklist(item_id):
+    global DEMO_CHECKLISTS
+    rows = fetch_db_rows("SELECT * FROM checklist_items WHERE item_id = %s", (item_id,))
+    use_mysql = rows is not None
+    if use_mysql:
+        target = dict(rows[0]) if rows else None
+    else:
+        target = next((c for c in DEMO_CHECKLISTS if c["item_id"] == item_id), None)
+    if not target:
+        return jsonify({"status": "error", "message": "找不到該申辦項目"}), 404
+    before = dict(target)
+
+    if request.method == "DELETE":
+        try:
+            if use_mysql:
+                db_execute("DELETE FROM checklist_items WHERE item_id = %s", (item_id,))
+            else:
+                DEMO_CHECKLISTS = [c for c in DEMO_CHECKLISTS if c["item_id"] != item_id]
+        except Exception as e:
+            return jsonify({"status": "error", "message": f"資料庫刪除失敗：{e}"}), 500
+        write_audit_log("checklist_items", item_id, "刪除", before=before)
+        return jsonify({"status": "success", "message": "申辦項目已刪除！"}), 200
+
+    data = request.get_json(silent=True) or {}
+    try:
+        category_id = int(data.get("category_id", target.get("category_id", 1)))
+    except (TypeError, ValueError):
+        return jsonify({"status": "error", "message": "類別 ID 格式錯誤"}), 400
+    existing_steps = target.get("steps_json", [])
+    if isinstance(existing_steps, str):
+        try:
+            existing_steps = json.loads(existing_steps)
+        except Exception:
+            existing_steps = [existing_steps] if existing_steps else []
+    raw_steps = data.get("steps_json") if data.get("steps_json") is not None else data.get("steps", existing_steps)
+    if isinstance(raw_steps, str):
+        raw_steps = [s.strip() for s in raw_steps.splitlines() if s.strip()]
+    updated = {
+        "category_id": category_id,
+        "category_name": str(data.get("category_name", target.get("category_name", "課務組"))).strip() or "課務組",
+        "business_name": str(data.get("business_name", target.get("business_name", ""))).strip(),
+        "steps_json": raw_steps if isinstance(raw_steps, list) else [],
+        "required_docs": data.get("required_docs", target.get("required_docs", "")),
+        "office_hours": data.get("office_hours", target.get("office_hours", "週一至週五 08:30 - 17:00")),
+        "office_location": data.get("office_location", target.get("office_location", "行政大樓 2 樓")),
+        "contact_phone": data.get("contact_phone", target.get("contact_phone", "02-2632-1181")),
+        "form_download_url": data.get("form_download_url", target.get("form_download_url", "")),
+        "system_url": data.get("system_url", target.get("system_url", "")),
+        "deadline_week_info": data.get("deadline_week_info", target.get("deadline_week_info", "")),
+        "related_kb_id": data.get("related_kb_id", target.get("related_kb_id")),
+        "audience": data.get("audience", target.get("audience", "學生")),
+    }
+    if not updated["business_name"]:
+        return jsonify({"status": "error", "message": "申辦項目名稱為必填"}), 400
+    try:
+        if use_mysql:
+            db_execute(
+                "UPDATE checklist_items SET category_id=%s, category_name=%s, business_name=%s, steps_json=%s, "
+                "required_docs=%s, office_hours=%s, office_location=%s, contact_phone=%s, form_download_url=%s, "
+                "system_url=%s, deadline_week_info=%s, related_kb_id=%s, audience=%s WHERE item_id=%s",
+                (updated["category_id"], updated["category_name"], updated["business_name"],
+                 json.dumps(updated["steps_json"], ensure_ascii=False), updated["required_docs"],
+                 updated["office_hours"], updated["office_location"], updated["contact_phone"],
+                 updated["form_download_url"], updated["system_url"], updated["deadline_week_info"],
+                 updated["related_kb_id"], updated["audience"], item_id)
+            )
+        else:
+            target.update(updated)
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"資料庫更新失敗：{e}"}), 500
+    after = {"item_id": item_id, **updated}
+    write_audit_log("checklist_items", item_id, "修改", before=before, after=after)
+    return jsonify({"status": "success", "message": "申辦項目已更新！", "data": after}), 200
+
 def load_synonyms():
     """同義詞：有連 MySQL 時讀 synonym_dictionary，離線時回退 DEMO_SYNONYMS"""
     rows = fetch_db_rows("SELECT * FROM synonym_dictionary ORDER BY synonym_id ASC")
@@ -3221,12 +3468,12 @@ def add_synonym(user_keyword, official_term, category_id):
     return item
 
 @app.route("/api/synonyms", methods=["GET", "POST"])
-@write_roles_required("管理員", "教職員")
+@write_roles_required("管理員", "行政人員")
 def manage_synonyms():
     if request.method == "GET":
         return jsonify({"status": "success", "data": load_synonyms()}), 200
 
-    if session.get("role") not in ("管理員", "系統管理員", "教職員"):
+    if session.get("role") not in STAFF_AND_ADMIN_ROLES:
         return jsonify({"status": "error", "message": "權限不足"}), 403
     data = request.get_json(silent=True) or {}
     uk = str(data.get("user_keyword", "")).strip()
@@ -3244,7 +3491,7 @@ def manage_synonyms():
     return jsonify({"status": "success", "message": "同義詞新增成功！", "id": item["synonym_id"]}), 201
 
 @app.route("/api/synonyms/<int:synonym_id>", methods=["DELETE"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def delete_synonym(synonym_id):
     global DEMO_SYNONYMS
     target = next((s for s in load_synonyms() if s["synonym_id"] == synonym_id), None)
@@ -3278,7 +3525,7 @@ def parse_rule_payload(data, current=None):
         page = int(data.get("page", current.get("page", 1)) or 1)
     except (TypeError, ValueError):
         return None, "分類與頁碼必須是數字"
-    category = next((c for c in DEMO_CATEGORIES if c["category_id"] == category_id), None)
+    category = next((c for c in load_knowledge_categories() if c["category_id"] == category_id), None)
     if not category:
         return None, "分類不存在"
     item = {
@@ -3299,12 +3546,12 @@ def parse_rule_payload(data, current=None):
 RULE_DB_COLUMNS = ("category_id", "subcategory", "keyword", "official_term", "content", "doc_name", "page", "url")
 
 @app.route("/api/rules", methods=["GET", "POST"])
-@write_roles_required("管理員", "教職員")
+@write_roles_required("管理員", "行政人員")
 def manage_rules():
     if request.method == "GET":
         return jsonify({"status": "success", "data": load_rules()}), 200
 
-    if session.get("role") not in ("管理員", "系統管理員", "教職員"):
+    if session.get("role") not in STAFF_AND_ADMIN_ROLES:
         return jsonify({"status": "error", "message": "權限不足"}), 403
     item, error = parse_rule_payload(request.get_json(silent=True) or {})
     if error:
@@ -3326,7 +3573,7 @@ def manage_rules():
     return jsonify({"status": "success", "message": "校規條文新增成功！", "data": item}), 201
 
 @app.route("/api/rules/<int:rule_id>", methods=["PUT", "DELETE"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def update_or_delete_rule(rule_id):
     global DEMO_KNOWLEDGE_BASE
     target = next((r for r in load_rules() if r["id"] == rule_id), None)
@@ -3403,12 +3650,69 @@ def parse_link_payload(data, categories):
         "todo": str(data.get("todo", "")).strip()
     }, None
 
+# 校方「線上系統」清單 (db_migrations 匯入的 online_systems 表，33 個) 併進「常用系統」，
+# 兩邊網址相同的只留 links.json 那筆 (那邊有手寫說明)；連不到 MySQL 時改讀同一份匯入資料，示範模式也看得到。
+# 這些是唯讀的：id 從 OFFICIAL_LINK_ID_BASE 起跳，後台編輯/刪除只針對 links.json。
+OFFICIAL_LINK_ID_BASE = 10000
+OFFICIAL_SYSTEMS_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "db_migrations", "data", "0002_campus_data.json")
+
+
+def _official_link_category(row):
+    text = f"{row.get('name', '')} {row.get('office', '')} {row.get('purpose', '')} {row.get('description', '')}"
+    for words, key in ((("新生",), "freshman"), (("宿舍", "住宿"), "dorm"), (("實習", "證照", "證書", "工讀", "競賽"), "career"),
+                       (("會計", "付款", "學雜費", "減免", "助學"), "finance"), (("請假", "學務", "遺失", "報修", "總務", "勞作", "服務學習", "班會"), "life")):
+        if any(w in text for w in words):
+            return key
+    return "study"
+
+
+def _link_key(url):
+    return re.sub(r"^https?://", "", str(url or "").strip().lower()).rstrip("/")
+
+
+def load_official_systems():
+    rows = None
+    conn = get_db_connection()
+    if conn:
+        try:
+            cursor = conn.cursor(dictionary=True)
+            cursor.execute("SELECT id, name, office, purpose, description, url FROM online_systems ORDER BY id")
+            rows = cursor.fetchall()
+        except Exception:
+            rows = None  # 還沒套用 db_migrations 的資料庫沒有這張表
+        finally:
+            conn.close()
+    if rows is None:
+        try:
+            with open(OFFICIAL_SYSTEMS_JSON, encoding="utf-8") as f:
+                rows = [{"id": i, **r} for i, r in enumerate(json.load(f).get("online_systems", []), start=1)]
+        except (OSError, ValueError):
+            rows = []
+    return rows
+
+
+def merged_quick_links(data):
+    seen = {_link_key(l.get("url")) for l in data["links"]}
+    merged = list(data["links"])
+    for row in load_official_systems():
+        key = _link_key(row.get("url"))
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        desc = " · ".join(v for v in (row.get("office"), row.get("purpose"), row.get("description")) if v)
+        merged.append({"id": OFFICIAL_LINK_ID_BASE + int(row["id"]), "category": _official_link_category(row), "title": row["name"],
+                       "description": desc, "url": row["url"], "group": "", "official": True})
+    return merged
+
+
 @app.route("/api/links", methods=["GET", "POST"])
-@write_roles_required("管理員", "教職員")
+@write_roles_required("管理員", "行政人員")
 def manage_quick_links():
     if request.method == "GET":
         data = load_quick_links()
-        return jsonify({"status": "success", "categories": data["categories"], "data": data["links"]}), 200
+        # ?with_systems=1：學生「常用系統」與首頁搜尋用，多併入校方線上系統清單；後台編輯頁不帶，只看得到可以改的 links.json
+        links = merged_quick_links(data) if request.args.get("with_systems") == "1" else data["links"]
+        return jsonify({"status": "success", "categories": data["categories"], "data": links}), 200
     with links_lock:
         data = load_quick_links()
         item, error = parse_link_payload(request.get_json(silent=True) or {}, data["categories"])
@@ -3421,7 +3725,7 @@ def manage_quick_links():
     return jsonify({"status": "success", "message": "連結新增成功！", "data": item}), 201
 
 @app.route("/api/links/<int:link_id>", methods=["PUT", "DELETE"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def update_or_delete_quick_link(link_id):
     with links_lock:
         data = load_quick_links()
@@ -3732,7 +4036,7 @@ def _notify_once(mailer, sid, addr, all_ref_keys, notify_type, recipient_role, s
     return 1
 
 @app.route("/api/admin/notify/scholarship-warning", methods=["POST"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def notify_scholarship_and_warning():
     """一鍵比對全校學生目前『符合資格的獎助學金』與『學業預警』，寄信給學生本人；
     家長只有在該學生開啟「家長預警授權」時才會一併收到，且信件內容不含成績等個資，只請登入查看。"""
@@ -3827,7 +4131,7 @@ def manage_certificates():
             if requested_id and requested_id != session_student_id:
                 return jsonify({"status": "error", "message": "無權查詢非本人子女之證照資料"}), 403
             target_student_id = session_student_id
-        elif role in ("教職員", "管理員", "系統管理員", "老師"):
+        elif role in TEACHER_AND_STAFF_ROLES:
             target_student_id = requested_id
             if not target_student_id:
                 return jsonify({"status": "error", "message": "請提供欲查詢之學號 (student_id)"}), 400
@@ -3884,15 +4188,22 @@ def manage_certificates():
     if not cert_name or not issue_date:
         return jsonify({"status": "error", "message": "證照名稱與取得日期為必填"}), 400
 
+    date_err = past_date_error(issue_date, "取得日期")
+    if date_err:
+        return jsonify({"status": "error", "message": date_err}), 400
     try:
         theory_score = float(raw_theory) if raw_theory not in (None, "") else None
         practical_score = float(raw_practical) if raw_practical not in (None, "") else None
     except (TypeError, ValueError):
         return jsonify({"status": "error", "message": "成績須為數字"}), 400
+    if any(v is not None and not (0 <= v <= 100) for v in (theory_score, practical_score)):
+        return jsonify({"status": "error", "message": "學科／術科成績須在 0～100 分之間"}), 400
 
     # 處理上傳檔案 (PDF 檔或照片圖檔)
     file_obj = request.files.get("file") or request.files.get("cert_file")
     file_path, file_name, file_type = save_uploaded_file(file_obj, prefix="cert") if file_obj else (None, None, None)
+    if file_obj and file_obj.filename and not file_path:
+        return jsonify({"status": "error", "message": "附件只收真的 PDF、JPG、PNG、WEBP 檔"}), 400
 
     conn = get_db_connection()
     new_id = None
@@ -4000,7 +4311,7 @@ def manage_competitions():
             if requested_id and requested_id != session_student_id:
                 return jsonify({"status": "error", "message": "無權查詢非本人子女之比賽獲獎資料"}), 403
             target_student_id = session_student_id
-        elif role in ("教職員", "管理員", "系統管理員", "老師"):
+        elif role in TEACHER_AND_STAFF_ROLES:
             target_student_id = requested_id
             if not target_student_id:
                 return jsonify({"status": "error", "message": "請提供欲查詢之學號 (student_id)"}), 400
@@ -4048,9 +4359,15 @@ def manage_competitions():
     if not competition_name or not award_title or not award_date:
         return jsonify({"status": "error", "message": "比賽名稱、獲獎獎項與得獎日期為必填"}), 400
 
+    date_err = past_date_error(award_date, "得獎日期")
+    if date_err:
+        return jsonify({"status": "error", "message": date_err}), 400
+
     # 處理上傳檔案 (PDF 獎狀或照片圖檔)
     file_obj = request.files.get("file") or request.files.get("award_file")
     file_path, file_name, file_type = save_uploaded_file(file_obj, prefix="award") if file_obj else (None, None, None)
+    if file_obj and file_obj.filename and not file_path:
+        return jsonify({"status": "error", "message": "附件只收真的 PDF、JPG、PNG、WEBP 檔"}), 400
 
     conn = get_db_connection()
     new_id = None
@@ -4183,7 +4500,7 @@ def get_school_calendar():
     }), 200
 
 @app.route("/api/admin/school-calendar/sync", methods=["POST"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def sync_school_calendar():
     """重新從教務處網站抓取最新學年度行事曆 PDF"""
     try:
@@ -4281,7 +4598,7 @@ def get_my_attendance():
     }), 200
 
 @app.route("/api/admin/attendance", methods=["GET", "POST"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def manage_attendance_records():
     source = get_attendance_source()
     if request.method == "GET":
@@ -4353,7 +4670,7 @@ def notify_new_absence(source, record):
         return False
 
 @app.route("/api/admin/attendance/notify", methods=["POST"])
-@role_required("管理員", "教職員")
+@role_required("管理員", "行政人員")
 def notify_attendance_now():
     """立即寄出所有未通知紀錄的通知信 (未設定 SMTP 時印在終端機)"""
     result = send_pending_notifications(get_attendance_source())
@@ -4384,7 +4701,11 @@ DEMO_DASHBOARD_SOURCE = MemoryDashboardSource(
 def get_dashboard_source():
     """資料來源切換點：MySQL 可用且已建表時讀資料庫，否則使用記憶體示範資料"""
     source = MySQLDashboardSource(get_db_connection)
-    return source if source.is_available() else DEMO_DASHBOARD_SOURCE
+    source = source if source.is_available() else DEMO_DASHBOARD_SOURCE
+    # 校方目前未提供正式串接；僅本人顯示已人工核對的 1151 學期快照。
+    if session.get("role") == "學生" and session.get("student_id") == "111534117":
+        return PersonalScheduleSnapshotSource(source)
+    return source
 
 # ---------- Moodle 數位學習平台串接 (作業與繳交狀態) ----------
 #   學生輸入 Moodle 帳密 → 換成權杖後只存權杖；儀表板開啟時同步 (moodle_sync/assignments.py 有 3 分鐘快取)
@@ -4471,6 +4792,25 @@ def get_student_dashboard():
     class_name = student_class_name(student_id)
     data = build_dashboard(source, class_name, student_id, now)
     data["moodle"] = moodle
+    # 請假逐級審核進度：待審核的才需要顯示目前卡在哪一關、總共幾關
+    for r in data["leave"]["items"]:
+        stages = leave_approval_stages(leave_days(r))
+        r["approval_stage"] = min(r.get("approval_stage", 1), len(stages))
+        r["total_stages"] = len(stages)
+        r["stage_label"] = stages[r["approval_stage"] - 1][0]
+    # 學生本人可查看從校方請假畫面手動匯入的歷史快照；不作為本平台請假審核資料。
+    data["external_leave_snapshot"] = []
+    if session.get("role") == "學生":
+        snapshot_rows = fetch_db_rows(
+            "SELECT external_id, leave_type, start_date, end_date, status, captured_on "
+            "FROM external_leave_snapshots WHERE student_id = %s ORDER BY start_date DESC",
+            (student_id,)
+        )
+        if snapshot_rows:
+            data["external_leave_snapshot"] = [
+                {**r, "start_date": str(r["start_date"]), "end_date": str(r["end_date"]),
+                 "captured_on": str(r["captured_on"])} for r in snapshot_rows
+            ]
 
     attendance = summarize_attendance(get_attendance_source().list_records(student_id), course_weekly_hours(), course_semester_hours(), current_attendance_semester())
     data["attendance"] = {
@@ -4504,11 +4844,34 @@ def mark_announcement_read(announcement_id):
 #      老師只能審核自己導師班學生的假單；教職員/管理員可審核全校
 # ==========================================
 
-LEAVE_TYPES = ("病假", "事假", "公假", "喪假", "生理假")
+LEAVE_TYPES = ("病假", "事假", "公假", "公假疫苗", "喪假", "生理假", "心理假", "住院", "產假", "婚假", "朝會未到", "其他")
 LEAVE_REVIEW_RESULTS = ("已核准", "已退回")
-LEAVE_REVIEW_ROLES = ("老師", "教職員", "管理員", "系統管理員")
+LEAVE_REVIEW_ROLES = tuple(TEACHER_AND_STAFF_ROLES)
 LEAVE_NOTIFY_SUBJECT = "【康寧大學】請假審核結果通知"
 LEAVE_NOTIFY_BODY = "您的請假申請已有審核結果，請登入系統查看"
+
+# 審核只分兩關：老師(導師，第1級) → 行政人員等辦公室身分(第2級)，不分假別、不分天數，最高就是這兩關，
+# 不會再往上送到管理員/系統管理員這些身分 (他們不參與這個審核流程，但身分上仍可直接核准/退回代替任一關的結果)。
+# 身分層級不是只能剛好符合，較高層級可以直接核准/退回較低層級就該結案的假單 (視為最終決定、不用逐關排隊)。
+LEAVE_APPROVAL_STAGES = (
+    ("老師", {"老師"}),
+    ("行政人員", OFFICE_STAFF_ROLES),
+)
+LEAVE_ROLE_RANK = {"老師": 1, "管理員": 2, "系統管理員": 2, **{r: 2 for r in OFFICE_STAFF_ROLES}}
+
+def leave_approval_stages(days):
+    """回傳這張假單依天數需要依序審核的關卡 (顯示名稱, 身分集合) 清單；不分假別、天數，最高就是 2 關"""
+    if days >= 2:
+        return LEAVE_APPROVAL_STAGES
+    return LEAVE_APPROVAL_STAGES[:1]
+
+def leave_role_rank(role):
+    return LEAVE_ROLE_RANK.get(role, 0)
+
+def leave_days(record):
+    start = datetime.strptime(record["start_date"], "%Y-%m-%d").date()
+    end = datetime.strptime(record["end_date"], "%Y-%m-%d").date()
+    return (end - start).days + 1
 
 def reviewable_student_ids():
     """目前登入者可審核的學號；None 代表全校"""
@@ -4524,38 +4887,138 @@ def notify_leave_result(student_id):
     except Exception:
         return False
 
+LEAVE_ATTACHMENT_EXTENSIONS = {"pdf", "png", "jpg", "jpeg", "webp"}
+LEAVE_MAX_DAYS_AHEAD = 90  # 防呆：擋「請 3 年後的假」這種打錯的日期
+
+@app.route("/api/student/week-schedule", methods=["GET"])
+@role_required("學生", "家長")
+def student_week_schedule():
+    """首頁「整週課表」：跟「今日課表」同一份課表資料 (get_dashboard_source().list_schedule)，只是一次給整週"""
+    student_id = current_student_id()
+    if not student_id:
+        return jsonify({"status": "error", "message": "這個帳號沒有綁定學號"}), 403
+    class_name = student_class_name(student_id)
+    rows = sorted(get_dashboard_source().list_schedule(class_name, student_id),
+                  key=lambda r: (r["weekday"], r["period_start"]))
+    data = [{k: r.get(k) for k in ("weekday", "period_start", "period_end", "course_name", "classroom", "teacher")} for r in rows]
+    periods = {p: list(t) for p, t in dashboard_demo.PERIOD_TIMES.items()}
+    return jsonify({"status": "success", "class_name": class_name, "data": data, "periods": periods,
+                    "today": date.today().isoweekday()}), 200
+
+@app.route("/api/student/leave-requests/day-schedule", methods=["GET"])
+@role_required("學生")
+def leave_request_day_schedule():
+    """請假表單用：選好日期後，列出那天(依星期幾比對課表) 每一節課的課名，讓學生用勾的選節次，不用自己猜節次編號"""
+    date_str = request.args.get("date", "").strip()
+    try:
+        d = datetime.strptime(date_str, "%Y-%m-%d").date()
+    except ValueError:
+        return jsonify({"status": "error", "message": "日期格式須為 YYYY-MM-DD"}), 400
+    student_id = session["student_id"]
+    class_name = student_class_name(student_id)
+    rows = [r for r in get_dashboard_source().list_schedule(class_name, student_id) if r["weekday"] == d.isoweekday()]
+    periods = {}
+    for r in rows:
+        for p in range(r["period_start"], r["period_end"] + 1):
+            periods[p] = r["course_name"]
+    max_period = max([8] + list(periods.keys()))
+    data = [{"period": p, "course_name": periods.get(p, ""),
+             "start_time": dashboard_demo.PERIOD_TIMES.get(p, ("", ""))[0],
+             "end_time": dashboard_demo.PERIOD_TIMES.get(p, ("", ""))[1]}
+            for p in range(1, max_period + 1)]
+    # 連上行事曆：這天如果是國定假日/補假，或落在寒暑假等放假區間，提醒學生
+    # (課表仍依平常星期幾顯示，沒有對應補課調整)
+    holiday_info = None
+    try:
+        from campus.calendar_ext import ensure_ukn_calendar_fresh, describe_day
+        ensure_ukn_calendar_fresh()
+        holiday_info = describe_day(date_str)
+    except Exception:
+        pass
+    return jsonify({"status": "success", "data": data, "holiday_info": holiday_info}), 200
+
 @app.route("/api/student/leave-requests", methods=["POST"])
 @role_required("學生")
 def submit_leave_request():
-    data = request.get_json(silent=True) or {}
+    # 前端有附加證明時會送 multipart/form-data；沒有的話(或舊版呼叫方式)仍相容純 JSON
+    data = request.form if request.form or request.files else (request.get_json(silent=True) or {})
     leave_type = str(data.get("leave_type", "")).strip()
     start_date = str(data.get("start_date", "")).strip()
-    end_date = str(data.get("end_date", "")).strip() or start_date
+    end_date = str(data.get("end_date", "")).strip()
     periods = str(data.get("periods", "")).strip() or None
     reason = str(data.get("reason", "")).strip()
 
     if leave_type not in LEAVE_TYPES:
         return jsonify({"status": "error", "message": f"假別須為 {'/'.join(LEAVE_TYPES)}"}), 400
+    if not end_date:
+        return jsonify({"status": "error", "message": "請選擇結束日期"}), 400
     try:
         start = datetime.strptime(start_date, "%Y-%m-%d").date()
         end = datetime.strptime(end_date, "%Y-%m-%d").date()
     except ValueError:
         return jsonify({"status": "error", "message": "日期格式須為 YYYY-MM-DD"}), 400
+    # 事假須提前規劃，至少要提前一天申請，且不開放事後補請（需跑實體流程）；
+    # 其他假別(病假等)屬於臨時狀況，開放補請假，開始日期最早可回溯 7 天
+    if leave_type == "事假":
+        earliest_start = date.today() + timedelta(days=1)
+        if start < earliest_start:
+            return jsonify({"status": "error", "message": "事假須提前至少一天申請，開始日期最早只能選明天；過去的事假請洽生輔組跑實體補假流程"}), 400
+    else:
+        earliest_start = date.today() - timedelta(days=7)
+        if start < earliest_start:
+            return jsonify({"status": "error", "message": "開始日期最早只能回溯 7 天內補請假，更早的請洽生輔組"}), 400
     if end < start:
         return jsonify({"status": "error", "message": "結束日期不可早於開始日期"}), 400
     if (end - start).days > 30:
         return jsonify({"status": "error", "message": "單次請假不可超過 30 天，長期請假請洽生輔組"}), 400
-    if periods and not re.fullmatch(r"\d{1,2}(-\d{1,2})?", periods):
-        return jsonify({"status": "error", "message": "節次格式例如 3 或 3-4"}), 400
+    if start > date.today() + timedelta(days=LEAVE_MAX_DAYS_AHEAD):
+        return jsonify({"status": "error", "message": f"最多只能預先請 {LEAVE_MAX_DAYS_AHEAD} 天內的假"}), 400
+    # 開始日期落在行事曆的放假區間 (國定假日、寒暑假等) 就沒有課可以請假，直接擋掉
+    try:
+        from campus.calendar_ext import ensure_ukn_calendar_fresh, is_no_class_day
+        ensure_ukn_calendar_fresh()
+        no_class, no_class_name = is_no_class_day(start_date)
+    except Exception:
+        no_class, no_class_name = False, None
+    if no_class:
+        return jsonify({"status": "error", "message": f"行事曆顯示 {start_date} 是「{no_class_name}」，這段期間學校沒有課，不需要申請請假"}), 400
+    if periods:
+        m = re.fullmatch(r"([1-9])(?:-([1-9]))?", periods)
+        if not m or (m.group(2) and int(m.group(2)) < int(m.group(1))):
+            return jsonify({"status": "error", "message": "節次格式例如 3 或 3-4，範圍須為 1-9 且結束節次不可小於開始節次"}), 400
     if not reason:
         return jsonify({"status": "error", "message": "請填寫請假事由"}), 400
+    if len(reason) < 2:
+        return jsonify({"status": "error", "message": "請假事由請至少輸入 2 個字"}), 400
+    if len(set(reason)) == 1:
+        return jsonify({"status": "error", "message": "請假事由不能只是重複同一個字元"}), 400
+    # 擋重複：同一天已經有一張待審核或已核准的假單（已退回的不算，可以重新送）
+    for r in get_dashboard_source().list_leave_requests(session["student_id"]):
+        if r["status"] == "已退回":
+            continue
+        r_start = datetime.strptime(r["start_date"], "%Y-%m-%d").date()
+        r_end = datetime.strptime(r["end_date"], "%Y-%m-%d").date()
+        if start <= r_end and r_start <= end:
+            return jsonify({"status": "error", "message": f"{r_start.isoformat()}～{r_end.isoformat()} 已經有一張「{r['status']}」的{r['leave_type']}假單，不能重複請同樣的日期"}), 400
+    attachment_url = attachment_name = None
+    file_obj = request.files.get("attachment")
+    if file_obj and file_obj.filename:
+        ext = file_obj.filename.rsplit(".", 1)[-1].lower() if "." in file_obj.filename else ""
+        if ext not in LEAVE_ATTACHMENT_EXTENSIONS:
+            return jsonify({"status": "error", "message": "附加證明僅限 PDF、JPG、PNG、WEBP 格式"}), 400
+        attachment_url, attachment_name, _ = save_uploaded_file(file_obj, prefix=f"leave_{session['student_id']}")
+        if not attachment_url:
+            return jsonify({"status": "error", "message": "附加證明內容不是真的 PDF／JPG／PNG／WEBP 檔（只改副檔名不算），請重新存檔後再上傳"}), 400
 
     try:
         record = get_dashboard_source().add_leave_request(
-            session["student_id"], leave_type, start_date, end_date, periods, reason[:255])
+            session["student_id"], leave_type, start_date, end_date, periods, reason[:255],
+            attachment_url=attachment_url, attachment_name=attachment_name)
     except Exception as e:
         return jsonify({"status": "error", "message": f"送出失敗：{e}"}), 500
-    return jsonify({"status": "success", "message": "假單已送出，等待導師審核", "data": record}), 201
+    stages = leave_approval_stages((end - start).days + 1)
+    ladder_note = f"，共需 {' → '.join(s[0] for s in stages)} {len(stages)} 關核准" if len(stages) > 1 else ""
+    return jsonify({"status": "success", "message": f"假單已送出，等待導師審核{ladder_note}", "data": record}), 201
 
 @app.route("/api/student/leave-requests/<int:leave_id>", methods=["DELETE"])
 @role_required("學生")
@@ -4576,11 +5039,24 @@ def list_leave_requests_for_review():
     elif status not in ("待審核",) + LEAVE_REVIEW_RESULTS:
         return jsonify({"status": "error", "message": "status 須為 待審核/已核准/已退回/all"}), 400
     rows = get_dashboard_source().list_leave_requests_for_review(reviewable_student_ids(), status)
+    role = session.get("role")
+    if status == "待審核":
+        # 待審核才需要卡關：只列出自己身分層級夠高、可以審核這一關的假單 (層級較高的也看得到較低關卡)
+        rows = [r for r in rows
+                if leave_role_rank(role) >= min(r.get("approval_stage", 1), len(leave_approval_stages(leave_days(r))))]
     names = {s["student_id"]: s["full_name"] for s in list_students()}
+
+    def _with_stage_info(r):
+        stages = leave_approval_stages(leave_days(r))
+        clamped_stage = min(r.get("approval_stage", 1), len(stages))
+        return {**r, "full_name": names.get(r["student_id"], ""),
+                "approval_stage": clamped_stage, "total_stages": len(stages),
+                "stage_label": stages[clamped_stage - 1][0]}
+
     return jsonify({
         "status": "success",
-        "scope": session.get("advised_class") if session.get("role") == "老師" else "全校",
-        "data": [{**r, "full_name": names.get(r["student_id"], "")} for r in rows]
+        "scope": session.get("advised_class") if role == "老師" else "全校",
+        "data": [_with_stage_info(r) for r in rows]
     }), 200
 
 @app.route("/api/leave-requests/<int:leave_id>/review", methods=["POST"])
@@ -4602,15 +5078,38 @@ def review_leave_request(leave_id):
     allowed = reviewable_student_ids()
     if not record or (allowed is not None and record["student_id"] not in allowed):
         return jsonify({"status": "error", "message": "找不到該假單或無權審核"}), 404
-    if not source.review_leave_request(leave_id, result, note):
+    if record["status"] != "待審核":
+        return jsonify({"status": "error", "message": "此假單已審核過"}), 409
+
+    role = session.get("role")
+    stages = leave_approval_stages(leave_days(record))
+    stage_index = min(record.get("approval_stage", 1), len(stages)) - 1
+    stage_label, _ = stages[stage_index]
+    required_rank, reviewer_rank = stage_index + 1, leave_role_rank(role)
+    if reviewer_rank < required_rank:
+        return jsonify({"status": "error", "message": f"目前這關須由「{stage_label}」(或更高層級) 審核，你的身分不符"}), 403
+    # 層級比這一關需要的更高，直接核准/退回當作最終決定，不用照原本排隊的關卡繼續跑
+    is_override = reviewer_rank > required_rank
+
+    final = result == "已退回" or is_override or stage_index == len(stages) - 1
+    next_stage = record.get("approval_stage", 1) + 1 if not final else record.get("approval_stage", 1)
+    final_status = result if final else "待審核"
+    history_entry = {
+        "stage": stage_index + 1, "stage_label": stage_label, "role": role,
+        "reviewer": session.get("full_name"), "result": result, "note": note, "at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+    }
+    new_history = (record.get("stage_history") or []) + [history_entry]
+    if not source.review_leave_request(leave_id, final_status, note, next_stage, new_history):
         return jsonify({"status": "error", "message": "此假單已審核過"}), 409
 
     write_audit_log("leave_requests", leave_id, "修改", before={"status": record["status"]},
-                    after={"status": result, "review_note": note})
-    notified = notify_leave_result(record["student_id"])
+                    after={"status": final_status, "review_note": note, "stage": history_entry["stage"]})
+    message = f"已通過「{stage_label}」這關" if not final and result == "已核准" else f"假單已{result[1:]}"
+    notified = notify_leave_result(record["student_id"]) if final else False
     return jsonify({
         "status": "success",
-        "message": f"假單已{result[1:]}" + ("，已通知學生" if notified else "（通知寄送失敗）"),
+        "message": message + (f"，接下來送「{stages[next_stage - 1][0]}」審核" if not final and result == "已核准" else "")
+                   + ("，已通知學生" if final and notified else ""),
         "data": source.get_leave_request(leave_id)
     }), 200
 
@@ -4620,7 +5119,7 @@ def review_leave_request(leave_id):
 # ==========================================
 
 @app.route("/api/staff/alerts", methods=["GET"])
-@role_required("老師", "教職員", "管理員")
+@role_required("老師", "行政人員", "管理員")
 def staff_alerts():
     from campus import admin_cases, certificates, facilities, services
     role, advised = session.get("role"), session.get("advised_class")
@@ -4644,9 +5143,11 @@ def staff_alerts():
         return jsonify({"status": "success", "count": len(items), "data": items}), 200
 
     # 1. 待審核假單 (老師：導師班；行政人員：全校)
+    is_direct_staff = role in DIRECT_STAFF_BACKEND_ROLES
     for r in get_dashboard_source().list_leave_requests_for_review(reviewable_student_ids(), "待審核"):
         period = r["start_date"] + (f"～{r['end_date']}" if r.get("end_date") and r["end_date"] != r["start_date"] else "")
-        items.append({"key": f"leave-{r['id']}", "type": "請假", "goto": "tab-home",
+        items.append({"key": f"leave-{r['id']}", "type": "請假",
+                      "goto": "/staff-admin#approvals:leaves" if is_direct_staff else "tab-home",
                       "title": f"{names.get(r['student_id'], r['student_id'])} 申請{r.get('leave_type') or '請假'}，等你審核",
                       "detail": f"{period} · {r.get('reason') or ''}", "at": str(r.get("created_at") or r["start_date"])[:16], "due_date": ""})
 
@@ -4654,7 +5155,8 @@ def staff_alerts():
     viewer = {"role": role, "advised_class": advised}
     for c in certificates.submissions():
         if c["status"] == "待審核" and certificates.can_review(viewer, c):
-            items.append({"key": f"cert-{c['id']}", "type": "證照", "goto": "tab-certs",
+            items.append({"key": f"cert-{c['id']}", "type": "證照",
+                          "goto": "/staff-admin#approvals:certs" if is_direct_staff else "tab-certs",
                           "title": f"{c.get('student_name') or c['student_id']} 上傳{c.get('kind', '證照')}「{c['name']}」，等你確認",
                           "detail": c.get("class_name", ""), "at": str(c.get("created_at", ""))[:16], "due_date": ""})
 
@@ -4684,25 +5186,62 @@ def staff_alerts():
     for n in messaging.load_notices(sender_username=None if role in ("管理員", "系統管理員") else session["username"]):
         missing = len(n["recipients"]) - len(n.get("replies", {}))
         if n.get("reply_required") and missing:
-            items.append({"key": f"receipt-{n['id']}", "type": "回條", "goto": "tab-notices",
+            items.append({"key": f"receipt-{n['id']}", "type": "回條",
+                          "goto": "/staff-admin#comms" if is_direct_staff else "tab-notices",
                           "title": f"{n['title']}：{missing} 人尚未回覆",
                           "detail": n.get("due_date") or "未設定期限", "at": n["created_at"], "due_date": n.get("due_date") or ""})
 
-    # 4. 行政人員：教室借用、宿舍申請
-    if role in ("教職員", "管理員", "系統管理員"):
+    # 4. 行政人員：教室借用、線上申請表、獎助學金、家長留言、宿舍申請
+    if role in STAFF_AND_ADMIN_ROLES:
         for b in facilities.bookings():
             if b["status"] == "審核中":
-                items.append({"key": f"booking-{b['id']}", "type": "教室借用", "goto": "/admin",
+                items.append({"key": f"booking-{b['id']}", "type": "教室借用",
+                              "goto": "/staff-admin#campus" if is_direct_staff else "/admin",
                               "title": f"{b['applicant']} 借用 {b['room_name']}，等你審核",
                               "detail": f"{b['date']} 第 {b['period_start']}-{b['period_end']} 節 · {b.get('purpose', '')}",
                               "at": str(b.get("created_at", ""))[:16], "due_date": ""})
+        try:
+            import applications as _apps_mod
+            for a in _apps_mod.load_applications():
+                if not _apps_mod.is_past_retention(a) and _apps_mod.can_review(a):
+                    st_name = names.get(a["student_id"], a["student_id"])
+                    stage_name = a["stages"][a["current_stage"]]["name"] if a.get("stages") else ""
+                    items.append({"key": f"app-{a['id']}", "type": "線上申辦",
+                                  "goto": "/staff-admin#approvals:apps" if is_direct_staff else "tab-home",
+                                  "title": f"{st_name} 送出「{a['business_name']}」，等待{stage_name}簽核",
+                                  "detail": f"目前關卡：{stage_name}",
+                                  "at": str(a.get("created_at", ""))[:16], "due_date": ""})
+        except Exception:
+            pass
+        try:
+            import scholarship_apply as _sch_mod
+            for sa in _sch_mod.load_applications():
+                if sa["status"] == _sch_mod.RUNNING:
+                    st_name = names.get(sa["student_id"], sa["student_id"])
+                    items.append({"key": f"sch-{sa['id']}", "type": "獎助學金",
+                                  "goto": "/staff-admin#approvals:scholarships" if is_direct_staff else "tab-home",
+                                  "title": f"{st_name} 申請「{sa['scholarship_name']}」，等你審核",
+                                  "detail": sa.get("note") or "請核對申請文件",
+                                  "at": str(sa.get("submitted_at", ""))[:16], "due_date": ""})
+        except Exception:
+            pass
+        try:
+            for msg in messaging.advisor_messages():
+                if msg.get("status") == "待回覆":
+                    items.append({"key": f"parent-msg-{msg['id']}", "type": "家長留言",
+                                  "goto": "/staff-admin#comms" if is_direct_staff else "tab-notices",
+                                  "title": f"{msg.get('parent_name') or '家長'} 留言：{msg.get('subject', '')}",
+                                  "detail": f"{msg.get('class_name', '')} {msg.get('student_name', '')}",
+                                  "at": str(msg.get("created_at", ""))[:16], "due_date": ""})
+        except Exception:
+            pass
         for a in (services.dorm_apps() if services.can_manage_dorm({"role": role, "username": session["username"], "can_manage_dorm": session.get("can_manage_dorm")}) else []):
             if a["status"] == "進行中" and a["stage"] == 0:
                 items.append({"key": f"dorm-{a['id']}", "type": "宿舍", "goto": "tab-services",
                               "title": f"{a.get('student_name') or a['student_id']} 送出宿舍申請，等你審查",
                               "detail": f"{a.get('semester', '')} · {a.get('room_type', '')}", "at": str(a.get("created_at", ""))[:16], "due_date": ""})
 
-    if role in ("教職員", "管理員", "系統管理員"):
+    if role in STAFF_AND_ADMIN_ROLES:
         from campus import admin_cases
         with admin_cases.store.lock:
             for c in admin_cases.cases():
@@ -4729,6 +5268,7 @@ campus.init_app(app, SimpleNamespace(
     summarize_credits=summarize_credits,
     get_dashboard_source=get_dashboard_source,
     save_uploaded_file=save_uploaded_file,
+    past_date_error=past_date_error,
     write_audit_log=write_audit_log,
     graduation_threshold=GRADUATION_CREDIT_THRESHOLD,
     students=DEMO_STUDENTS,
@@ -4762,13 +5302,29 @@ faculty.init_app(app, SimpleNamespace(
 # AI 申辦小幫手 (assistant 套件)：先查資料庫，有設定 Claude 時再由 Claude 整理成口語回答
 import assistant
 
+from assistant import site_features as assistant_site_features
+
 def load_synonyms_for_assistant():
-    """同義詞轉成 {口語關鍵字: 官方名稱} 字典，供小幫手比對用；資料來源與其他地方共用 load_synonyms()"""
-    return {r["user_keyword"]: r["official_term"] for r in load_synonyms()}
+    """同義詞轉成 {口語關鍵字: [官方名稱…]} 字典，供智慧搜尋比對用。
+    資料庫 (管理員在後台加的)、官網規章的口語說法 (campus/official_rules.py) 與本站功能的說法全部合併"""
+    merged = {w: list(terms) for w, terms in assistant_site_features.SYNONYMS.items()}
+    pairs = [(word, term) for _, word, term in OFFICIAL_SYNONYMS] + [(r["user_keyword"], r["official_term"]) for r in load_synonyms()]
+    for word, term in pairs:
+        if term not in merged.setdefault(word, []):
+            merged[word].insert(0, term)
+    return merged
+
+def load_rules_for_assistant():
+    """資料庫的規章 + 資料庫還沒有的官網規章 (同名以資料庫為準) + 本站功能，
+    這樣就算組員的資料庫只有幾筆示範規章，智慧搜尋也找得到休學、轉系、宿舍等問題"""
+    rules = list(load_rules())
+    terms = {str(r.get("official_term") or "") for r in rules}
+    rules += [dict(r) for r in OFFICIAL_RULES if r["official_term"] not in terms]
+    return rules + assistant_site_features.RULES
 
 assistant.init_app(app, SimpleNamespace(
     load_checklists=load_checklists,
-    load_rules=load_rules,
+    load_rules=load_rules_for_assistant,
     load_synonyms=load_synonyms_for_assistant,
     log_search=log_search,
     record_unmatched_query=record_unmatched_query,
@@ -4892,25 +5448,128 @@ app.register_blueprint(admin_core_bp)
 # 14. 伺服器主入口
 # ==========================================
 
+def acquire_single_instance(port):
+    """同一個 port 只准開一個網站。
+    兩個視窗同時跑 app.py 時 (例如 VS Code 按了執行、終端機又打了一次)，Windows 會讓兩個都佔住 8080，
+    還會各開一個 ngrok 搶同一個固定網址，ngrok 就對所有人回 400 (ERR_NGROK_6030)，QR code 全部打不開。
+    用一個檔案鎖擋掉第二個：拿不到鎖就印出原因並結束。成功時回傳鎖的檔案物件，要一直留著不能關。"""
+    data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    os.makedirs(data_dir, exist_ok=True)
+    lock = open(os.path.join(data_dir, f".app_{port}.lock"), "a+")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        lock.close()
+        return None
+    return lock
+
+
+def start_ngrok_tunnel(port):
+    """自動開 ngrok 公開通道，並把網址寫進 PUBLIC_SITE_URL，讓「加入主畫面」等分享功能自動抓到最新公開網址。
+    找不到 ngrok 執行檔、已經有人開著、或連不上時都安靜略過，絕不影響本機伺服器正常啟動。
+    不想自動開可設定環境變數 DISABLE_AUTO_NGROK=1。"""
+    if os.getenv("DISABLE_AUTO_NGROK") == "1":
+        return
+    import shutil
+    if not shutil.which("ngrok"):
+        print("ℹ️ 找不到 ngrok 執行檔，略過自動開公開網址 (可自行安裝後重開，或設定 PUBLIC_SITE_URL)")
+        return
+
+    import subprocess
+    import urllib.request
+    fixed_url = (os.getenv("PUBLIC_SITE_URL") or "").strip().rstrip("/")  # .env 裡的 ngrok 固定網址
+
+    def fetch_tunnels():
+        with urllib.request.urlopen("http://127.0.0.1:4040/api/tunnels", timeout=1) as resp:
+            return json.loads(resp.read().decode("utf-8")).get("tunnels", [])
+
+    def https_tunnel():
+        """(公開網址, 轉到本機哪個 port)；ngrok 還沒好時回傳 (None, None)"""
+        try:
+            for t in fetch_tunnels():
+                if t["public_url"].startswith("https://"):
+                    addr = str(t.get("config", {}).get("addr", ""))
+                    return t["public_url"], addr.rsplit(":", 1)[-1]
+        except Exception:
+            pass
+        return None, None
+
+    try:
+        # ngrok 免費帳號同時間只能開一個連線，已經有人開著 (自己手動開、或其他視窗) 就不要再開一個，
+        # 避免把既有的通道擠掉；用行程清單判斷比較可靠，ngrok 本機 API 不一定每台電腦都能連到
+        result = subprocess.run(["tasklist", "/FI", "IMAGENAME eq ngrok.exe"], capture_output=True, text=True, timeout=5)
+        already_running = "ngrok.exe" in result.stdout
+    except Exception:
+        already_running = False
+
+    if not already_running:
+        # 有設固定網址就指定它 (--url)，每次重開都是同一個網址，印出來的 QR code 不會失效
+        cmd = ["ngrok", "http", str(port)] + (["--url", fixed_url] if fixed_url.startswith("https://") else [])
+        try:
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception as e:
+            print(f"⚠️ 自動開啟 ngrok 失敗（不影響本機伺服器）：{e}")
+            print("🔒 公開狀態：未公開，手機只能在同一個 Wi-Fi 下掃 QR code")
+            return
+
+    for _ in range(15):  # ngrok 啟動需要一點時間，重試最多 15 秒
+        url, fwd_port = https_tunnel()
+        if url:
+            break
+        time.sleep(1)
+    if not url:
+        print("⚠️ ngrok 已啟動，但還沒抓到公開網址 (可自行查看 http://127.0.0.1:4040)")
+        print("🔒 公開狀態：未確認")
+        return
+    os.environ["PUBLIC_SITE_URL"] = url
+    if fwd_port and fwd_port != str(port):
+        print(f"⚠️ 公開狀態：ngrok 轉到 port {fwd_port}，但網站開在 port {port}，QR code 打不開！"
+              f"請用 PORT={fwd_port} 重開網站，或關掉 ngrok 讓網站自己開")
+        return
+    print(f"🌍 公開狀態：已公開 {url} → 本機 port {port}，手機用行動網路掃 QR code 也打得開")
+
+
 if __name__ == "__main__":
     os.makedirs("static", exist_ok=True)
     os.makedirs("static/uploads", exist_ok=True)
     os.makedirs("static/forms", exist_ok=True)
     print("=" * 65)
     print("🚀 Smart UKN 康寧大學智慧校園服務平台 (7 大升級模組完成版)")
-    print("🌐 前台門戶入口:       http://127.0.0.1:8000")
-    print("🔑 統一登入頁面:       http://127.0.0.1:8000/login")
-    print("⚙️ 管理員後台控制台:   http://127.0.0.1:8000/admin")
-    print("🎓 個人化課程地圖 API: http://127.0.0.1:8000/api/student/courses/personalized")
-    print("📅 校曆與可辦雷達 API: http://127.0.0.1:8000/api/calendar/current-week")
-    print("💾 申辦進度保存 API:   http://127.0.0.1:8000/api/checklist/progress")
-    print("🔍 詞庫自動成長 API:   http://127.0.0.1:8000/api/admin/unmatched-queries")
-    print("🎲 骨牌被當試算 API:   http://127.0.0.1:8000/api/courses/what-if")
-    print("🛡️ 個資授權預警 API:   http://127.0.0.1:8000/api/student/early-warning")
+    print("🌐 前台門戶入口:       http://127.0.0.1:8080")
+    print("🔑 統一登入頁面:       http://127.0.0.1:8080/login")
+    print("⚙️ 管理員後台控制台:   http://127.0.0.1:8080/admin")
+    print("🎓 個人化課程地圖 API: http://127.0.0.1:8080/api/student/courses/personalized")
+    print("📅 校曆與可辦雷達 API: http://127.0.0.1:8080/api/calendar/current-week")
+    print("💾 申辦進度保存 API:   http://127.0.0.1:8080/api/checklist/progress")
+    print("🔍 詞庫自動成長 API:   http://127.0.0.1:8080/api/admin/unmatched-queries")
+    print("🎲 骨牌被當試算 API:   http://127.0.0.1:8080/api/courses/what-if")
+    print("🛡️ 個資授權預警 API:   http://127.0.0.1:8080/api/student/early-warning")
     print("=" * 65)
 
     # debug 模式的除錯頁可執行任意程式碼，只在本機開發時以 FLASK_DEBUG=1 開啟
     debug = os.getenv("FLASK_DEBUG") == "1"
     if debug:
         print("⚠️ FLASK_DEBUG=1：除錯模式已開啟，請勿在對外開放的伺服器使用")
-    app.run(host=os.getenv("HOST", "0.0.0.0"), port=int(os.getenv("PORT", 8000)), debug=debug)
+    port = int(os.getenv("PORT", 8080))  # 跟 ngrok 固定網址轉的 port 一致，QR code 才打得開
+    # debug 模式下 Flask 重載器會把這支程式跑兩次，只在真正要監聽的那次開 ngrok，避免開出兩個通道
+    if not debug or os.getenv("WERKZEUG_RUN_MAIN") == "true":
+        _instance_lock = acquire_single_instance(port)
+        if _instance_lock is None:
+            print(f"⛔ port {port} 已經有一個 Smart UKN 在跑了，這個視窗不再重複開 (重複開會讓公開網址 QR code 全部變成 400)")
+            print("   要重開請先關掉原本那個視窗；真的要同時開第二個，請改用 PORT=別的號碼")
+            sys.exit(1)
+        # 組員 pull 下來別人新增的資料表 / 共用資料 (db_migrations/) 自動補進自己的 MySQL，套用前先備份；設 DISABLE_DB_SYNC=1 可關掉
+        if os.getenv("DISABLE_DB_SYNC") != "1":
+            try:
+                import db_sync
+                db_sync.sync()
+            except Exception as e:
+                print(f"⚠️ 資料庫同步失敗（不影響網站啟動）：{e}")
+        start_ngrok_tunnel(port)
+    app.run(host=os.getenv("HOST", "0.0.0.0"), port=port, debug=debug)

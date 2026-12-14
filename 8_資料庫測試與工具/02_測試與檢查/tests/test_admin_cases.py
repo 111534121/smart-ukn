@@ -22,7 +22,7 @@ def act(client, item, action, **kwargs):
 
 
 def configure(client, login):
-    login('admin', 'admin123')
+    login('admin', '123456')
     result = client.put(BASE + '/config', json={'members': {'staff1': '教務處', 'dorm_demo': '總務處'}})
     assert result.status_code == 200
 
@@ -93,7 +93,7 @@ def test_assignment_validation_and_revocation(client, login):
     assert client.put(BASE + '/config', json={'members': {}}).status_code == 403
     assert act(client, item, 'assign', office='總務處', assignee='staff1', note='轉派').status_code == 400
     assert act(client, item, 'assign', office='不存在', note='轉派').status_code == 400
-    login('admin', 'admin123')
+    login('admin', '123456')
     assert client.put(BASE + '/config', json={'members': {'fake': '教務處'}}).status_code == 400
     assert client.put(BASE + '/config', json={'members': {}}).status_code == 200
     login('staff1')

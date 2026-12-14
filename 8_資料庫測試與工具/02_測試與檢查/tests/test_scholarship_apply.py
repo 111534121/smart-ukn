@@ -70,10 +70,11 @@ def test_gap_shown_in_reason():
 
 def test_demo_students(client, login):
     login("student1")
-    assert [x["id"] for x in client.get("/api/scholarships/match").get_json()["partial"]] == [SCH_ID]
+    # 示範截止日 (migration 0005) 移到下學期後，其他獎學金也還沒截止，所以只確認這一筆在對的分類裡
+    assert SCH_ID in [x["id"] for x in client.get("/api/scholarships/match").get_json()["partial"]]
     client.post("/api/auth/logout")
     login("student2")
-    assert [x["id"] for x in client.get("/api/scholarships/match").get_json()["eligible"]] == [SCH_ID]
+    assert SCH_ID in [x["id"] for x in client.get("/api/scholarships/match").get_json()["eligible"]]
 
 
 # ---------- 上傳文件與大小限制 ----------

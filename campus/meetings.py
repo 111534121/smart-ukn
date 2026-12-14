@@ -214,6 +214,8 @@ def create_meeting():
         return error("會議長度要在 15 到 240 分鐘之間")
     keys = [str(k) for k in data.get("invitees") or []][:MAX_INVITEES]
     classes = [str(c) for c in data.get("classes") or []][:20]
+    if not keys and not classes:
+        return error("請至少邀請 1 位與會者或 1 個班級")
     problem = _check_invitees(keys, classes, u)
     if problem:
         return error(problem)

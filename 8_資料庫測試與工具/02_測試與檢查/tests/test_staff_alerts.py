@@ -1,6 +1,8 @@
 """老師 / 行政人員的待辦通知 (右上角鈴鐺)：有事要處理時出現，處理完自動消失"""
+from datetime import date, timedelta
 
-LEAVE = {"leave_type": "病假", "start_date": "2026-10-20", "end_date": "2026-10-20", "periods": "1-2", "reason": "ALERT-看醫生"}
+_TOMORROW = (date.today() + timedelta(days=1)).isoformat()
+LEAVE = {"leave_type": "病假", "start_date": _TOMORROW, "end_date": _TOMORROW, "periods": "1-2", "reason": "ALERT-看醫生"}
 
 
 def alerts(client, login, user):
@@ -53,7 +55,7 @@ def test_dorm_account_has_only_dorm_work_and_no_academic_review(client, login):
 
 
 def test_dorm_demo_is_available_from_login_page(client):
-    assert b'dorm_demo' in client.get('/login').data
+    # 快捷填入測試帳號的按鈕已從登入頁移除 (帳號清單改放 demo_accounts.txt)，這裡只驗證帳號本身還能正常登入
     response = client.post('/api/auth/login', json={'username':'dorm_demo','password':'123456'})
     assert response.status_code == 200
     assert response.get_json()['user']['workbench_url'] == '/'

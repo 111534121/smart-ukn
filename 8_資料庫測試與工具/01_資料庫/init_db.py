@@ -67,7 +67,7 @@ def init_database():
               `user_id` int(11) NOT NULL AUTO_INCREMENT,
               `username` varchar(50) NOT NULL,
               `password_hash` varchar(255) NOT NULL,
-              `role` enum('學生','家長','教職員','老師','管理員','訪客') NOT NULL,
+              `role` enum('學生','家長','教職員','老師','管理員','系統管理員','行政人員','內容管理人員','處室承辦','科助','住宿管理員','訪客') NOT NULL,
               `student_id` varchar(20) DEFAULT NULL,
               `full_name` varchar(50) NOT NULL,
               `advised_class` varchar(50) DEFAULT NULL,
@@ -155,6 +155,24 @@ def init_database():
               `icon` varchar(20) DEFAULT '📚',
               `sort_order` int(11) DEFAULT 1,
               PRIMARY KEY (`category_id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        """)
+
+        # 7-1. 學校線上系統清單 online_systems (資料用 tools/import_campus_data.py 從校園資料 Excel 匯入)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS `online_systems` (
+              `id` int(11) NOT NULL AUTO_INCREMENT,
+              `name` varchar(100) NOT NULL COMMENT '系統名稱',
+              `office` varchar(100) NOT NULL DEFAULT '' COMMENT '負責單位',
+              `purpose` varchar(255) NOT NULL DEFAULT '' COMMENT '用途',
+              `description` text DEFAULT NULL COMMENT '說明',
+              `url` varchar(500) NOT NULL DEFAULT '' COMMENT '系統網址',
+              `host` varchar(255) NOT NULL DEFAULT '' COMMENT '主機（網域）',
+              `related_feature` varchar(255) NOT NULL DEFAULT '' COMMENT '對應專題功能',
+              `source_url` varchar(500) NOT NULL DEFAULT '' COMMENT '資料來源頁',
+              `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+              PRIMARY KEY (`id`),
+              UNIQUE KEY `uq_online_systems_name` (`name`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         """)
 
@@ -337,6 +355,23 @@ def init_database():
             cursor.execute("ALTER TABLE `visitor_logs` ADD COLUMN `visitor_type` varchar(20) NOT NULL DEFAULT '未來學生' COMMENT '未來學生／未來家長／一般訪客'")
             print("✅ visitor_logs 已新增 visitor_type 欄位")
 
+        # 17b. 建立忘記密碼請求表 password_reset_requests (登入頁「忘記密碼」送出的請求，給管理員在帳號與權限管理頁面處理)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS `password_reset_requests` (
+              `request_id` int(11) NOT NULL AUTO_INCREMENT,
+              `account` varchar(50) NOT NULL COMMENT '使用者在登入頁輸入的帳號文字',
+              `matched_user_id` int(11) DEFAULT NULL,
+              `status` varchar(20) NOT NULL DEFAULT 'pending' COMMENT 'pending／resolved',
+              `ip_address` varchar(50) DEFAULT '127.0.0.1',
+              `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+              `resolved_at` timestamp NULL DEFAULT NULL,
+              `resolved_by` varchar(50) DEFAULT NULL,
+              PRIMARY KEY (`request_id`),
+              KEY `fk_reset_req_user` (`matched_user_id`),
+              CONSTRAINT `fk_reset_req_user` FOREIGN KEY (`matched_user_id`) REFERENCES `users` (`user_id`) ON DELETE SET NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        """)
+
         # 18. 建立跨系統期限雷達表 deadlines (功能 2: 校曆連動雷達)
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS `deadlines` (
@@ -467,6 +502,22 @@ def init_database():
               CONSTRAINT `fk_sched_student` FOREIGN KEY (`student_id`) REFERENCES `students` (`student_id`) ON DELETE CASCADE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         """)
+
+        # class_schedule 補上 activity_type / allow_retake_overlap (既有資料庫升級用，已存在就略過)
+        # ⚠️ 這兩個欄位沒補上時 MySQLDashboardSource.is_available() 的檢查會連不過，
+        #    導致整個儀表板 (課表/公告/作業/請假) 悄悄退回示範資料，不會報錯也看不出來
+        for column, definition in (
+            ("activity_type", "varchar(20) NOT NULL DEFAULT 'class'"),
+            ("allow_retake_overlap", "tinyint(1) NOT NULL DEFAULT 0"),
+        ):
+            cursor.execute("""
+                SELECT COUNT(*) FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'class_schedule' AND COLUMN_NAME = %s
+            """, (column,))
+            if cursor.fetchone()[0] == 0:
+                cursor.execute(f"ALTER TABLE `class_schedule` ADD COLUMN `{column}` {definition}")
+                print(f"✅ class_schedule 已新增 {column} 欄位")
+
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS `announcements` (
               `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -521,7 +572,7 @@ def init_database():
             CREATE TABLE IF NOT EXISTS `leave_requests` (
               `id` int(11) NOT NULL AUTO_INCREMENT,
               `student_id` varchar(20) NOT NULL,
-              `leave_type` enum('病假','事假','公假','喪假','生理假') NOT NULL,
+              `leave_type` enum('病假','事假','公假','公假疫苗','喪假','生理假','心理假','住院','產假','婚假','朝會未到','其他') NOT NULL,
               `start_date` date NOT NULL,
               `end_date` date NOT NULL,
               `periods` varchar(50) DEFAULT NULL COMMENT '節次，例如 3-4',
@@ -533,6 +584,37 @@ def init_database():
               KEY `idx_leave_student` (`student_id`, `submitted_at`),
               CONSTRAINT `fk_leave_student` FOREIGN KEY (`student_id`) REFERENCES `students` (`student_id`) ON DELETE CASCADE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        """)
+
+        # 請假表補上附加證明、逐級審核進度 (既有資料庫升級用，已存在就略過)
+        for column, definition in (
+            ("attachment_url", "varchar(255) DEFAULT NULL"),
+            ("attachment_name", "varchar(255) DEFAULT NULL"),
+            ("approval_stage", "int(11) NOT NULL DEFAULT 1 COMMENT '目前卡在第幾關 (依請假天數逐級核准)'"),
+            ("stage_history", "text DEFAULT NULL COMMENT '每一關誰、何時、核准或退回、意見 (JSON 陣列，NULL 視為空清單)'"),
+        ):
+            cursor.execute("""
+                SELECT COUNT(*) FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'leave_requests' AND COLUMN_NAME = %s
+            """, (column,))
+            if cursor.fetchone()[0] == 0:
+                cursor.execute(f"ALTER TABLE `leave_requests` ADD COLUMN `{column}` {definition}")
+                print(f"✅ leave_requests 已新增 {column} 欄位")
+
+        # 出校/返校時間後來決定不需要，既有資料庫若還有這兩欄就清掉 (沒有就略過)
+        for column in ("out_time", "return_time"):
+            cursor.execute("""
+                SELECT COUNT(*) FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'leave_requests' AND COLUMN_NAME = %s
+            """, (column,))
+            if cursor.fetchone()[0] > 0:
+                cursor.execute(f"ALTER TABLE `leave_requests` DROP COLUMN `{column}`")
+                print(f"✅ leave_requests 已移除不需要的 {column} 欄位")
+
+        # 假別補齊跟校方請假系統一致的完整選項 (既有資料庫升級用；MODIFY COLUMN 本身就是冪等的，重跑沒差)
+        cursor.execute("""
+            ALTER TABLE `leave_requests`
+            MODIFY COLUMN `leave_type` enum('病假','事假','公假','公假疫苗','喪假','生理假','心理假','住院','產假','婚假','朝會未到','其他') NOT NULL
         """)
 
         # 獎助學金比對：students 補上需要的欄位 (既有資料庫升級用，已存在就略過)

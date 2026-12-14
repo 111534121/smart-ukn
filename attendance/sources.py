@@ -15,7 +15,7 @@
 """
 from datetime import date, datetime
 
-VALID_TYPES = ("曠課", "遲到", "病假", "事假", "公假", "重大傷病假", "產假")
+VALID_TYPES = ("曠課", "遲到", "病假", "事假", "公假", "生理假", "心理假", "重大傷病假", "產假")
 
 
 class AttendanceSource:

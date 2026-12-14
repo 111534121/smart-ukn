@@ -2,7 +2,7 @@
 const PORTAL_AUDIENCES = [
     {id:'student', name:'在校學生', icon:'01', hint:'上課、申辦與學習進度，快速抵達。', keys:['course-plan','calendar','scholarship','assistant','meetings','map','links']},
     {id:'parent', name:'家長', icon:'02', hint:'掌握校園消息與學習資訊；個人資料需登入已綁定的家長帳號。', keys:['calendar','graduation','warning','assistant','traffic','map']},
-    {id:'staff', name:'教職員', icon:'03', hint:'教學、班級與行政服務；可用功能依實際登入權限提供。', keys:['my-schedule','my-class','notices','meetings','calendar','rent','reports']},
+    {id:'staff', name:'老師／行政人員', icon:'03', hint:'教學、班級與行政服務；可用功能依實際登入權限提供。', keys:['my-schedule','my-class','notices','meetings','calendar','rent','reports']},
     {id:'freshman', name:'準新生', icon:'04', hint:'從認識科系到規劃到校路線，為下一步做好準備。', keys:['map','scholarship','traffic'], official:true},
     {id:'visitor', name:'訪客', icon:'05', hint:'認識校園、尋找地點，輕鬆安排來訪。', keys:['map','traffic','calendar'], official:true}
 ];
@@ -35,12 +35,19 @@ function portalFeatureButton(f) {
 function selectPortalAudience(id) {
     const audience = PORTAL_AUDIENCES.find(a => a.id === id) || PORTAL_AUDIENCES[0];
     portalAudience = audience.id;
-    document.getElementById('portalAudienceButtons').innerHTML = PORTAL_AUDIENCES.map(a => `<button type="button" data-audience="${a.id}" aria-pressed="${a.id === audience.id}"><span>${a.icon}</span>${a.name}<span aria-hidden="true">↗</span></button>`).join('');
-    document.getElementById('portalAudienceName').textContent = `${audience.name}，歡迎來到康寧`;
-    document.getElementById('portalAudienceHint').textContent = audience.hint;
+    const setHtml = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+    const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    // 「從你的身分開始」區塊已從首頁拿掉；元素不在時略過，下面的常用服務推薦照常顯示
+    setHtml('portalAudienceButtons', PORTAL_AUDIENCES.map(a => `<button type="button" data-audience="${a.id}" aria-pressed="${a.id === audience.id}"><span>${a.icon}</span>${a.name}<span aria-hidden="true">↗</span></button>`).join(''));
+    setText('portalAudienceName', `${audience.name}，歡迎來到康寧`);
+    setText('portalAudienceHint', audience.hint);
     const available = audience.keys.map(featureByKey).filter(Boolean);
-    document.getElementById('portalAudienceLinks').innerHTML = available.map(f => `<button type="button" data-portal-tab="${f.tab}">${escapeHtml(f.name)} →</button>`).join('') + (audience.official ? '<a href="https://www.ukn.edu.tw" target="_blank" rel="noopener noreferrer">學校官網與招生資訊 ↗</a>' : '') + (!available.length ? '<a href="/login">登入對應身分帳號 →</a>' : '');
-    document.getElementById('portalRecommended').innerHTML = (available.length ? available : FEATURES.slice(0,6)).map(portalFeatureButton).join('');
+    setHtml('portalAudienceLinks', available.map(f => `<button type="button" data-portal-tab="${f.tab}">${escapeHtml(f.name)} →</button>`).join('') + (audience.official ? '<a href="https://www.ukn.edu.tw" target="_blank" rel="noopener noreferrer">學校官網與招生資訊 ↗</a>' : '') + (!available.length ? '<a href="/login">登入對應身分帳號 →</a>' : ''));
+    // 已經在「我的置頂」出現過的功能，這裡不用重複顯示，兩個區塊才不會一打開就看到同樣的東西
+    const shortcuts = (available.length ? available : FEATURES.slice(0,6)).filter(f => !pinnedKeys.includes(f.key));
+    document.getElementById('portalRecommended').innerHTML = shortcuts.length
+        ? shortcuts.map(portalFeatureButton).join('')
+        : '<p class="text-xs text-slate-400 px-1">常用的功能都已經在下面「我的置頂」了。</p>';
 }
 function portalSafeUrl(value) {
     try { const u = new URL(value, location.origin); return ['http:','https:'].includes(u.protocol) ? u.href : null; } catch { return null; }
@@ -62,7 +69,7 @@ async function searchPortal(event) {
     const matches = text => String(text || '').toLocaleLowerCase().includes(q);
     // Fetch on demand; never persist search results or personal announcements in browser storage.
     const responses = await Promise.allSettled([
-        api('/api/campus/announcements'), api('/api/links'), api('/api/search',{json:{query}})
+        api('/api/campus/announcements'), api('/api/links?with_systems=1'), api('/api/search',{json:{query}})
     ]);
     if (sequence !== portalSearchSequence) return;
     const blocks = [];
@@ -90,14 +97,20 @@ async function searchPortal(event) {
     results.setAttribute('aria-busy','false');
 }
 function initHomePortal() {
-    if (typeof initCampusAccess === 'function') initCampusAccess();
+    // 訪客 (臨時登記身分) 不需要「帶著走」的分享/安裝面板，直接隱藏整個區塊
+    const isVisitorRole = currentUser.role === '訪客';
+    const campusAccessSection = document.getElementById('campusAccessSection');
+    if (campusAccessSection) campusAccessSection.hidden = isVisitorRole;
+    if (!isVisitorRole && typeof initCampusAccess === 'function') initCampusAccess();
     document.getElementById('tab-home').classList.toggle('teacher-home', currentUser.role === '老師');
     // 身分導覽只供公開首頁探索；登入後使用自己的服務入口。
-    document.querySelector('.portal-audiences').hidden = isLoggedIn();
+    const audiences = document.querySelector('.portal-audiences');
+    if (audiences) audiences.hidden = isLoggedIn();
     const loginLink = document.querySelector('.portal-login');
-    if (isLoggedIn()) loginLink.textContent = '切換登入帳號 ↗';
+    if (loginLink && isLoggedIn()) loginLink.textContent = '切換登入帳號 ↗';
     selectPortalAudience(currentUser.role === '家長' ? 'parent' : isStaff() ? 'staff' : currentUser.role === '訪客' ? 'visitor' : 'student');
-    document.getElementById('portalSearchForm').addEventListener('submit', searchPortal);
+    // 訪客首頁的藍色搜尋區塊已拿掉 (改用「校務 → 智慧搜尋」)；元素不在時略過
+    document.getElementById('portalSearchForm')?.addEventListener('submit', searchPortal);
     document.getElementById('tab-home').addEventListener('click', event => {
         const btn = event.target.closest('button');
         if (!btn) return;
@@ -111,9 +124,9 @@ function initHomePortal() {
             renderHomeNews();
             document.querySelector(`[data-category="${portalCategory}"]`)?.focus({preventScroll:true});
         }
-        if (btn.dataset.query) { document.getElementById('portalQuery').value = btn.dataset.query; searchPortal(); }
+        if (btn.dataset.query && document.getElementById('portalQuery')) { document.getElementById('portalQuery').value = btn.dataset.query; searchPortal(); }
     });
-    document.getElementById('portalSearchClose').addEventListener('click', () => {
+    document.getElementById('portalSearchClose')?.addEventListener('click', () => {
         ++portalSearchSequence;
         document.getElementById('portalResults').hidden = true;
         document.getElementById('portalQuery').focus();

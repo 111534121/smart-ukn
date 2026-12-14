@@ -458,3 +458,21 @@ def test_add_months_handles_month_end():
     from datetime import date
     assert applications._add_months(date(2026, 11, 30), 3) == date(2027, 2, 28)
     assert applications._add_months(date(2026, 10, 15), 3) == date(2027, 1, 15)
+
+
+def test_draft_save_resume_and_cleared_after_submit(client, login):
+    """文件還沒備齊可以先暫存，下次打開自動帶入；送出後暫存自動刪掉"""
+    assert client.put("/api/applications/drafts/1", json={"fields": {"reason": "x"}}).status_code == 403  # 未登入
+    login("student2")
+    client.delete("/api/applications/drafts/1")
+    assert client.put("/api/applications/drafts/1", json={"fields": {"reason": "  "}}).status_code == 400
+    assert client.put("/api/applications/drafts/1", json={"fields": "亂寫"}).status_code == 400
+    assert client.put("/api/applications/drafts/99999", json={"fields": {"reason": "x"}}).status_code == 404
+    res = client.put("/api/applications/drafts/1", json={"fields": {"course_name": "資料結構", "reason": "跟不上"}})
+    assert res.status_code == 200
+    draft = client.get("/api/applications/drafts/1").get_json()["data"]
+    assert draft["fields"] == {"course_name": "資料結構", "reason": "跟不上"}
+    assert any(d["item_id"] == 1 for d in client.get("/api/applications/drafts").get_json()["data"])
+
+    assert submit(client).status_code == 201
+    assert client.get("/api/applications/drafts/1").get_json()["data"] is None

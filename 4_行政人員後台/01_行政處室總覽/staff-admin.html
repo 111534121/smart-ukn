@@ -5,12 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>康寧大學 行政人員校務管理後台 - UKN Staff Admin</title>
+    <!-- 隱私防護：瀏覽器上一頁/前進鍵回到這頁一律要求重新登入 -->
+    <script src="/js/nav-guard.js?v=1"></script>
     <link rel="icon" type="image/png" href="/img/icon-192.png">
     <!-- Fonts & Tailwind CSS -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/vendor/tailwindcss-3.4.17.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -42,27 +44,148 @@
             }
         }
     </script>
+    <script>
+        try { document.documentElement.dataset.font = localStorage.getItem('ukn-font-size') || 'normal'; } catch (e) { /* 無痕模式 */ }
+    </script>
     <style>
-        /* ---- 康寧大學官網風格 ---- */
+        /* ---- 康寧大學官網統一風格（與學生／老師主頁一致） ---- */
         body {
+            background-color: #f5f6f8;
             color: #444;
         }
 
-        /* 頁首：深藍頂線 + 橘色細線 (比照官網) */
+        html[data-font="large"] { font-size: 18px; }
+        html[data-font="xlarge"] { font-size: 20px; }
+
+        .text-\[9px\],
+        .text-\[10px\],
+        .text-\[11px\],
+        .text-\[12px\] {
+            font-size: 0.75rem !important;
+            line-height: 1rem;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* 頁首：上方深藍工具列 + 橘色細線 (對齊 index.html) */
         .ukn-header {
             background: #fff;
-            border-top: 8px solid #047857;
             border-bottom: 1px solid #e2e8f0;
         }
 
-        .ukn-header::before {
-            content: "";
+        .ukn-topbar {
+            background: #00295f;
+            color: #e1e8f3;
+            border-bottom: 3px solid #ff5511;
+        }
+
+        .ukn-topbar a,
+        .ukn-topbar button {
+            color: #fff;
+        }
+
+        /* 分組大選單 (對齊 index.html megaNav) */
+        .mega-btn {
+            color: #333;
+            padding: 12px 16px;
+            border-bottom: 3px solid transparent;
+            font-weight: 600;
+            transition: color 0.15s ease, border-color 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .mega-btn:hover,
+        .mega-btn.open {
+            color: #003377;
+            border-bottom-color: #ff5511;
+        }
+
+        .mega-btn.active {
+            color: #003377;
+            border-bottom-color: #003c9d;
+        }
+
+        .nav-dropdown-group {
+            position: relative;
+        }
+
+        .nav-dropdown-menu {
+            display: none;
             position: absolute;
+            top: 100%;
             left: 0;
+            min-width: 300px;
+            background: #fff;
+            border-top: 2px solid #ff5511;
+            border-left: 1px solid #e2e8f0;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.14);
+            z-index: 50;
+            padding: 10px;
+        }
+
+        .nav-dropdown-group.align-right .nav-dropdown-menu {
+            left: auto;
             right: 0;
-            top: 2px;
-            height: 3px;
-            background: #0ea5e9;
+        }
+
+        .nav-dropdown-group:hover .nav-dropdown-menu,
+        .nav-dropdown-group.is-open .nav-dropdown-menu {
+            display: block;
+        }
+
+        .mega-link {
+            display: flex;
+            gap: .55rem;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: .55rem .75rem;
+            border-radius: 5px;
+            color: #334155;
+            font-size: 13px;
+            text-align: left;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .mega-link:hover {
+            background: #f2f5fa;
+            color: #003377;
+        }
+
+        .mega-link.active {
+            background: #e1e8f3;
+            color: #003377;
+            font-weight: 700;
+            border-left: 3px solid #ff5511;
+        }
+
+        /* 常用服務方格 (對齊 index.html service-tile) */
+        .service-tile {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: .35rem;
+            padding: .9rem .5rem .75rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            background: #fff;
+            text-align: center;
+            font-size: 12px;
+            color: #334155;
+            transition: border-color .15s, background .15s, color .15s;
+        }
+
+        .service-tile:hover {
+            border-color: #5b86c0;
+            background: #f2f5fa;
+            color: #003377;
         }
 
         /* 區塊標題：橘色圓點 */
@@ -81,7 +204,7 @@
             width: 7px;
             height: 7px;
             border-radius: 50%;
-            background: #0ea5e9;
+            background: #ff5511;
         }
 
         /* 頁尾：深藍底白字 */
@@ -94,24 +217,12 @@
             color: #fff;
         }
 
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-
-        .no-scrollbar {
-            scrollbar-width: none;
-        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { scrollbar-width: none; }
 
         /* 避免表格欄位被擠壓成直式文字，統一保持橫向易讀排版 */
-        table th {
-            white-space: nowrap;
-        }
-
-        table td {
-            white-space: nowrap;
-            vertical-align: middle;
-        }
-
+        table th { white-space: nowrap; }
+        table td { white-space: nowrap; vertical-align: middle; }
         table td.cell-wrap {
             white-space: normal;
             min-width: 200px;
@@ -119,412 +230,536 @@
             line-height: 1.5;
             word-break: break-word;
         }
+        /* 淺灰字 (text-slate-400) 在白底對比只有 2.6:1，看不清楚；統一加深到 slate-500 (4.8:1，達 WCAG AA) */
+        body .text-slate-400 { color: #64748b; }
     </style>
 </head>
 
 
-<body class="bg-[#f8fafc] font-sans min-h-screen flex flex-col text-slate-800">
+<body class="min-h-screen flex flex-col font-sans antialiased text-slate-800 selection:bg-ukn-700 selection:text-white">
 
-    <!-- 頂部導航列 (行政人員專用) -->
-    <header class="ukn-header sticky top-0 z-40 bg-white shadow-xs">
-        <div class="px-4 sm:px-6 py-2.5 flex justify-between items-center gap-3 flex-wrap">
-            <div class="flex items-center gap-3 min-w-0">
-                <button type="button" onclick="toggleSidebar()"
-                    class="lg:hidden p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition"
-                    aria-label="切換選單">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M4 6h16M4 12h16M4 18h16" />
-                    </svg>
-                </button>
-                <div class="flex items-center gap-2">
-                    <span class="bg-emerald-700 text-white text-[11px] font-bold px-2 py-0.5 rounded">行政專區</span>
-                    <span class="font-bold text-slate-900 text-sm sm:text-base tracking-tight">康寧大學 行政人員校務管理後台</span>
+    <!-- 頁首 (與學生／老師主頁一致：深藍工具列 + 校徽列 + 上方分組大選單) -->
+    <header class="ukn-header sticky top-0 z-40">
+        <!-- 上方深藍工具列 -->
+        <div class="ukn-topbar text-[12px]">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 h-9">
+                <div id="dbStatusBadge" class="flex items-center gap-1.5 min-w-0 overflow-hidden text-white/95">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                    <span id="dbModeText" class="truncate">資料庫連線中...</span>
+                </div>
+                <div class="flex items-center gap-3 sm:gap-4 shrink-0">
+                    <a href="/admin-workbench" class="hidden md:inline hover:underline whitespace-nowrap">行政案件工作台 ↗</a>
+                    <a href="/admin/events" class="hidden md:inline hover:underline whitespace-nowrap">活動報名管理 ↗</a>
+                    <button type="button" id="fontSizeBtn" onclick="cycleFontSize()"
+                        class="hover:underline whitespace-nowrap cursor-pointer" title="調整字體大小">字級：<span
+                            id="fontSizeText">標準</span></button>
+                    <button type="button" onclick="openAdminLoginModal()"
+                        class="hover:underline whitespace-nowrap cursor-pointer">切換帳號</button>
+                    <a href="/login" onclick="event.preventDefault(); handleAdminLogout();"
+                        class="hidden sm:inline hover:underline whitespace-nowrap opacity-90">返回師生/家長登入頁</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 校徽＋系統名稱＋身分操作列 -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center gap-4 py-3">
+                <a href="#dashboard" onclick="switchAdminCoreTab('dashboard'); return false;" class="flex items-center gap-3 min-w-0">
+                    <img src="/img/ukn-logo.png" alt="康寧大學 University of Kang Ning" class="h-9 sm:h-11 w-auto shrink-0">
+                    <span class="hidden md:block border-l border-slate-300 pl-3 leading-tight">
+                        <span class="block text-ukn-800 font-bold text-base">行政人員校務服務系統</span>
+                        <span class="block text-[11px] text-slate-500 mt-0.5">校園智慧官網 · 各處室行政專區</span>
+                    </span>
+                </a>
+
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <div class="text-right text-xs">
+                        <div class="font-bold text-slate-800 flex items-center justify-end gap-1.5">
+                            <span id="adminIdentityBadge" class="font-bold text-slate-800 truncate max-w-[7rem] sm:max-w-none">行政人員</span>
+                            <span id="adminRoleTag" class="hidden sm:inline text-[10px] border border-ukn-200 text-ukn-700 px-1.5 rounded">行政人員</span>
+                        </div>
+                        <div class="text-[11px] text-slate-500 hidden md:block" id="adminSubInfo">各處室校務維護</div>
+                    </div>
+                    <button type="button" onclick="handleAdminLogout()"
+                        class="text-xs border border-slate-300 text-slate-600 hover:border-rose-600 hover:text-rose-700 px-3 py-1.5 rounded transition whitespace-nowrap cursor-pointer"
+                        title="登出並返回一般登入頁面">🚪 登出系統</button>
+                    <button type="button" id="mobileMenuBtn" onclick="toggleMobileMenu()"
+                        class="lg:hidden border border-slate-300 rounded px-2.5 py-1.5 text-slate-700 cursor-pointer" aria-label="開啟選單"
+                        aria-expanded="false">☰</button>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0 flex-wrap">
-                <div id="dbStatusBadge"
-                    class="flex items-center gap-1.5 text-xs text-slate-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span id="dbModeText">資料庫連線中...</span>
+            <!-- 桌機主選單：與學生／老師主頁一致的分組大選單 -->
+            <nav id="megaNav" class="hidden lg:flex items-center text-[15px] -mb-px" aria-label="行政人員主選單">
+                <button type="button" onclick="switchAdminCoreTab('dashboard')" id="tabBtn-dashboard" data-tab="dashboard" data-label="行政處室總覽" data-group-label="總覽"
+                    class="mega-btn active cursor-pointer">首頁</button>
+
+                <!-- 1. 審核與互動 -->
+                <div class="nav-dropdown-group" data-group="approvals_comms">
+                    <button type="button" class="mega-btn cursor-pointer" aria-haspopup="true" aria-expanded="false" onclick="toggleAdminMegaMenu(this, event)">審核與互動 ▾</button>
+                    <div class="nav-dropdown-menu w-[340px]">
+                        <div class="grid grid-cols-1 gap-1">
+                            <button type="button" onclick="switchAdminCoreTab('approvals')" id="tabBtn-approvals" data-tab="approvals" data-label="審核簽核中心" data-group-label="審核與互動" class="mega-link">
+                                <span class="flex items-center gap-2"><span>📝</span><span>審核簽核中心（蓋章／獎助／假單／證照）</span></span>
+                                <span id="approvalsPendingBadge" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded font-mono">0</span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('comms')" id="tabBtn-comms" data-tab="comms" data-label="廣播與家長留言" data-group-label="審核與互動" class="mega-link">
+                                <span class="flex items-center gap-2"><span>💬</span><span>廣播、停調課與家長留言</span></span>
+                                <span id="commsPendingBadge" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded font-mono">0</span>
+                            </button>
+                            <div class="border-t border-slate-100 my-1 pt-1">
+                                <a href="/admin-workbench" class="mega-link text-ukn-800 font-semibold"><span>📋 行政案件工作台（15 處室案件）</span><span>↗</span></a>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div class="flex items-center gap-1.5 text-xs bg-slate-100 border border-slate-300 px-2.5 py-1 rounded">
-                    <span class="text-slate-500">登入身分：</span>
-                    <span id="adminIdentityBadge" class="font-bold text-emerald-900">行政人員</span>
-                    <button type="button" onclick="openAdminLoginModal()"
-                        class="ml-1 text-[11px] bg-emerald-700 hover:bg-emerald-800 text-white px-2 py-0.5 rounded font-bold transition cursor-pointer">
-                        切換帳號
+
+                <!-- 2. 教務與課務 -->
+                <div class="nav-dropdown-group" data-group="academic_office">
+                    <button type="button" class="mega-btn cursor-pointer" aria-haspopup="true" aria-expanded="false" onclick="toggleAdminMegaMenu(this, event)">教務與課務 ▾</button>
+                    <div class="nav-dropdown-menu w-[400px]">
+                        <div class="grid grid-cols-2 gap-1">
+                            <button type="button" onclick="switchAdminCoreTab('coursemap')" id="tabBtn-coursemap" data-tab="coursemap" data-label="課程與擋修" data-group-label="教務與課務" class="mega-link">
+                                <span class="flex items-center gap-2"><span>🗺️</span><span>課程與擋修</span></span>
+                                <span id="courseCountBadge" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded font-mono">—</span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('gradreqs')" id="tabBtn-gradreqs" data-tab="gradreqs" data-label="畢業門檻" data-group-label="教務與課務" class="mega-link">
+                                <span class="flex items-center gap-2"><span>🎓</span><span>畢業門檻</span></span>
+                                <span id="gradReqCountBadge" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded font-mono">—</span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('calendar')" id="tabBtn-calendar" data-tab="calendar" data-label="行事曆管理" data-group-label="教務與課務" class="mega-link">
+                                <span class="flex items-center gap-2"><span>📅</span><span>行事曆管理</span></span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('deadlines')" id="tabBtn-deadlines" data-tab="deadlines" data-label="重要期限管理" data-group-label="教務與課務" class="mega-link">
+                                <span class="flex items-center gap-2"><span>⏳</span><span>重要期限管理</span></span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('faculty')" id="tabBtn-faculty" data-tab="faculty" data-label="教師專長與辦公室" data-group-label="教務與課務" class="mega-link col-span-2">
+                                <span class="flex items-center gap-2"><span>👨‍🏫</span><span>教師專長與辦公室名錄</span></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 校規與搜尋 -->
+                <div class="nav-dropdown-group" data-group="rules_search">
+                    <button type="button" class="mega-btn cursor-pointer" aria-haspopup="true" aria-expanded="false" onclick="toggleAdminMegaMenu(this, event)">校規與搜尋 ▾</button>
+                    <div class="nav-dropdown-menu w-[420px]">
+                        <div class="grid grid-cols-2 gap-1">
+                            <button type="button" onclick="switchAdminCoreTab('rules')" id="tabBtn-rules" data-tab="rules" data-label="校規條文" data-group-label="校規與搜尋" class="mega-link">
+                                <span class="flex items-center gap-2"><span>📜</span><span>校規條文</span></span>
+                                <span id="ruleCountBadge" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded font-mono">—</span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('categories')" id="tabBtn-categories" data-tab="categories" data-label="規章分類" data-group-label="校規與搜尋" class="mega-link">
+                                <span class="flex items-center gap-2"><span>📑</span><span>規章分類</span></span>
+                                <span id="catCountBadge" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded font-mono">—</span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('synonyms')" id="tabBtn-synonyms" data-tab="synonyms" data-label="同義詞設定" data-group-label="校規與搜尋" class="mega-link">
+                                <span class="flex items-center gap-2"><span>🔤</span><span>同義詞設定</span></span>
+                                <span id="synonymCountBadge" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded font-mono">—</span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('unmatched')" id="tabBtn-unmatched" data-tab="unmatched" data-label="搜尋未命中問題" data-group-label="校規與搜尋" class="mega-link">
+                                <span class="flex items-center gap-2"><span>❓</span><span>搜尋未命中問題</span></span>
+                                <span id="unmatchedBadge" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded font-mono">—</span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('missed')" id="tabBtn-missed" data-tab="missed" data-label="未命中統計" data-group-label="校規與搜尋" class="mega-link">
+                                <span class="flex items-center gap-2"><span>🎯</span><span>未命中統計</span></span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('feedback')" id="tabBtn-feedback" data-tab="feedback" data-label="搜尋回饋" data-group-label="校規與搜尋" class="mega-link">
+                                <span class="flex items-center gap-2"><span>💬</span><span>搜尋回饋</span></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. 學務與申辦 -->
+                <div class="nav-dropdown-group" data-group="student_affairs">
+                    <button type="button" class="mega-btn cursor-pointer" aria-haspopup="true" aria-expanded="false" onclick="toggleAdminMegaMenu(this, event)">學務與申辦 ▾</button>
+                    <div class="nav-dropdown-menu w-[380px]">
+                        <div class="grid grid-cols-2 gap-1">
+                            <button type="button" onclick="switchAdminCoreTab('checklists')" id="tabBtn-checklists" data-tab="checklists" data-label="申辦資訊管理" data-group-label="學務與申辦" class="mega-link">
+                                <span class="flex items-center gap-2"><span>🏢</span><span>申辦資訊管理</span></span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('conduct')" id="tabBtn-conduct" data-tab="conduct" data-label="操行、獎懲與幹部" data-group-label="學務與申辦" class="mega-link">
+                                <span class="flex items-center gap-2"><span>⚖️</span><span>操行／獎懲幹部</span></span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('attendance')" id="tabBtn-attendance" data-tab="attendance" data-label="缺曠通知" data-group-label="學務與申辦" class="mega-link">
+                                <span class="flex items-center gap-2"><span>📢</span><span>缺曠通知</span></span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('scholarwarn')" id="tabBtn-scholarwarn" data-tab="scholarwarn" data-label="學業與獎助通知" data-group-label="學務與申辦" class="mega-link">
+                                <span class="flex items-center gap-2"><span>⚠️</span><span>學業與獎助通知</span></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. 總務與服務 -->
+                <div class="nav-dropdown-group align-right" data-group="general_affairs">
+                    <button type="button" class="mega-btn cursor-pointer" aria-haspopup="true" aria-expanded="false" onclick="toggleAdminMegaMenu(this, event)">總務與服務 ▾</button>
+                    <div class="nav-dropdown-menu w-[400px]">
+                        <div class="grid grid-cols-2 gap-1">
+                            <button type="button" onclick="switchAdminCoreTab('campus')" id="tabBtn-campus" data-tab="campus" data-label="空間與置物櫃" data-group-label="總務與服務" class="mega-link">
+                                <span class="flex items-center gap-2"><span>🏫</span><span>空間與置物櫃</span></span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('visitors')" id="tabBtn-visitors" data-tab="visitors" data-label="訪客紀錄" data-group-label="總務與服務" class="mega-link">
+                                <span class="flex items-center gap-2"><span>🚶</span><span>訪客紀錄</span></span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('anniversary')" id="tabBtn-anniversary" data-tab="anniversary" data-label="校慶跑馬燈" data-group-label="總務與服務" class="mega-link">
+                                <span class="flex items-center gap-2"><span>🎊</span><span>校慶跑馬燈</span></span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('links')" id="tabBtn-links" data-tab="links" data-label="學生專區連結" data-group-label="總務與服務" class="mega-link">
+                                <span class="flex items-center gap-2"><span>🔗</span><span>學生專區連結</span></span>
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('reports')" id="tabBtn-reports" data-tab="reports" data-label="報表與文件庫" data-group-label="總務與服務" class="mega-link col-span-2">
+                                <span class="flex items-center gap-2"><span>📄</span><span>報表與文件庫</span></span>
+                            </button>
+                            <div class="border-t border-slate-100 my-1 pt-1 col-span-2 grid grid-cols-2 gap-1">
+                                <a href="/admin-workbench" class="mega-link text-ukn-800 font-semibold"><span>📋 行政案件工作台</span><span>↗</span></a>
+                                <a href="/admin/events" class="mega-link text-ukn-800 font-semibold"><span>🎟️ 活動報名管理</span><span>↗</span></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+        </div>
+
+        <!-- 手機選單（對齊 index.html 折疊分組） -->
+        <div id="mobileMenu" class="hidden lg:hidden border-t border-slate-200 bg-white max-h-[75vh] overflow-y-auto">
+            <div class="px-4 py-3 space-y-2">
+                <button type="button" class="mega-link active" data-tab="dashboard" onclick="switchAdminCoreTab('dashboard')"><span>🏠 首頁（行政處室總覽）</span></button>
+                <div class="border-t border-slate-100 pt-2">
+                    <button type="button" data-group="approvals_comms" onclick="toggleMobileGroup('approvals_comms')" aria-expanded="false" class="mobile-group-toggle w-full flex items-center justify-between px-3 py-2 text-left">
+                        <span class="text-xs font-bold text-accent-500 tracking-wider">審核與互動</span>
+                        <span class="mobile-group-chevron text-slate-400 transition-transform">▾</span>
                     </button>
+                    <div class="mobile-group-body hidden grid grid-cols-2 gap-1 pb-1">
+                        <button type="button" class="mega-link text-sm" data-tab="approvals" onclick="switchAdminCoreTab('approvals')"><span>📝 審核簽核中心</span></button>
+                        <button type="button" class="mega-link text-sm" data-tab="comms" onclick="switchAdminCoreTab('comms')"><span>💬 廣播與家長留言</span></button>
+                    </div>
                 </div>
-                <a href="/admin-workbench"
-                    class="text-xs bg-emerald-800 hover:bg-emerald-900 text-white font-bold px-2.5 py-1.5 rounded transition shadow-xs whitespace-nowrap">📋 行政案件工作台 ↗</a>
-                <a href="/admin/events"
-                    class="text-xs bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-2.5 py-1.5 rounded transition shadow-xs whitespace-nowrap">🎟️ 活動報名管理 ↗</a>
-                <button type="button" onclick="handleAdminLogout()"
-                    class="text-xs bg-rose-600 hover:bg-rose-700 text-white font-bold px-2.5 py-1.5 rounded transition shadow-xs whitespace-nowrap flex items-center gap-1 cursor-pointer"
-                    title="登出並返回一般登入頁面">
-                    <span>🚪 登出系統</span>
-                </button>
+                <div class="border-t border-slate-100 pt-2">
+                    <button type="button" data-group="academic_office" onclick="toggleMobileGroup('academic_office')" aria-expanded="false" class="mobile-group-toggle w-full flex items-center justify-between px-3 py-2 text-left">
+                        <span class="text-xs font-bold text-accent-500 tracking-wider">教務與課務</span>
+                        <span class="mobile-group-chevron text-slate-400 transition-transform">▾</span>
+                    </button>
+                    <div class="mobile-group-body hidden grid grid-cols-2 gap-1 pb-1">
+                        <button type="button" class="mega-link text-sm" data-tab="coursemap" onclick="switchAdminCoreTab('coursemap')"><span>🗺️ 課程與擋修</span></button>
+                        <button type="button" class="mega-link text-sm" data-tab="gradreqs" onclick="switchAdminCoreTab('gradreqs')"><span>🎓 畢業門檻</span></button>
+                        <button type="button" class="mega-link text-sm" data-tab="calendar" onclick="switchAdminCoreTab('calendar')"><span>📅 行事曆管理</span></button>
+                        <button type="button" class="mega-link text-sm" data-tab="deadlines" onclick="switchAdminCoreTab('deadlines')"><span>⏳ 重要期限</span></button>
+                        <button type="button" class="mega-link text-sm col-span-2" data-tab="faculty" onclick="switchAdminCoreTab('faculty')"><span>👨‍🏫 教師專長與辦公室</span></button>
+                    </div>
+                </div>
+                <div class="border-t border-slate-100 pt-2">
+                    <button type="button" data-group="rules_search" onclick="toggleMobileGroup('rules_search')" aria-expanded="false" class="mobile-group-toggle w-full flex items-center justify-between px-3 py-2 text-left">
+                        <span class="text-xs font-bold text-accent-500 tracking-wider">校規與搜尋</span>
+                        <span class="mobile-group-chevron text-slate-400 transition-transform">▾</span>
+                    </button>
+                    <div class="mobile-group-body hidden grid grid-cols-2 gap-1 pb-1">
+                        <button type="button" class="mega-link text-sm" data-tab="rules" onclick="switchAdminCoreTab('rules')"><span>📜 校規條文</span></button>
+                        <button type="button" class="mega-link text-sm" data-tab="categories" onclick="switchAdminCoreTab('categories')"><span>📑 規章分類</span></button>
+                        <button type="button" class="mega-link text-sm" data-tab="synonyms" onclick="switchAdminCoreTab('synonyms')"><span>🔤 同義詞設定</span></button>
+                        <button type="button" class="mega-link text-sm" data-tab="unmatched" onclick="switchAdminCoreTab('unmatched')"><span>❓ 未命中問題</span></button>
+                        <button type="button" class="mega-link text-sm" data-tab="missed" onclick="switchAdminCoreTab('missed')"><span>🎯 未命中統計</span></button>
+                        <button type="button" class="mega-link text-sm" data-tab="feedback" onclick="switchAdminCoreTab('feedback')"><span>💬 搜尋回饋</span></button>
+                    </div>
+                </div>
+                <div class="border-t border-slate-100 pt-2">
+                    <button type="button" data-group="student_general" onclick="toggleMobileGroup('student_general')" aria-expanded="false" class="mobile-group-toggle w-full flex items-center justify-between px-3 py-2 text-left">
+                        <span class="text-xs font-bold text-accent-500 tracking-wider">學務、總務與服務</span>
+                        <span class="mobile-group-chevron text-slate-400 transition-transform">▾</span>
+                    </button>
+                    <div class="mobile-group-body hidden grid grid-cols-2 gap-1 pb-1">
+                        <button type="button" class="mega-link text-sm" data-tab="checklists" onclick="switchAdminCoreTab('checklists')"><span>🏢 申辦資訊</span></button>
+                        <button type="button" class="mega-link text-sm" data-tab="conduct" onclick="switchAdminCoreTab('conduct')"><span>⚖️ 操行與獎懲</span></button>
+                        <button type="button" class="mega-link text-sm" data-tab="attendance" onclick="switchAdminCoreTab('attendance')"><span>📢 缺曠通知</span></button>
+                        <button type="button" class="mega-link text-sm" data-tab="scholarwarn" onclick="switchAdminCoreTab('scholarwarn')"><span>⚠️ 學業與獎助</span></button>
+                        <button type="button" class="mega-link text-sm" data-tab="campus" onclick="switchAdminCoreTab('campus')"><span>🏫 空間與置物櫃</span></button>
+                        <button type="button" class="mega-link text-sm" data-tab="visitors" onclick="switchAdminCoreTab('visitors')"><span>🚶 訪客紀錄</span></button>
+                        <button type="button" class="mega-link text-sm" data-tab="anniversary" onclick="switchAdminCoreTab('anniversary')"><span>🎊 校慶跑馬燈</span></button>
+                        <button type="button" class="mega-link text-sm" data-tab="links" onclick="switchAdminCoreTab('links')"><span>🔗 學生專區連結</span></button>
+                        <button type="button" class="mega-link text-sm col-span-2" data-tab="reports" onclick="switchAdminCoreTab('reports')"><span>📄 報表與文件庫</span></button>
+                    </div>
+                </div>
+                <div class="border-t border-slate-100 pt-2 flex flex-wrap gap-2">
+                    <a href="/admin-workbench" class="mega-link text-sm flex-1 bg-ukn-50 text-ukn-800 font-semibold"><span>📋 行政案件工作台 ↗</span></a>
+                    <a href="/admin/events" class="mega-link text-sm flex-1 bg-ukn-50 text-ukn-800 font-semibold"><span>🎟️ 活動報名管理 ↗</span></a>
+                </div>
             </div>
         </div>
     </header>
 
-    <!-- 主工作區 -->
-    <div class="flex flex-1 min-h-[calc(100vh-62px)] relative">
+    <!-- 主要內容區 (置中 max-w-7xl，完全比照學生／老師主頁) -->
+    <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6 mb-10">
 
-        <!-- 左側導航側邊欄 (僅含各處室行政人員業務功能) -->
-        <aside id="adminSidebar"
-            class="fixed inset-y-0 left-0 z-30 w-64 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 ease-in-out -translate-x-full lg:translate-x-0 lg:static lg:inset-auto h-[calc(100vh-62px)] shadow-sm">
-            <div class="p-3 border-b border-slate-100 sticky top-0 bg-white z-10">
-                <div class="relative">
+        <!-- 位置導覽、快速搜尋與行政快捷新增列 -->
+        <div class="bg-white rounded border border-slate-200 px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
+                <button type="button" id="backToDashboardBtn" onclick="switchAdminCoreTab('dashboard')"
+                    class="hidden text-ukn-700 hover:underline font-semibold cursor-pointer">← 回首頁</button>
+                <span class="text-ukn-800 font-semibold">行政人員後台</span>
+                <span>/</span>
+                <span id="breadcrumbCategory" class="font-medium text-slate-600">總覽</span>
+                <span>/</span>
+                <span id="breadcrumbPage" class="font-bold text-ukn-900 bg-ukn-50 border border-ukn-200 px-2.5 py-0.5 rounded">行政處室總覽</span>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+                <div id="adminNavSearchWrap" class="relative w-full sm:w-52">
                     <input type="text" id="adminNavSearch" oninput="filterNavItems(this.value)"
-                        placeholder="🔍 搜尋行政功能..."
-                        class="w-full text-xs pl-8 pr-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 focus:bg-white transition">
-                    <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor"
-                        viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
+                        placeholder="🔍 快速尋找行政功能..."
+                        class="w-full text-xs pl-3 pr-3 py-1.5 border border-slate-200 rounded focus:outline-none focus:ring-2 focus:ring-ukn-500 bg-slate-50 focus:bg-white transition">
+                    <div id="adminNavSearchResults"
+                        class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded shadow-lg z-30 max-h-64 overflow-y-auto divide-y divide-slate-100"></div>
                 </div>
+                <button onclick="openModal('add')"
+                    class="bg-ukn-800 hover:bg-ukn-900 text-white px-3 py-1.5 rounded text-xs font-semibold transition cursor-pointer">
+                    + 新增校規
+                </button>
+                <button onclick="openChecklistModal()"
+                    class="border border-ukn-200 text-ukn-800 hover:bg-ukn-50 px-3 py-1.5 rounded text-xs font-semibold transition cursor-pointer">
+                    + 新增申辦
+                </button>
+                <button onclick="openCourseModal('add')"
+                    class="border border-ukn-200 text-ukn-800 hover:bg-ukn-50 px-3 py-1.5 rounded text-xs font-semibold transition cursor-pointer">
+                    + 新增課程
+                </button>
+                <button onclick="openSynonymModal('add')"
+                    class="border border-slate-300 text-slate-700 hover:bg-slate-50 px-3 py-1.5 rounded text-xs font-semibold transition cursor-pointer">
+                    + 新增同義詞
+                </button>
             </div>
+        </div>
 
-            <nav class="p-3 space-y-4 flex-1 overflow-y-auto no-scrollbar text-xs" id="adminSidebarNav">
-                <!-- 0. 總覽 -->
-                <div class="nav-group" data-group="overview">
-                    <div class="px-2 pb-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">總覽</div>
-                    <div class="space-y-1">
-                        <button onclick="switchAdminCoreTab('dashboard')" id="tabBtn-dashboard"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-lg bg-ukn-800 text-white shadow-xs transition">
-                            <span class="flex items-center gap-2"><span>📊</span> <span>行政處室總覽</span></span>
-                        </button>
-                    </div>
-                </div>
+        <!-- 主面板容器 -->
+        <div class="bg-white rounded border border-slate-200 p-5 sm:p-6 space-y-6">
+            <!-- ============================================================= -->
+            <!-- 0. 行政處室總覽 DASHBOARD (對齊學生／老師首頁：今日重點 + 常用服務方格) -->
+            <!-- ============================================================= -->
+            <div id="panel-dashboard" class="space-y-6">
 
-                <!-- 1. 教務與課務行政 -->
-                <div class="nav-group" data-group="academic_office">
-                    <div class="px-2 pb-1.5 text-[11px] font-bold text-emerald-800 uppercase tracking-wider">
-                        <span>📖 教務與課務行政</span>
-                    </div>
-                    <div class="space-y-1">
-                        <button onclick="switchAdminCoreTab('coursemap')" id="tabBtn-coursemap"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>🗺️</span> <span>課程與擋修</span></span>
-                            <span id="courseCountBadge" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.2 rounded font-mono">—</span>
-                        </button>
-                        <button onclick="switchAdminCoreTab('gradreqs')" id="tabBtn-gradreqs"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>🎓</span> <span>畢業門檻</span></span>
-                            <span id="gradReqCountBadge" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.2 rounded font-mono">—</span>
-                        </button>
-                        <button onclick="switchAdminCoreTab('calendar')" id="tabBtn-calendar"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>📅</span> <span>行事曆管理</span></span>
-                        </button>
-                        <button onclick="switchAdminCoreTab('deadlines')" id="tabBtn-deadlines"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>⏳</span> <span>重要期限管理</span></span>
-                        </button>
-                        <button onclick="switchAdminCoreTab('faculty')" id="tabBtn-faculty"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>👨‍🏫</span> <span>教師專長</span></span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 2. 校規知識庫與搜尋維護 -->
-                <div class="nav-group" data-group="rules_search">
-                    <div class="px-2 pb-1.5 text-[11px] font-bold text-emerald-800 uppercase tracking-wider">
-                        <span>📜 校規與搜尋維護</span>
-                    </div>
-                    <div class="space-y-1">
-                        <button onclick="switchAdminCoreTab('rules')" id="tabBtn-rules"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>📜</span> <span>校規條文</span></span>
-                            <span id="ruleCountBadge" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.2 rounded font-mono">—</span>
-                        </button>
-                        <button onclick="switchAdminCoreTab('categories')" id="tabBtn-categories"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>📑</span> <span>規章分類</span></span>
-                            <span id="catCountBadge" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.2 rounded font-mono">—</span>
-                        </button>
-                        <button onclick="switchAdminCoreTab('synonyms')" id="tabBtn-synonyms"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>🔤</span> <span>同義詞設定</span></span>
-                            <span id="synonymCountBadge" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.2 rounded font-mono">—</span>
-                        </button>
-                        <button onclick="switchAdminCoreTab('unmatched')" id="tabBtn-unmatched"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>❓</span> <span>搜尋未命中問題</span></span>
-                            <span id="unmatchedBadge" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.2 rounded font-mono">—</span>
-                        </button>
-                        <button onclick="switchAdminCoreTab('missed')" id="tabBtn-missed"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>🎯</span> <span>未命中統計</span></span>
-                        </button>
-                        <button onclick="switchAdminCoreTab('feedback')" id="tabBtn-feedback"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>💬</span> <span>搜尋回饋</span></span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 3. 學務與輔導行政 -->
-                <div class="nav-group" data-group="student_affairs">
-                    <div class="px-2 pb-1.5 text-[11px] font-bold text-emerald-800 uppercase tracking-wider">
-                        <span>📋 學務與申辦行政</span>
-                    </div>
-                    <div class="space-y-1">
-                        <button onclick="switchAdminCoreTab('checklists')" id="tabBtn-checklists"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>🏢</span> <span>申辦資訊管理</span></span>
-                        </button>
-                        <button onclick="switchAdminCoreTab('conduct')" id="tabBtn-conduct"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>⚖️</span> <span>操行計分規則</span></span>
-                        </button>
-                        <button onclick="switchAdminCoreTab('attendance')" id="tabBtn-attendance"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>📢</span> <span>缺曠通知</span></span>
-                        </button>
-                        <button onclick="switchAdminCoreTab('scholarwarn')" id="tabBtn-scholarwarn"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>⚠️</span> <span>學業與獎助通知</span></span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 4. 總務、招生與公開資訊 -->
-                <div class="nav-group" data-group="general_affairs">
-                    <div class="px-2 pb-1.5 text-[11px] font-bold text-emerald-800 uppercase tracking-wider">
-                        <span>🏫 總務與公開服務</span>
-                    </div>
-                    <div class="space-y-1">
-                        <button onclick="switchAdminCoreTab('campus')" id="tabBtn-campus"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>🏫</span> <span>空間與置物櫃</span></span>
-                        </button>
-                        <button onclick="switchAdminCoreTab('visitors')" id="tabBtn-visitors"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>🚶</span> <span>訪客紀錄</span></span>
-                        </button>
-                        <button onclick="switchAdminCoreTab('anniversary')" id="tabBtn-anniversary"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>🎊</span> <span>校慶跑馬燈</span></span>
-                        </button>
-                        <button onclick="switchAdminCoreTab('links')" id="tabBtn-links"
-                            class="nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition">
-                            <span class="flex items-center gap-2"><span>🔗</span> <span>學生專區連結</span></span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 5. 相關行政業務系統 -->
-                <div class="nav-group border-t border-slate-200 pt-3" data-group="external">
-                    <div class="px-2 pb-1.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">📌 相關行政業務</div>
-                    <div class="space-y-1">
-                        <a href="/admin-workbench"
-                            class="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-lg text-emerald-800 bg-emerald-50 hover:bg-emerald-100 transition">
-                            <span class="flex items-center gap-2"><span>📋</span> <span>行政案件工作台</span></span>
-                            <span>↗</span>
-                        </a>
-                        <a href="/admin/events"
-                            class="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-lg text-indigo-800 bg-indigo-50 hover:bg-indigo-100 transition">
-                            <span class="flex items-center gap-2"><span>🎟️</span> <span>活動報名管理</span></span>
-                            <span>↗</span>
-                        </a>
-                    </div>
-                </div>
-
-                <!-- 側邊欄底部登出 -->
-                <div class="p-3 border-t border-slate-200 bg-slate-50 space-y-2 mt-4 rounded-lg">
-                    <button type="button" onclick="handleAdminLogout()"
-                        class="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold rounded-lg text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer">
-                        <span>🚪</span>
-                        <span>登出系統</span>
-                    </button>
-                    <a href="/login" onclick="event.preventDefault(); handleAdminLogout();"
-                        class="w-full block text-center text-[11px] text-slate-500 hover:text-slate-800 transition">
-                        返回師生/家長登入頁 →
-                    </a>
-                </div>
-            </nav>
-        </aside>
-
-        <div id="sidebarBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-20 hidden lg:hidden"></div>
-
-        <!-- 右側主工作區 -->
-        <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-5 overflow-y-auto">
-            <!-- 麵包屑導航條與行政快捷新增 -->
-            <div class="bg-white rounded-xl border border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-                <div class="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
-                    <span class="text-emerald-700 font-semibold">行政人員後台</span>
-                    <span>/</span>
-                    <span id="breadcrumbCategory" class="font-medium text-slate-600">總覽</span>
-                    <span>/</span>
-                    <span id="breadcrumbPage" class="font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md">行政處室總覽</span>
-                </div>
-                <div class="flex items-center gap-2 flex-wrap">
-                    <button onclick="openModal('add')"
-                        class="bg-indigo-700 hover:bg-indigo-800 text-white px-3 py-1.5 rounded text-xs font-semibold transition flex items-center gap-1 shadow-xs">
-                        <span>+ 新增校規</span>
-                    </button>
-                    <button onclick="openChecklistModal()"
-                        class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded text-xs font-semibold transition flex items-center gap-1 shadow-xs">
-                        <span>+ 新增申辦</span>
-                    </button>
-                    <button onclick="openCourseModal('add')"
-                        class="bg-sky-700 hover:bg-sky-800 text-white px-3 py-1.5 rounded text-xs font-semibold transition flex items-center gap-1 shadow-xs">
-                        <span>+ 新增課程</span>
-                    </button>
-                    <button onclick="openSynonymModal('add')"
-                        class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded text-xs font-semibold transition flex items-center gap-1 shadow-xs">
-                        <span>+ 新增同義詞</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- 主面板容器 -->
-            <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-6">
-                <!-- ============================================================= -->
-                <!-- 0. 行政處室總覽 DASHBOARD -->
-                <!-- ============================================================= -->
-                <div id="panel-dashboard" class="space-y-6">
-                    <div class="bg-gradient-to-r from-emerald-900 to-teal-800 rounded-xl p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div class="space-y-1">
-                            <div class="inline-flex items-center gap-1.5 text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full font-semibold">
-                                <span>🏢 各處室行政人員專用</span>
-                            </div>
-                            <h2 class="text-lg sm:text-xl font-bold tracking-tight">康寧大學 行政人員校務管理後台</h2>
-                            <p class="text-xs text-emerald-100">專責教務、學務、總務與招生日常校務維護（校規條文、課程擋修、畢業門檻、行事曆、期限、缺曠／獎助通知、空間與訪客），所有異動即時寫入資料庫並留存稽核紀錄。</p>
+                <!-- 區塊 1：今日行政重點與師生待辦審核（橘點標題，對齊 index.html #homeDashboard） -->
+                <div class="space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-slate-100">
+                        <div>
+                            <h2 class="ukn-title text-lg sm:text-xl font-bold text-slate-900">今日行政重點與待辦審核</h2>
+                            <p class="text-xs text-slate-500 mt-1">點擊卡片直接辦理電子簽章、獎助學金、假單、證照審核或回覆家長留言，所有異動即時同步師生端並留存稽核紀錄。</p>
                         </div>
                         <div class="flex items-center gap-2 shrink-0 flex-wrap">
-                            <a href="/admin-workbench"
-                                class="bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-3 py-2 rounded transition">
-                                📋 行政案件工作台 ↗
-                            </a>
-                            <a href="/admin/events"
-                                class="bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-3 py-2 rounded transition">
-                                🎟️ 活動報名管理 ↗
-                            </a>
+                            <button type="button" onclick="refreshStaffPendingSummary()"
+                                class="text-xs font-semibold border border-slate-300 text-slate-700 hover:border-ukn-700 hover:text-ukn-800 px-3 py-1.5 rounded transition cursor-pointer">
+                                ↻ 重新整理待辦
+                            </button>
+                            <button type="button" onclick="switchAdminCoreTab('approvals')"
+                                class="text-xs font-semibold bg-ukn-800 hover:bg-ukn-900 text-white px-3 py-1.5 rounded transition cursor-pointer">
+                                📝 前往審核中心
+                            </button>
                         </div>
                     </div>
 
-                    <!-- 行政數據概覽 -->
-                    <div class="space-y-2">
-                        <div class="text-xs font-bold text-slate-600">處室業務資料概覽（點擊卡片快速進入維護）</div>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
-                            <div class="bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 p-3.5 rounded-lg cursor-pointer transition shadow-xs group"
-                                onclick="switchAdminCoreTab('rules')">
-                                <div class="text-[11px] text-slate-500 group-hover:text-emerald-700 font-semibold flex items-center justify-between">
-                                    <span>校規條文</span><span>📜</span>
-                                </div>
-                                <div class="text-xl font-bold text-slate-900 mt-1" id="statRules">6</div>
-                                <div class="text-[10px] text-slate-400 mt-0.5">點擊管理條文</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+                        <div class="bg-amber-50 hover:bg-amber-100 border border-amber-200 p-3 rounded cursor-pointer transition"
+                            onclick="openStaffApprovals('apps')">
+                            <div class="text-[11px] text-amber-900 font-semibold flex items-center justify-between">
+                                <span>線上申請表</span><span>🖋️</span>
                             </div>
-                            <div class="bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 p-3.5 rounded-lg cursor-pointer transition shadow-xs group"
-                                onclick="switchAdminCoreTab('synonyms')">
-                                <div class="text-[11px] text-slate-500 group-hover:text-emerald-700 font-semibold flex items-center justify-between">
-                                    <span>同義詞庫</span><span>🔤</span>
-                                </div>
-                                <div class="text-xl font-bold text-slate-900 mt-1" id="statSynonyms">14</div>
-                                <div class="text-[10px] text-slate-400 mt-0.5">搜尋詞彙對應</div>
-                            </div>
-                            <div class="bg-rose-50 hover:bg-rose-100 border border-rose-200 p-3.5 rounded-lg cursor-pointer transition shadow-xs group"
-                                onclick="switchAdminCoreTab('unmatched')">
-                                <div class="text-[11px] text-rose-700 font-semibold flex items-center justify-between">
-                                    <span>未命中問題</span><span>❓</span>
-                                </div>
-                                <div class="text-xl font-bold text-rose-600 mt-1" id="statUnmatched">5</div>
-                                <div class="text-[10px] text-rose-500 mt-0.5">待補充詞庫</div>
-                            </div>
-                            <div class="bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 p-3.5 rounded-lg cursor-pointer transition shadow-xs group"
-                                onclick="switchAdminCoreTab('checklists')">
-                                <div class="text-[11px] text-slate-500 group-hover:text-emerald-700 font-semibold flex items-center justify-between">
-                                    <span>申辦資訊</span><span>🏢</span>
-                                </div>
-                                <div class="text-xl font-bold text-slate-900 mt-1" id="statChecklists">5</div>
-                                <div class="text-[10px] text-slate-400 mt-0.5">各處室申辦流程</div>
-                            </div>
-                            <div class="bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 p-3.5 rounded-lg cursor-pointer transition shadow-xs group"
-                                onclick="switchAdminCoreTab('deadlines')">
-                                <div class="text-[11px] text-slate-500 group-hover:text-emerald-700 font-semibold flex items-center justify-between">
-                                    <span>重要期限</span><span>⏳</span>
-                                </div>
-                                <div class="text-xl font-bold text-slate-900 mt-1" id="statDeadlines">5</div>
-                                <div class="text-[10px] text-slate-400 mt-0.5">近期截止事項</div>
-                            </div>
-                            <div class="bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 p-3.5 rounded-lg cursor-pointer transition shadow-xs group"
-                                onclick="switchAdminCoreTab('coursemap')">
-                                <div class="text-[11px] text-slate-500 group-hover:text-emerald-700 font-semibold flex items-center justify-between">
-                                    <span>課程與擋修</span><span>🗺️</span>
-                                </div>
-                                <div class="text-xl font-bold text-slate-900 mt-1" id="statCourses">—</div>
-                                <div class="text-[10px] text-slate-400 mt-0.5">教務課程維護</div>
-                            </div>
-                            <div class="bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 p-3.5 rounded-lg cursor-pointer transition shadow-xs group"
-                                onclick="switchAdminCoreTab('gradreqs')">
-                                <div class="text-[11px] text-slate-500 group-hover:text-emerald-700 font-semibold flex items-center justify-between">
-                                    <span>畢業門檻</span><span>🎓</span>
-                                </div>
-                                <div class="text-xl font-bold text-slate-900 mt-1" id="statGradReqs">—</div>
-                                <div class="text-[10px] text-slate-400 mt-0.5">各系門檻設定</div>
-                            </div>
-                            <div class="bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 p-3.5 rounded-lg cursor-pointer transition shadow-xs group"
-                                onclick="switchAdminCoreTab('feedback')">
-                                <div class="text-[11px] text-slate-500 group-hover:text-emerald-700 font-semibold flex items-center justify-between">
-                                    <span>搜尋滿意度</span><span>💬</span>
-                                </div>
-                                <div class="text-xl font-bold text-emerald-700 mt-1" id="statSatisfaction">100%</div>
-                                <div class="text-[10px] text-slate-400 mt-0.5">使用者回饋</div>
-                            </div>
+                            <div class="text-xl font-bold text-amber-800 mt-1" id="pendingAppsCount">—</div>
+                            <div class="text-[10px] text-amber-700 mt-0.5">待電子蓋章</div>
                         </div>
-                        <div class="hidden">
-                            <span id="statDepts">8</span>
-                            <span id="statCategories">4</span>
-                            <span id="statWeekSearches">0</span>
-                            <span id="statWeekSince"></span>
-                            <span id="statUnmatchedRate"></span>
-                            <span id="statUnmatchedDetail"></span>
-                        </div>
-                    </div>
-
-                    <!-- 行政常用捷徑 -->
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div class="bg-rose-50/70 border border-rose-200 rounded-lg p-4 space-y-2 flex flex-col justify-between">
-                            <div class="space-y-1">
-                                <div class="text-xs font-bold text-rose-800">❓ 待處理搜尋問題</div>
-                                <p class="text-xs text-rose-700">查看學生搜尋時查無結果的關鍵字，一鍵轉為同義詞或補建校規條文。</p>
+                        <div class="bg-amber-50 hover:bg-amber-100 border border-amber-200 p-3 rounded cursor-pointer transition"
+                            onclick="openStaffApprovals('scholarships')">
+                            <div class="text-[11px] text-amber-900 font-semibold flex items-center justify-between">
+                                <span>獎助學金</span><span>🎓</span>
                             </div>
-                            <button onclick="switchAdminCoreTab('unmatched')"
-                                class="w-full bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold py-1.5 px-3 rounded transition">
-                                前往處理 →
-                            </button>
+                            <div class="text-xl font-bold text-amber-800 mt-1" id="pendingScholarCount">—</div>
+                            <div class="text-[10px] text-amber-700 mt-0.5">待審核核定</div>
                         </div>
-
-                        <div class="bg-amber-50/70 border border-amber-200 rounded-lg p-4 space-y-2 flex flex-col justify-between">
-                            <div class="space-y-1">
-                                <div class="text-xs font-bold text-amber-900">📅 行事曆與重要期限</div>
-                                <p class="text-xs text-amber-800">同步教務處 PDF 行事曆、官網行事曆，或新增／調整學期重要申辦期限。</p>
+                        <div class="bg-ukn-50 hover:bg-ukn-100 border border-ukn-200 p-3 rounded cursor-pointer transition"
+                            onclick="openStaffApprovals('leaves')">
+                            <div class="text-[11px] text-ukn-900 font-semibold flex items-center justify-between">
+                                <span>學生請假</span><span>📋</span>
                             </div>
-                            <button onclick="switchAdminCoreTab('calendar')"
-                                class="w-full bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold py-1.5 px-3 rounded transition">
-                                前往行事曆管理 →
-                            </button>
+                            <div class="text-xl font-bold text-ukn-800 mt-1" id="pendingLeavesCount">—</div>
+                            <div class="text-[10px] text-ukn-700 mt-0.5">待審核假單</div>
                         </div>
-
-                        <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-4 space-y-2 flex flex-col justify-between">
-                            <div class="space-y-1">
-                                <div class="text-xs font-bold text-emerald-900">🏫 空間、訪客與學務通知</div>
-                                <p class="text-xs text-emerald-800">審核教室借用與預約參觀、登錄置物櫃繳費，或管理操行規則與缺曠／獎助通知。</p>
+                        <div class="bg-ukn-50 hover:bg-ukn-100 border border-ukn-200 p-3 rounded cursor-pointer transition"
+                            onclick="openStaffApprovals('certs')">
+                            <div class="text-[11px] text-ukn-900 font-semibold flex items-center justify-between">
+                                <span>證照競賽</span><span>🏅</span>
                             </div>
-                            <button onclick="switchAdminCoreTab('campus')"
-                                class="w-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold py-1.5 px-3 rounded transition">
-                                前往空間與校園服務 →
-                            </button>
+                            <div class="text-xl font-bold text-ukn-800 mt-1" id="pendingCertsCount">—</div>
+                            <div class="text-[10px] text-ukn-700 mt-0.5">待確認門檻</div>
                         </div>
+                        <div class="bg-slate-50 hover:bg-ukn-50 border border-slate-200 hover:border-ukn-400 p-3 rounded cursor-pointer transition"
+                            onclick="switchAdminCoreTab('comms')">
+                            <div class="text-[11px] text-slate-700 font-semibold flex items-center justify-between">
+                                <span>家長留言</span><span>💬</span>
+                            </div>
+                            <div class="text-xl font-bold text-slate-900 mt-1" id="pendingMsgsCount">—</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">待回覆家長</div>
+                        </div>
+                        <div class="bg-slate-50 hover:bg-ukn-50 border border-slate-200 hover:border-ukn-400 p-3 rounded cursor-pointer transition"
+                            onclick="switchAdminCoreTab('campus')">
+                            <div class="text-[11px] text-slate-700 font-semibold flex items-center justify-between">
+                                <span>教室借用</span><span>🏫</span>
+                            </div>
+                            <div class="text-xl font-bold text-slate-900 mt-1" id="pendingBookingsCount">—</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">待審核場地</div>
+                        </div>
+                        <div class="bg-rose-50 hover:bg-rose-100 border border-rose-200 p-3 rounded cursor-pointer transition"
+                            onclick="switchAdminCoreTab('anniversary')">
+                            <div class="text-[11px] text-rose-900 font-semibold flex items-center justify-between">
+                                <span>校慶祝福</span><span>🎊</span>
+                            </div>
+                            <div class="text-xl font-bold text-rose-700 mt-1" id="pendingWishesCount">—</div>
+                            <div class="text-[10px] text-rose-600 mt-0.5">待審核顯示</div>
+                        </div>
+                        <a href="/admin-workbench"
+                            class="block bg-slate-50 hover:bg-ukn-50 border border-slate-200 hover:border-ukn-400 p-3 rounded transition">
+                            <div class="text-[11px] text-slate-700 font-semibold flex items-center justify-between">
+                                <span>行政案件</span><span>↗</span>
+                            </div>
+                            <div class="text-xl font-bold text-slate-900 mt-1" id="pendingCasesCount">—</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">前往案件工作台</div>
+                        </a>
                     </div>
                 </div>
+
+                <!-- 區塊 2：常用行政服務（方格磚塊，對齊學生／老師首頁 #homeServices） -->
+                <div class="space-y-3 pt-2 border-t border-slate-100">
+                    <div class="flex items-center justify-between">
+                        <h3 class="ukn-title text-base font-bold text-slate-900">常用行政服務</h3>
+                        <span class="text-xs text-slate-400">點選方格快速進入辦理，完整功能亦可由上方選單切換</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
+                        <button type="button" onclick="switchAdminCoreTab('approvals')" class="service-tile cursor-pointer"><span class="text-2xl">📝</span><span>審核簽核中心</span></button>
+                        <button type="button" onclick="switchAdminCoreTab('comms')" class="service-tile cursor-pointer"><span class="text-2xl">💬</span><span>廣播與家長留言</span></button>
+                        <button type="button" onclick="switchAdminCoreTab('rules')" class="service-tile cursor-pointer"><span class="text-2xl">📜</span><span>校規條文維護</span></button>
+                        <button type="button" onclick="switchAdminCoreTab('unmatched')" class="service-tile cursor-pointer"><span class="text-2xl">❓</span><span>未命中搜尋詞</span></button>
+                        <button type="button" onclick="switchAdminCoreTab('coursemap')" class="service-tile cursor-pointer"><span class="text-2xl">🗺️</span><span>課程與擋修</span></button>
+                        <button type="button" onclick="switchAdminCoreTab('calendar')" class="service-tile cursor-pointer"><span class="text-2xl">📅</span><span>行事曆管理</span></button>
+                        <button type="button" onclick="switchAdminCoreTab('checklists')" class="service-tile cursor-pointer"><span class="text-2xl">🏢</span><span>申辦資訊管理</span></button>
+                        <button type="button" onclick="switchAdminCoreTab('conduct')" class="service-tile cursor-pointer"><span class="text-2xl">⚖️</span><span>操行與獎懲幹部</span></button>
+                        <button type="button" onclick="switchAdminCoreTab('faculty')" class="service-tile cursor-pointer"><span class="text-2xl">👨‍🏫</span><span>老師名錄送審</span></button>
+                        <button type="button" onclick="switchAdminCoreTab('reports')" class="service-tile cursor-pointer"><span class="text-2xl">📄</span><span>報表與文件庫</span></button>
+                        <a href="/admin-workbench" class="service-tile"><span class="text-2xl">📋</span><span>行政案件工作台 ↗</span></a>
+                        <a href="/admin/events" class="service-tile"><span class="text-2xl">🎟️</span><span>活動報名管理 ↗</span></a>
+                    </div>
+                </div>
+
+                <!-- 區塊 3：處室業務資料概覽 -->
+                <div class="space-y-3 pt-2 border-t border-slate-100">
+                    <h3 class="ukn-title text-base font-bold text-slate-900">處室業務資料概覽</h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+                        <div class="bg-slate-50 hover:bg-ukn-50 border border-slate-200 hover:border-ukn-400 p-3 rounded cursor-pointer transition group"
+                            onclick="switchAdminCoreTab('rules')">
+                            <div class="text-[11px] text-slate-500 group-hover:text-ukn-700 font-semibold flex items-center justify-between">
+                                <span>校規條文</span><span>📜</span>
+                            </div>
+                            <div class="text-xl font-bold text-slate-900 mt-1" id="statRules">6</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">點擊管理條文</div>
+                        </div>
+                        <div class="bg-slate-50 hover:bg-ukn-50 border border-slate-200 hover:border-ukn-400 p-3 rounded cursor-pointer transition group"
+                            onclick="switchAdminCoreTab('synonyms')">
+                            <div class="text-[11px] text-slate-500 group-hover:text-ukn-700 font-semibold flex items-center justify-between">
+                                <span>同義詞庫</span><span>🔤</span>
+                            </div>
+                            <div class="text-xl font-bold text-slate-900 mt-1" id="statSynonyms">14</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">搜尋詞彙對應</div>
+                        </div>
+                        <div class="bg-rose-50 hover:bg-rose-100 border border-rose-200 p-3 rounded cursor-pointer transition group"
+                            onclick="switchAdminCoreTab('unmatched')">
+                            <div class="text-[11px] text-rose-700 font-semibold flex items-center justify-between">
+                                <span>未命中問題</span><span>❓</span>
+                            </div>
+                            <div class="text-xl font-bold text-rose-600 mt-1" id="statUnmatched">5</div>
+                            <div class="text-[10px] text-rose-500 mt-0.5">待補充詞庫</div>
+                        </div>
+                        <div class="bg-slate-50 hover:bg-ukn-50 border border-slate-200 hover:border-ukn-400 p-3 rounded cursor-pointer transition group"
+                            onclick="switchAdminCoreTab('checklists')">
+                            <div class="text-[11px] text-slate-500 group-hover:text-ukn-700 font-semibold flex items-center justify-between">
+                                <span>申辦資訊</span><span>🏢</span>
+                            </div>
+                            <div class="text-xl font-bold text-slate-900 mt-1" id="statChecklists">5</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">各處室申辦流程</div>
+                        </div>
+                        <div class="bg-slate-50 hover:bg-ukn-50 border border-slate-200 hover:border-ukn-400 p-3 rounded cursor-pointer transition group"
+                            onclick="switchAdminCoreTab('deadlines')">
+                            <div class="text-[11px] text-slate-500 group-hover:text-ukn-700 font-semibold flex items-center justify-between">
+                                <span>重要期限</span><span>⏳</span>
+                            </div>
+                            <div class="text-xl font-bold text-slate-900 mt-1" id="statDeadlines">5</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">近期截止事項</div>
+                        </div>
+                        <div class="bg-slate-50 hover:bg-ukn-50 border border-slate-200 hover:border-ukn-400 p-3 rounded cursor-pointer transition group"
+                            onclick="switchAdminCoreTab('coursemap')">
+                            <div class="text-[11px] text-slate-500 group-hover:text-ukn-700 font-semibold flex items-center justify-between">
+                                <span>課程與擋修</span><span>🗺️</span>
+                            </div>
+                            <div class="text-xl font-bold text-slate-900 mt-1" id="statCourses">—</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">教務課程維護</div>
+                        </div>
+                        <div class="bg-slate-50 hover:bg-ukn-50 border border-slate-200 hover:border-ukn-400 p-3 rounded cursor-pointer transition group"
+                            onclick="switchAdminCoreTab('gradreqs')">
+                            <div class="text-[11px] text-slate-500 group-hover:text-ukn-700 font-semibold flex items-center justify-between">
+                                <span>畢業門檻</span><span>🎓</span>
+                            </div>
+                            <div class="text-xl font-bold text-slate-900 mt-1" id="statGradReqs">—</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">各系門檻設定</div>
+                        </div>
+                        <div class="bg-slate-50 hover:bg-ukn-50 border border-slate-200 hover:border-ukn-400 p-3 rounded cursor-pointer transition group"
+                            onclick="switchAdminCoreTab('feedback')">
+                            <div class="text-[11px] text-slate-500 group-hover:text-ukn-700 font-semibold flex items-center justify-between">
+                                <span>搜尋滿意度</span><span>💬</span>
+                            </div>
+                            <div class="text-xl font-bold text-emerald-700 mt-1" id="statSatisfaction">100%</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">使用者回饋</div>
+                        </div>
+                    </div>
+                    <div class="hidden">
+                        <span id="statDepts">8</span>
+                        <span id="statCategories">4</span>
+                        <span id="statWeekSearches">0</span>
+                        <span id="statWeekSince"></span>
+                        <span id="statUnmatchedRate"></span>
+                        <span id="statUnmatchedDetail"></span>
+                    </div>
+                </div>
+
+                <!-- 行政常用捷徑 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+                    <div class="bg-slate-50 border border-slate-200 rounded p-4 space-y-2 flex flex-col justify-between">
+                        <div class="space-y-1">
+                            <div class="text-xs font-bold text-ukn-800">❓ 待處理搜尋問題</div>
+                            <p class="text-xs text-slate-600">查看學生搜尋時查無結果的關鍵字，一鍵轉為同義詞或補建校規條文。</p>
+                        </div>
+                        <button onclick="switchAdminCoreTab('unmatched')"
+                            class="w-full border border-ukn-200 bg-white hover:bg-ukn-50 text-ukn-800 text-xs font-semibold py-1.5 px-3 rounded transition cursor-pointer">
+                            前往處理 →
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 rounded p-4 space-y-2 flex flex-col justify-between">
+                        <div class="space-y-1">
+                            <div class="text-xs font-bold text-ukn-800">📅 行事曆與重要期限</div>
+                            <p class="text-xs text-slate-600">同步教務處 PDF 行事曆、官網行事曆，或新增／調整學期重要申辦期限。</p>
+                        </div>
+                        <button onclick="switchAdminCoreTab('calendar')"
+                            class="w-full border border-ukn-200 bg-white hover:bg-ukn-50 text-ukn-800 text-xs font-semibold py-1.5 px-3 rounded transition cursor-pointer">
+                            前往行事曆管理 →
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 rounded p-4 space-y-2 flex flex-col justify-between">
+                        <div class="space-y-1">
+                            <div class="text-xs font-bold text-ukn-800">🏫 空間、訪客與學務通知</div>
+                            <p class="text-xs text-slate-600">審核教室借用與預約參觀、登錄置物櫃繳費，或管理操行規則與缺曠／獎助通知。</p>
+                        </div>
+                        <button onclick="switchAdminCoreTab('campus')"
+                            class="w-full bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-semibold py-1.5 px-3 rounded transition cursor-pointer">
+                            前往空間與校園服務 →
+                        </button>
+                    </div>
+                </div>
+            </div>
 
                 <div id="panel-coursemap" class="hidden space-y-4">
                     <div
@@ -773,6 +1008,131 @@
                             <tbody id="facultyTableBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
                         </table>
                     </div>
+
+                    <!-- 老師辦公室名錄（送系統管理員審核上架學生端） -->
+                    <div class="border-t border-slate-200 pt-5 space-y-3">
+                        <div class="bg-sky-50 border border-sky-200 p-3 rounded text-xs text-sky-900 space-y-1">
+                            <div class="font-bold text-sm">🏢 老師辦公室名錄維護（與系統管理員審核／學生端「找老師」連動）</div>
+                            <p>行政人員新增、修改或刪除老師辦公室資訊後，狀態會先標記為「待審核」並送交系統管理員核准，核准後立即同步至學生端「老師辦公室與目前狀態」。</p>
+                        </div>
+                        <form id="teacherDirForm" onsubmit="saveTeacherDirectoryStaff(event)"
+                            class="bg-white border border-slate-200 rounded p-4 space-y-3 text-xs sm:text-sm">
+                            <input type="hidden" id="tdId">
+                            <div class="flex items-center justify-between">
+                                <strong id="tdFormTitle" class="text-slate-900">新增老師辦公室資料（送交系統管理員審核）</strong>
+                                <button type="button" onclick="resetTeacherDirForm()" class="text-xs text-slate-500 hover:underline">清除表單</button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">姓名 *</span>
+                                    <input id="tdName" required maxlength="50" placeholder="例如：林志明" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">職稱</span>
+                                    <input id="tdTitle" maxlength="50" placeholder="例如：副教授" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">所屬科系</span>
+                                    <input id="tdDept" maxlength="100" placeholder="例如：資訊管理科" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">服務單位</span>
+                                    <input id="tdUnit" maxlength="100" placeholder="例如：教務處" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">所在大樓</span>
+                                    <select id="tdBuilding" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></select></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">辦公室編號</span>
+                                    <input id="tdOffice" maxlength="20" placeholder="例如：A410" class="w-full border border-slate-300 rounded px-2 py-1.5 font-mono"></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">分機</span>
+                                    <input id="tdExt" maxlength="30" placeholder="例如：分機 520" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">Email</span>
+                                    <input id="tdEmail" type="email" maxlength="100" placeholder="teacher@ukn.edu.tw" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                            </div>
+                            <div class="flex justify-end">
+                                <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-1.5 rounded font-semibold">送出審核</button>
+                            </div>
+                        </form>
+                        <div class="overflow-x-auto rounded border border-slate-200">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                        <th class="p-2.5">老師姓名／職稱</th>
+                                        <th class="p-2.5">科系／單位</th>
+                                        <th class="p-2.5">辦公室位置</th>
+                                        <th class="p-2.5">聯絡資訊</th>
+                                        <th class="p-2.5">審核狀態</th>
+                                        <th class="p-2.5 text-center">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="teacherDirTableBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 老師授課班級與教室課表 (class_schedule — 改班級／改教室即時同步) -->
+                    <section class="border-t border-slate-200 pt-5 space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-ukn-50 border border-ukn-200 p-3 rounded text-xs text-ukn-900">
+                            <div>
+                                <div class="font-bold text-sm">🗓️ 老師授課班級與教室課表維護（改班級／改教室即時同步）</div>
+                                <p class="mt-0.5 text-ukn-800">當老師更換班級、教室或節次時，在此修改將立即同步至「校園生活 → 校園地圖與老師辦公室」、老師即時上課狀態與師生課表。</p>
+                            </div>
+                            <span class="text-xs font-semibold text-ukn-900 bg-white border border-ukn-200 px-2.5 py-1 rounded shrink-0">共 <span id="schedTotalBadge" class="font-mono font-bold">0</span> 筆排課</span>
+                        </div>
+                        <form id="adminScheduleForm" onsubmit="saveAdminSchedule(event)" class="bg-white border border-slate-200 rounded p-4 space-y-3 text-xs sm:text-sm">
+                            <input type="hidden" id="schedId">
+                            <div class="flex items-center justify-between">
+                                <strong id="schedFormTitle" class="text-slate-900">新增老師授課班級與教室課表（即時同步校園地圖與老師即時狀態）</strong>
+                                <button type="button" onclick="resetAdminScheduleForm()" class="text-xs text-ukn-700 hover:underline font-semibold">清除／改為新增</button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">授課老師 *</span>
+                                    <input id="schedTeacher" required maxlength="50" list="schedTeacherList" placeholder="例如：彭賓鈺" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white">
+                                    <datalist id="schedTeacherList"></datalist></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">授課班級 *</span>
+                                    <input id="schedClassName" required maxlength="50" list="schedClassList" placeholder="例如：資管五忠" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white">
+                                    <datalist id="schedClassList"></datalist></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">課程名稱 *</span>
+                                    <input id="schedCourseName" required maxlength="100" placeholder="例如：商務智慧數據分析" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">上課教室 *</span>
+                                    <input id="schedClassroom" required maxlength="50" list="schedRoomList" placeholder="例如：A305" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white font-mono">
+                                    <datalist id="schedRoomList"></datalist></label>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">星期 *</span>
+                                    <select id="schedWeekday" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white">
+                                        <option value="1">週一</option><option value="2">週二</option><option value="3">週三</option>
+                                        <option value="4">週四</option><option value="5">週五</option><option value="6">週六</option><option value="7">週日</option>
+                                    </select></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">開始節次 *</span>
+                                    <select id="schedPeriodStart" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white">
+                                        <option value="1">第 1 節 (08:30)</option><option value="2">第 2 節 (09:30)</option><option value="3">第 3 節 (10:30)</option>
+                                        <option value="4">第 4 節 (11:30)</option><option value="5">第 5 節 (13:20)</option><option value="6">第 6 節 (14:20)</option>
+                                        <option value="7">第 7 節 (15:20)</option><option value="8">第 8 節 (16:20)</option>
+                                    </select></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">結束節次 *</span>
+                                    <select id="schedPeriodEnd" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white">
+                                        <option value="1">第 1 節</option><option value="2">第 2 節</option><option value="3">第 3 節</option>
+                                        <option value="4">第 4 節</option><option value="5">第 5 節</option><option value="6">第 6 節</option>
+                                        <option value="7">第 7 節</option><option value="8">第 8 節</option>
+                                    </select></label>
+                                <div class="flex justify-end">
+                                    <button type="submit" class="w-full sm:w-auto bg-ukn-800 hover:bg-ukn-900 text-white px-4 py-1.5 rounded font-semibold cursor-pointer">💾 儲存課表異動</button>
+                                </div>
+                            </div>
+                        </form>
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <select id="schedFilterTeacher" onchange="renderAdminSchedules()" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white"><option value="">全部老師</option></select>
+                            <select id="schedFilterClass" onchange="renderAdminSchedules()" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white"><option value="">全部班級</option></select>
+                            <input id="schedFilterSearch" oninput="renderAdminSchedules()" placeholder="搜尋老師、班級、課名或教室代碼..." class="flex-1 min-w-[180px] border border-slate-300 rounded px-2.5 py-1.5">
+                        </div>
+                        <div class="overflow-x-auto rounded border border-slate-200 max-h-80 overflow-y-auto">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                <thead class="sticky top-0 bg-slate-50">
+                                    <tr class="text-slate-600 border-b border-slate-200">
+                                        <th class="p-2.5">授課老師</th>
+                                        <th class="p-2.5">授課班級</th>
+                                        <th class="p-2.5">課程名稱</th>
+                                        <th class="p-2.5">上課教室</th>
+                                        <th class="p-2.5">時間</th>
+                                        <th class="p-2.5 text-center">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminScheduleTableBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                            </table>
+                        </div>
+                    </section>
                 </div>
 
                 <div id="panel-rules" class="hidden space-y-3">
@@ -851,6 +1211,7 @@
                                     <th class="p-3">ID</th>
                                     <th class="p-3">學生常用口語詞彙</th>
                                     <th class="p-3">對應正式規章名稱</th>
+                                    <th class="p-3">所屬分類</th>
                                     <th class="p-3 text-center">操作</th>
                                 </tr>
                             </thead>
@@ -1004,6 +1365,105 @@
                         <p id="conductRuleError" class="hidden text-rose-700"></p>
                     </form>
                     <div id="conductImpact"></div>
+
+                    <!-- 學生獎懲登錄（生輔組，即時連動學生前台「我的操行」） -->
+                    <div class="border-t border-slate-200 pt-5 space-y-3">
+                        <div class="bg-emerald-50 border border-emerald-200 p-3 rounded text-xs text-emerald-950 space-y-0.5">
+                            <div class="font-bold text-sm">🎖️ 學生獎懲登錄（生輔組）</div>
+                            <p>登錄或刪除學生獎懲紀錄後，將即時同步至學生前台「我的操行」並依上方計分規則自動重算分數與等第。</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded p-4 space-y-3 text-xs sm:text-sm">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <label class="flex items-center gap-2 font-semibold text-slate-700">
+                                    <span>選擇學生：</span>
+                                    <select id="conductStudentSelect" onchange="loadSelectedStudentConduct()"
+                                        class="border border-slate-300 rounded px-2.5 py-1.5 bg-white min-w-[220px]"></select>
+                                </label>
+                                <button type="button" onclick="loadSelectedStudentConduct()"
+                                    class="border border-slate-300 hover:bg-slate-50 px-2.5 py-1.5 rounded text-xs font-semibold">↻ 重新載入</button>
+                            </div>
+                            <div id="conductStudentSummary"></div>
+                            <form onsubmit="addConductRecordStaff(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end pt-1">
+                                <label class="sm:col-span-2 space-y-1"><span class="block text-xs font-semibold text-slate-700">獎懲種類</span>
+                                    <select id="conductRecordType" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white">
+                                        <option value="嘉獎">嘉獎</option>
+                                        <option value="小功">小功</option>
+                                        <option value="大功">大功</option>
+                                        <option value="警告">警告</option>
+                                        <option value="小過">小過</option>
+                                        <option value="大過">大過</option>
+                                    </select></label>
+                                <label class="sm:col-span-1 space-y-1"><span class="block text-xs font-semibold text-slate-700">次數</span>
+                                    <input id="conductRecordCount" type="number" min="1" max="3" value="1" required
+                                        class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                <label class="sm:col-span-2 space-y-1"><span class="block text-xs font-semibold text-slate-700">日期</span>
+                                    <input id="conductRecordDate" type="date" required
+                                        class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                <label class="sm:col-span-5 space-y-1"><span class="block text-xs font-semibold text-slate-700">獎懲事由 *</span>
+                                    <input id="conductRecordReason" type="text" maxlength="200" required placeholder="例如：熱心協助新生報到服務"
+                                        class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                <div class="sm:col-span-2">
+                                    <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded font-semibold">+ 登錄獎懲</button>
+                                </div>
+                            </form>
+                            <div class="overflow-x-auto rounded border border-slate-200">
+                                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                    <thead>
+                                        <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                            <th class="p-2.5">日期</th>
+                                            <th class="p-2.5">學期</th>
+                                            <th class="p-2.5">獎懲</th>
+                                            <th class="p-2.5">事由</th>
+                                            <th class="p-2.5">登錄者</th>
+                                            <th class="p-2.5 text-center">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="conductRecordsBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 班級幹部與小老師管理 -->
+                    <div class="border-t border-slate-200 pt-5 space-y-3">
+                        <div class="bg-slate-50 border border-slate-200 p-3 rounded text-xs text-slate-700 space-y-0.5">
+                            <div class="font-bold text-slate-900 text-sm">🏷️ 班級幹部與小老師指派</div>
+                            <p>可依班級維護本學期班長、副班長、股長與各科小老師，設定後同步顯示於學生個人表現紀錄。</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded p-4 space-y-3 text-xs sm:text-sm">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <label class="flex items-center gap-2 font-semibold text-slate-700">
+                                    <span>選擇班級：</span>
+                                    <select id="cadreClassSelect" onchange="loadCadresStaff(this.value)"
+                                        class="border border-slate-300 rounded px-2.5 py-1.5 bg-white min-w-[160px]"></select>
+                                </label>
+                            </div>
+                            <form onsubmit="saveCadreStaff(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                                <label class="sm:col-span-4 space-y-1"><span class="block text-xs font-semibold text-slate-700">學生</span>
+                                    <select id="cadreStudentSelect" required class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></select></label>
+                                <label class="sm:col-span-3 space-y-1"><span class="block text-xs font-semibold text-slate-700">幹部職稱</span>
+                                    <select id="cadrePositionSelect" onchange="onCadrePositionChange()" required class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></select></label>
+                                <label id="cadreSubjectWrap" class="hidden sm:col-span-3 space-y-1"><span class="block text-xs font-semibold text-slate-700">負責科目（小老師必填）</span>
+                                    <input id="cadreSubjectInput" type="text" maxlength="50" placeholder="例如：資料結構" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                <div class="sm:col-span-2">
+                                    <button type="submit" class="w-full bg-ukn-800 hover:bg-ukn-900 text-white px-3 py-1.5 rounded font-semibold">指派幹部</button>
+                                </div>
+                            </form>
+                            <div class="overflow-x-auto rounded border border-slate-200">
+                                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                    <thead>
+                                        <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                            <th class="p-2.5">職稱</th>
+                                            <th class="p-2.5">學生</th>
+                                            <th class="p-2.5">學期</th>
+                                            <th class="p-2.5 text-center">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="cadreTableBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div id="panel-attendance" class="hidden space-y-3">
@@ -1052,9 +1512,174 @@
                     <div id="scholarWarnResult"
                         class="hidden rounded border border-slate-200 bg-white p-4 text-xs sm:text-sm text-slate-700 whitespace-pre-line">
                     </div>
+
+                    <!-- 重補修推薦推播 -->
+                    <div class="border-t border-slate-200 pt-4 space-y-3">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-indigo-50/70 border border-indigo-200 p-3.5 rounded text-xs text-indigo-950">
+                            <div class="space-y-1">
+                                <p class="font-bold text-sm">📚 重補修選課推薦推播（連動學生重補修建議與檔修檢查）</p>
+                                <p>自動比對有必修不及格之學生，分析下學期開課、衝堂與擋修狀況，可先預覽名單再發送提醒。</p>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" id="btnRetakePreview" onclick="sendRetakeNotifications(true)"
+                                    class="border border-indigo-700 text-indigo-800 bg-white hover:bg-indigo-50 px-3.5 py-2 rounded font-semibold transition whitespace-nowrap">預覽通知名單</button>
+                                <button type="button" id="btnRetakeSend" onclick="sendRetakeNotifications(false)"
+                                    class="bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2 rounded font-semibold transition whitespace-nowrap">立即寄送推薦</button>
+                            </div>
+                        </div>
+                        <div id="retakeNotifyResult"
+                            class="hidden rounded border border-slate-200 bg-white p-4 text-xs sm:text-sm text-slate-700 whitespace-pre-line">
+                        </div>
+                    </div>
                 </div>
 
                 <div id="panel-campus" class="hidden space-y-5">
+                    <!-- 校園地圖大樓、教室與處室動態維護 -->
+                    <section class="rounded border border-ukn-200 bg-white p-4 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                            <div>
+                                <h3 class="ukn-title font-bold text-slate-900 text-sm sm:text-base">🗺️ 校園地圖大樓、教室與處室維護（即時同步「校園生活 → 校園地圖」）</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">在此新增、修改或刪除校園地圖上的大樓、教室與處室資訊，前台「校園生活 → 校園地圖與老師辦公室」與教室借用清單將立即更新。</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" id="adminMapBtn-rooms" onclick="switchAdminMapSubTab('rooms')" class="px-3 py-1.5 rounded text-xs font-bold bg-ukn-800 text-white transition cursor-pointer">🏫 教室清單</button>
+                                <button type="button" id="adminMapBtn-buildings" onclick="switchAdminMapSubTab('buildings')" class="px-3 py-1.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">🏛️ 大樓建築</button>
+                                <button type="button" id="adminMapBtn-offices" onclick="switchAdminMapSubTab('offices')" class="px-3 py-1.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">🏢 地圖處室</button>
+                            </div>
+                        </div>
+
+                        <div id="adminMapPane-rooms" class="space-y-3">
+                            <form id="mapRoomForm" onsubmit="saveAdminMapRoom(event)" class="bg-slate-50 border border-slate-200 rounded p-3.5 space-y-3 text-xs sm:text-sm">
+                                <input type="hidden" id="mapRoomOrigId">
+                                <div class="flex items-center justify-between">
+                                    <strong id="mapRoomFormTitle" class="text-slate-900">新增教室（即時同步校園地圖與教室借用）</strong>
+                                    <button type="button" onclick="resetAdminMapRoomForm()" class="text-xs text-ukn-700 hover:underline font-semibold">清除／改為新增</button>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">教室代碼 *</span>
+                                        <input id="mapRoomId" required maxlength="20" placeholder="例如：A306" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white font-mono"></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">所在大樓 *</span>
+                                        <select id="mapRoomBuilding" required class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></select></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">樓層 *</span>
+                                        <input id="mapRoomFloor" type="number" required min="-3" max="30" value="3" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">教室名稱 *</span>
+                                        <input id="mapRoomName" required maxlength="60" placeholder="例如：A306 專題教室" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">容納人數</span>
+                                        <input id="mapRoomCapacity" type="number" min="1" max="1000" value="45" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">設備（頓號分隔）</span>
+                                        <input id="mapRoomEquipment" maxlength="120" placeholder="例如：投影機、麥克風" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">管理單位</span>
+                                        <input id="mapRoomManagedBy" maxlength="60" placeholder="例如：資管科辦公室" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">申請地點</span>
+                                        <input id="mapRoomApplyAt" maxlength="100" placeholder="例如：第一教學大樓 3 樓" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <input id="mapRoomDesc" maxlength="200" placeholder="教室用途／補充說明（選填）" class="flex-1 min-w-[200px] border border-slate-300 rounded px-2 py-1.5 bg-white">
+                                    <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700"><input id="mapRoomRentable" type="checkbox" checked> 開放線上借用</label>
+                                    <button type="submit" class="bg-ukn-800 hover:bg-ukn-900 text-white px-4 py-1.5 rounded font-semibold cursor-pointer">儲存教室</button>
+                                </div>
+                            </form>
+                            <div class="overflow-x-auto rounded border border-slate-200">
+                                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                    <thead>
+                                        <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                            <th class="p-2.5">代碼</th>
+                                            <th class="p-2.5">教室名稱／說明</th>
+                                            <th class="p-2.5">大樓／樓層</th>
+                                            <th class="p-2.5">人數／設備</th>
+                                            <th class="p-2.5">借用／管理單位</th>
+                                            <th class="p-2.5 text-center">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="adminMapRoomsBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div id="adminMapPane-buildings" class="hidden space-y-3">
+                            <form id="mapBuildingForm" onsubmit="saveAdminMapBuilding(event)" class="bg-slate-50 border border-slate-200 rounded p-3.5 space-y-3 text-xs sm:text-sm">
+                                <input type="hidden" id="mapBldOrigCode">
+                                <div class="flex items-center justify-between">
+                                    <strong id="mapBldFormTitle" class="text-slate-900">新增大樓／區域</strong>
+                                    <button type="button" onclick="resetAdminMapBuildingForm()" class="text-xs text-ukn-700 hover:underline font-semibold">清除／改為新增</button>
+                                </div>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">大樓代碼 *</span>
+                                        <input id="mapBldCode" required maxlength="10" placeholder="例如：E" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white font-mono"></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">大樓名稱 *</span>
+                                        <input id="mapBldName" required maxlength="50" placeholder="例如：第三教學大樓" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">樓層數</span>
+                                        <input id="mapBldFloors" type="number" min="1" max="30" value="4" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">說明</span>
+                                        <input id="mapBldDesc" maxlength="200" placeholder="主要單位或科系教室" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">地圖 X (0~95)</span>
+                                        <input id="mapBldX" type="number" min="0" max="95" value="10" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">地圖 Y (0~62)</span>
+                                        <input id="mapBldY" type="number" min="0" max="62" value="10" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">寬度 W</span>
+                                        <input id="mapBldW" type="number" min="4" max="40" value="14" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">高度 H</span>
+                                        <input id="mapBldH" type="number" min="4" max="35" value="14" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                </div>
+                                <div class="flex justify-end">
+                                    <button type="submit" class="bg-ukn-800 hover:bg-ukn-900 text-white px-4 py-1.5 rounded font-semibold cursor-pointer">儲存大樓</button>
+                                </div>
+                            </form>
+                            <div class="overflow-x-auto rounded border border-slate-200">
+                                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                    <thead>
+                                        <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                            <th class="p-2.5">代碼</th>
+                                            <th class="p-2.5">大樓名稱</th>
+                                            <th class="p-2.5">樓層</th>
+                                            <th class="p-2.5">簡介</th>
+                                            <th class="p-2.5">地圖座標</th>
+                                            <th class="p-2.5 text-center">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="adminMapBuildingsBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div id="adminMapPane-offices" class="hidden space-y-3">
+                            <form id="mapOfficeForm" onsubmit="saveAdminMapOffice(event)" class="bg-slate-50 border border-slate-200 rounded p-3.5 space-y-3 text-xs sm:text-sm">
+                                <input type="hidden" id="mapOfficeIdx">
+                                <div class="flex items-center justify-between">
+                                    <strong id="mapOfficeFormTitle" class="text-slate-900">新增地圖行政處室</strong>
+                                    <button type="button" onclick="resetAdminMapOfficeForm()" class="text-xs text-ukn-700 hover:underline font-semibold">清除／改為新增</button>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">處室名稱 *</span>
+                                        <input id="mapOfficeName" required maxlength="80" placeholder="例如：總務處事務組" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">所在大樓 *</span>
+                                        <select id="mapOfficeBuilding" required class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></select></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">位置說明 *</span>
+                                        <input id="mapOfficeLocation" required maxlength="100" placeholder="例如：行政大樓 1 樓" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">聯絡分機</span>
+                                        <input id="mapOfficePhone" maxlength="60" placeholder="例如：分機 511" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                </div>
+                                <div class="flex justify-end">
+                                    <button type="submit" class="bg-ukn-800 hover:bg-ukn-900 text-white px-4 py-1.5 rounded font-semibold cursor-pointer">儲存處室</button>
+                                </div>
+                            </form>
+                            <div class="overflow-x-auto rounded border border-slate-200">
+                                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                    <thead>
+                                        <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                            <th class="p-2.5">處室名稱</th>
+                                            <th class="p-2.5">所在大樓</th>
+                                            <th class="p-2.5">位置說明</th>
+                                            <th class="p-2.5">分機</th>
+                                            <th class="p-2.5 text-center">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="adminMapOfficesBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+
                     <section class="rounded border border-slate-200 p-4 space-y-2">
                         <h3 class="font-bold text-slate-900 text-sm">教室借用審核</h3>
                         <div id="campusBookings" class="space-y-2 text-sm"></div>
@@ -1203,9 +1828,333 @@
                         </table>
                     </div>
                 </div>
+
+                <!-- ============================================================= -->
+                <!-- 審核簽核中心 (線上申請表 / 獎助學金 / 請假 / 證照 + 電子印章) -->
+                <!-- ============================================================= -->
+                <div id="panel-approvals" class="hidden space-y-4">
+                    <!-- 電子印章管理列 -->
+                    <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div id="staffSealPreview" class="shrink-0"></div>
+                                <div class="space-y-0.5 text-xs">
+                                    <div class="font-bold text-emerald-950 text-sm">🖋️ 我的行政簽核電子印章</div>
+                                    <div id="staffSealLabel" class="text-emerald-800">載入電子印章中...</div>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 text-xs">
+                                <label class="bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-900 font-semibold px-3 py-1.5 rounded cursor-pointer transition">
+                                    📤 上傳印章圖檔
+                                    <input type="file" accept="image/png,image/jpeg" class="hidden" onchange="uploadStaffSeal(this)">
+                                </label>
+                                <button type="button" onclick="openStaffPhoneSign()"
+                                    class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-3 py-1.5 rounded transition">📱 手機掃碼手寫簽名</button>
+                                <button type="button" id="staffSealResetBtn" onclick="resetStaffSeal()"
+                                    class="hidden border border-slate-300 text-slate-600 hover:bg-slate-100 px-3 py-1.5 rounded transition">恢復姓名刻章</button>
+                            </div>
+                        </div>
+                        <div id="staffPhoneSignBox" class="hidden"></div>
+                    </div>
+
+                    <!-- 審核子分頁切換 -->
+                    <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+                        <button type="button" id="approvalSubBtn-apps" onclick="switchApprovalSubTab('apps')"
+                            class="px-3.5 py-2 rounded-lg text-xs font-bold bg-ukn-800 text-white shadow-xs transition flex items-center gap-1.5">
+                            <span>🖋️ 線上申請表簽核</span>
+                            <span id="subBadge-apps" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 rounded font-mono">0</span>
+                        </button>
+                        <button type="button" id="approvalSubBtn-scholarships" onclick="switchApprovalSubTab('scholarships')"
+                            class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+                            <span>🎓 獎助學金審核</span>
+                            <span id="subBadge-scholarships" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 rounded font-mono">0</span>
+                        </button>
+                        <button type="button" id="approvalSubBtn-leaves" onclick="switchApprovalSubTab('leaves')"
+                            class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+                            <span>📋 學生請假審核</span>
+                            <span id="subBadge-leaves" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 rounded font-mono">0</span>
+                        </button>
+                        <button type="button" id="approvalSubBtn-certs" onclick="switchApprovalSubTab('certs')"
+                            class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+                            <span>🏅 證照與競賽審核</span>
+                            <span id="subBadge-certs" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 rounded font-mono">0</span>
+                        </button>
+                    </div>
+
+                    <!-- 子分頁 1: 線上申請表 -->
+                    <div id="approvalSub-apps" class="space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="text-slate-600">學生於前台線上填寫或上傳之申請表，核准時將自動蓋上您的電子印章並推進至下一關或結案通知學生。</span>
+                            <div class="flex items-center gap-2">
+                                <select id="staffAppsFilter" onchange="loadStaffApps()" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                                    <option value="pending" selected>待我簽核</option>
+                                    <option value="all">全部申請</option>
+                                </select>
+                                <button type="button" onclick="loadStaffApps()" class="border border-slate-300 hover:bg-slate-50 px-2.5 py-1.5 rounded font-semibold">↻ 重新整理</button>
+                            </div>
+                        </div>
+                        <div id="staffAppsList" class="space-y-3"></div>
+                    </div>
+
+                    <!-- 子分頁 2: 獎助學金 -->
+                    <div id="approvalSub-scholarships" class="hidden space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="text-slate-600">生輔組審核學生獎助學金申請與證明文件，核准後自動產生電子核定證明並通知學生。</span>
+                            <div class="flex items-center gap-2">
+                                <select id="staffScholarFilter" onchange="loadStaffScholarships()" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                                    <option value="審核中" selected>審核中</option>
+                                    <option value="已核准">已核准</option>
+                                    <option value="已退回">已退回</option>
+                                    <option value="all">全部申請</option>
+                                </select>
+                                <button type="button" onclick="loadStaffScholarships()" class="border border-slate-300 hover:bg-slate-50 px-2.5 py-1.5 rounded font-semibold">↻ 重新整理</button>
+                            </div>
+                        </div>
+                        <div id="staffScholarList" class="space-y-3"></div>
+                    </div>
+
+                    <!-- 子分頁 3: 學生請假 -->
+                    <div id="approvalSub-leaves" class="hidden space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="text-slate-600">全校學生線上請假審核，核准或退回後即時更新學生假單狀態並發送 Email 通知（核准不扣操行分）。</span>
+                            <div class="flex items-center gap-2">
+                                <select id="staffLeavesFilter" onchange="loadStaffLeaves()" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                                    <option value="待審核" selected>待審核</option>
+                                    <option value="已核准">已核准</option>
+                                    <option value="已退回">已退回</option>
+                                    <option value="all">全部假單</option>
+                                </select>
+                                <button type="button" onclick="loadStaffLeaves()" class="border border-slate-300 hover:bg-slate-50 px-2.5 py-1.5 rounded font-semibold">↻ 重新整理</button>
+                            </div>
+                        </div>
+                        <div id="staffLeavesList" class="space-y-3"></div>
+                    </div>
+
+                    <!-- 子分頁 4: 證照與競賽 -->
+                    <div id="approvalSub-certs" class="hidden space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="text-slate-600">確認學生上傳的專業證照、語檢與競賽佐證，確認通過後將自動同步認列至畢業門檻。</span>
+                            <div class="flex items-center gap-2">
+                                <select id="staffCertsFilter" onchange="loadStaffCerts()" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                                    <option value="待審核" selected>待審核</option>
+                                    <option value="已通過">已通過</option>
+                                    <option value="已退回">已退回</option>
+                                    <option value="全部">全部紀錄</option>
+                                </select>
+                                <button type="button" onclick="loadStaffCerts()" class="border border-slate-300 hover:bg-slate-50 px-2.5 py-1.5 rounded font-semibold">↻ 重新整理</button>
+                            </div>
+                        </div>
+                        <div id="staffCertsList" class="space-y-3"></div>
+                    </div>
+                </div>
+
+                <!-- ============================================================= -->
+                <!-- 廣播、停調課與家長留言 (panel-comms) -->
+                <!-- ============================================================= -->
+                <div id="panel-comms" class="hidden space-y-6">
+                    <!-- 1. 家長留言回覆 -->
+                    <section class="space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 bg-indigo-50 border border-indigo-200 p-3 rounded text-xs text-indigo-950">
+                            <div>
+                                <div class="font-bold text-sm">💬 家長留言回覆（連動家長端留言板）</div>
+                                <p>家長於前台留給學校／導師的聯絡訊息，回覆後家長端將即時顯示回覆內容。</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <select id="staffParentMsgFilter" onchange="loadParentAdvisorMessages()" class="border border-indigo-300 rounded px-2.5 py-1.5 bg-white text-slate-700">
+                                    <option value="待回覆" selected>待回覆</option>
+                                    <option value="已回覆">已回覆</option>
+                                    <option value="全部">全部留言</option>
+                                </select>
+                                <button type="button" onclick="loadParentAdvisorMessages()" class="border border-indigo-300 bg-white hover:bg-indigo-100 px-2.5 py-1.5 rounded font-semibold text-indigo-900">↻ 重新整理</button>
+                            </div>
+                        </div>
+                        <div id="staffParentMsgsList" class="space-y-3"></div>
+                    </section>
+
+                    <!-- 2. 全校／科系／年級／課程廣播 -->
+                    <section class="border-t border-slate-200 pt-5 space-y-3">
+                        <div class="bg-emerald-50 border border-emerald-200 p-3 rounded text-xs text-emerald-950 space-y-0.5">
+                            <div class="font-bold text-sm">📢 發布全校／科系／年級／課程廣播通知</div>
+                            <p>發送後將立即送達對應學生與家長收件匣，可設定是否要求回條，並於下方追蹤已讀／回覆進度與一鍵催覆。</p>
+                        </div>
+                        <form id="staffBroadcastForm" onsubmit="sendStaffBroadcast(event)" class="bg-white border border-slate-200 rounded-lg p-4 space-y-3 text-xs sm:text-sm">
+                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">廣播範圍 *</span>
+                                    <select id="bcTargetType" onchange="onBroadcastTypeChange()" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white">
+                                        <option value="全校">全校</option>
+                                        <option value="科系">指定科系</option>
+                                        <option value="年級">指定年級</option>
+                                        <option value="課程">指定課程</option>
+                                    </select></label>
+                                <label id="bcTargetWrap" class="hidden space-y-1"><span class="block font-semibold text-slate-700">選擇對象 *</span>
+                                    <select id="bcTarget" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></select></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">重要程度</span>
+                                    <select id="bcPriority" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white">
+                                        <option value="一般">一般</option>
+                                        <option value="重要">重要</option>
+                                        <option value="緊急">緊急</option>
+                                    </select></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">回條／處理期限（選填）</span>
+                                    <input id="bcDueDate" type="date" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                            </div>
+                            <label class="block space-y-1"><span class="block font-semibold text-slate-700">通知標題 *</span>
+                                <input id="bcTitle" type="text" required maxlength="80" placeholder="例如：115 學年度第一學期就學貸款對保提醒" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                            <label class="block space-y-1"><span class="block font-semibold text-slate-700">通知內容 *</span>
+                                <textarea id="bcContent" rows="3" required maxlength="2000" placeholder="請填寫完整通知事項、地點或截止時間..." class="w-full border border-slate-300 rounded px-2.5 py-1.5"></textarea></label>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label class="flex items-center gap-1.5 text-xs text-slate-700"><input id="bcReplyRequired" type="checkbox"> 要求學生點選回條（收到／會參加／無法參加／需要協助）</label>
+                                <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 rounded font-bold transition">📢 立即發送廣播</button>
+                            </div>
+                        </form>
+                        <div class="overflow-x-auto rounded border border-slate-200">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                        <th class="p-2.5">發送時間</th>
+                                        <th class="p-2.5">對象</th>
+                                        <th class="p-2.5">通知標題</th>
+                                        <th class="p-2.5">已讀</th>
+                                        <th class="p-2.5">回條</th>
+                                        <th class="p-2.5 text-center">催覆</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="staffSentNoticesBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- 3. 臨時停課／調課通知 -->
+                    <section class="border-t border-slate-200 pt-5 space-y-3">
+                        <div class="bg-amber-50 border border-amber-200 p-3 rounded text-xs text-amber-950 space-y-0.5">
+                            <div class="font-bold text-sm">🗓️ 發布臨時停課／調課通知（自動寄送緊急班級通知並可一鍵加入學生行事曆）</div>
+                            <p>教務或系科行政人員代發布臨時停課或補調課異動，班上學生與家長將即時收到通知。</p>
+                        </div>
+                        <form id="staffCourseChangeForm" onsubmit="submitCourseChangeStaff(event)" class="bg-white border border-slate-200 rounded-lg p-4 space-y-3 text-xs sm:text-sm">
+                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">異動類別 *</span>
+                                    <select id="ccKind" onchange="onCourseChangeKindChange()" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white">
+                                        <option value="停課">停課</option>
+                                        <option value="調課">調課／補課</option>
+                                    </select></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">對象班級 *</span>
+                                    <select id="ccClassName" required class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></select></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">課程名稱 *</span>
+                                    <input id="ccCourseName" type="text" required maxlength="100" placeholder="例如：資料庫系統" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">授課教師</span>
+                                    <input id="ccTeacher" type="text" maxlength="50" placeholder="選填" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">原上課日期 *</span>
+                                    <input id="ccOrigDate" type="date" required class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">原節次（例 3-4）*</span>
+                                    <input id="ccOrigPeriods" type="text" required placeholder="3-4" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">原教室</span>
+                                    <input id="ccOrigRoom" type="text" maxlength="20" placeholder="選填，如 C302" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                            </div>
+                            <div id="ccNewFields" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">補／調課日期（調課必填）</span>
+                                    <input id="ccNewDate" type="date" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">補／調課節次</span>
+                                    <input id="ccNewPeriods" type="text" placeholder="5-6" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                                <label class="space-y-1"><span class="block font-semibold text-slate-700">補／調課教室</span>
+                                    <input id="ccNewRoom" type="text" maxlength="20" placeholder="選填" class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <input id="ccReason" type="text" maxlength="200" placeholder="異動原因（選填，如：教師公差）" class="flex-1 min-w-[200px] border border-slate-300 rounded px-2.5 py-1.5">
+                                <button type="submit" class="bg-amber-700 hover:bg-amber-800 text-white px-4 py-1.5 rounded font-bold transition">發布停／調課通知</button>
+                            </div>
+                        </form>
+                    </section>
+                </div>
+
+                <!-- ============================================================= -->
+                <!-- 報表與文件庫 (panel-reports) -->
+                <!-- ============================================================= -->
+                <div id="panel-reports" class="hidden space-y-4">
+                    <div class="bg-slate-50 border border-slate-200 p-3.5 rounded text-xs text-slate-700 space-y-0.5">
+                        <div class="font-bold text-slate-900 text-sm">📄 校園報表與公開文件庫（分權下載與訂閱通知）</div>
+                        <p>上傳 PDF 或圖片文件並設定可存取身分（全體公開、學生、家長、老師或行政人員），系統會自動通知曾下載或收藏同分類的使用者。</p>
+                    </div>
+                    <form id="staffReportForm" onsubmit="uploadStaffReport(event)" class="bg-white border border-slate-200 rounded-lg p-4 space-y-3 text-xs sm:text-sm">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">文件標題 *</span>
+                                <input id="repTitle" type="text" required maxlength="100" placeholder="例如：115 學年度獎助學金申請手冊" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">文件分類 *</span>
+                                <input id="repCategory" type="text" list="reportCatOptions" required maxlength="50" placeholder="例如：獎助辦法" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+                                <datalist id="reportCatOptions"></datalist></label>
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">檔案（PDF／JPG／PNG／WEBP）*</span>
+                                <input id="repFile" type="file" required accept=".pdf,.png,.jpg,.jpeg,.webp" class="w-full border border-slate-300 rounded px-2 py-1 text-xs bg-white"></label>
+                        </div>
+                        <label class="block space-y-1"><span class="block font-semibold text-slate-700">文件說明</span>
+                            <input id="repDesc" type="text" maxlength="200" placeholder="選填，簡述適用對象與重點" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-700">
+                                <span class="font-semibold">允許下載身分：</span>
+                                <label class="flex items-center gap-1"><input type="checkbox" name="repRole" value="all" checked> 全體公開</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" name="repRole" value="學生"> 學生</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" name="repRole" value="家長"> 家長</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" name="repRole" value="老師"> 老師</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" name="repRole" value="行政人員"> 行政人員</label>
+                            </div>
+                            <button type="submit" class="bg-ukn-800 hover:bg-ukn-900 text-white px-4 py-1.5 rounded font-bold transition">📤 上傳文件</button>
+                        </div>
+                    </form>
+                    <div class="overflow-x-auto rounded border border-slate-200">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                    <th class="p-3">標題／說明</th>
+                                    <th class="p-3">分類</th>
+                                    <th class="p-3">允許身分</th>
+                                    <th class="p-3">下載次數</th>
+                                    <th class="p-3">上傳資訊</th>
+                                    <th class="p-3 text-center">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="staffReportsTableBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </main>
-    </div>
+
+    <!-- 頁尾（與學生／老師主頁一致） -->
+    <footer class="ukn-footer text-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-2 md:grid-cols-4 gap-8">
+            <div class="col-span-2 md:col-span-1 space-y-2">
+                <img src="/img/ukn-logo.png" alt="康寧大學" class="h-10 w-auto bg-white rounded px-2 py-1">
+                <p class="font-bold">行政人員校務服務系統</p>
+                <p class="text-white/70 text-xs leading-6">114 臺北市內湖區康寧路三段75巷137號<br>電話 (02)2632-1181 ｜ 傳真 (02)2632-8744</p>
+            </div>
+            <div class="space-y-1.5">
+                <div class="font-bold mb-1">審核與互動</div>
+                <button type="button" onclick="switchAdminCoreTab('approvals')" class="block text-white/75 hover:text-white text-xs py-0.5 cursor-pointer">審核簽核中心</button>
+                <button type="button" onclick="switchAdminCoreTab('comms')" class="block text-white/75 hover:text-white text-xs py-0.5 cursor-pointer">廣播與家長留言</button>
+                <button type="button" onclick="switchAdminCoreTab('conduct')" class="block text-white/75 hover:text-white text-xs py-0.5 cursor-pointer">操行與獎懲幹部</button>
+                <button type="button" onclick="switchAdminCoreTab('faculty')" class="block text-white/75 hover:text-white text-xs py-0.5 cursor-pointer">老師名錄送審</button>
+            </div>
+            <div class="space-y-1.5">
+                <div class="font-bold mb-1">教務與校規</div>
+                <button type="button" onclick="switchAdminCoreTab('rules')" class="block text-white/75 hover:text-white text-xs py-0.5 cursor-pointer">校規條文維護</button>
+                <button type="button" onclick="switchAdminCoreTab('synonyms')" class="block text-white/75 hover:text-white text-xs py-0.5 cursor-pointer">同義詞設定</button>
+                <button type="button" onclick="switchAdminCoreTab('coursemap')" class="block text-white/75 hover:text-white text-xs py-0.5 cursor-pointer">課程與擋修</button>
+                <button type="button" onclick="switchAdminCoreTab('calendar')" class="block text-white/75 hover:text-white text-xs py-0.5 cursor-pointer">行事曆管理</button>
+            </div>
+            <div class="space-y-1.5">
+                <div class="font-bold mb-1">相關系統與服務</div>
+                <a href="/admin-workbench" class="block text-white/75 hover:text-white text-xs py-0.5">行政案件工作台 ↗</a>
+                <a href="/admin/events" class="block text-white/75 hover:text-white text-xs py-0.5">活動報名管理 ↗</a>
+                <button type="button" onclick="switchAdminCoreTab('reports')" class="block text-white/75 hover:text-white text-xs py-0.5 cursor-pointer">報表與文件庫</button>
+                <a href="/login" onclick="event.preventDefault(); handleAdminLogout();" class="block text-white/75 hover:text-white text-xs py-0.5">返回師生/家長登入頁 →</a>
+            </div>
+        </div>
+        <div class="border-t border-white/15">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-[11px] text-white/60 flex flex-col sm:flex-row justify-between gap-1">
+                <span>教務處 · 學務處 · 總務處 · 電子計算機中心 聯合維護</span>
+                <span>非官方學生專題作品，資料以各處室正式公告為準</span>
+            </div>
+        </div>
+    </footer>
 
     <div id="convertSynonymModal"
         class="hidden fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50">
@@ -1512,7 +2461,7 @@
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">校內分機</label>
-                        <input type="text" id="chkContactPhone" value="(02) 2632-1181 分機 310"
+                        <input type="text" id="chkContactPhone" value="02-2632-1181"
                             class="w-full border rounded p-2">
                     </div>
                     <div>
@@ -1931,20 +2880,20 @@
 
                 const tbody = document.getElementById('unmatchedTableBody');
                 tbody.innerHTML = '';
-                unmatchedCache.forEach(u => {
+                unmatchedCache.forEach((u, idx) => {
                     const tr = document.createElement('tr');
                     tr.className = 'hover:bg-slate-50 transition';
                     tr.innerHTML = `
-                        <td class="p-3 font-mono">${u.query_id}</td>
-                        <td class="p-3 font-bold text-slate-900">${u.query_text}</td>
-                        <td class="p-3"><span class="bg-rose-100 text-rose-800 font-semibold px-2 py-0.5 rounded text-xs">${u.search_count} 次搜尋</span></td>
-                        <td class="p-3 text-xs text-slate-400">${u.last_searched_at || '剛剛'}</td>
-                        <td class="p-3"><span class="text-xs ${u.status === '待處理' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'} font-semibold px-2 py-0.5 rounded">${u.status}</span></td>
+                        <td class="p-3 font-mono">${escapeHtml(u.query_id)}</td>
+                        <td class="p-3 font-bold text-slate-900">${escapeHtml(u.query_text)}</td>
+                        <td class="p-3"><span class="bg-rose-100 text-rose-800 font-semibold px-2 py-0.5 rounded text-xs">${escapeHtml(u.search_count)} 次搜尋</span></td>
+                        <td class="p-3 text-xs text-slate-400">${escapeHtml(u.last_searched_at || '剛剛')}</td>
+                        <td class="p-3"><span class="text-xs ${u.status === '待處理' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'} font-semibold px-2 py-0.5 rounded">${escapeHtml(u.status)}</span></td>
                         <td class="p-3 text-center space-x-1.5">
-                            <button onclick="openConvertModal(${u.query_id}, '${u.query_text}')" class="bg-ukn-800 hover:bg-ukn-700 text-white font-bold px-2.5 py-1 rounded text-xs">
+                            <button onclick="openConvertModalByIndex(${idx})" class="bg-ukn-800 hover:bg-ukn-700 text-white font-bold px-2.5 py-1 rounded text-xs">
                                 轉同義詞
                             </button>
-                            <button onclick="openAddRuleWithKeyword('${u.query_text}')" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold px-2.5 py-1 rounded text-xs">
+                            <button onclick="openAddRuleByUnmatchedIndex(${idx})" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold px-2.5 py-1 rounded text-xs">
                                 新增法規
                             </button>
                         </td>
@@ -1954,6 +2903,16 @@
             } catch (e) {
                 console.error(e);
             }
+        }
+
+        function openConvertModalByIndex(idx) {
+            const u = unmatchedCache[idx];
+            if (u) openConvertModal(u.query_id, u.query_text);
+        }
+
+        function openAddRuleByUnmatchedIndex(idx) {
+            const u = unmatchedCache[idx];
+            if (u) openAddRuleWithKeyword(u.query_text);
         }
 
         function openConvertModal(queryId, keyword) {
@@ -2085,7 +3044,7 @@
                         <td class="p-3 font-bold text-ukn-700">${escapeHtml(c.category_name)}</td>
                         <td class="p-3 font-bold text-slate-900">${escapeHtml(c.business_name)}</td>
                         <td class="p-3 text-xs text-slate-600">${escapeHtml(loc)}</td>
-                        <td class="p-3 text-xs text-slate-600">${escapeHtml(c.contact_phone || '分機 310')}</td>
+                        <td class="p-3 text-xs text-slate-600">${escapeHtml(c.contact_phone || '—')}</td>
                         <td class="p-3 text-xs text-slate-600 font-semibold">${escapeHtml(c.deadline_week_info || '受理中')}</td>
                         <td class="p-3 text-center space-x-2 whitespace-nowrap">
                             <button onclick="openChecklistModal(${id})" class="text-ukn-700 hover:underline font-semibold">編輯</button>
@@ -2116,7 +3075,7 @@
                     document.getElementById('chkSteps').value = steps.join('\n');
                     document.getElementById('chkRequiredDocs').value = c.required_docs || '';
                     document.getElementById('chkOfficeLocation').value = c.office_location || '行政大樓 2 樓';
-                    document.getElementById('chkContactPhone').value = c.contact_phone || '(02) 2632-1181 分機 310';
+                    document.getElementById('chkContactPhone').value = c.contact_phone || '02-2632-1181';
                     document.getElementById('chkDeadlineInfo').value = c.deadline_week_info || '學期第 8 至 12 週';
                 }
             }
@@ -2262,8 +3221,8 @@
                 switchAdminCoreTab(tab);
                 return;
             }
-            document.querySelectorAll('#panel-dashboard, #panel-users, #panel-departments, #panel-coursemap, #panel-gradreqs, #panel-categories, #panel-unmatched, #panel-missed, #panel-rules, #panel-synonyms, #panel-checklists, #panel-deadlines, #panel-feedback, #panel-links, #panel-calendar, #panel-attendance, #panel-scholarwarn, #panel-campus, #panel-faculty, #panel-conduct, #panel-anniversary, #panel-visitors, #panel-audit, #panel-selfcheck, #panel-meetings, #panel-smartinsights').forEach(p => p.classList.add('hidden'));
-            document.querySelectorAll('#tabBtn-dashboard, #tabBtn-users, #tabBtn-departments, #tabBtn-coursemap, #tabBtn-gradreqs, #tabBtn-categories, #tabBtn-unmatched, #tabBtn-missed, #tabBtn-rules, #tabBtn-synonyms, #tabBtn-checklists, #tabBtn-deadlines, #tabBtn-feedback, #tabBtn-links, #tabBtn-calendar, #tabBtn-attendance, #tabBtn-scholarwarn, #tabBtn-campus, #tabBtn-faculty, #tabBtn-conduct, #tabBtn-anniversary, #tabBtn-visitors, #tabBtn-audit, #tabBtn-selfcheck, #tabBtn-meetings, #tabBtn-smartinsights').forEach(b => {
+            document.querySelectorAll('#panel-dashboard, #panel-users, #panel-departments, #panel-coursemap, #panel-gradreqs, #panel-categories, #panel-unmatched, #panel-missed, #panel-rules, #panel-synonyms, #panel-checklists, #panel-deadlines, #panel-feedback, #panel-links, #panel-calendar, #panel-attendance, #panel-scholarwarn, #panel-campus, #panel-faculty, #panel-conduct, #panel-anniversary, #panel-visitors, #panel-audit, #panel-selfcheck, #panel-meetings').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('#tabBtn-dashboard, #tabBtn-users, #tabBtn-departments, #tabBtn-coursemap, #tabBtn-gradreqs, #tabBtn-categories, #tabBtn-unmatched, #tabBtn-missed, #tabBtn-rules, #tabBtn-synonyms, #tabBtn-checklists, #tabBtn-deadlines, #tabBtn-feedback, #tabBtn-links, #tabBtn-calendar, #tabBtn-attendance, #tabBtn-scholarwarn, #tabBtn-campus, #tabBtn-faculty, #tabBtn-conduct, #tabBtn-anniversary, #tabBtn-visitors, #tabBtn-audit, #tabBtn-selfcheck, #tabBtn-meetings').forEach(b => {
                 b.className = 'nav-btn w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-ukn-800 transition';
             });
 
@@ -2281,7 +3240,6 @@
             if (tab === 'faculty') loadFacultyAdmin();
             if (tab === 'conduct') loadConductRules();
             if (tab === 'meetings') loadAdminMeetings();
-            if (tab === 'smartinsights') loadSmartInsights();
         }
 
         // ---------- 操行計分規則 (conduct_settings) ----------
@@ -2558,8 +3516,8 @@
                 alert('防呆攔截：校慶結束日期不可早於開始日期！');
                 return;
             }
-            if (isNaN(announceDays) || announceDays < 0 || announceDays > 365) {
-                alert('防呆攔截：提前公告天數須介於 0 ~ 365 天之間！');
+            if (isNaN(announceDays) || announceDays < 1 || announceDays > 120) {
+                alert('防呆攔截：提前公告天數須介於 1 ~ 120 天之間！');
                 return;
             }
             const body = {
@@ -2666,62 +3624,6 @@
 
         function exportVisitorLogs() {
             window.open(`/api/admin/visitor-logs/export.csv?days=${document.getElementById('visitorDays').value}`, '_blank');
-        }
-
-        // ---------- 修改紀錄 (audit_logs) ----------
-        const AUDIT_TABLE_LABELS = {
-            knowledge_base: '校規條文',
-            synonym_dictionary: '同義詞',
-            checklist_items: '申辦流程',
-            deadlines: '重要日程',
-            academic_calendar: '校曆事項',
-            links: '學生專區連結',
-            leave_requests: '請假審核',
-            visitor_logs: '訪客登記',
-            faculty_profiles: '教師專長',
-            conduct_settings: '操行計分規則',
-            conduct_records: '操行獎懲',
-            conduct_evaluations: '導師操行評分',
-            online_applications: '線上申辦',
-            anniversary_events: '校慶設定',
-            anniversary_wishes: '校慶祝福',
-            student_privacy_settings: '個資授權',
-            attendance_records: '缺曠紀錄',
-            classes: '班級通知班級',
-            notices: '班級通知',
-            cert_submissions: '證照審核',
-            dorm_applications: '宿舍申請',
-            room_bookings: '教室借用',
-            lockers: '櫃子租借',
-            report_files: '報表文件'
-        };
-        // 常見欄位的中文名稱；沒列到的直接顯示欄位名
-        const AUDIT_FIELD_LABELS = {
-            title: '標題', category: '分類', category_id: '分類編號', category_name: '分類名稱', subcategory: '子項目',
-            keyword: '關鍵字', official_term: '官方名稱', user_keyword: '口語詞彙', content: '條文內容',
-            doc_name: '法規依據', page: '頁碼', url: '網址', description: '說明', group: '群組', todo: '待辦備註',
-            event_name: '事項名稱', start_date: '開始日期', end_date: '截止日期', related_checklist_id: '關聯申辦流程',
-            business_name: '申辦項目', steps_json: '辦理步驟', required_docs: '應備文件', office_hours: '辦公時間',
-            office_location: '辦公室位置', contact_phone: '分機', form_download_url: '表單下載', system_url: '系統入口',
-            deadline_week_info: '受理期程', audience: '適用對象', semester_week: '學期週次', applies_to_role: '適用身分',
-            applies_to_dept: '適用科系', related_system_url: '系統入口', status_badge: '狀態標籤',
-            status: '狀態', review_note: '審核意見', days: '匯出天數', count: '筆數',
-            name_zh: '校慶名稱', name_en: '英文名稱', name_ja: '日文名稱', announce_days: '提前顯示天數',
-            require_approval: '祝福需審核', is_enabled: '啟用', message: '祝福內容',
-            parent_alert_consent: '授權家長查看', advisor_alert_consent: '授權導師查看', student_id: '學號',
-            class_name: '班級', password: '加入密碼', created_by: '建立者', priority: '緊急程度', whole_class: '整班通知',
-            recipients: '收件學生', due_date: '期限', name: '名稱', stage: '進度', bed: '床位', note: '備註',
-            room_name: '教室', date: '日期', applicant: '申請人', locker_id: '櫃號', holder: '租用者',
-            course_name: '課程', type: '類別'
-        };
-        const AUDIT_ACTION_STYLES = {
-            '新增': 'bg-emerald-100 text-emerald-800',
-            '修改': 'bg-amber-100 text-amber-800',
-            '刪除': 'bg-rose-100 text-rose-800',
-            '匯出': 'bg-sky-100 text-sky-800'
-        };
-        let auditCache = [];
-`)?.classList.toggle('hidden');
         }
 
         function openModal(mode) {
@@ -3278,7 +4180,10 @@
             }
         }
     </script>
-    <script src="/js/admin-core.js?v=20261127-staffaccount"></script>
+    <script src="/js/staff-hub.js?v=20261201-merge9"></script>
+    <script src="/js/admin-issues.js?v=20261212"></script>
+    <script src="/js/admin-core.js?v=20261212-issues"></script>
+    <script src="/js/table-download.js?v=20261201"></script>
 </body>
 
 </html>

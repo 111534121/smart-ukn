@@ -78,9 +78,13 @@ def test_submit_rejects_overlapping_dates(client, login):
     assert res.status_code == 400
     assert "不能重複請同樣的日期" in res.get_json()["message"]
     # 日期完全不重疊，可以另外送
-    later_start = (date.today() + timedelta(days=60)).isoformat()
-    later = submit(client, start_date=later_start, end_date=later_start)
-    assert later.status_code == 201
+    # 往後找一天有上課的日子：固定 +60 天可能剛好碰到寒暑假或春節 (例如 12/8 跑 → 2027-02-06 春節)，會被擋成「學校沒有課」
+    for days in range(14, 120):
+        later_start = (date.today() + timedelta(days=days)).isoformat()
+        later = submit(client, start_date=later_start, end_date=later_start)
+        if later.status_code != 400 or "學校沒有課" not in later.get_json()["message"]:
+            break
+    assert later.status_code == 201, later.get_json()
     client.delete(f"/api/student/leave-requests/{later.get_json()['data']['id']}")
 
     # 已退回的假單不擋後續重新送
@@ -113,7 +117,10 @@ def test_only_students_can_submit(client, login):
 def test_submit_review_and_notify(client, login, offline_db):
     """核准後無法撤回，是永久紀錄；用專屬日期避免跟其他測試的假單日期重疊"""
     login("student1")
-    own_date = (date.today() + timedelta(days=20)).isoformat()
+    # 往後 20 天起找第一個平日、不是國定假日也不在寒假 (原本固定 +20 天，12/12 跑剛好是元旦會被擋)
+    own_date = next(d.isoformat() for d in (date.today() + timedelta(days=n) for n in range(20, 80))
+                    if d.isoweekday() <= 5 and d.strftime("%m-%d") != "01-01"
+                    and not ("2027-01-18" <= d.isoformat() <= "2027-02-21"))
     res = submit(client, start_date=own_date, end_date=own_date)
     assert res.status_code == 201
     leave_id = res.get_json()["data"]["id"]

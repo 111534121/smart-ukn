@@ -12,7 +12,7 @@ def _next_weekday():
 def test_book_room_rejects_non_numeric_people(client, login):
     login("student1")
     res = client.post("/api/campus/rooms/book", json={
-        "room_id": "D201", "date": _next_weekday(), "period_start": 1, "period_end": 1,
+        "room_id": "C4050", "date": _next_weekday(), "period_start": 1, "period_end": 1,
         "purpose": "討論", "people": "約5人",
     })
     assert res.status_code == 400
@@ -20,13 +20,13 @@ def test_book_room_rejects_non_numeric_people(client, login):
 
 
 def test_manage_checklists_rejects_non_numeric_category_id(client, login):
-    login("admin", "admin123")
+    login("admin", "123456")
     res = client.post("/api/checklists", json={"business_name": "測試申辦項目", "category_id": "abc"})
     assert res.status_code == 400
 
 
 def test_manage_synonyms_rejects_non_numeric_category_id(client, login):
-    login("admin", "admin123")
+    login("admin", "123456")
     res = client.post("/api/synonyms", json={"user_keyword": "測試詞", "official_term": "正式名稱", "category_id": "abc"})
     assert res.status_code == 400
 

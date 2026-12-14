@@ -19,8 +19,8 @@ from attendance.notify import get_mailer, campus_email
 
 bp = Blueprint("campus_reports", __name__)
 
-VALID_ROLES = ("學生", "家長", "老師", "教職員", "管理員")
-MANAGE_ROLES = STAFF_ROLES  # 老師、教職員、管理員皆可上傳管理；下方個別路由視需要再收斂
+VALID_ROLES = ("學生", "家長", "老師", "教職員", "行政人員", "管理員")
+MANAGE_ROLES = STAFF_ROLES  # 老師、教職員、行政人員、管理員皆可上傳管理；下方個別路由視需要再收斂
 # save_uploaded_file() 一律存到 <project_root>/static/uploads，URL 固定回傳 /uploads/<檔名>
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "uploads"))
 
@@ -45,7 +45,14 @@ def _can_access(allowed_roles, user):
     """'all' 對所有人開放（含未登入）；否則需登入且角色在允許清單內"""
     if not allowed_roles or "all" in allowed_roles:
         return True
-    return bool(user) and user["role"] in allowed_roles
+    if not user:
+        return False
+    expanded = set(allowed_roles)
+    if "教職員" in expanded or "行政人員" in expanded:
+        expanded.update(("教職員", "行政人員", "內容管理人員", "處室承辦", "科助"))
+    if "管理員" in expanded or "系統管理員" in expanded:
+        expanded.update(("管理員", "系統管理員"))
+    return user["role"] in expanded
 
 
 def _is_favorited(file_id, uk):

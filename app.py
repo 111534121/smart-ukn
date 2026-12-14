@@ -38,7 +38,7 @@ import preferences
 from school_calendar import sync as school_calendar_sync
 from school_calendar.actions import match_actions as match_calendar_actions
 from moodle_sync.client import MoodleClient, MoodleError, get_token as get_moodle_token
-from moodle_sync.assignments import MoodleMergedSource, get_cached_assignments, clear_cache as clear_moodle_cache
+from moodle_sync.assignments import MoodleMergedSource, MoodleAssignmentsOnly, get_cached_assignments, clear_cache as clear_moodle_cache
 from moodle_sync.store import MoodleLinkStore
 from curriculum.audit import load_curriculum, audit as audit_curriculum
 
@@ -105,7 +105,7 @@ def api_internal_error(e):
     """API 未預期的錯誤也回 JSON，前端才顯示得出原因，不會只剩「連線失敗 (500)」"""
     if request.path.startswith("/api/"):
         app.logger.error("API 錯誤 %s %s：%s", request.method, request.path, getattr(e, "original_exception", e))
-        return jsonify({"status": "error", "message": "伺服器處理時發生錯誤，請稍後再試；若持續發生請通知管理員"}), 500
+        return jsonify({"status": "error", "message": "暫時無法載入，請稍後再試；若一直這樣，可以按頁尾的「問題反映」告訴我們"}), 500
     return e
 
 # 檔案上傳設定 (支援 PDF 檔與證照、比賽照片)
@@ -118,6 +118,34 @@ ALLOWED_EXTENSIONS = {"pdf", "png", "jpg", "jpeg", "webp", "svg"}
 def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
+# 副檔名 → 檔頭：只看副檔名會被「把 .exe 改名成 .pdf」騙過
+FILE_SIGNATURES = {"pdf": (b"%PDF",), "png": (b"\x89PNG",), "jpg": (b"\xff\xd8\xff",), "jpeg": (b"\xff\xd8\xff",)}
+
+def file_signature_ok(file_obj, ext):
+    """看檔案開頭幾個位元組是不是真的跟副檔名一樣 (PDF/PNG/JPG/WEBP/SVG)；看完把讀取位置歸零"""
+    try:
+        head = file_obj.stream.read(64)
+        file_obj.stream.seek(0)
+    except Exception:
+        return False
+    if ext == "webp":
+        return head[:4] == b"RIFF" and head[8:12] == b"WEBP"
+    if ext == "svg":
+        return head.lstrip()[:1] == b"<"
+    return any(head.startswith(sig) for sig in FILE_SIGNATURES.get(ext, ()))
+
+def past_date_error(value, label):
+    """防呆：日期要是 YYYY-MM-DD、不能是未來 (證照取得日、得獎日這種已經發生的事)。沒問題回傳 None"""
+    try:
+        d = datetime.strptime(str(value or "").strip(), "%Y-%m-%d").date()
+    except ValueError:
+        return f"{label}格式須為 YYYY-MM-DD"
+    if d > date.today():
+        return f"{label}不能是未來的日期"
+    if d.year < 1950:
+        return f"{label}太早了，請確認年份"
+    return None
+
 def save_uploaded_file(file_obj, prefix="file"):
     """安全儲存上傳之 PDF 或照片檔案並回傳 (relative_url, original_filename, file_type)"""
     if not file_obj or not file_obj.filename:
@@ -127,6 +155,8 @@ def save_uploaded_file(file_obj, prefix="file"):
     if not allowed_file(basename):
         return None, None, None
     ext = basename.rsplit(".", 1)[1].lower() if "." in basename else ""
+    if not file_signature_ok(file_obj, ext):
+        return None, None, None
     unique_name = f"{prefix}_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}.{ext}"
     target_path = os.path.join(UPLOAD_FOLDER, unique_name)
     file_obj.save(target_path)
@@ -731,14 +761,30 @@ DEMO_DEADLINES = [
      "start_date": "2026-12-21", "end_date": "2026-12-27", "applies_to_role": "學生", "applies_to_dept": None,
      "related_system_url": _CLASS_SYSTEM_URL, "status_badge": "依 115 學年度行事曆",
      "description": "下學期課程網路初選；加退選及重補修選課為 115-2 開學週 2/22-2/28。"},
-    {"deadline_id": 6, "title": "學分抵免申請", "category": "教務處註冊組", "semester_week": 1,
-     "start_date": "2026-09-14", "end_date": "2026-09-14", "applies_to_role": "學生", "applies_to_dept": None,
+    {"deadline_id": 6, "title": "115-2 學分抵免申請", "category": "教務處註冊組", "semester_week": 1,
+     "start_date": "2027-02-22", "end_date": "2027-02-22", "applies_to_role": "學生", "applies_to_dept": None,
      "related_system_url": _ACADEMIC_SYSTEM_URL, "status_badge": "依 115 學年度行事曆",
-     "description": "開學日 9/14 截止；115-2 為 2/22 截止。"},
-    {"deadline_id": 7, "title": "弱勢助學金、學產基金、台北市清寒午餐補助申請", "category": "學生事務處", "semester_week": 1,
-     "start_date": "2026-09-16", "end_date": "2026-10-01", "applies_to_role": "學生", "applies_to_dept": None,
+     "description": "下學期開學日 2/22 截止。"},
+    {"deadline_id": 7, "title": "學產基金、台北市清寒午餐補助申請", "category": "學生事務處", "semester_week": 1,
+     "start_date": "2027-02-23", "end_date": "2027-03-11", "applies_to_role": "學生", "applies_to_dept": None,
      "related_system_url": "", "status_badge": "依 115 學年度行事曆",
-     "description": "115 學年度申請期間。"},
+     "description": "115 學年度第 2 學期申請期間。"},
+    {"deadline_id": 8, "title": "115-1 期末考試", "category": "教務處", "semester_week": 18,
+     "start_date": "2027-01-09", "end_date": "2027-01-15", "applies_to_role": "學生", "applies_to_dept": None,
+     "related_system_url": _ACADEMIC_SYSTEM_URL, "status_badge": "依 115 學年度行事曆",
+     "description": "學期成績 1/13-1/25 上網登錄。"},
+    {"deadline_id": 9, "title": "115-2 網路加退選及重補修課程", "category": "教務處課程與教學組", "semester_week": 1,
+     "start_date": "2027-02-22", "end_date": "2027-02-28", "applies_to_role": "學生", "applies_to_dept": None,
+     "related_system_url": _CLASS_SYSTEM_URL, "status_badge": "依 115 學年度行事曆",
+     "description": "下學期開學週辦理；先修科目不及格需重修者請在這週選課。"},
+    {"deadline_id": 10, "title": "就學貸款申請、學雜費減免收件截止", "category": "學生事務處", "semester_week": 1,
+     "start_date": "2027-02-01", "end_date": "2027-02-23", "applies_to_role": "學生", "applies_to_dept": None,
+     "related_system_url": "", "status_badge": "依 115 學年度行事曆",
+     "description": "115-2 就學貸款與學雜費減免都在 2/23 截止。"},
+    {"deadline_id": 11, "title": "大學部申請本學期提前畢業", "category": "教務處註冊組", "semester_week": 1,
+     "start_date": "2027-02-22", "end_date": "2027-03-05", "applies_to_role": "學生", "applies_to_dept": None,
+     "related_system_url": _ACADEMIC_SYSTEM_URL, "status_badge": "依 115 學年度行事曆",
+     "description": "符合提前畢業資格者，於期限內向註冊組提出申請。"},
 ]
 
 # 學期校曆事項 (對應 academic_calendar 資料表，內容與 init_db.py 範例一致)
@@ -977,8 +1023,9 @@ def serve_liff_todo():
 # 4. 身分認證與 Session 管理 API (/api/auth)
 # ==========================================
 
-# 登入防呆：同一個 IP 在 LOGIN_RATE_WINDOW_SECONDS 內連續失敗達 LOGIN_RATE_LIMIT 次就先擋著，
-# 不管帳號打對打錯都算一次失敗 (避免被拿來猜哪個帳號存在)；登入成功會清掉這個 IP 的失敗紀錄。
+# 登入防呆：同一個 IP「對同一個帳號」在 LOGIN_RATE_WINDOW_SECONDS 內連續失敗達 LOGIN_RATE_LIMIT 次就先擋著。
+# 用「IP＋帳號」當鍵：透過 ngrok 公開網址時所有人的 IP 都一樣，只看 IP 會讓一個人打錯就把全部人鎖住。
+# 帳號存不存在都一樣計次 (避免被拿來猜哪個帳號存在)；登入成功只清掉這組 IP＋帳號的失敗紀錄。
 LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW_SECONDS = 8, 300
 _login_rate_lock = threading.Lock()
 _login_failures = {}
@@ -1001,15 +1048,14 @@ def _clear_login_failures(ip):
 
 @app.route("/api/auth/login", methods=["POST"])
 def auth_login():
-    ip = request.remote_addr or "unknown"
-    if _login_too_many(ip):
-        return jsonify({"status": "error", "message": "登入失敗次數過多，請 5 分鐘後再試"}), 429
-
     data = request.get_json(silent=True) or {}
     # 防呆：trim 頭尾空白、擋超長輸入 (例如貼錯整段文字)，帳號一律用小寫比對避免大小寫鎖死
     username = str(data.get("username", "")).strip()[:100]
     password = str(data.get("password", "")).strip()[:200]
     username_key = username.lower()
+    ip = f"{request.remote_addr or 'unknown'}|{username_key}"
+    if _login_too_many(ip):
+        return jsonify({"status": "error", "message": "這個帳號登入失敗次數過多，請 5 分鐘後再試"}), 429
 
     if not username or not password:
         return jsonify({"status": "error", "message": "請輸入帳號與密碼"}), 400
@@ -2235,7 +2281,8 @@ def check_courses_prerequisites():
     if request.method == "POST":
         mode = "manual"
         data = request.get_json(silent=True) or {}
-        passed_ids = {str(cid) for cid in data.get("passed_course_ids", [])}
+        raw_ids = data.get("passed_course_ids")
+        passed_ids = {str(cid) for cid in raw_ids} if isinstance(raw_ids, list) else set()
     else:
         student_id = current_student_id()
         if not student_id:
@@ -3121,8 +3168,8 @@ def manage_emergency_contact():
         phone = str(data.get("parent_phone", "")).strip()[:30]
         if not phone:
             return jsonify({"status": "error", "message": "請輸入聯絡電話"}), 400
-        # 防呆：至少要有 7 個數字 (容許 -、空白、+、() 等常見格式)，理由同訪客登記的手機號碼檢查
-        if len(re.sub(r"\D", "", phone)) < 7:
+        # 防呆：只能有數字和 -、空白、+、() 這些常見符號 (擋英文字)，而且至少要有 7 個數字
+        if not re.fullmatch(r"[0-9+\-\s()#]+", phone) or len(re.sub(r"\D", "", phone)) < 7:
             return jsonify({"status": "error", "message": "聯絡電話格式不正確，請確認後重新輸入"}), 400
         saved = db_execute("UPDATE students SET parent_phone = %s WHERE student_id = %s", (phone, student_id))
         if saved is None:
@@ -3603,12 +3650,69 @@ def parse_link_payload(data, categories):
         "todo": str(data.get("todo", "")).strip()
     }, None
 
+# 校方「線上系統」清單 (db_migrations 匯入的 online_systems 表，33 個) 併進「常用系統」，
+# 兩邊網址相同的只留 links.json 那筆 (那邊有手寫說明)；連不到 MySQL 時改讀同一份匯入資料，示範模式也看得到。
+# 這些是唯讀的：id 從 OFFICIAL_LINK_ID_BASE 起跳，後台編輯/刪除只針對 links.json。
+OFFICIAL_LINK_ID_BASE = 10000
+OFFICIAL_SYSTEMS_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "db_migrations", "data", "0002_campus_data.json")
+
+
+def _official_link_category(row):
+    text = f"{row.get('name', '')} {row.get('office', '')} {row.get('purpose', '')} {row.get('description', '')}"
+    for words, key in ((("新生",), "freshman"), (("宿舍", "住宿"), "dorm"), (("實習", "證照", "證書", "工讀", "競賽"), "career"),
+                       (("會計", "付款", "學雜費", "減免", "助學"), "finance"), (("請假", "學務", "遺失", "報修", "總務", "勞作", "服務學習", "班會"), "life")):
+        if any(w in text for w in words):
+            return key
+    return "study"
+
+
+def _link_key(url):
+    return re.sub(r"^https?://", "", str(url or "").strip().lower()).rstrip("/")
+
+
+def load_official_systems():
+    rows = None
+    conn = get_db_connection()
+    if conn:
+        try:
+            cursor = conn.cursor(dictionary=True)
+            cursor.execute("SELECT id, name, office, purpose, description, url FROM online_systems ORDER BY id")
+            rows = cursor.fetchall()
+        except Exception:
+            rows = None  # 還沒套用 db_migrations 的資料庫沒有這張表
+        finally:
+            conn.close()
+    if rows is None:
+        try:
+            with open(OFFICIAL_SYSTEMS_JSON, encoding="utf-8") as f:
+                rows = [{"id": i, **r} for i, r in enumerate(json.load(f).get("online_systems", []), start=1)]
+        except (OSError, ValueError):
+            rows = []
+    return rows
+
+
+def merged_quick_links(data):
+    seen = {_link_key(l.get("url")) for l in data["links"]}
+    merged = list(data["links"])
+    for row in load_official_systems():
+        key = _link_key(row.get("url"))
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        desc = " · ".join(v for v in (row.get("office"), row.get("purpose"), row.get("description")) if v)
+        merged.append({"id": OFFICIAL_LINK_ID_BASE + int(row["id"]), "category": _official_link_category(row), "title": row["name"],
+                       "description": desc, "url": row["url"], "group": "", "official": True})
+    return merged
+
+
 @app.route("/api/links", methods=["GET", "POST"])
 @write_roles_required("管理員", "行政人員")
 def manage_quick_links():
     if request.method == "GET":
         data = load_quick_links()
-        return jsonify({"status": "success", "categories": data["categories"], "data": data["links"]}), 200
+        # ?with_systems=1：學生「常用系統」與首頁搜尋用，多併入校方線上系統清單；後台編輯頁不帶，只看得到可以改的 links.json
+        links = merged_quick_links(data) if request.args.get("with_systems") == "1" else data["links"]
+        return jsonify({"status": "success", "categories": data["categories"], "data": links}), 200
     with links_lock:
         data = load_quick_links()
         item, error = parse_link_payload(request.get_json(silent=True) or {}, data["categories"])
@@ -4084,15 +4188,22 @@ def manage_certificates():
     if not cert_name or not issue_date:
         return jsonify({"status": "error", "message": "證照名稱與取得日期為必填"}), 400
 
+    date_err = past_date_error(issue_date, "取得日期")
+    if date_err:
+        return jsonify({"status": "error", "message": date_err}), 400
     try:
         theory_score = float(raw_theory) if raw_theory not in (None, "") else None
         practical_score = float(raw_practical) if raw_practical not in (None, "") else None
     except (TypeError, ValueError):
         return jsonify({"status": "error", "message": "成績須為數字"}), 400
+    if any(v is not None and not (0 <= v <= 100) for v in (theory_score, practical_score)):
+        return jsonify({"status": "error", "message": "學科／術科成績須在 0～100 分之間"}), 400
 
     # 處理上傳檔案 (PDF 檔或照片圖檔)
     file_obj = request.files.get("file") or request.files.get("cert_file")
     file_path, file_name, file_type = save_uploaded_file(file_obj, prefix="cert") if file_obj else (None, None, None)
+    if file_obj and file_obj.filename and not file_path:
+        return jsonify({"status": "error", "message": "附件只收真的 PDF、JPG、PNG、WEBP 檔"}), 400
 
     conn = get_db_connection()
     new_id = None
@@ -4248,9 +4359,15 @@ def manage_competitions():
     if not competition_name or not award_title or not award_date:
         return jsonify({"status": "error", "message": "比賽名稱、獲獎獎項與得獎日期為必填"}), 400
 
+    date_err = past_date_error(award_date, "得獎日期")
+    if date_err:
+        return jsonify({"status": "error", "message": date_err}), 400
+
     # 處理上傳檔案 (PDF 獎狀或照片圖檔)
     file_obj = request.files.get("file") or request.files.get("award_file")
     file_path, file_name, file_type = save_uploaded_file(file_obj, prefix="award") if file_obj else (None, None, None)
+    if file_obj and file_obj.filename and not file_path:
+        return jsonify({"status": "error", "message": "附件只收真的 PDF、JPG、PNG、WEBP 檔"}), 400
 
     conn = get_db_connection()
     new_id = None
@@ -4664,7 +4781,8 @@ def get_student_dashboard():
     if not now:
         return jsonify({"status": "error", "message": "日期時間格式須為 date=YYYY-MM-DD、time=HH:MM"}), 400
 
-    source = get_dashboard_source()
+    # 待繳作業只顯示 Moodle 同步來的；沒連 Moodle (或解除連結) 就不顯示示範作業
+    source = MoodleAssignmentsOnly(get_dashboard_source())
     moodle = moodle_status_for(student_id)
     if moodle["linked"]:
         link = MOODLE_LINKS.get(student_id)
@@ -4771,6 +4889,22 @@ def notify_leave_result(student_id):
         return False
 
 LEAVE_ATTACHMENT_EXTENSIONS = {"pdf", "png", "jpg", "jpeg", "webp"}
+LEAVE_MAX_DAYS_AHEAD = 90  # 防呆：擋「請 3 年後的假」這種打錯的日期
+
+@app.route("/api/student/week-schedule", methods=["GET"])
+@role_required("學生", "家長")
+def student_week_schedule():
+    """首頁「整週課表」：跟「今日課表」同一份課表資料 (get_dashboard_source().list_schedule)，只是一次給整週"""
+    student_id = current_student_id()
+    if not student_id:
+        return jsonify({"status": "error", "message": "這個帳號沒有綁定學號"}), 403
+    class_name = student_class_name(student_id)
+    rows = sorted(get_dashboard_source().list_schedule(class_name, student_id),
+                  key=lambda r: (r["weekday"], r["period_start"]))
+    data = [{k: r.get(k) for k in ("weekday", "period_start", "period_end", "course_name", "classroom", "teacher")} for r in rows]
+    periods = {p: list(t) for p, t in dashboard_demo.PERIOD_TIMES.items()}
+    return jsonify({"status": "success", "class_name": class_name, "data": data, "periods": periods,
+                    "today": date.today().isoweekday()}), 200
 
 @app.route("/api/student/leave-requests/day-schedule", methods=["GET"])
 @role_required("學生")
@@ -4838,6 +4972,8 @@ def submit_leave_request():
         return jsonify({"status": "error", "message": "結束日期不可早於開始日期"}), 400
     if (end - start).days > 30:
         return jsonify({"status": "error", "message": "單次請假不可超過 30 天，長期請假請洽生輔組"}), 400
+    if start > date.today() + timedelta(days=LEAVE_MAX_DAYS_AHEAD):
+        return jsonify({"status": "error", "message": f"最多只能預先請 {LEAVE_MAX_DAYS_AHEAD} 天內的假"}), 400
     # 開始日期落在行事曆的放假區間 (國定假日、寒暑假等) 就沒有課可以請假，直接擋掉
     try:
         from campus.calendar_ext import ensure_ukn_calendar_fresh, is_no_class_day
@@ -4873,7 +5009,7 @@ def submit_leave_request():
             return jsonify({"status": "error", "message": "附加證明僅限 PDF、JPG、PNG、WEBP 格式"}), 400
         attachment_url, attachment_name, _ = save_uploaded_file(file_obj, prefix=f"leave_{session['student_id']}")
         if not attachment_url:
-            return jsonify({"status": "error", "message": "附加證明格式不支援，僅限 PDF、JPG、PNG、WEBP"}), 400
+            return jsonify({"status": "error", "message": "附加證明內容不是真的 PDF／JPG／PNG／WEBP 檔（只改副檔名不算），請重新存檔後再上傳"}), 400
 
     try:
         record = get_dashboard_source().add_leave_request(
@@ -5133,6 +5269,7 @@ campus.init_app(app, SimpleNamespace(
     summarize_credits=summarize_credits,
     get_dashboard_source=get_dashboard_source,
     save_uploaded_file=save_uploaded_file,
+    past_date_error=past_date_error,
     write_audit_log=write_audit_log,
     graduation_threshold=GRADUATION_CREDIT_THRESHOLD,
     students=DEMO_STUDENTS,
@@ -5312,6 +5449,28 @@ app.register_blueprint(admin_core_bp)
 # 14. 伺服器主入口
 # ==========================================
 
+def acquire_single_instance(port):
+    """同一個 port 只准開一個網站。
+    兩個視窗同時跑 app.py 時 (例如 VS Code 按了執行、終端機又打了一次)，Windows 會讓兩個都佔住 8080，
+    還會各開一個 ngrok 搶同一個固定網址，ngrok 就對所有人回 400 (ERR_NGROK_6030)，QR code 全部打不開。
+    用一個檔案鎖擋掉第二個：拿不到鎖就印出原因並結束。成功時回傳鎖的檔案物件，要一直留著不能關。"""
+    data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    os.makedirs(data_dir, exist_ok=True)
+    lock = open(os.path.join(data_dir, f".app_{port}.lock"), "a+")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        lock.close()
+        return None
+    return lock
+
+
 def start_ngrok_tunnel(port):
     """自動開 ngrok 公開通道，並把網址寫進 PUBLIC_SITE_URL，讓「加入主畫面」等分享功能自動抓到最新公開網址。
     找不到 ngrok 執行檔、已經有人開著、或連不上時都安靜略過，絕不影響本機伺服器正常啟動。
@@ -5324,6 +5483,24 @@ def start_ngrok_tunnel(port):
         return
 
     import subprocess
+    import urllib.request
+    fixed_url = (os.getenv("PUBLIC_SITE_URL") or "").strip().rstrip("/")  # .env 裡的 ngrok 固定網址
+
+    def fetch_tunnels():
+        with urllib.request.urlopen("http://127.0.0.1:4040/api/tunnels", timeout=1) as resp:
+            return json.loads(resp.read().decode("utf-8")).get("tunnels", [])
+
+    def https_tunnel():
+        """(公開網址, 轉到本機哪個 port)；ngrok 還沒好時回傳 (None, None)"""
+        try:
+            for t in fetch_tunnels():
+                if t["public_url"].startswith("https://"):
+                    addr = str(t.get("config", {}).get("addr", ""))
+                    return t["public_url"], addr.rsplit(":", 1)[-1]
+        except Exception:
+            pass
+        return None, None
+
     try:
         # ngrok 免費帳號同時間只能開一個連線，已經有人開著 (自己手動開、或其他視窗) 就不要再開一個，
         # 避免把既有的通道擠掉；用行程清單判斷比較可靠，ngrok 本機 API 不一定每台電腦都能連到
@@ -5331,35 +5508,32 @@ def start_ngrok_tunnel(port):
         already_running = "ngrok.exe" in result.stdout
     except Exception:
         already_running = False
-    if already_running:
-        print("ℹ️ 偵測到 ngrok 已經在執行中，不會另外開一個 (免費帳號同時間只能開一個連線)")
-        print("   要讓「加入主畫面」等分享功能抓到目前的公開網址，請設定環境變數 PUBLIC_SITE_URL 為該網址")
-        return
 
-    try:
-        subprocess.Popen(["ngrok", "http", str(port)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except Exception as e:
-        print(f"⚠️ 自動開啟 ngrok 失敗（不影響本機伺服器）：{e}")
-        return
-
-    import urllib.request
-
-    def fetch_tunnel_url():
-        with urllib.request.urlopen("http://127.0.0.1:4040/api/tunnels", timeout=1) as resp:
-            tunnels = json.loads(resp.read().decode("utf-8")).get("tunnels", [])
-        return next((t["public_url"] for t in tunnels if t["public_url"].startswith("https://")), None)
+    if not already_running:
+        # 有設固定網址就指定它 (--url)，每次重開都是同一個網址，印出來的 QR code 不會失效
+        cmd = ["ngrok", "http", str(port)] + (["--url", fixed_url] if fixed_url.startswith("https://") else [])
+        try:
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception as e:
+            print(f"⚠️ 自動開啟 ngrok 失敗（不影響本機伺服器）：{e}")
+            print("🔒 公開狀態：未公開，手機只能在同一個 Wi-Fi 下掃 QR code")
+            return
 
     for _ in range(15):  # ngrok 啟動需要一點時間，重試最多 15 秒
-        time.sleep(1)
-        try:
-            url = fetch_tunnel_url()
-        except Exception:
-            url = None
+        url, fwd_port = https_tunnel()
         if url:
-            os.environ["PUBLIC_SITE_URL"] = url
-            print(f"🌍 ngrok 公開網址已自動開啟：{url}")
-            return
-    print("⚠️ ngrok 已啟動，但還沒抓到公開網址，可能要再等一下 (可自行查看 http://127.0.0.1:4040)")
+            break
+        time.sleep(1)
+    if not url:
+        print("⚠️ ngrok 已啟動，但還沒抓到公開網址 (可自行查看 http://127.0.0.1:4040)")
+        print("🔒 公開狀態：未確認")
+        return
+    os.environ["PUBLIC_SITE_URL"] = url
+    if fwd_port and fwd_port != str(port):
+        print(f"⚠️ 公開狀態：ngrok 轉到 port {fwd_port}，但網站開在 port {port}，QR code 打不開！"
+              f"請用 PORT={fwd_port} 重開網站，或關掉 ngrok 讓網站自己開")
+        return
+    print(f"🌍 公開狀態：已公開 {url} → 本機 port {port}，手機用行動網路掃 QR code 也打得開")
 
 
 if __name__ == "__main__":
@@ -5368,23 +5542,35 @@ if __name__ == "__main__":
     os.makedirs("static/forms", exist_ok=True)
     print("=" * 65)
     print("🚀 Smart UKN 康寧大學智慧校園服務平台 (7 大升級模組完成版)")
-    print("🌐 前台門戶入口:       http://127.0.0.1:8000")
-    print("🔑 統一登入頁面:       http://127.0.0.1:8000/login")
-    print("⚙️ 管理員後台控制台:   http://127.0.0.1:8000/admin")
-    print("🎓 個人化課程地圖 API: http://127.0.0.1:8000/api/student/courses/personalized")
-    print("📅 校曆與可辦雷達 API: http://127.0.0.1:8000/api/calendar/current-week")
-    print("💾 申辦進度保存 API:   http://127.0.0.1:8000/api/checklist/progress")
-    print("🔍 詞庫自動成長 API:   http://127.0.0.1:8000/api/admin/unmatched-queries")
-    print("🎲 骨牌被當試算 API:   http://127.0.0.1:8000/api/courses/what-if")
-    print("🛡️ 個資授權預警 API:   http://127.0.0.1:8000/api/student/early-warning")
+    print("🌐 前台門戶入口:       http://127.0.0.1:8080")
+    print("🔑 統一登入頁面:       http://127.0.0.1:8080/login")
+    print("⚙️ 管理員後台控制台:   http://127.0.0.1:8080/admin")
+    print("🎓 個人化課程地圖 API: http://127.0.0.1:8080/api/student/courses/personalized")
+    print("📅 校曆與可辦雷達 API: http://127.0.0.1:8080/api/calendar/current-week")
+    print("💾 申辦進度保存 API:   http://127.0.0.1:8080/api/checklist/progress")
+    print("🔍 詞庫自動成長 API:   http://127.0.0.1:8080/api/admin/unmatched-queries")
+    print("🎲 骨牌被當試算 API:   http://127.0.0.1:8080/api/courses/what-if")
+    print("🛡️ 個資授權預警 API:   http://127.0.0.1:8080/api/student/early-warning")
     print("=" * 65)
 
     # debug 模式的除錯頁可執行任意程式碼，只在本機開發時以 FLASK_DEBUG=1 開啟
     debug = os.getenv("FLASK_DEBUG") == "1"
     if debug:
         print("⚠️ FLASK_DEBUG=1：除錯模式已開啟，請勿在對外開放的伺服器使用")
-    port = int(os.getenv("PORT", 8000))
+    port = int(os.getenv("PORT", 8080))  # 跟 ngrok 固定網址轉的 port 一致，QR code 才打得開
     # debug 模式下 Flask 重載器會把這支程式跑兩次，只在真正要監聽的那次開 ngrok，避免開出兩個通道
     if not debug or os.getenv("WERKZEUG_RUN_MAIN") == "true":
+        _instance_lock = acquire_single_instance(port)
+        if _instance_lock is None:
+            print(f"⛔ port {port} 已經有一個 Smart UKN 在跑了，這個視窗不再重複開 (重複開會讓公開網址 QR code 全部變成 400)")
+            print("   要重開請先關掉原本那個視窗；真的要同時開第二個，請改用 PORT=別的號碼")
+            sys.exit(1)
+        # 組員 pull 下來別人新增的資料表 / 共用資料 (db_migrations/) 自動補進自己的 MySQL，套用前先備份；設 DISABLE_DB_SYNC=1 可關掉
+        if os.getenv("DISABLE_DB_SYNC") != "1":
+            try:
+                import db_sync
+                db_sync.sync()
+            except Exception as e:
+                print(f"⚠️ 資料庫同步失敗（不影響網站啟動）：{e}")
         start_ngrok_tunnel(port)
     app.run(host=os.getenv("HOST", "0.0.0.0"), port=port, debug=debug)

@@ -13,7 +13,7 @@ def _next_weekday(days_ahead=7):
 
 def _register_visitor(client, name="訪客甲", phone="0911000111"):
     res = client.post("/api/visitor/register", json={
-        "visitor_name": name, "phone": phone, "school_from": "測試高中", "purpose": "參觀校園",
+        "visitor_name": name, "phone": phone, "school_from": "其他國高中職學校", "purpose": "參觀校園",
     })
     assert res.status_code == 201, res.get_json()
 
@@ -130,7 +130,7 @@ def test_only_staff_can_confirm_visit(client, login):
     # 訪客自己不能核准
     assert client.post(f"/api/campus/visits/{visit_id}", json={"action": "confirm"}).status_code == 403
 
-    login("admin", "admin123")
+    login("admin", "123456")
     res = client.post(f"/api/campus/visits/{visit_id}", json={"action": "confirm"})
     assert res.status_code == 200
     assert res.get_json()["data"]["status"] == "已確認"

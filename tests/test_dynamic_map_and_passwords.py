@@ -74,30 +74,30 @@ def test_dynamic_campus_map_crud_reflects_immediately(client, login):
 
     # 1. 新增一棟大樓
     r_bld = client.post("/api/admin/campus-map/buildings", json={
-        "code": "E", "name": "創新教學大樓", "floors": 4, "desc": "AI 實作教室與專題空間",
+        "code": "F", "name": "創新教學大樓", "floors": 4, "desc": "AI 實作教室與專題空間",
         "x": 5, "y": 48, "w": 12, "h": 12,
     })
     assert r_bld.status_code == 200
 
     # 更新大樓簡介
-    r_bld_u = client.put("/api/admin/campus-map/buildings/E", json={"name": "創新教學館", "floors": 5, "desc": "智慧教室"})
+    r_bld_u = client.put("/api/admin/campus-map/buildings/F", json={"name": "創新教學館", "floors": 5, "desc": "智慧教室"})
     assert r_bld_u.status_code == 200
 
     # 2. 在新大樓新增教室
     r_rm = client.post("/api/admin/campus-map/rooms", json={
-        "room_id": "E201", "building": "E", "floor": 2, "name": "E201 智慧實作教室",
+        "room_id": "F201", "building": "F", "floor": 2, "name": "F201 智慧實作教室",
         "capacity": 55, "equipment": "投影機、白板", "managed_by": "資管科辦公室",
         "apply_at": "創新教學館 2 樓", "rentable": True, "desc": "動態新增測試教室",
     })
     assert r_rm.status_code == 200
 
     # 更新教室名稱與容納人數
-    r_rm_u = client.put("/api/admin/campus-map/rooms/E201", json={"name": "E201 創新專題教室", "capacity": 65})
+    r_rm_u = client.put("/api/admin/campus-map/rooms/F201", json={"name": "F201 創新專題教室", "capacity": 65})
     assert r_rm_u.status_code == 200
 
     # 3. 新增並更新處室
     r_off = client.post("/api/admin/campus-map/offices", json={
-        "name": "產學合作中心", "building": "E", "location": "創新教學館 1 樓", "phone": "分機 777",
+        "name": "產學合作中心", "building": "F", "location": "創新教學館 1 樓", "phone": "分機 777",
     })
     assert r_off.status_code == 200
     off_id = r_off.get_json()["data"]["id"]
@@ -105,24 +105,24 @@ def test_dynamic_campus_map_crud_reflects_immediately(client, login):
 
     # 4. 驗證前台地圖、地圖搜尋、教室借用清單與老師大樓選項即時同步
     m = client.get("/api/campus/map").get_json()
-    assert any(b["code"] == "E" and b["name"] == "創新教學館" and b["floors"] == 5 for b in m["buildings"])
-    assert any(r["room_id"] == "E201" and r["name"] == "E201 創新專題教室" and r["capacity"] == 65 for r in m["rooms"])
+    assert any(b["code"] == "F" and b["name"] == "創新教學館" and b["floors"] == 5 for b in m["buildings"])
+    assert any(r["room_id"] == "F201" and r["name"] == "F201 創新專題教室" and r["capacity"] == 65 for r in m["rooms"])
     assert any(o["name"] == "產學合作中心" and o["phone"] == "分機 778" for o in m["offices"])
 
-    found = client.get("/api/campus/map/find?q=E201").get_json()["data"]
-    assert any(x["type"] == "教室" and x["building"] == "E" for x in found)
+    found = client.get("/api/campus/map/find?q=F201").get_json()["data"]
+    assert any(x["type"] == "教室" and x["building"] == "F" for x in found)
 
     avail = client.get("/api/campus/rooms").get_json()["data"]
-    assert any(r["room_id"] == "E201" and r["capacity"] == 65 for r in avail)
+    assert any(r["room_id"] == "F201" and r["capacity"] == 65 for r in avail)
 
     t_admin = client.get("/api/admin/teachers").get_json()
-    assert any(b["code"] == "E" for b in t_admin["buildings"])
+    assert any(b["code"] == "F" for b in t_admin["buildings"])
 
     # 5. 有關聯教室／處室時刪除大樓應防呆阻擋 (409)，移除後即可刪除
-    assert client.delete("/api/admin/campus-map/buildings/E").status_code == 409
-    assert client.delete("/api/admin/campus-map/rooms/E201").status_code == 200
+    assert client.delete("/api/admin/campus-map/buildings/F").status_code == 409
+    assert client.delete("/api/admin/campus-map/rooms/F201").status_code == 200
     assert client.delete(f"/api/admin/campus-map/offices/{off_id}").status_code == 200
-    assert client.delete("/api/admin/campus-map/buildings/E").status_code == 200
+    assert client.delete("/api/admin/campus-map/buildings/F").status_code == 200
 
 
 def test_dynamic_teacher_schedule_and_office_changes_reflect_in_map_and_teachers(client, login):
@@ -143,7 +143,7 @@ def test_dynamic_teacher_schedule_and_office_changes_reflect_in_map_and_teachers
 
     r_upd = client.put(f"/api/admin/schedules/{target['id']}", json={
         "class_name": "資管四孝",
-        "classroom": "B201",
+        "classroom": "E201",
     })
     assert r_upd.status_code == 200
 
@@ -157,25 +157,25 @@ def test_dynamic_teacher_schedule_and_office_changes_reflect_in_map_and_teachers
     t_res = client.get(f"/api/campus/teachers?at={sim_day.isoformat()}%20{sim_hm}").get_json()["data"]
     peng = next(t for t in t_res if t["name"] == "彭賓鈺")
     assert "資管四孝" in peng["classes"]
-    assert "B201" in peng["classrooms"]
+    assert "E201" in peng["classrooms"]
     assert peng["status"]["state"] == "上課中"
     assert "資管四孝" in peng["status"]["detail"]
-    assert "B201" in peng["status"]["detail"]
+    assert "E201" in peng["status"]["detail"]
 
     # 確認 /api/campus/map 與 /api/campus/map/find 立即反映新班級與新教室
     m_teachers = client.get("/api/campus/map").get_json()["teachers"]
     m_peng = next(t for t in m_teachers if t["name"] == "彭賓鈺")
     assert "資管四孝" in m_peng["classes"]
-    assert "B201" in m_peng["classrooms"]
+    assert "E201" in m_peng["classrooms"]
 
     f_cls = client.get("/api/campus/map/find?q=資管四孝").get_json()["data"]
-    assert any("B201" in x["where"] for x in f_cls)
+    assert any("E201" in x["where"] for x in f_cls)
 
     # 確認 /api/faculty 也即時反映新班級與新教室
     fac_list = client.get("/api/faculty?q=彭賓鈺").get_json()["data"]
     f_peng = next(t for t in fac_list if t["name"] == "彭賓鈺")
     assert "資管四孝" in f_peng["classes"]
-    assert "B201" in f_peng["classrooms"]
+    assert "E201" in f_peng["classrooms"]
 
     # 新增一筆課表與刪除一筆課表皆正常
     r_add = client.post("/api/admin/schedules", json={
@@ -199,8 +199,8 @@ def test_dynamic_teacher_schedule_and_office_changes_reflect_in_map_and_teachers
         "title": "副教授 / 資管四孝導師",
         "dept": peng_dir["dept"],
         "unit": peng_dir["unit"],
-        "building": "B",
-        "office": "B205",
+        "building": "E",
+        "office": "E205",
         "floor": 2,
         "ext": "分機 888",
         "email": peng_dir["email"],
@@ -208,8 +208,8 @@ def test_dynamic_teacher_schedule_and_office_changes_reflect_in_map_and_teachers
     })
     assert r_dir_upd.status_code == 200
     m_peng_after = next(t for t in client.get("/api/campus/map").get_json()["teachers"] if t["name"] == "彭賓鈺")
-    assert m_peng_after["building"] == "B"
-    assert m_peng_after["office"] == "B205"
+    assert m_peng_after["building"] == "E"
+    assert m_peng_after["office"] == "E205"
     assert m_peng_after["ext"] == "分機 888"
 
 

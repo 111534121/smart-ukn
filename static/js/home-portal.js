@@ -45,7 +45,9 @@ function selectPortalAudience(id) {
     setHtml('portalAudienceLinks', available.map(f => `<button type="button" data-portal-tab="${f.tab}">${escapeHtml(f.name)} →</button>`).join('') + (audience.official ? '<a href="https://www.ukn.edu.tw" target="_blank" rel="noopener noreferrer">學校官網與招生資訊 ↗</a>' : '') + (!available.length ? '<a href="/login">登入對應身分帳號 →</a>' : ''));
     // 已經在「我的置頂」出現過的功能，這裡不用重複顯示，兩個區塊才不會一打開就看到同樣的東西
     const shortcuts = (available.length ? available : FEATURES.slice(0,6)).filter(f => !pinnedKeys.includes(f.key));
-    document.getElementById('portalRecommended').innerHTML = shortcuts.length
+    const recommended = document.getElementById('portalRecommended');
+    if (!recommended) return;  // 首頁「常用服務捷徑」已拿掉 (12/13)，只留使用者自己的「我的置頂」
+    recommended.innerHTML = shortcuts.length
         ? shortcuts.map(portalFeatureButton).join('')
         : '<p class="text-xs text-slate-400 px-1">常用的功能都已經在下面「我的置頂」了。</p>';
 }
@@ -69,7 +71,7 @@ async function searchPortal(event) {
     const matches = text => String(text || '').toLocaleLowerCase().includes(q);
     // Fetch on demand; never persist search results or personal announcements in browser storage.
     const responses = await Promise.allSettled([
-        api('/api/campus/announcements'), api('/api/links'), api('/api/search',{json:{query}})
+        api('/api/campus/announcements'), api('/api/links?with_systems=1'), api('/api/search',{json:{query}})
     ]);
     if (sequence !== portalSearchSequence) return;
     const blocks = [];

@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const elements = new Map();
 const el = id => { if(!elements.has(id)) elements.set(id,{innerHTML:'',textContent:'',value:'',hidden:false,classList:{toggle(name,on){this[name]=on}},setAttribute(){},addEventListener(){},focus(){}}); return elements.get(id); };
 const audienceSection = {hidden:false};
-const ctx = vm.createContext({console, URL, location:{origin:'http://localhost'}, currentUser:{role:'學生'}, isStaff:()=>false,
+const ctx = vm.createContext({console, URL, pinnedKeys:[], location:{origin:'http://localhost'}, currentUser:{role:'學生'}, isStaff:()=>false,
  document:{getElementById:el,querySelector:selector=>selector==='.portal-audiences'?audienceSection:el('portalLogin')}, isLoggedIn:()=>true, escapeHtml:s=>String(s??'').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),
  FEATURES:[{key:'rules',tab:'tab-ai',name:'請假規章',desc:'申請請假',icon:'',group:'校務'}], newsTab:'ann',homeNewsError:false,homeAnnouncements:[],
  featureByKey:key=>ctx.FEATURES.find(f=>f.key===key), api:async url=>url==='/api/search'?{matched:true,answer:'<script>bad</script>',source_doc:'學則'}:{data:[]},switchTab(){},renderHomeNews(){}

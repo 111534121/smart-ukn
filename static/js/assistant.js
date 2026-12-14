@@ -179,12 +179,12 @@ function renderAssistantFlow(f, open) {
     return `
         <details class="rounded border border-slate-200 group" ${open ? 'open' : ''}>
             <summary class="cursor-pointer list-none px-3 py-2 flex items-center justify-between gap-2">
-                <span class="font-semibold text-sm text-slate-900">${escapeHtml(f.business_name)} <span class="text-xs font-normal text-slate-500">${escapeHtml(f.category_name || '')}</span></span>
+                <span class="font-semibold text-sm text-slate-900">${escapeHtml(f.business_name)} <span class="text-xs font-normal text-slate-500">${escapeHtml(f.category_name || '')}</span> ${applyMethodBadge(splitApplyInfo(f.required_docs).method)}</span>
                 <span class="text-xs text-slate-400 group-open:rotate-180 transition">▾</span>
             </summary>
             <div class="px-3 pb-3 space-y-2 text-sm">
                 <ol class="list-decimal pl-5 space-y-1 text-slate-700">${f.steps.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
-                ${f.required_docs ? `<p class="text-xs"><span class="font-semibold text-slate-700">要準備：</span>${escapeHtml(f.required_docs)}</p>` : ''}
+                ${splitApplyInfo(f.required_docs).rest ? `<p class="text-xs whitespace-pre-line"><span class="font-semibold text-slate-700">要準備：</span>${escapeHtml(splitApplyInfo(f.required_docs).rest)}</p>` : ''}
                 <p class="text-xs text-slate-600">📍 ${escapeHtml(f.office_location || '')}　☎️ ${escapeHtml(f.contact_phone || '')}${f.office_hours ? `　🕘 ${escapeHtml(f.office_hours)}` : ''}</p>
                 ${f.deadline_week_info ? `<p class="text-xs text-amber-800">⏰ 受理期間：${escapeHtml(f.deadline_week_info)}</p>` : ''}
                 ${links ? `<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs pt-1">${links}</div>` : ''}
@@ -225,10 +225,12 @@ function renderAssistantAnswers() {
                     <a href="${escapeHtml(r.url)}" class="block text-xs rounded bg-ukn-50 border border-ukn-200 px-3 py-2 hover:bg-ukn-100"><span class="font-semibold text-ukn-800">${escapeHtml(r.title)} →</span>
                         <p class="text-slate-600 mt-0.5">${escapeHtml(r.excerpt)}</p></a>`).join('')}</div>` : ''}
                 ${a.rules.some(r => !r.feature) ? `<div class="space-y-1.5"><h3 class="text-xs font-bold text-slate-600">相關規章</h3>${a.rules.filter(r => !r.feature).map(r => `
-                    <div class="text-xs rounded bg-slate-50 border border-slate-200 px-3 py-2"><span class="font-semibold text-slate-800">${escapeHtml(r.title)}</span>
-                        <span class="text-slate-500">《${escapeHtml(r.doc_name || '')}》${r.page ? ` 第 ${escapeHtml(r.page)} 頁` : ''}</span>
-                        <p class="text-slate-600 mt-0.5">${escapeHtml(r.excerpt)}</p>
-                        ${r.url ? `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" class="text-ukn-700 hover:underline">原文 ↗</a>` : ''}</div>`).join('')}</div>` : ''}
+                    <div class="flex items-center justify-between gap-2 text-xs rounded bg-slate-50 border border-slate-200 px-3 py-2">
+                        <div class="min-w-0"><span class="font-semibold text-slate-900">${escapeHtml(r.title)}</span>
+                            ${r.doc_name && r.doc_name !== r.title ? `<span class="text-[10px] text-slate-500 border border-slate-200 rounded px-1 ml-1">《${escapeHtml(r.doc_name)}》${r.page > 1 ? ` 第 ${escapeHtml(r.page)} 頁` : ''}</span>` : ''}
+                            <div class="text-slate-600">${escapeHtml(r.excerpt)}</div></div>
+                        ${r.url ? `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2 py-1 rounded bg-ukn-800 text-white font-semibold hover:bg-ukn-900">${/\.pdf($|\?)/i.test(r.url) ? '看 PDF' : '打開原文'} ↗</a>` : ''}
+                    </div>`).join('')}</div>` : ''}
                 ${a.contacts.length ? `<div class="space-y-2 rounded border border-amber-200 bg-amber-50 p-3">
                     <h3 class="text-xs font-bold text-amber-900">🙋 轉交承辦處室</h3>
                     ${a.office_suggested ? `<div class="rounded bg-white border border-amber-300 px-3 py-2 text-sm">
@@ -258,3 +260,25 @@ async function assistantShowPlace(place) {
 }
 
 tabLoaders['tab-assistant'] = loadAssistant;
+
+// ---------- 首頁的智慧搜尋框 (index.html #homeSearch) ----------
+// 打完按搜尋：切到「智慧搜尋」分頁，等那一頁畫好再送出同一個問題，結果、回饋、瀏覽規章都沿用那一頁
+async function homeAsk(question) {
+    const q = String(question || '').trim();
+    if (!q) { document.getElementById('homeSearchInput')?.focus(); return; }
+    switchTab('tab-assistant');
+    for (let i = 0; i < 50 && !document.getElementById('assistantInput'); i++) await new Promise(r => setTimeout(r, 100));
+    const input = document.getElementById('assistantInput');
+    if (!input) return;
+    input.value = q;
+    askAssistant(q);
+    document.getElementById('homeSearchInput').value = '';
+}
+
+function renderHomeSearchExamples() {
+    const box = document.getElementById('homeSearchExamples');
+    if (!box) return;
+    box.innerHTML = '<span class="text-slate-600">常見：</span>' + ASSISTANT_EXAMPLES.slice(0, 4).map(q =>
+        `<button type="button" onclick="homeAsk(this.textContent)" class="border border-slate-300 rounded-full px-2.5 py-1 text-slate-700 hover:border-ukn-500 hover:text-ukn-800">${escapeHtml(q)}</button>`).join('');
+}
+document.addEventListener('DOMContentLoaded', renderHomeSearchExamples);
