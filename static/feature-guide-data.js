@@ -202,43 +202,43 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "google_login/__init__.py",
-          "line": 159,
+          "line": 196,
           "function": "status",
           "tables": [],
           "files": [
             {
               "file": "google_login/__init__.py",
-              "line": 159,
+              "line": 196,
               "function": "status"
             },
             {
               "file": "google_login/__init__.py",
-              "line": 109,
+              "line": 118,
               "function": "mask_email"
             },
             {
               "file": "google_login/__init__.py",
-              "line": 57,
+              "line": 66,
               "function": "enabled"
             },
             {
               "file": "google_login/__init__.py",
-              "line": 53,
+              "line": 62,
               "function": "client_secret"
             },
             {
               "file": "google_login/__init__.py",
-              "line": 49,
+              "line": 58,
               "function": "client_id"
             },
             {
               "file": "google_login/__init__.py",
-              "line": 78,
+              "line": 87,
               "function": "binding_for_user"
             },
             {
               "file": "google_login/__init__.py",
-              "line": 73,
+              "line": 82,
               "function": "_bindings"
             }
           ],
@@ -252,7 +252,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "google_login/__init__.py",
-          "line": 219,
+          "line": 263,
           "function": "unlink",
           "tables": [
             {
@@ -297,17 +297,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "google_login/__init__.py",
-              "line": 219,
+              "line": 263,
               "function": "unlink"
             },
             {
               "file": "google_login/__init__.py",
-              "line": 96,
+              "line": 105,
               "function": "_unbind"
             },
             {
               "file": "google_login/__init__.py",
-              "line": 73,
+              "line": 82,
               "function": "_bindings"
             },
             {
@@ -378,15 +378,15 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 196
+          "line": 197
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 561
+          "line": 562
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 573
+          "line": 574
         },
         {
           "file": "static/js/events-admin.js",
@@ -9257,7 +9257,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 852
+          "line": 853
         },
         {
           "file": "static/js/staff-hub.js",
@@ -13552,11 +13552,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 741
+          "line": 742
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 782
+          "line": 783
         }
       ]
     },
@@ -15101,7 +15101,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5477,
+              "line": 5486,
               "function": "notify_student"
             },
             {
@@ -17934,7 +17934,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 758
+          "line": 759
         }
       ]
     },
@@ -20618,7 +20618,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 808
+          "line": 809
         },
         {
           "file": "static/js/staff-hub.js",
@@ -21039,7 +21039,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 1033
+          "line": 1036
         }
       ]
     },
@@ -21876,19 +21876,19 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 1091
+          "line": 1094
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 1112
+          "line": 1115
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 1128
+          "line": 1131
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 1136
+          "line": 1139
         }
       ]
     },
@@ -25482,7 +25482,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 655
+          "line": 656
         },
         {
           "file": "static/js/home-portal.js",
@@ -25765,11 +25765,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 535
+          "line": 536
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 620
+          "line": 621
         },
         {
           "file": "static/js/tour.js",
@@ -31144,7 +31144,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5502,
+              "line": 5511,
               "function": "term_of"
             },
             {
@@ -31401,7 +31401,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5502,
+              "line": 5511,
               "function": "term_of"
             },
             {
@@ -32062,11 +32062,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 868
+          "line": 869
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 1034
+          "line": 1037
         },
         {
           "file": "static/js/staff-hub.js",
@@ -35308,7 +35308,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5477,
+              "line": 5486,
               "function": "notify_student"
             },
             {
@@ -37648,7 +37648,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5502,
+              "line": 5511,
               "function": "term_of"
             },
             {
@@ -37851,7 +37851,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5502,
+              "line": 5511,
               "function": "term_of"
             },
             {
@@ -38048,7 +38048,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5502,
+              "line": 5511,
               "function": "term_of"
             },
             {
@@ -38275,7 +38275,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5502,
+              "line": 5511,
               "function": "term_of"
             },
             {
@@ -38487,7 +38487,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "app.py",
-              "line": 5502,
+              "line": 5511,
               "function": "term_of"
             },
             {

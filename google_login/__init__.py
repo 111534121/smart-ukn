@@ -1,10 +1,15 @@
 """
 用 Google 帳號登入 (先綁定再用)
 
-1. 使用者先用學號／帳號密碼登入，到「全部功能」頁按「綁定 Google 帳號」→ 跳到 Google 同意畫面
-   → 回到 /auth/google/callback，把這個 Google 帳號 (sub，Google 給的固定編號) 綁到目前登入的帳號
-2. 之後在登入頁按「使用 Google 帳號登入」→ Google 驗證 → 找得到綁定就直接登入那個帳號；
-   沒綁過的 Google 帳號一律不能登入 (不會因為信箱長得像學號就讓人登進別人的帳號)
+1. 學校 Google 信箱直接登入 (12/14)：學生用「學號@stu.ukn.edu.tw」、老師／行政人員用「帳號@ukn.edu.tw」，
+   第一次登入就自動綁定，不用先用學號登入。條件全部要符合才算：
+   - Google 驗證過信箱 (email_verified)，而且帳號由學校的 Google Workspace 管理 (id_token 的 hd 是學校網域)
+     → 自己用學校信箱去註冊的一般 Google 帳號沒有 hd，不算
+   - 學生：信箱 @ 前面是學號、系統裡有這個學號的學生帳號
+   - 老師／行政人員：信箱 @ 前面跟系統帳號一樣；管理員帳號不自動對應 (一定要先綁定)
+2. 個人 Gmail：先用學號／帳號密碼登入，到「全部功能」頁按「綁定 Google 帳號」→ 回到 /auth/google/callback，
+   把這個 Google 帳號 (sub，Google 給的固定編號) 綁到目前登入的帳號；之後就能直接用 Google 登入
+3. 沒綁過、也不是學校信箱的 Google 帳號一律不能登入 (不會因為信箱長得像學號就讓人登進別人的帳號)
 
 安全：
 - state 隨機產生存在 session，回來時比對，防止別人把他的 Google 帳號偷綁到你的帳號 (CSRF)
@@ -13,6 +18,8 @@
 - 綁定資料存在 campus_store.json 的 google_bindings：{sub: {username, email, linked_at}}，跟 LINE 綁定同一個檔案
 
 設定 (.env)：GOOGLE_CLIENT_ID、GOOGLE_CLIENT_SECRET；沒設定時按鈕顯示「尚未設定」，其他功能不受影響。
+GOOGLE_STUDENT_DOMAINS (預設 stu.ukn.edu.tw)、GOOGLE_STAFF_DOMAINS (預設 ukn.edu.tw)、
+GOOGLE_SCHOOL_HD (學校 Workspace 網域，預設兩個都算) 可以改；任一個設成空白就關掉那種自動對應。
 GOOGLE_REDIRECT_URI 可選，沒填就用目前網址的 /auth/google/callback (經過 ngrok 時自動用 https)。
 
 app.py 呼叫 google_login.init_app(app, deps)；deps 提供 load_user(username)、login_blocked_reason(record)、
@@ -21,6 +28,7 @@ start_session(record, remember) → 前端使用者資料 (含 workbench_url)、
 import json
 import logging
 import os
+import re
 import secrets
 import urllib.error
 import urllib.parse
@@ -38,6 +46,7 @@ AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 TOKENINFO_URL = "https://oauth2.googleapis.com/tokeninfo"
 GOOGLE_ISSUERS = ("accounts.google.com", "https://accounts.google.com")
+STAFF_AUTO_ROLES = ("老師", "行政人員")  # 管理員不自動對應，一定要先綁定
 TIMEOUT_SECONDS = 10
 
 
@@ -144,7 +153,35 @@ def verified_identity(info):
         return None
     if str(info.get("email_verified")).lower() != "true" or not info.get("sub"):
         return None
-    return {"sub": str(info["sub"]), "email": str(info.get("email") or "")}
+    out = {"sub": str(info["sub"]), "email": str(info.get("email") or "")}
+    if info.get("hd"):  # Google Workspace (學校) 管理的帳號才有
+        out["hd"] = str(info["hd"]).lower()
+    return out
+
+
+def _domains(name, default):
+    return {d.strip().lower() for d in os.getenv(name, default).split(",") if d.strip()}
+
+
+def school_record(identity):
+    """學校 Google 信箱 → 對應的帳號資料 (直接登入用)；對不到回 None"""
+    email = str(identity.get("email") or "").strip().lower()
+    local, _, domain = email.partition("@")
+    hd_ok = _domains("GOOGLE_SCHOOL_HD", "ukn.edu.tw,stu.ukn.edu.tw")
+    if not local or not domain or identity.get("hd") not in hd_ok:
+        return None
+    if domain in _domains("GOOGLE_STUDENT_DOMAINS", "stu.ukn.edu.tw"):
+        if not re.fullmatch(r"[a-z]\d{6,9}", local):
+            return None
+        record = deps.find_student_user(local.upper()) if hasattr(deps, "find_student_user") else None
+        return record if record and record.get("role") == "學生" else None
+    if domain in _domains("GOOGLE_STAFF_DOMAINS", "ukn.edu.tw"):
+        if not re.fullmatch(r"[a-z0-9._-]{2,40}", local):
+            return None
+        record = deps.load_user(local)
+        role = (record or {}).get("role")
+        return record if role in STAFF_AUTO_ROLES else None
+    return None
 
 
 # ---------- 路由 ----------
@@ -206,8 +243,15 @@ def callback():
     bound = _bindings().get(identity["sub"])
     record = deps.load_user(bound["username"]) if bound else None
     if not record:
-        return _back("/login", google_error=f"這個 Google 帳號 ({mask_email(identity['email'])}) 還沒綁定，"
-                                            "請先用學號登入，到「全部功能」按「綁定 Google 帳號」")
+        # 學校 Google 信箱 (學號@stu.ukn.edu.tw、帳號@ukn.edu.tw)：直接對到帳號，第一次登入順便綁定
+        record = school_record(identity)
+        if record:
+            _bind(identity["sub"], record["username"], identity["email"])
+            deps.write_audit_log("google_bindings", record["username"], "新增",
+                                 after={"email": mask_email(identity["email"]), "via": "學校信箱自動綁定"})
+    if not record:
+        return _back("/login", google_error=f"這個 Google 帳號 ({mask_email(identity['email'])}) 還沒綁定。"
+                                            "請改用學校信箱 (學號@stu.ukn.edu.tw) 登入；個人 Gmail 要先用學號登入，到「全部功能」按「綁定 Google 帳號」")
     blocked = deps.login_blocked_reason(record)
     if blocked:
         return _back("/login", google_error=blocked[0])

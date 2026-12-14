@@ -5420,7 +5420,16 @@ secure_docs.init_app(app, SimpleNamespace(write_audit_log=write_audit_log))
 
 # 用 Google 帳號登入 (google_login 套件)：先用學號登入綁定，之後可直接用 Google 登入
 import google_login
+def _find_student_user(student_id):
+    """學號 → 學生帳號資料 (學校 Google 信箱直接登入用)；資料庫沒有就找示範帳號"""
+    rows = fetch_db_rows("SELECT username FROM users WHERE student_id = %s AND role = '學生' LIMIT 1", (student_id,))
+    username = rows[0]["username"] if rows else next(
+        (u["username"] for u in DEMO_USERS if u.get("role") == "學生" and u.get("student_id") == student_id), None)
+    return load_login_user(username) if username else None
+
+
 google_login.init_app(app, SimpleNamespace(
+    find_student_user=_find_student_user,
     load_user=load_login_user,
     login_blocked_reason=login_blocked_reason,
     start_session=start_login_session,

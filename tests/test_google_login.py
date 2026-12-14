@@ -106,3 +106,53 @@ def test_verified_identity_checks_audience_issuer_and_email(monkeypatch):
 def test_login_page_has_google_button(client):
     html = client.get("/login").get_data(as_text=True)
     assert 'id="googleLoginBtn"' in html and "使用 Google 帳號登入" in html
+
+
+# ---------- 學校 Google 信箱直接登入 (不用先綁定) ----------
+
+def test_school_student_email_logs_in_directly(client, google):
+    google["identity"] = {"sub": "g-school-1", "email": "S112002@stu.ukn.edu.tw", "hd": "ukn.edu.tw"}
+    res = go_google(client)
+    assert res.status_code == 302 and res.headers["Location"] == "/"
+    me = client.get("/api/auth/me").get_json()["user"]
+    assert me["student_id"] == "S112002" and me["role"] == "學生"
+    # 第一次登入順便綁定：之後同一個 Google 帳號直接用綁定登入
+    assert google_login._bindings()["g-school-1"]["username"] == "student2"
+
+
+def test_school_staff_email_logs_in_but_not_admin(client, google):
+    google["identity"] = {"sub": "g-school-2", "email": "teacher1@ukn.edu.tw", "hd": "ukn.edu.tw"}
+    go_google(client)
+    assert client.get("/api/auth/me").get_json()["user"]["username"] == "teacher1"
+    client.post("/api/auth/logout")
+    google["identity"] = {"sub": "g-school-3", "email": "admin@ukn.edu.tw", "hd": "ukn.edu.tw"}
+    res = go_google(client)
+    assert "還沒綁定" in message(res)  # 管理員一定要先綁定
+    assert client.get("/api/auth/me").get_json()["user"] is None
+
+
+@pytest.mark.parametrize("identity", [
+    {"sub": "x1", "email": "s112002@stu.ukn.edu.tw"},                         # 沒有 hd：自己註冊的一般 Google 帳號
+    {"sub": "x2", "email": "s112002@stu.ukn.edu.tw", "hd": "evil.edu.tw"},    # 別的 Workspace
+    {"sub": "x3", "email": "s112002@gmail.com", "hd": "ukn.edu.tw"},          # 不是學校網域
+    {"sub": "x4", "email": "s999999@stu.ukn.edu.tw", "hd": "ukn.edu.tw"},     # 系統裡沒有這個學號
+    {"sub": "x5", "email": "student2@stu.ukn.edu.tw", "hd": "ukn.edu.tw"},    # @ 前面不是學號
+    {"sub": "x6", "email": "student1@ukn.edu.tw", "hd": "ukn.edu.tw"},        # 教職員網域但對到的是學生帳號
+])
+def test_not_school_account_cannot_login(client, google, identity):
+    google["identity"] = identity
+    res = go_google(client)
+    assert "還沒綁定" in message(res)
+    assert client.get("/api/auth/me").get_json()["user"] is None
+
+
+def test_school_mapping_can_be_turned_off(client, google, monkeypatch):
+    monkeypatch.setenv("GOOGLE_STUDENT_DOMAINS", "")
+    google["identity"] = {"sub": "g-off", "email": "s112002@stu.ukn.edu.tw", "hd": "ukn.edu.tw"}
+    assert "還沒綁定" in message(go_google(client))
+
+
+def test_verified_identity_keeps_hosted_domain(monkeypatch):
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "mine")
+    info = {"aud": "mine", "iss": "accounts.google.com", "email_verified": "true", "sub": "1", "email": "a@stu.ukn.edu.tw", "hd": "UKN.edu.tw"}
+    assert google_login.verified_identity(info)["hd"] == "ukn.edu.tw"
