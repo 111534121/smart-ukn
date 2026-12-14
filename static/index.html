@@ -585,9 +585,21 @@
         }
         /* 淺灰字 (text-slate-400) 在白底對比只有 2.6:1，看不清楚；統一加深到 slate-500 (4.8:1，達 WCAG AA) */
         body .text-slate-400 { color: #64748b; }
+        /* 手機版首頁 (寬度 < 640px)：少一層留白、卡片內距縮小，讓內容有更多寬度 */
+        @media (max-width: 639px) {
+            /* 隱藏的分頁也算進 space-y 間距，第一個看得到的分頁會被多推下 24px */
+            main > .tab-content { margin-top: 0 !important; }
+            #tab-home.simple-home:not(.hidden) { gap: 1rem; }
+            #homeSearch { padding: .875rem; }
+            #homeDashboard { padding: 1rem; }
+            #homeDashboard > * + * { margin-top: 1rem; }
+            #dashWeekCard, #homeDashboard .rounded.border.p-4 { padding: .75rem; }
+            /* 摘要數字卡是單數時，最後一張佔滿整排，不留半邊空白 */
+            #dashStats > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+        }
     </style>
     <link rel="stylesheet" href="/css/home-portal.css?v=50">
-    <link rel="stylesheet" href="/css/campus-access.css?v=48">
+    <link rel="stylesheet" href="/css/campus-access.css?v=49">
 </head>
 
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-ukn-700 selection:text-white">
@@ -4921,7 +4933,7 @@
     <script src="/js/assistant.js?v=20261214-hl"></script>
     <script src="/js/tour.js?v=20261214-modules"></script>
     <script src="/js/issue-report.js?v=20261214-url"></script>
-    <script src="/js/week-schedule.js?v=20261213-sat"></script>
+    <script src="/js/week-schedule.js?v=20261214-m"></script>
     <script src="/js/anniversary.js"></script>
     <script>
         // PWA：註冊 Service Worker (需 https 或 localhost 才會生效)

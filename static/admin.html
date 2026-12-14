@@ -3139,8 +3139,8 @@
                 const res = await fetch('/api/admin/unmatched-queries');
                 const data = await res.json();
                 unmatchedCache = data.data || [];
-                document.getElementById('statUnmatched').textContent = unmatchedCache.length;
-                document.getElementById('unmatchedBadge').textContent = unmatchedCache.length;
+                { const el = document.getElementById('statUnmatched'); if (el) el.textContent = unmatchedCache.length; }
+                { const el = document.getElementById('unmatchedBadge'); if (el) el.textContent = unmatchedCache.length; }
 
                 const tbody = document.getElementById('unmatchedTableBody');
                 tbody.innerHTML = '';
