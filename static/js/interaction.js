@@ -241,14 +241,14 @@
             .filter(n => server.prefs[n.type] !== false);
         const list = all.filter(n => !centerType || n.type === centerType);
         const count = t => all.filter(n => (!t || n.type === t) && !n.isRead).length;
-        const chip = (t, label) => `<button type="button" data-type="${esc(t)}" class="text-xs rounded-full border px-2.5 py-1 whitespace-nowrap ${centerType === t ? 'border-ukn-700 bg-ukn-800 text-white' : 'border-slate-300 text-slate-700 hover:border-ukn-500'}">${esc(label)}${count(t) ? ` <b>${count(t)}</b>` : ''}</button>`;
+        const chip = (t, label) => `<button type="button" data-type="${esc(t)}" class="shrink-0 text-xs rounded-full border px-3 py-2 sm:px-2.5 sm:py-1 whitespace-nowrap ${centerType === t ? 'border-ukn-700 bg-ukn-800 text-white' : 'border-slate-300 text-slate-700 hover:border-ukn-500'}">${esc(label)}${count(t) ? ` <b>${count(t)}</b>` : ''}</button>`;
         el.innerHTML = `
-            <div class="flex flex-wrap items-center gap-1.5">${chip('', '全部')}${Object.entries(server.types).filter(([t]) => server.prefs[t] !== false).map(([t, l]) => chip(t, l)).join('')}</div>
+            <div class="flex items-center gap-1.5 overflow-x-auto -mx-1 px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" role="tablist" aria-label="通知類型">${chip('', '全部')}${Object.entries(server.types).filter(([t]) => server.prefs[t] !== false).map(([t, l]) => chip(t, l)).join('')}</div>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs text-slate-500">${count(centerType) ? `${count(centerType)} 則未讀` : '沒有未讀'}</span>
                 <div class="flex gap-2">
-                    <button type="button" data-all class="inline-flex items-center gap-1 text-xs border border-slate-300 rounded px-2.5 py-1 hover:border-ukn-500">${icon('check', 'w-3.5 h-3.5')}全部標為已讀</button>
-                    <button type="button" data-prefs class="inline-flex items-center gap-1 text-xs border border-slate-300 rounded px-2.5 py-1 hover:border-ukn-500">${icon('gear', 'w-3.5 h-3.5')}要收哪些</button>
+                    <button type="button" data-all class="inline-flex items-center gap-1 text-xs border border-slate-300 rounded px-2.5 py-2 sm:py-1 hover:border-ukn-500">${icon('check', 'w-3.5 h-3.5')}全部標為已讀</button>
+                    <button type="button" data-prefs class="inline-flex items-center gap-1 text-xs border border-slate-300 rounded px-2.5 py-2 sm:py-1 hover:border-ukn-500">${icon('gear', 'w-3.5 h-3.5')}要收哪些</button>
                 </div>
             </div>
             <div data-prefs-box class="hidden rounded border border-slate-200 bg-slate-50 p-3">
@@ -259,12 +259,15 @@
                 <li><button type="button" data-open="${esc(n.id)}" class="w-full text-left px-3 py-2.5 flex items-start gap-2 hover:bg-slate-50 ${n.isRead ? 'opacity-70' : ''}">
                     <span class="mt-1.5 w-2 h-2 rounded-full shrink-0 ${n.isRead ? 'bg-transparent' : 'bg-rose-500'}"></span>
                     <span class="flex-1 min-w-0">
-                        <span class="flex items-center justify-between gap-2">
+                        <span class="flex items-start justify-between gap-2">
                             <span class="text-sm ${n.isRead ? 'text-slate-700' : 'font-bold text-slate-900'} break-words min-w-0">${esc(n.title)}</span>
-                            <span class="text-[11px] text-slate-400 whitespace-nowrap shrink-0">${esc(n.time || '')}</span>
+                            <span class="hidden sm:inline text-[11px] text-slate-400 whitespace-nowrap shrink-0">${esc(n.time || '')}</span>
                         </span>
                         <span class="block text-xs text-slate-600 break-words">${esc(n.desc || '')}</span>
-                        <span class="inline-block mt-0.5 text-[10px] text-slate-500 border border-slate-200 rounded px-1">${esc(server.types[n.type] || '其他')}</span>
+                        <span class="flex items-center gap-2 mt-0.5">
+                            <span class="text-[10px] text-slate-500 border border-slate-200 rounded px-1">${esc(server.types[n.type] || '其他')}</span>
+                            <span class="sm:hidden text-[11px] ${/剩 1 天|今天|明天/.test(n.time || '') ? 'text-rose-600 font-semibold' : 'text-slate-500'}">${esc(n.time || '')}</span>
+                        </span>
                     </span></button></li>`).join('') : '<li class="p-6 text-center text-sm text-slate-500">沒有通知</li>'}</ul>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
                 <h3 class="font-bold text-slate-900 text-sm inline-flex items-center gap-1.5">${icon('flag', 'w-4 h-4 text-ukn-800')}我的問題反映</h3>

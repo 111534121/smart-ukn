@@ -50,21 +50,22 @@
                 <span class="text-[10px] text-slate-600">${p.value}</span>
                 <div class="w-full rounded-t ${i === points.length - 1 ? 'bg-accent-500' : 'bg-ukn-600'}" style="height:${(p.value / top * 85).toFixed(1)}%"></div>
             </div>`).join('')}</div>
-            <div class="flex gap-1 mt-1">${points.map(p => `<span class="flex-1 min-w-0 text-center text-[10px] text-slate-500 truncate">${esc(p.label)}</span>`).join('')}</div>`;
+            <div class="flex gap-1 mt-1">${points.map((p, i) => `<span class="flex-1 min-w-0 text-center text-[10px] text-slate-500 whitespace-nowrap ${(points.length - 1 - i) % 2 ? 'max-sm:invisible' : ''}">${esc(p.label)}</span>`).join('')}</div>`;
     }
     // 折線 (滿意度趨勢)，SVG viewBox 跟著寬度縮放
-    function line(points, { min = 1, max = 5 } = {}) {
+    function line(points, { min = 1, max = 5, width = 320 } = {}) {
         const pts = points.map((p, i) => ({ ...p, i })).filter(p => p.value !== null && p.value !== undefined);
         if (pts.length < 2) return '<p class="text-xs text-slate-500">評分太少，還畫不出趨勢</p>';
-        const W = 320, H = 110, pad = 18, n = points.length;
+        const W = Math.max(260, Math.min(560, Math.round(width))), H = 130, pad = 20, n = points.length;
+        const every = W < 420 ? 2 : 1;
         const x = i => pad + (W - pad * 2) * (n === 1 ? 0.5 : i / (n - 1));
         const y = v => H - pad - (H - pad * 2) * ((v - min) / (max - min));
         const path = pts.map((p, k) => `${k ? 'L' : 'M'}${x(p.i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
         return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="每週滿意度">
-            ${[1, 3, 5].map(v => `<line x1="${pad}" x2="${W - pad}" y1="${y(v)}" y2="${y(v)}" stroke="#e2e8f0"/><text x="2" y="${y(v) + 3}" font-size="9" fill="#94a3b8">${v}</text>`).join('')}
+            ${[1, 3, 5].map(v => `<line x1="${pad}" x2="${W - pad}" y1="${y(v)}" y2="${y(v)}" stroke="#e2e8f0"/><text x="2" y="${y(v) + 4}" font-size="11" fill="#64748b">${v}</text>`).join('')}
             <path d="${path}" fill="none" stroke="#1d4f91" stroke-width="2"/>
             ${pts.map(p => `<circle cx="${x(p.i).toFixed(1)}" cy="${y(p.value).toFixed(1)}" r="3" fill="#1d4f91"><title>${esc(p.label)}：${p.value} 分（${p.n} 筆）</title></circle>`).join('')}
-            ${points.map((p, i) => `<text x="${x(i).toFixed(1)}" y="${H - 3}" font-size="9" text-anchor="middle" fill="#64748b">${esc(p.label)}</text>`).join('')}
+            ${points.map((p, i) => (n - 1 - i) % every ? '' : `<text x="${x(i).toFixed(1)}" y="${H - 3}" font-size="11" text-anchor="middle" fill="#64748b">${esc(p.label)}</text>`).join('')}
         </svg>`;
     }
 
@@ -116,13 +117,22 @@
                     ${card('待審與逾期', hbars([{ label: '上週', value: s.backlog.week_ago, tone: 'bg-slate-400' }, { label: '本週', value: s.backlog.now }], { unit: ' 件' })
                         + hbars(typeRows.filter(r => r.overdue).map(r => ({ label: `逾 7 天：${r.type}`, value: r.overdue, tone: 'bg-rose-500' })), { unit: ' 件' }).replace('<p class="text-xs text-slate-500">沒有資料</p>', ''), adv.backlog)}
                     ${card('退件原因前 5 名', hbars(s.reject_reasons.map(r => ({ label: r.tag, value: r.count, note: `${r.pct}%`, tone: 'bg-rose-500' })), { unit: ' 件' }), adv.reject)}
-                    ${card('滿意度趨勢（每週平均）', line(s.weekly.map(w => ({ label: w.label, value: w.rating_avg, n: w.rating_n }))), adv.satisfaction)}
+                    ${card('滿意度趨勢（每週平均）', line(s.weekly.map(w => ({ label: w.label, value: w.rating_avg, n: w.rating_n })), { width: el.clientWidth < 1024 ? el.clientWidth - 40 : (el.clientWidth - 12) / 2 - 40 }), adv.satisfaction)}
                     ${card('問題反映處理狀況', hbars(Object.entries(s.issues.by_status).map(([st, n]) => ({ label: st, value: n, tone: st === '已處理' ? 'bg-emerald-600' : st === '處理中' ? 'bg-sky-500' : 'bg-amber-500' })), { unit: ' 件', max: Math.max(s.issues.total, 1) }), adv.issues)}
                     ${card('專題審查完成率', hbars(s.projects.map(p => ({ label: `${p.stage}${p.is_due ? '' : '（未到期）'}`, value: p.rate, note: `${p.done}/${p.total} 組`, tone: p.is_due ? (p.rate < 80 ? 'bg-amber-500' : 'bg-emerald-600') : 'bg-slate-400' })), { unit: '%', max: 100 }), adv.projects)}
                 </div>
                 <section class="rounded border border-slate-200 bg-white p-3 sm:p-4 space-y-2 min-w-0">
                     <h3 class="font-bold text-slate-900 text-sm">各類申請統計（${esc(s.period_label)}）</h3>
-                    <div class="overflow-x-auto -mx-3 sm:mx-0 px-3 sm:px-0">
+                    <ul class="sm:hidden space-y-2">${typeRows.map(r => `
+                        <li class="rounded border border-slate-200 p-2.5">
+                            <div class="text-sm font-semibold text-slate-900 break-words">${esc(r.type)}</div>
+                            <div class="text-[11px] text-slate-500 break-words">${esc(r.office)}</div>
+                            <dl class="grid grid-cols-3 gap-x-2 gap-y-1.5 mt-2 text-xs">
+                                ${[['件數', r.submitted], ['退件率', fmt(r.reject_rate, '%')], ['平均天數', fmt(r.avg_days)], ['待審', r.pending], ['逾 7 天', r.overdue, r.overdue ? 'text-rose-700' : ''], ['滿意度', fmt(r.rating_avg)]]
+                                    .map(([t, v, c]) => `<div><dt class="text-[10px] text-slate-500">${t}</dt><dd class="font-semibold ${c || 'text-slate-900'}">${v}</dd></div>`).join('')}
+                            </dl>
+                        </li>`).join('') || '<li class="py-4 text-center text-xs text-slate-500">沒有資料</li>'}</ul>
+                    <div class="hidden sm:block overflow-x-auto">
                         <table class="min-w-[40rem] w-full text-xs">
                             <thead><tr class="text-left text-slate-500 border-b border-slate-200">
                                 <th class="py-1.5 pr-2 font-semibold">申請類型</th><th class="py-1.5 pr-2 font-semibold">單位</th>

@@ -285,16 +285,17 @@ function renderScholarships() {
     const body = document.getElementById('scholarshipBody');
     const cats = [...new Set(scholarshipData.map(s => s.category).filter(Boolean))];
     const shown = scholarshipCategory ? scholarshipData.filter(s => s.category === scholarshipCategory) : scholarshipData;
-    const catBar = cats.length ? `<div class="md:col-span-2 flex flex-wrap items-center gap-1.5 mb-1">
-        <button type="button" onclick="filterScholarshipCategory('')" class="text-xs font-bold px-3 py-1.5 rounded-full ${!scholarshipCategory ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">全部</button>
-        ${cats.map(c => `<button type="button" onclick="filterScholarshipCategory('${esc(c)}')" class="text-xs font-bold px-3 py-1.5 rounded-full ${scholarshipCategory === c ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${esc(c)}</button>`).join('')}
+    // 手機：分類一排橫向捲動 (不會只剩一個掉到第二行)，按鈕加高好點
+    const catBar = cats.length ? `<div class="md:col-span-2 flex items-center gap-1.5 mb-1 overflow-x-auto -mx-1 px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        <button type="button" onclick="filterScholarshipCategory('')" class="shrink-0 text-xs font-bold px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-full ${!scholarshipCategory ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">全部</button>
+        ${cats.map(c => `<button type="button" onclick="filterScholarshipCategory('${esc(c)}')" class="shrink-0 text-xs font-bold px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-full ${scholarshipCategory === c ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${esc(c)}</button>`).join('')}
         </div>` : '';
     body.innerHTML = catBar + (scholarshipAuto?.avg != null ? `<div class="md:col-span-2 text-xs text-slate-600 bg-ukn-50 border border-ukn-100 rounded px-3 py-2">已依你的成績自動判斷部分條件（上學期平均 ${scholarshipAuto.avg} 分），其他請自己勾選。</div>` : '') +
         shown.map(s => `
-        <div class="rounded border ${s.expired ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-slate-200 bg-white'} p-4 space-y-3" data-sch="${s.id}" id="sch-card-${esc(s.id)}">
-            <div class="flex items-start justify-between gap-2">
-                <div><div class="font-bold text-slate-900">${esc(s.name)}${s.category ? ` <span class="text-[10px] font-normal text-ukn-700 border border-ukn-200 rounded-full px-2 py-0.5 ml-1">${esc(s.category)}</span>` : ''}</div><div class="text-xs text-slate-500">${esc(s.office)} · ${esc(s.amount)}</div></div>
-                <div class="flex flex-col items-end gap-1.5 shrink-0">
+        <div class="rounded border ${s.expired ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-slate-200 bg-white'} p-3.5 sm:p-4 space-y-3" data-sch="${s.id}" id="sch-card-${esc(s.id)}">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                <div class="min-w-0"><div class="font-bold text-slate-900">${esc(s.name)}${s.category ? ` <span class="inline-block whitespace-nowrap text-[10px] font-normal text-ukn-700 border border-ukn-200 rounded-full px-2 py-0.5 ml-1 align-middle">${esc(s.category)}</span>` : ''}</div><div class="text-xs text-slate-500">${esc(s.office)} · ${esc(s.amount)}</div></div>
+                <div class="flex flex-row-reverse sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-1.5 shrink-0">
                     ${s.expired ? statusBadge('已截止', 'gray') : statusBadge(`${mmdd(s.deadline)} 截止`, 'amber')}
                     <span data-sch-fav>${scholarshipFavButton(s)}</span>
                 </div>

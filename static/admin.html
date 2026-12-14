@@ -250,7 +250,12 @@
         }
         /* 淺灰字 (text-slate-400) 在白底對比只有 2.6:1，看不清楚；統一加深到 slate-500 (4.8:1，達 WCAG AA) */
         body .text-slate-400 { color: #64748b; }
-    </style>
+        /* 手機版 (< 640px)：隱藏的面板也算進 space-y 間距，第一個看得到的面板會被多推下 24px；白卡內距縮小 */
+    @media (max-width: 639px) {
+        #adminPanelCard > [id^="panel-"] { margin-top: 0 !important; }
+        #adminPanelCard { padding: 1rem; }
+    }
+</style>
 </head>
 
 <body class="min-h-screen flex flex-col font-sans antialiased text-slate-800 selection:bg-ukn-700 selection:text-white">
@@ -4652,8 +4657,8 @@
         }
     </script>
     <script src="/js/admin-issues.js?v=20261214"></script>
-    <script src="/js/interaction.js?v=20261214-1"></script>
-    <script src="/js/insights.js?v=20261214-1"></script>
+    <script src="/js/interaction.js?v=20261214-m"></script>
+    <script src="/js/insights.js?v=20261214-m"></script>
     <script src="/js/admin-core.js?v=20261214-modules"></script>
     <script src="/js/table-download.js?v=20261201"></script>
 </body>

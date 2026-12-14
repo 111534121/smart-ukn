@@ -42,10 +42,31 @@ function appStepper(app, { compact = false } = {}) {
         </ol>`;
 }
 
+// 手機版 (< 640px)：橫的關卡列 5、6 關會被切掉，改成由上往下的時間軸
+function appStepperVertical(app) {
+    const stateText = { done: '完成', current: '等待中', rejected: '退回', withdrawn: '已撤回', pending: '還沒到' };
+    return `
+        <ol class="relative space-y-2.5" aria-label="申請進度">
+            ${app.steps.map((s, i) => {
+                const st = APP_STATE_STYLE[s.state];
+                const last = i === app.steps.length - 1;
+                return `
+                <li class="relative flex items-start gap-3">
+                    ${last ? '' : `<span class="absolute left-[17px] top-9 -bottom-3 w-0.5 ${s.state === 'done' ? 'bg-emerald-500' : 'bg-slate-200'}" aria-hidden="true"></span>`}
+                    <span class="relative z-10 shrink-0 w-9 h-9 rounded-full border-2 flex items-center justify-center text-base ${st.circle}" aria-hidden="true">${s.icon}</span>
+                    <div class="min-w-0 pt-1 leading-tight">
+                        <div class="text-sm font-semibold ${st.label}">${escapeHtml(s.name)}</div>
+                        <div class="text-[11px] ${s.state === 'current' ? 'text-ukn-700 font-semibold' : s.state === 'rejected' ? 'text-rose-700 font-semibold' : 'text-slate-500'}">${stateText[s.state] || ''}${s.at ? ` · ${escapeHtml(s.at.slice(5))}` : ''}</div>
+                    </div>
+                </li>`;
+            }).join('')}
+        </ol>`;
+}
+
 function appCard(app, { compact = false, review = false } = {}) {
     const fields = Object.entries(app.fields || {}).filter(([, v]) => v);
     return `
-        <article class="bg-white rounded border ${app.status === '已退回' ? 'border-rose-300' : 'border-slate-200'} p-4 space-y-3" id="online-app-${Number(app.id)}">
+        <article class="bg-white rounded border ${app.status === '已退回' ? 'border-rose-300' : 'border-slate-200'} p-3.5 sm:p-4 space-y-3" id="online-app-${Number(app.id)}">
             <div class="flex flex-wrap items-start justify-between gap-2">
                 <div>
                     <div class="font-bold text-slate-900 text-sm">${escapeHtml(app.business_name)}</div>
@@ -53,7 +74,8 @@ function appCard(app, { compact = false, review = false } = {}) {
                 </div>
                 <span class="text-[11px] border rounded px-2 py-0.5 font-semibold ${APP_STATUS_BADGE[app.status] || ''}">${escapeHtml(app.status)} · ${app.progress_percent}%</span>
             </div>
-            <div class="overflow-x-auto pb-1">${appStepper(app, { compact })}</div>
+            ${compact ? `<div class="overflow-x-auto pb-1">${appStepper(app, { compact })}</div>`
+                : `<div class="sm:hidden">${appStepperVertical(app)}</div><div class="hidden sm:block overflow-x-auto pb-1">${appStepper(app, { compact })}</div>`}
             <p class="text-xs ${app.status === '已退回' ? 'text-rose-700 font-semibold' : 'text-slate-600'}">${escapeHtml(app.summary)}</p>
             ${app.keep_until ? `<p class="text-[11px] ${app.keep_days_left <= 14 ? 'text-amber-700 font-semibold' : 'text-slate-500'}">📦 保存到 ${escapeHtml(app.keep_until)}（還有 ${Number(app.keep_days_left)} 天）${app.keep_days_left <= 14 ? '，快到期了，記得先列印或存成 PDF' : ''}</p>` : ''}
             ${compact ? '' : `

@@ -596,6 +596,8 @@
             #dashWeekCard, #homeDashboard .rounded.border.p-4 { padding: .75rem; }
             /* 摘要數字卡是單數時，最後一張佔滿整排，不留半邊空白 */
             #dashStats > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+            /* 申辦流程卡片：手機預設收合明細 */
+            .cl-card:not(.cl-open) > .cl-detail { display: none; }
         }
     </style>
     <link rel="stylesheet" href="/css/home-portal.css?v=50">
@@ -1304,9 +1306,9 @@
         <div id="tab-checklist" class="tab-content hidden space-y-6">
 
             <!-- 線上申請進度 (applications.js)：每一關用圖示顯示跑到哪 -->
-            <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
+            <section class="bg-white rounded border border-slate-200 p-4 sm:p-7 space-y-5">
                 <div class="border-b border-slate-100 pb-3">
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <h2 class="ukn-title text-lg font-bold text-slate-900">我的線上申請進度</h2>
                         <span class="text-[10px] bg-ukn-50 text-ukn-800 font-bold px-2 py-0.5 rounded">線上簽核</span>
                         <button type="button" onclick="openUploadModal()" class="ml-auto bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-bold px-3 py-1.5 rounded transition">📎 上傳自己的申請表</button>
@@ -1322,11 +1324,11 @@
             </section>
 
             <!-- 我的申辦進度看板 -->
-            <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
+            <section class="bg-white rounded border border-slate-200 p-4 sm:p-7 space-y-5">
                 <div
                     class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <h2 class="ukn-title text-lg font-bold text-slate-900">我的辦理步驟（自己勾選）</h2>
                             <span
                                 class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">系統自動保存</span>
@@ -1341,7 +1343,7 @@
             </section>
 
             <!-- 表單下載：查詢 + 常用表單 (static/js/forms-finder.js) -->
-            <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-4">
+            <section class="bg-white rounded border border-slate-200 p-4 sm:p-7 space-y-4">
                 <div class="border-b border-slate-100 pb-3">
                     <h3 class="ukn-title text-lg font-bold text-slate-900">表單下載</h3>
                 </div>
@@ -1349,9 +1351,9 @@
             </section>
 
             <!-- 各處室申辦流程與表單下載 -->
-            <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-6">
+            <section class="bg-white rounded border border-slate-200 p-4 sm:p-7 space-y-6">
                 <div class="border-b border-slate-100 pb-3">
-                    <h3 class="ukn-title text-lg font-bold text-slate-900">各處室行政申辦檢核流程與表單下載</h3>
+                    <h3 class="ukn-title text-lg font-bold text-slate-900">各處室申辦流程與表單下載</h3>
                 </div>
 
                 <div id="checklistItemsList" class="space-y-5">
@@ -1830,7 +1832,7 @@
             <!-- 系統自動比對 (/api/scholarships/match)：依在校成績、GPA、操行、身分別等資料自動判定，
                  Email 通知「您有符合資格的獎助學金」就是依這份結果寄出的 -->
             <section id="scholarshipMatchSection"
-                class="hidden bg-white rounded border border-ukn-200 p-6 sm:p-7 space-y-4">
+                class="hidden bg-white rounded border border-ukn-200 p-4 sm:p-7 space-y-4">
                 <div class="border-b border-slate-100 pb-3 flex items-start justify-between gap-2">
                     <div>
                         <h2 class="ukn-title text-xl font-bold text-slate-900">🔔 系統自動比對結果</h2>
@@ -1843,7 +1845,7 @@
             </section>
 
             <!-- 獎助學金線上申請 (scholarship_apply 套件)：學生看自己的送件進度；教職員/管理員在這裡審核、核准後蓋電子章 -->
-            <section id="scholarshipAppsSection" class="hidden bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-4">
+            <section id="scholarshipAppsSection" class="hidden bg-white rounded border border-slate-200 p-4 sm:p-7 space-y-4">
                 <div class="border-b border-slate-100 pb-3">
                     <h2 id="scholarshipAppsTitle" class="ukn-title text-xl font-bold text-slate-900">📎 我的獎助學金申請</h2>
                     <p id="scholarshipAppsHint" class="text-xs sm:text-sm text-slate-500 mt-1">證件會自動遮蔽個資；原件加密保存，查看要驗證碼並留下紀錄。</p>
@@ -1855,7 +1857,7 @@
                 </details>
             </section>
 
-            <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
+            <section class="bg-white rounded border border-slate-200 p-4 sm:p-7 space-y-5">
                 <div class="border-b border-slate-100 pb-3">
                     <h2 class="ukn-title text-xl font-bold text-slate-900">我可以申請哪些獎助學金</h2>
                 </div>
@@ -3963,6 +3965,7 @@
             const tab = el.closest('.tab-content');
             if (tab && tab.classList.contains('hidden')) switchTab(tab.id);
             if (el.tagName === 'DETAILS' && !el.open) el.open = true;  // 班級通知：直接展開 (也會標記已讀)
+            if (el.classList.contains('cl-card')) toggleChecklistCard(el, true);  // 手機版申辦卡片：跳過來時展開明細
             setTimeout(() => {
                 el.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 el.classList.add('ring-4', 'ring-ukn-300');
@@ -4274,7 +4277,7 @@
                 const info = splitApplyInfo(item.required_docs);
                 const docs = info.rest.split(/[、,，;；\n]/).map(s => s.trim()).filter(Boolean);
                 div.id = `checklist-card-${item.checklist_id}`;
-                div.className = 'bg-slate-50 border border-slate-200 rounded p-5 space-y-4';
+                div.className = 'cl-card bg-slate-50 border border-slate-200 rounded p-3.5 sm:p-5 space-y-4';
 
                 let stepsHtml = '';
                 if (item.items && item.items.length > 0) {
@@ -4292,21 +4295,25 @@
                 div.innerHTML = `
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
                         <div>
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <span class="font-bold text-base text-slate-900">${escapeHtml(item.title)}</span>
                                 ${item.office_name ? `<span class="text-[11px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded font-semibold">${escapeHtml(item.office_name)}</span>` : ''}
                                 ${applyMethodBadge(info.method)}
                             </div>
                             <p class="text-xs text-slate-500 mt-0.5">${[item.office_location && `辦公室：${escapeHtml(item.office_location)}`, item.office_phone && `電話：${escapeHtml(item.office_phone)}`, item.deadline_desc && `期限：${escapeHtml(item.deadline_desc)}`].filter(Boolean).join(' · ')}</p>
                         </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <button type="button" onclick="openApplyModal(${Number(item.checklist_id)})" class="bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-bold px-3 py-1.5 rounded transition">📤 線上申請</button>
+                        <div class="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2 text-center">
+                            <button type="button" onclick="openApplyModal(${Number(item.checklist_id)})" class="bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-bold px-1.5 sm:px-3 py-2 sm:py-1.5 rounded transition whitespace-nowrap">📤 線上申請</button>
                             ${item.form_url ? `
-                                <a href="${escapeHtml(item.form_url)}" target="_blank" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold px-3 py-1.5 rounded transition">📄 下載申請表</a>
-                                ${/^\/forms\/[a-z_]+$/.test(item.form_url) ? `<a href="${escapeHtml(item.form_url)}?example=1" target="_blank" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold px-3 py-1.5 rounded transition">👀 填寫範例</a>` : ''}
+                                <a href="${escapeHtml(item.form_url)}" target="_blank" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold px-1.5 sm:px-3 py-2 sm:py-1.5 rounded transition whitespace-nowrap">📄 <span class="hidden sm:inline">下載</span>申請表</a>
+                                ${/^\/forms\/[a-z_]+$/.test(item.form_url) ? `<a href="${escapeHtml(item.form_url)}?example=1" target="_blank" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold px-1.5 sm:px-3 py-2 sm:py-1.5 rounded transition whitespace-nowrap">👀 <span class="hidden sm:inline">填寫</span>範例</a>` : ''}
                             ` : ''}
                         </div>
                     </div>
+                    <button type="button" class="cl-toggle sm:hidden w-full flex items-center justify-between rounded border border-slate-200 bg-white px-3 min-h-11 text-sm font-semibold text-ukn-800"
+                        aria-expanded="false" onclick="toggleChecklistCard(this.closest('.cl-card'))">
+                        <span>看資料與步驟</span><span class="cl-chev" aria-hidden="true">▾</span></button>
+                    <div class="cl-detail space-y-4">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div class="bg-white rounded border border-slate-200 p-3 space-y-2">
                             <div class="text-xs font-bold text-slate-700">📎 要準備的資料（準備好就打勾）</div>
@@ -4332,6 +4339,7 @@
                     <div class="space-y-2">
                         <div class="text-xs font-bold text-slate-700">辦理步驟（打勾後會自動存起來）：</div>
                         <div class="space-y-2">${stepsHtml}</div>
+                    </div>
                     </div>
                 `;
                 container.appendChild(div);
@@ -4401,10 +4409,24 @@
             }
         }
 
+        // 手機版申辦卡片預設只顯示標題與按鈕，「看資料與步驟」展開明細
+        function toggleChecklistCard(card, open) {
+            if (!card) return;
+            const on = open ?? !card.classList.contains('cl-open');
+            card.classList.toggle('cl-open', on);
+            const btn = card.querySelector('.cl-toggle');
+            if (btn) {
+                btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+                btn.querySelector('span').textContent = on ? '收合' : '看資料與步驟';
+                btn.querySelector('.cl-chev').textContent = on ? '▴' : '▾';
+            }
+        }
+
         function jumpToChecklist(id) {
             switchTab('tab-checklist');
             setTimeout(() => {
                 const el = document.getElementById(`checklist-card-${id}`);
+                toggleChecklistCard(el, true);
                 if (el) el.scrollIntoView({ behavior: 'smooth' });
             }, 200);
         }
@@ -4920,15 +4942,15 @@
     <script src="/js/campus-access.js?v=53"></script>
     <script src="/js/campus-features.js?v=20261213-night4"></script>
     <script src="/js/secure-docs.js?v=20261214-2"></script>
-    <script src="/js/interaction.js?v=20261214-1"></script>
-    <script src="/js/insights.js?v=20261214-1"></script>
-    <script src="/js/campus-life.js?v=20261214-modules"></script>
+    <script src="/js/interaction.js?v=20261214-m"></script>
+    <script src="/js/insights.js?v=20261214-m"></script>
+    <script src="/js/campus-life.js?v=20261214-m"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
-    <script src="/js/applications.js?v=20261214-modules"></script>
+    <script src="/js/applications.js?v=20261214-m"></script>
     <script src="/js/conduct.js?v=20261203-rules"></script>
     <script src="/js/retake.js?v=20261109"></script>
-    <script src="/js/forms-finder.js?v=20261212"></script>
+    <script src="/js/forms-finder.js?v=20261214-m"></script>
     <script src="/js/meetings.js?v=20261029b"></script>
     <script src="/js/assistant.js?v=20261214-hl"></script>
     <script src="/js/tour.js?v=20261214-modules"></script>

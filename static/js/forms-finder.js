@@ -52,10 +52,10 @@ function renderFormsList(r, prefix) {
                 <div class="flex-1 min-w-0">
                     <div class="text-sm font-semibold text-slate-900">${esc(f.title)}</div>
                     <div class="text-[11px] text-slate-500">${esc(f.business_name)}${f.office ? ` · ${esc(f.office)}` : ''}${f.deadline ? ` · ${esc(f.deadline)}` : ''}</div>
-                    <div class="flex flex-wrap gap-2 mt-2 text-xs">
-                        <a href="${esc(f.url)}" target="_blank" rel="noopener" class="bg-ukn-800 hover:bg-ukn-900 text-white font-semibold rounded px-2.5 py-1">⬇️ 開啟 / 列印</a>
-                        ${f.word_url ? `<a href="${esc(f.word_url)}" class="border border-slate-300 rounded px-2.5 py-1 hover:border-ukn-500">下載 Word</a>` : ''}
-                        ${f.example_url ? `<a href="${esc(f.example_url)}" target="_blank" rel="noopener" class="border border-slate-300 rounded px-2.5 py-1 hover:border-ukn-500">看填寫範例</a>` : ''}
+                    <div class="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2 mt-2 text-xs text-center">
+                        <a href="${esc(f.url)}" target="_blank" rel="noopener" class="bg-ukn-800 hover:bg-ukn-900 text-white font-semibold rounded px-1.5 sm:px-2.5 py-2 sm:py-1 whitespace-nowrap">開啟<span class="hidden sm:inline"> / 列印</span></a>
+                        ${f.word_url ? `<a href="${esc(f.word_url)}" class="border border-slate-300 rounded px-1.5 sm:px-2.5 py-2 sm:py-1 hover:border-ukn-500 whitespace-nowrap"><span class="hidden sm:inline">下載 </span>Word</a>` : ''}
+                        ${f.example_url ? `<a href="${esc(f.example_url)}" target="_blank" rel="noopener" class="border border-slate-300 rounded px-1.5 sm:px-2.5 py-2 sm:py-1 hover:border-ukn-500 whitespace-nowrap"><span class="hidden sm:inline">看填寫</span>範例</a>` : ''}
                     </div>
                 </div>
             </div>`;
