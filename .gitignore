@@ -23,3 +23,6 @@ tools/weekly_log_draft.json
 
 # Claude Code 個人設定 (僅限本機，不跟團隊共用)
 .claude/settings.local.json
+
+# 執行時產生的 log 檔 (只留在自己電腦)
+*.log
