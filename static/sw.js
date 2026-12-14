@@ -1,6 +1,6 @@
 // Smart UKN Service Worker：讓網站可加到手機桌面，並在斷線時仍能開啟首頁外殼
 // 更新頁面或靜態檔後請遞增版本號，舊快取會在 activate 時清除
-const CACHE_VERSION = 'smart-ukn-v137';
+const CACHE_VERSION = 'smart-ukn-v142';
 const APP_SHELL = [
     '/',
     '/login',
@@ -12,7 +12,7 @@ const APP_SHELL = [
     '/img/icon-192.png',
     '/img/icon-512.png',
     '/img/hero/campus-gate-2017.jpg',
-    '/js/campus-shell.js?v=20261213-night2',
+    '/js/campus-shell.js?v=20261214-allname',
     '/js/home-portal.js?v=55',
     '/css/home-portal.css?v=50',
     '/js/campus-features.js?v=20261213-night4',
@@ -22,8 +22,8 @@ const APP_SHELL = [
     '/js/applications.js?v=20261212-drafts',
     '/js/conduct.js',
     '/js/retake.js',
-    '/js/assistant.js?v=20261213-method',
-    '/js/tour.js?v=20261213-drawer'
+    '/js/assistant.js?v=20261214-home',
+    '/js/tour.js?v=20261214-allname'
 ];
 
 // 點系統通知 (班級通知)：切到已開啟的分頁，沒有就開新視窗

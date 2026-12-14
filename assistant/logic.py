@@ -17,8 +17,11 @@ INTENT_HINTS = {
     "多益": ["外語", "抵免"], "英檢": ["外語", "抵免"], "雅思": ["外語", "抵免"], "免修": ["抵免"],
     "畢業": ["畢業", "學分"], "學分夠不夠": ["畢業", "學分"],
     "證照": ["證照", "獎勵"], "比賽": ["競賽", "獎勵"], "得獎": ["競賽", "獎勵"], "獎金": ["獎勵"],
-    "被當": ["重修", "不及格", "擋修"], "不及格": ["擋修"], "擋修": ["先修", "擋修"],
+    # 「被當」是科目沒過：找重補修，不要用「不及格」(會配到「操行不及格自述書」)
+    "被當": ["重補修", "重修", "學期成績不及格", "擋修"], "沒過": ["重補修", "重修"], "不及格": ["擋修"], "擋修": ["先修", "擋修"],
     "停車證": ["停車", "停車線上申請"],
+    # 校園全面禁菸：抽菸查《菸害防制辦法》，違規記大過 (學生獎懲規定、宿舍管理辦法)
+    "抽菸": ["菸害防制辦法", "抽菸"], "吸菸": ["菸害防制辦法", "抽菸"], "電子菸": ["菸害防制辦法", "抽菸"], "香菸": ["菸害防制辦法", "抽菸"],
     # 學校宿舍的申請表叫「住宿申請單」；不加這個，「宿舍申請」第一筆會是護理科實習醫院的宿舍申請表
     "宿舍申請": ["住宿申請單", "住宿申請"], "申請宿舍": ["住宿申請單", "住宿申請"], "住宿舍": ["住宿申請單"], "車位": ["停車"], "停機車": ["停車"], "停汽車": ["停車"],
 }
@@ -77,7 +80,7 @@ TYPO_FIXES = {
     "停秀": "停修", "宿捨": "宿舍", "註策": "註冊", "住冊": "註冊", "貸欵": "貸款", "帶款": "貸款", "代款": "貸款",
     "學雜廢": "學雜費", "停車正": "停車證", "學生正": "學生證", "成績但": "成績單", "成績丹": "成績單",
     "兵疫": "兵役", "減兔": "減免", "實系": "實習", "時習": "實習", "專提": "專題",
-    "圖書管": "圖書館", "教是": "教室", "置物貴": "置物櫃", "休學申情": "休學申請",
+    "圖書管": "圖書館", "抽煙": "抽菸", "吸煙": "吸菸", "香煙": "香菸", "電子煙": "電子菸", "教是": "教室", "置物貴": "置物櫃", "休學申情": "休學申請",
 }
 
 
@@ -217,7 +220,13 @@ def retrieve(question, flows, rules, synonyms):
     question = fix_typos(question)
     terms = expand_terms(question, synonyms)
     core = search_core(question)
-    scored_rules = sorted(((score_rule(r, question, terms) + contains_bonus(*_rule_text(r), core), r) for r in rules), key=lambda x: -x[0])
+    # 問題裡有情境詞 (例如「學校可以抽菸嗎」的「抽菸」)：規章內容提到這個詞的加分，句子長也不會被漏掉
+    q_norm = normalize(question)
+    hint_words = {w for k, v in INTENT_HINTS.items() if k in q_norm for w in [k, *v] if len(w) <= 4}
+    def hint_bonus(r):
+        content = normalize(r.get("content"))
+        return 15 if any(w in content for w in hint_words) else 0
+    scored_rules = sorted(((score_rule(r, question, terms) + contains_bonus(*_rule_text(r), core) + hint_bonus(r), r) for r in rules), key=lambda x: -x[0])
     scored_rules = [(s, r) for s, r in scored_rules if s >= MIN_SCORE]
     # 在找某一條規章 (打的字就是規章名稱的一段，例如「學生事務會議」) 時，本站功能不能只靠同義詞配進來：
     # 同義詞「會議 → 線上會議」會讓所有「XX會議」的規章都冒出「可以到本站線上會議辦理」
@@ -258,6 +267,19 @@ def title_closeness(title, core):
     return len(core) / len(t) if core and t and core in t else 0
 
 
+def keyword_sentence(content, question):
+    """規章內容裡提到問題關鍵字的那一句 (以「。；」斷句)；問題太長或找不到回空字串"""
+    q = normalize(fix_typos(question or ""))
+    if not q or len(q) > 12 or not content:
+        return ""
+    keys = [w for k, v in INTENT_HINTS.items() if k in q for w in [k, *v] if len(w) <= 4] or [search_core(fix_typos(question)) or q]
+    for sentence in re.split(r"(?<=[。；])", content):
+        if any(k and k in normalize(sentence) for k in keys):
+            text = sentence.strip()
+            return text if len(text) <= 120 else text[:120] + "…"
+    return ""
+
+
 def local_answer(flows, rules, question=""):
     """沒有 Claude 時的回答：直接整理檢索結果"""
     if not flows and not rules:
@@ -290,11 +312,18 @@ def local_answer(flows, rules, question=""):
         main = regs[0]
         content = str(main.get("content") or "")
         title = main.get("official_term") or main.get("keyword") or ""
-        body = f"{content[:150]}{'…' if len(content) > 150 else ''}"
+        # 規章內容有提到問的那個詞 (例如「抽菸」→「考試作弊、抽菸喝酒記大過」)，就引用那一句，不是一律引用開頭
+        hit = keyword_sentence(content, question)
+        body = hit or f"{content[:150]}{'…' if len(content) > 150 else ''}"
         # 內容本身已經是「「就學貸款」由學務處負責…」這種完整句子時，不要再加「相關規定是「就學貸款」：」重複一次
         head = "" if f"「{title}」" in content[:len(title) + 4] else f"相關規定是「{title}」："
         source = "" if main.get("doc_name") in (None, "", title) else f"（出處《{main.get('doc_name')}》）"
         parts.append(f"{head}{body}{source}")
+        # 其他規章也有提到這個詞的，各補一句 (最多 2 條)
+        for r in regs[1:3]:
+            other = keyword_sentence(str(r.get("content") or ""), question)
+            if other:
+                parts.append(f"另外「{r.get('official_term') or r.get('keyword')}」：{other}")
     elif regs:
         parts.append(f"相關規定可參考《{regs[0].get('doc_name')}》。")
     said = "".join(parts)

@@ -567,6 +567,7 @@
             gap: 1.5rem;
         }
         #tab-home.simple-home > * { margin-top: 0 !important; order: 10; }
+        #tab-home.simple-home > #homeSearch { order: 0; }  /* 首頁智慧搜尋放最上面 */
         #tab-home.simple-home > #staffHome { order: 1; }
         #tab-home.simple-home > #homeDashboard { order: 2; }
         #tab-home.simple-home > #homeLeaveReview { order: 3; }
@@ -600,7 +601,7 @@
                 <button type="button" onclick="switchTab('tab-home')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="回首頁" aria-label="回主頁"><span data-line-icon="home"></span><span class="hidden sm:inline">回主頁</span></button>
                 <button type="button" onclick="switchTab('tab-map')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="校園地圖" aria-label="校園地圖"><span data-line-icon="map"></span><span class="hidden sm:inline">校園地圖</span></button>
                 <button type="button" id="fontSizeBtn" onclick="cycleFontSize()" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="調整字體大小" aria-label="調整字級"><span data-line-icon="font"></span><span class="hidden sm:inline">字級：<span id="fontSizeText">標準</span></span></button>
-                <button type="button" onclick="switchTab('tab-links')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="常用系統" aria-label="常用系統"><span data-line-icon="link"></span><span class="hidden sm:inline">常用系統</span></button>
+                <button type="button" onclick="switchTab('tab-allservices')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="全部功能" aria-label="全部功能"><span data-line-icon="menu"></span><span class="hidden sm:inline">全部功能</span></button>
             </div>
         </nav>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -716,13 +717,28 @@
         <!-- ======================================================== -->
         <!-- 首頁 (版型參考臺大官網：大圖輪播 → 常用服務 → 公告 / 行事曆 / 天氣) -->
         <!-- ======================================================== -->
-        <!-- 所有服務：依身分列出全部功能 (campus-shell.js 的 renderAllServices) -->
+        <!-- 全部功能：依身分列出全部功能 (campus-shell.js 的 renderAllServices) -->
         <div id="tab-allservices" class="tab-content hidden space-y-4">
-            <h2 class="ukn-title text-xl font-bold text-slate-900">所有服務</h2>
+            <h2 class="ukn-title text-xl font-bold text-slate-900">全部功能</h2>
             <div id="allServicesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start"></div>
         </div>
 
         <div id="tab-home" class="tab-content space-y-6">
+
+            <!-- 首頁智慧搜尋：打完按搜尋就切到「智慧搜尋」分頁直接顯示結果 (assistant.js 的 homeAsk) -->
+            <section id="homeSearch" class="bg-white rounded border border-slate-200 p-4 sm:p-5 space-y-2.5">
+                <form id="homeSearchForm" onsubmit="event.preventDefault(); homeAsk(document.getElementById('homeSearchInput').value)" class="flex gap-2" role="search">
+                    <label for="homeSearchInput" class="sr-only">智慧搜尋</label>
+                    <div class="relative flex-1 min-w-0">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true">🔍</span>
+                        <input id="homeSearchInput" type="search" maxlength="200" autocomplete="off"
+                            placeholder="想辦什麼？例如：生病不能來上課怎麼辦、停車證、成績單"
+                            class="w-full border border-slate-300 rounded pl-10 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ukn-500">
+                    </div>
+                    <button class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-4 sm:px-6 text-sm whitespace-nowrap">搜尋</button>
+                </form>
+                <div id="homeSearchExamples" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
+            </section>
 
             <!-- 教職員登入後優先顯示今日工作台 -->
             <div id="staffHome" class="hidden space-y-4"></div>
@@ -2151,7 +2167,7 @@
                 class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-[11px] text-white/60 flex flex-col sm:flex-row justify-between gap-1">
                 <span>教務處 · 學務處 · 總務處 · 電子計算機中心 聯合維護</span>
                 <span>非官方學生專題作品，資料以各處室正式公告為準 ·
-                    <button type="button" data-tab="tab-allservices" onclick="switchTab('tab-allservices')" class="underline text-white/80 hover:text-white">所有服務</button> ·
+                    <button type="button" data-tab="tab-allservices" onclick="switchTab('tab-allservices')" class="underline text-white/80 hover:text-white">全部功能</button> ·
                     <button type="button" onclick="openIssueReport()" class="underline text-white/80 hover:text-white">問題反映</button></span>
             </div>
         </div>
@@ -4761,7 +4777,7 @@
         // 分頁切換 switchTab()：見 campus-shell.js (同步網址 #hash、選單反白、分頁第一次打開時才載入資料)
     </script>
     <script src="/js/field-validate.js"></script>
-    <script src="/js/campus-shell.js?v=20261213-night2"></script>
+    <script src="/js/campus-shell.js?v=20261214-allname"></script>
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=53"></script>
     <script src="/js/campus-features.js?v=20261213-night4"></script>
@@ -4773,8 +4789,8 @@
     <script src="/js/retake.js?v=20261109"></script>
     <script src="/js/forms-finder.js?v=20261212"></script>
     <script src="/js/meetings.js?v=20261029b"></script>
-    <script src="/js/assistant.js?v=20261213-method"></script>
-    <script src="/js/tour.js?v=20261213-drawer"></script>
+    <script src="/js/assistant.js?v=20261214-home"></script>
+    <script src="/js/tour.js?v=20261214-allname"></script>
     <script src="/js/issue-report.js?v=20261212"></script>
     <script src="/js/week-schedule.js?v=20261213-sat"></script>
     <script src="/js/anniversary.js"></script>

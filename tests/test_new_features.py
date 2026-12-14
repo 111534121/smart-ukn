@@ -462,3 +462,29 @@ def test_teacher_schedule_import_coteachers_and_night_periods():
     for hm in ((10, 0), (19, 30)):
         state = facilities.teacher_status({"name": "余柏壕", "office_hours": [], "office": ""}, night, datetime(2026, 12, 18, *hm))
         assert state["state"]
+
+
+def test_smart_search_smoking_quotes_the_relevant_rule():
+    """12/14：「抽菸」要找到菸害防制辦法，並引用獎懲規定裡「抽菸喝酒記大過」那一句，不是引用開頭的嘉獎說明"""
+    L = assistant_logic
+    rules = [
+        {"id": 1, "official_term": "學生獎懲規定", "keyword": "學生獎懲規定",
+         "content": "獎勵有嘉獎、小功、大功；懲罰有申誡、小過、大過。常見例子：上課使用手機記申誡；考試作弊、抽菸喝酒記大過。"},
+        {"id": 2, "official_term": "菸害防制辦法", "keyword": "菸害防制辦法", "content": "「菸害防制辦法」是學務處 衛保組的規定，適用全校。"},
+    ]
+    for q in ("抽菸", "抽煙", "學校可以抽菸嗎", "電子煙"):
+        found = L.retrieve(q, [], rules, {})
+        names = [r["official_term"] for _, r in found["rules"]]
+        assert names[0] == "菸害防制辦法" and "學生獎懲規定" in names, q
+        answer = L.local_answer([], [r for _, r in found["rules"]], q)
+        assert "抽菸喝酒記大過" in answer and "嘉獎" not in answer, q
+
+
+def test_smart_search_failed_course_goes_to_retake():
+    """12/14：「被當」是科目沒過，第一筆要是重補修，不是「操行不及格自述書」"""
+    L = assistant_logic
+    flows = [{"id": 1, "business_name": "學生操行不及格自述書", "category_name": "學務處 生活輔導組"},
+             {"id": 2, "business_name": "重補修單", "category_name": "教務處 課程與教學組"}]
+    top = lambda q: L.retrieve(q, flows, [], {})["flows"][0][1]["business_name"]
+    assert top("被當怎麼辦") == "重補修單"
+    assert top("操行不及格") == "學生操行不及格自述書"

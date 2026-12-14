@@ -260,3 +260,25 @@ async function assistantShowPlace(place) {
 }
 
 tabLoaders['tab-assistant'] = loadAssistant;
+
+// ---------- 首頁的智慧搜尋框 (index.html #homeSearch) ----------
+// 打完按搜尋：切到「智慧搜尋」分頁，等那一頁畫好再送出同一個問題，結果、回饋、瀏覽規章都沿用那一頁
+async function homeAsk(question) {
+    const q = String(question || '').trim();
+    if (!q) { document.getElementById('homeSearchInput')?.focus(); return; }
+    switchTab('tab-assistant');
+    for (let i = 0; i < 50 && !document.getElementById('assistantInput'); i++) await new Promise(r => setTimeout(r, 100));
+    const input = document.getElementById('assistantInput');
+    if (!input) return;
+    input.value = q;
+    askAssistant(q);
+    document.getElementById('homeSearchInput').value = '';
+}
+
+function renderHomeSearchExamples() {
+    const box = document.getElementById('homeSearchExamples');
+    if (!box) return;
+    box.innerHTML = '<span class="text-slate-600">常見：</span>' + ASSISTANT_EXAMPLES.slice(0, 4).map(q =>
+        `<button type="button" onclick="homeAsk(this.textContent)" class="border border-slate-300 rounded-full px-2.5 py-1 text-slate-700 hover:border-ukn-500 hover:text-ukn-800">${escapeHtml(q)}</button>`).join('');
+}
+document.addEventListener('DOMContentLoaded', renderHomeSearchExamples);

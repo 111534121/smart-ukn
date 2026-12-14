@@ -51,6 +51,7 @@ const LINE_ICONS = {
     bell: '<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>',
     shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
 };
 function lineIcon(name, cls = 'w-4 h-4') {
     return `<svg class="${cls} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LINE_ICONS[name] || ''}</svg>`;
@@ -60,7 +61,7 @@ function paintLineIcons(root = document) {
     root.querySelectorAll('[data-line-icon]').forEach(el => { if (!el.firstChild) el.innerHTML = lineIcon(el.dataset.lineIcon); });
 }
 
-// 「所有服務」頁的小標題 (沒列到的功能放在該大類的「其他」)
+// 「全部功能」頁的小標題 (沒列到的功能放在該大類的「其他」)
 const FEATURE_SUBGROUPS = {
     'my-schedule': '課表與導師班', 'my-class': '課表與導師班', 'class-attendance': '導師班', 'counseling': '導師班',
     course: '修課與畢業', 'course-plan': '修課與畢業', graduation: '修課與畢業', retake: '修課與畢業', warning: '修課與畢業',
@@ -191,15 +192,17 @@ async function logoutUser() {
 
 function renderNav() {
     const nav = document.getElementById('megaNav');
-    nav.innerHTML = `<button type="button" class="mega-btn" data-home onclick="switchTab('${HOME_TAB}')">首頁</button>` +
-        FEATURE_GROUPS.map(g => `<button type="button" class="mega-btn" data-group="${g}" aria-haspopup="true" aria-expanded="false"
-            onclick="toggleMegaPanel('${g}')" onmouseenter="openMegaPanel('${g}')">${g} ▾</button>`).join('');
+    // 12/14：電腦版上方選單只留「首頁」「智慧搜尋」(學習、校務、校園生活、社群的下拉選單拿掉)；
+    // 全部功能從頁尾「全部功能」、首頁「我的置頂」、手機 ☰ 進去，功能本身都還在
+    nav.innerHTML = `<button type="button" class="mega-btn" data-home onclick="switchTab('${HOME_TAB}')">首頁</button>`
+        + `<button type="button" class="mega-btn" data-tab="tab-assistant" onclick="switchTab('tab-assistant')">智慧搜尋</button>`
+        + `<button type="button" class="mega-btn" data-favs aria-haspopup="true" aria-expanded="false" onclick="toggleFavPanel()" onmouseenter="openFavPanel()">常用功能 ▾</button>`;
     nav.addEventListener('mouseleave', e => {
         if (!document.getElementById('megaPanel').contains(e.relatedTarget)) closeMegaPanel();
     });
     document.getElementById('megaPanel').addEventListener('mouseleave', closeMegaPanel);
 
-    // 手機 ☰ 側邊選單：帳號、常用工具、各分類功能、所有服務、問題反映 (手機頁首只留校徽、通知、☰)
+    // 手機 ☰ 側邊選單：帳號、常用工具、各分類功能、全部功能、問題反映 (手機頁首只留校徽、通知、☰)
     const loggedIn = isLoggedIn();
     const toolRow = (icon, label, onclick) => `<button type="button" onclick="${onclick}" class="flex items-center gap-3 w-full px-3 py-2.5 rounded text-sm text-slate-800 hover:bg-slate-100">${lineIcon(icon, 'w-5 h-5 text-ukn-800')}<span>${label}</span></button>`;
     document.getElementById('mobileMenu').innerHTML = `
@@ -212,7 +215,7 @@ function renderNav() {
         </div>
         <div class="px-3 py-2 space-y-0.5 border-b border-slate-100">
             ${toolRow('home', '回主頁', `switchTab('${HOME_TAB}')`)}
-            ${toolRow('grid', '所有服務', "switchTab('tab-allservices')")}
+            ${toolRow('menu', '全部功能', "switchTab('tab-allservices')")}
             ${toolRow('map', '校園地圖', "switchTab('tab-map')")}
             ${toolRow('link', '所有系統', "switchTab('tab-links')")}
             ${toolRow('compass', '網站導覽', 'toggleMobileMenu(false); startSiteTour()')}
@@ -221,6 +224,7 @@ function renderNav() {
             ${['老師', '教職員', '行政人員'].includes(currentUser.role) ? toolRow('bell', '待辦通知', "switchTab('tab-notices')") : ''}
             ${document.getElementById('adminEntryLink')?.getAttribute('href') && !document.getElementById('adminEntryLink').classList.contains('hidden') ? `<a href="${escapeHtml(document.getElementById('adminEntryLink').getAttribute('href'))}" target="_blank" class="flex items-center gap-3 w-full px-3 py-2.5 rounded text-sm text-slate-800 hover:bg-slate-100">${lineIcon('shield', 'w-5 h-5 text-ukn-800')}<span>管理後台 ↗</span></a>` : ''}
         </div>
+        <div id="mobileFavs" class="px-3 py-2 border-b border-slate-100"></div>
         <div class="px-4 py-2 space-y-1">
             ${FEATURE_GROUPS.map(g => `
                 <div class="border-b border-slate-100 last:border-0">
@@ -278,7 +282,7 @@ function openMegaPanel(group) {
 function closeMegaPanel() {
     megaOpenGroup = null;
     document.getElementById('megaPanel').classList.add('hidden');
-    document.querySelectorAll('#megaNav [data-group]').forEach(b => { b.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); });
+    document.querySelectorAll('#megaNav [data-group], #megaNav [data-favs]').forEach(b => { b.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); });
 }
 
 function toggleMegaPanel(group) {
@@ -296,12 +300,58 @@ function toggleMobileMenu(force) {
     if (open !== wasOpen && document.getElementById('uiModal')?.classList.contains('hidden') !== false) document.body.style.overflow = open ? 'hidden' : '';
 }
 
-// 「所有服務」頁 (tab-allservices)：依身分把全部功能分大類列出，大類是卡片、卡片裡分小標題、兩欄連結
+// 「全部功能」頁 (tab-allservices)：依身分把全部功能分大類列出，大類是卡片、卡片裡分小標題、兩欄連結
+// ---------- 常用功能：上方選單的「常用功能 ▾」與手機 ☰ 裡的那一區 (清單就是 pinnedKeys) ----------
+function favItems() { return pinnedKeys.map(featureByKey).filter(Boolean); }
+const FAV_EMPTY = '還沒有常用功能。到「全部功能」在想要的功能旁邊按 ☆ 就會放到這裡。';
+
+function renderFavorites() {
+    const box = document.getElementById('mobileFavs');
+    if (box) {
+        const items = favItems();
+        box.innerHTML = `<div class="px-2 pb-1 text-xs font-bold text-accent-500">★ 常用功能</div>` + (items.length
+            ? `<div class="grid grid-cols-1 gap-0.5">${items.map(f => `<button type="button" class="mega-link text-sm" data-tab="${f.tab}" onclick="switchTab('${f.tab}')">${f.icon} ${escapeHtml(menuName(f))}</button>`).join('')}</div>`
+            : `<p class="px-2 text-xs text-slate-600">${FAV_EMPTY}</p>`);
+    }
+    if (megaOpenGroup === 'favs') openFavPanel();
+}
+
+function openFavPanel() {
+    const panel = document.getElementById('megaPanel');
+    megaOpenGroup = 'favs';
+    const items = favItems();
+    panel.innerHTML = `
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+            ${items.length ? `<div class="grid grid-cols-2 lg:grid-cols-4 gap-2">${items.map(f => `
+                <button type="button" class="mega-link text-left" data-tab="${f.tab}" onclick="switchTab('${f.tab}')">
+                    <span class="text-2xl">${f.icon}</span>
+                    <span><span class="block font-semibold text-sm">${escapeHtml(menuName(f))}</span><span class="block text-[11px] text-slate-500">${escapeHtml(f.desc)}</span></span>
+                </button>`).join('')}</div>` : `<p class="text-sm text-slate-600">${FAV_EMPTY}</p>`}
+            <div class="mt-3 text-right"><button type="button" onclick="switchTab('tab-allservices')" class="text-xs text-ukn-700 hover:underline">到全部功能設定 →</button></div>
+        </div>`;
+    panel.classList.remove('hidden');
+    const btn = document.querySelector('#megaNav [data-favs]');
+    btn?.classList.add('open');
+    btn?.setAttribute('aria-expanded', 'true');
+}
+
+function toggleFavPanel() {
+    if (megaOpenGroup === 'favs') closeMegaPanel(); else openFavPanel();
+}
+
 function renderAllServices() {
     const box = document.getElementById('allServicesGrid');
     if (!box) return;
     const groups = [...FEATURE_GROUPS, ...(FEATURES.some(f => f.group === '導師班') && !FEATURE_GROUPS.includes('導師班') ? ['導師班'] : [])];
-    const link = f => `<button type="button" onclick="switchTab('${f.tab}')" class="text-left text-sm text-slate-800 hover:text-ukn-800 hover:underline py-1">${escapeHtml(f.name)}</button>`;
+    // 每個功能旁邊一顆星：按了加進「常用功能」(跟首頁「我的置頂」同一份清單)，這頁本身不會少東西
+    const link = f => {
+        const on = pinnedKeys.includes(f.key);
+        return `<div class="flex items-center gap-1 min-w-0">
+            <button type="button" onclick="togglePin('${f.key}', event)" aria-pressed="${on}" aria-label="${on ? '從常用功能移除' : '加入常用功能'}：${escapeHtml(f.name)}"
+                title="${on ? '從常用功能移除' : '加入常用功能'}" class="shrink-0 w-7 h-7 rounded text-base leading-none ${on ? 'text-accent-500' : 'text-slate-400 hover:text-accent-500'}">${on ? '★' : '☆'}</button>
+            <button type="button" onclick="switchTab('${f.tab}')" class="text-left text-sm text-slate-800 hover:text-ukn-800 hover:underline py-1 min-w-0">${escapeHtml(f.name)}</button>
+        </div>`;
+    };
     const cards = groups.map(g => {
         const items = FEATURES.filter(f => f.group === g);
         if (!items.length) return '';
@@ -364,7 +414,7 @@ function switchTab(tabId, { updateHash = true, skipScroll = false } = {}) {
         const f = featureByTab(tabId);
         history.replaceState(null, '', f ? `#${f.key}` : location.pathname);
     }
-    document.title = `校園智慧官網｜${featureByTab(tabId)?.name || (tabId === 'tab-allservices' ? '所有服務' : '首頁')} - 康寧大學 ${typeof siteName === 'function' ? siteName() : '學生學習與校務服務系統'}`;
+    document.title = `校園智慧官網｜${featureByTab(tabId)?.name || (tabId === 'tab-allservices' ? '全部功能' : '首頁')} - 康寧大學 ${typeof siteName === 'function' ? siteName() : '學生學習與校務服務系統'}`;
     if (tabLoaders[tabId] && (!loadedTabs.has(tabId) || ['tab-home', 'tab-counseling', 'tab-notices', 'tab-classattend', 'tab-meetings'].includes(tabId))) {
         loadedTabs.add(tabId);
         Promise.resolve(tabLoaders[tabId]()).catch(err => console.error(err));
@@ -474,6 +524,8 @@ async function loadPinned() {
     }
     pinnedKeys = pinnedKeys.filter(k => featureByKey(k));
     renderServices();
+    renderAllServices();
+    renderFavorites();
     document.getElementById('lineBindBtn')?.classList.toggle('hidden', !isLoggedIn() || currentUser.role === '家長');
 }
 
@@ -500,10 +552,17 @@ async function openLineBindModal() {
     }
 }
 
+const MAX_PINNED = 12;  // 伺服器 (campus/services.py set_pinned) 與 LINE 常用功能選單的上限
 async function togglePin(key, event) {
     event?.stopPropagation();
+    if (!pinnedKeys.includes(key) && pinnedKeys.length >= MAX_PINNED) {
+        toast(`常用功能最多 ${MAX_PINNED} 個，請先取消一個再加`, 'error');
+        return;
+    }
     pinnedKeys = pinnedKeys.includes(key) ? pinnedKeys.filter(k => k !== key) : [...pinnedKeys, key];
     renderServices();
+    renderAllServices();
+    renderFavorites();
     if (isLoggedIn()) {
         try { await api('/api/campus/prefs', { method: 'PUT', json: { pinned: pinnedKeys } }); }
         catch (e) { toast('置頂設定儲存失敗：' + e.message, 'error'); }
