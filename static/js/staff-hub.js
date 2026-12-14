@@ -265,7 +265,7 @@
 
                 const fieldEntries = Object.entries(a.fields || {}).filter(([k, v]) => v !== null && v !== undefined && String(v).trim() !== '');
                 const fieldsHtml = fieldEntries.length
-                    ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 bg-slate-50 border border-slate-200 rounded p-2.5 text-xs">${fieldEntries.map(([k, v]) => `<div><span class="text-slate-500">${_esc(k)}：</span><span class="font-medium text-slate-800">${_esc(v)}</span></div>`).join('')}</div>`
+                    ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 bg-slate-50 border border-slate-200 rounded p-2.5 text-xs">${fieldEntries.map(([k, v]) => `<div><span class="text-slate-500">${_esc((a.field_labels && a.field_labels[k]) || k)}：</span><span class="font-medium text-slate-800">${_esc(v)}</span></div>`).join('')}</div>`
                     : '';
 
                 const filesHtml = (a.files || []).length

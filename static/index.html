@@ -1848,6 +1848,55 @@
             </section>
         </div>
 
+        <!-- 低收入戶學雜費減免暨免住宿線上申請 (與導師首頁審核、行政後台審核簽核中心、通知中心全程即時連動) -->
+        <div id="tab-lowincome" class="tab-content hidden space-y-6">
+            <section class="bg-white rounded border border-slate-200 p-5 sm:p-7 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div>
+                        <h2 class="ukn-title text-xl font-bold text-slate-900">低收入戶學雜費減免暨免住宿線上申請</h2>
+                        <p class="text-xs text-slate-500 mt-1">承辦單位：學務處課外活動組 · 線上填寫並上傳證明文件後，由導師、課外活動組與出納組逐關電子簽章審核。</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 shrink-0">
+                        <a href="/forms/low_income_waiver_form" target="_blank" rel="noopener"
+                            class="text-xs border border-slate-300 text-slate-700 hover:border-ukn-700 hover:text-ukn-800 px-3 py-1.5 rounded font-semibold">📄 空白表單 / 範例</a>
+                        <a href="https://www.ukn.edu.tw/?Lang=zh-tw" target="_blank" rel="noopener noreferrer"
+                            class="text-xs border border-ukn-200 text-ukn-800 hover:bg-ukn-50 px-3 py-1.5 rounded font-semibold">康寧大學官網 ↗</a>
+                    </div>
+                </div>
+
+                <!-- 簽核流程說明與應備文件 -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+                    <div class="rounded border border-ukn-200 bg-ukn-50/60 p-4 space-y-2">
+                        <div class="font-bold text-ukn-900">📋 線上審核簽核關卡（全程自動通知）</div>
+                        <ol id="lowIncomeStagePreview" class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-700"></ol>
+                        <p class="text-slate-600 leading-relaxed">送出後導師與學務處行政人員會立即於審核中心收到待辦，每一關蓋電子章或退回補件都會即時推送到右上角通知中心；完成後可直接下載「蓋章申請表」更換減免繳費單。</p>
+                    </div>
+                    <div class="rounded border border-amber-200 bg-amber-50/60 p-4 space-y-1.5">
+                        <div class="font-bold text-amber-900">📎 應備文件與重要規定</div>
+                        <ul id="lowIncomeChecklistInfo" class="list-disc pl-4 space-y-1 text-amber-950/90"></ul>
+                    </div>
+                </div>
+
+                <!-- 申請表單區 (登入學生顯示表單，家長顯示進度提示，未登入顯示登入引導) -->
+                <div id="lowIncomeFormWrap"></div>
+            </section>
+
+            <!-- 我的低收入戶申請紀錄與即時進度 (與行政申請流程 / 通知中心 / 行政後台同步) -->
+            <section class="bg-white rounded border border-slate-200 p-5 sm:p-7 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div>
+                        <h3 class="ukn-title text-lg font-bold text-slate-900">我的低收入戶申請進度</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">送出後可隨時查看每一關電子簽章狀態、下載佐證附件或列印蓋章申請表。</p>
+                    </div>
+                    <button type="button" onclick="loadLowIncomePage()"
+                        class="text-xs font-semibold text-ukn-700 hover:underline">↻ 重新整理進度</button>
+                </div>
+                <div id="lowIncomeAppsList" class="space-y-3">
+                    <p class="text-xs text-slate-500">載入申請紀錄中…</p>
+                </div>
+            </section>
+        </div>
+
         <!-- 宿舍與總務線上申請 -->
         <div id="tab-services" class="tab-content hidden space-y-6">
             <section class="bg-white rounded border border-slate-200 p-6 space-y-3">
