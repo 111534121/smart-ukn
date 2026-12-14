@@ -109,7 +109,7 @@
 
     function switchApprovalSubTab(sub) {
         _activeApprovalSubTab = sub || 'apps';
-        ['apps', 'scholarships', 'leaves', 'certs'].forEach(k => {
+        ['apps', 'scholarships', 'leaves', 'certs', 'doclog'].forEach(k => {
             const panel = document.getElementById(`approvalSub-${k}`);
             const btn = document.getElementById(`approvalSubBtn-${k}`);
             if (panel) panel.classList.toggle('hidden', k !== _activeApprovalSubTab);
@@ -123,7 +123,15 @@
         else if (_activeApprovalSubTab === 'scholarships') loadStaffScholarships();
         else if (_activeApprovalSubTab === 'leaves') loadStaffLeaves();
         else if (_activeApprovalSubTab === 'certs') loadStaffCerts();
+        else if (_activeApprovalSubTab === 'doclog') loadDocAccessLog();
     }
+
+    // 原件查看紀錄 (secure_docs)：行政人員、管理員看全部
+    function loadDocAccessLog() {
+        const q = (document.getElementById('docLogSearch')?.value || '').trim();
+        window.SecureDocs?.renderLog(document.getElementById('docLogList'), '/api/admin/secure-docs/access-log' + (q ? `?q=${encodeURIComponent(q)}` : ''));
+    }
+    window.loadDocAccessLog = loadDocAccessLog;
 
     async function loadStaffApprovals() {
         loadStaffSeal();
@@ -269,7 +277,7 @@
                     : '';
 
                 const filesHtml = (a.files || []).length
-                    ? `<div class="flex flex-wrap items-center gap-2 text-xs"><span class="text-slate-500 font-semibold">附件：</span>${a.files.map(f => `<a href="${_esc(f.url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded">📎 ${_esc(f.label ? `[${f.label}] ` : '')}${_esc(f.name)}</a>`).join('')}</div>`
+                    ? `<div class="flex flex-wrap items-center gap-2 text-xs"><span class="text-slate-500 font-semibold">附件：</span>${a.files.map(f => f.secure_doc && window.SecureDocs ? SecureDocs.fileChip(f, f.label) : `<a href="${_esc(f.url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded">📎 ${_esc(f.label ? `[${f.label}] ` : '')}${_esc(f.name)}</a>`).join('')}</div>`
                     : '';
 
                 const actionsHtml = a.can_review
@@ -356,7 +364,7 @@
 
             list.innerHTML = items.map(a => {
                 const filesHtml = (a.files || []).length
-                    ? `<div class="flex flex-wrap items-center gap-2 text-xs"><span class="text-slate-500 font-semibold">證明文件：</span>${a.files.map(f => `<a href="${_esc(f.url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded">📄 ${_esc(f.name)}</a>`).join('')}</div>`
+                    ? `<div class="flex flex-wrap items-center gap-2 text-xs"><span class="text-slate-500 font-semibold">證明文件：</span>${a.files.map(f => f.secure_doc && window.SecureDocs ? SecureDocs.fileChip(f) : `<a href="${_esc(f.url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded">📄 ${_esc(f.name)}</a>`).join('')}</div>`
                     : '';
                 const certLink = a.certificate_url
                     ? `<a href="${_esc(a.certificate_url)}" target="_blank" rel="noopener" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold px-2.5 py-1 rounded">🏆 核定證明 ↗</a>`

@@ -27,3 +27,7 @@ services:
         value: '0'
       - key: TZ
         value: Asia/Taipei
+      - key: SECURE_DOC_KEY
+        generateValue: true
+      - key: SECURE_DOC_OTP_DEMO
+        value: '1'

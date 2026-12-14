@@ -418,3 +418,17 @@ GET,/api/auth/google/status,/api/auth/google/status,,Google 登入是否開放�
 GET,/auth/google/start,/auth/google/start,,前往 Google 登入或綁定,OK,OK,OK,OK,OK,OK,OK,綁定 (mode=link) 未登入會導回登入頁
 GET,/auth/google/callback,/auth/google/callback,,Google 登入回呼,OK,OK,OK,OK,OK,OK,OK,state 不符或未綁定一律導回登入頁
 POST,/api/auth/google/unlink,/api/auth/google/unlink,{},解除 Google 帳號綁定,401,OK,OK,OK,OK,OK,OK,只能解除自己的
+GET,/api/secure-docs/status,/api/secure-docs/status,,證件遮蔽：自動辨識與驗證碼模式,OK,OK,OK,OK,OK,OK,OK,只回是否能 OCR、是否展示模式
+POST,/api/secure-docs,/api/secure-docs,{},上傳證件 (自動遮蔽個資),401,403,OK,403,403,403,403,只有學生上傳自己的證件
+GET,/api/secure-docs/<doc_id>,/api/secure-docs/nope,,證件資訊 (遮蔽版),401,OK,OK,OK,OK,OK,OK,上傳者本人或該申請的檢視者，其他人 404
+DELETE,/api/secure-docs/<doc_id>,/api/secure-docs/nope,,刪除還沒送出的證件,401,OK,OK,OK,OK,OK,OK,只有上傳者、未送出的才可刪
+GET,/api/secure-docs/<doc_id>/draft-page/<int:page>,/api/secure-docs/nope/draft-page/0,,預覽調整遮蔽框用的原圖,401,OK,OK,OK,OK,OK,OK,只有上傳者、確認前
+PUT,/api/secure-docs/<doc_id>/boxes,/api/secure-docs/nope/boxes,{},調整並確認遮蔽範圍,401,OK,OK,OK,OK,OK,OK,只有上傳者、確認前
+GET,/api/secure-docs/<doc_id>/redacted/<int:page>,/api/secure-docs/nope/redacted/0,,遮蔽版圖片,401,OK,OK,OK,OK,OK,OK,上傳者或該申請的檢視者
+GET,/api/secure-docs/<doc_id>/file,/api/secure-docs/nope/file,,下載遮蔽版,401,OK,OK,OK,OK,OK,OK,上傳者或該申請的檢視者；永遠不給原檔
+POST,/api/secure-docs/<doc_id>/original/request,/api/secure-docs/nope/original/request,{},申請查看原件 (寄驗證碼),401,OK,OK,OK,OK,OK,OK,只有上傳者、負責審核的老師或行政人員；其他人 403/404 並記錄
+POST,/api/secure-docs/<doc_id>/original/verify,/api/secure-docs/nope/original/verify,{},輸入驗證碼查看原件,401,OK,OK,OK,OK,OK,OK,6 位數、5 分鐘有效、錯 5 次鎖 15 分鐘
+GET,/api/secure-docs/<doc_id>/original/<int:page>,/api/secure-docs/nope/original/0,,原件 (浮水印圖片),401,OK,OK,OK,OK,OK,OK,驗證通過後 10 分鐘內，伺服器加浮水印
+GET,/api/secure-docs/access-log/mine,/api/secure-docs/access-log/mine,,誰看過我的原件,401,OK,OK,OK,OK,OK,OK,只列自己上傳的文件
+GET,/api/admin/secure-docs/access-log,/api/admin/secure-docs/access-log,,原件查看紀錄 (全部),401,403,403,403,403,403,OK,行政人員、管理員
+POST,/api/scholarships/<int:sch_id>/draft/secure-docs,/api/scholarships/10/draft/secure-docs,{},把遮蔽好的證件放進獎學金暫存,401,403,OK,403,403,403,403,只有學生本人

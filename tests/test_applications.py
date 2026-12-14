@@ -5,6 +5,7 @@ import io
 import pytest
 
 import applications
+from doc_samples import PNG as REAL_PNG
 
 
 @pytest.fixture(autouse=True)
@@ -235,7 +236,15 @@ def test_upload_validates_type_and_files(client, login):
     assert upload(client, phone="").status_code == 400
 
 
-JPG = b"\xff\xd8\xff\xe0 fake photo"
+def _real_jpg():
+    """證件照會被打開來自動遮蔽個資，要用真的 JPG"""
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (60, 80), (230, 230, 230)).save(buf, "JPEG")
+    return buf.getvalue()
+
+
+JPG = _real_jpg()
 
 
 def upload_slots(client, type="resume", form=None, photo=None, attachments=None):
@@ -280,7 +289,7 @@ def test_photo_required_only_for_types_that_need_it(client, login):
 
     # 正確：申請表 PDF + 證件照 JPG + 附件 (照片也可以)
     res = upload_slots(client, type="student_card", form=form(), photo=[(io.BytesIO(JPG), "大頭照.jpg")],
-                       attachments=[(io.BytesIO(PNG), "收據.png")])
+                       attachments=[(io.BytesIO(REAL_PNG), "收據.png")])
     assert res.status_code == 201, res.get_json()
     files = res.get_json()["data"]["files"]
     assert [(f["slot"], f["label"], f["name"]) for f in files] == [

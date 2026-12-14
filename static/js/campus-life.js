@@ -68,8 +68,8 @@ function schDraftFilesHtml(schId) {
     if (!d || !d.files.length) return '';
     return `<div class="rounded bg-white border border-slate-200 p-2 space-y-1">
         <div class="font-bold text-slate-700">已暫存的文件（還沒送出）</div>
-        ${d.files.map((f, i) => `<div class="flex items-center justify-between gap-2">
-            <a href="${esc(f.url)}" target="_blank" rel="noopener" class="text-ukn-700 hover:underline truncate">📄 ${esc(f.name)} <span class="text-slate-400">${schSize(f.size)}</span></a>
+        ${d.files.map((f, i) => `<div class="flex items-center justify-between gap-2 min-w-0">
+            ${f.secure_doc ? SecureDocs.fileChip(f) : `<a href="${esc(f.url)}" target="_blank" rel="noopener" class="text-ukn-700 hover:underline truncate">📄 ${esc(f.name)} <span class="text-slate-400">${schSize(f.size)}</span></a>`}
             <button type="button" onclick="removeScholarshipDraftFile(${Number(schId)}, ${i})" class="shrink-0 text-rose-700 hover:underline">移除</button>
         </div>`).join('')}
     </div>`;
@@ -99,7 +99,8 @@ function schApplyForm(s) {
                 <div class="text-slate-600">需要檢附：${(s.required_docs || []).map(esc).join('、')}</div>
                 <div data-sch-draft-files>${schDraftFilesHtml(id)}</div>
                 <input type="file" name="files" multiple onchange="uploadScholarshipDraftFiles(this, ${id})" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" class="block w-full text-xs">
-                <div class="text-[11px] text-slate-500">PDF、JPG、PNG，每個檔案 ${SCH_MAX_MB} MB 以內，最多 ${SCH_MAX_FILES} 個，合計 ${SCH_MAX_TOTAL_MB} MB 以內</div>
+                <div class="text-[11px] text-slate-500">PDF、JPG、PNG，每個檔案 ${SCH_MAX_MB} MB 以內，最多 ${SCH_MAX_FILES} 個；上傳後自動遮蔽個資</div>
+                ${SecureDocs.demoLinks()}
                 <input name="note" maxlength="300" placeholder="備註（選填）" value="${esc(d ? d.note : '')}" oninput="queueScholarshipDraftNote(this, ${id})" class="w-full border border-slate-300 rounded px-2 py-1.5">
                 <div data-sch-draft-status class="text-[11px] text-emerald-700">${schDraftStatus(id)}</div>
                 <div class="flex flex-wrap gap-2">
@@ -119,23 +120,24 @@ function schLocalCheck(files, kept) {
     return '';
 }
 
+// 證明文件：每個檔案先上傳到 secure_docs 自動遮蔽個資 → 學生確認遮蔽範圍 → 加進暫存 (存的是遮蔽版 + 加密原件)
 async function uploadScholarshipDraftFiles(input, schId) {
     const files = [...input.files];
+    input.value = '';
     if (!files.length) return;
     // 先在瀏覽器擋一次，免得等上傳完才知道太大；後端還會再檢查
     const bad = schLocalCheck(files, (schDrafts[schId] || { files: [] }).files);
-    if (bad) { input.value = ''; return toast(bad, 'error'); }
-    const status = input.form.querySelector('[data-sch-draft-status]');
-    status.textContent = '上傳中…';
-    const fd = new FormData();
-    files.forEach(f => fd.append('files', f));
-    try {
-        const r = await api(`/api/scholarships/${schId}/draft/files`, { method: 'POST', body: fd });
-        schDrafts[schId] = r.data;
-        toast(r.message);
-    } catch (err) { toast(err.message, 'error'); }
-    input.value = '';
-    schRefreshDraft(schId);
+    if (bad) return toast(bad, 'error');
+    for (const file of files) {
+        const doc = await SecureDocs.edit(file, 'scholarship');
+        if (!doc) continue;
+        try {
+            const r = await api(`/api/scholarships/${schId}/draft/secure-docs`, { json: { doc_id: doc.id } });
+            schDrafts[schId] = r.data;
+            toast(r.message);
+        } catch (err) { toast(err.message, 'error'); }
+        schRefreshDraft(schId);
+    }
 }
 
 function queueScholarshipDraftNote(input, schId) {
@@ -194,7 +196,8 @@ async function submitScholarshipApply(e, schId) {
 }
 
 function schAppCard(a, staff) {
-    const files = a.files.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener" class="block text-ukn-700 hover:underline">📄 ${esc(f.name)} <span class="text-slate-400">${schSize(f.size)}</span></a>`).join('');
+    const files = a.files.map(f => f.secure_doc ? `<div>${SecureDocs.fileChip(f)}</div>`
+        : `<a href="${esc(f.url)}" target="_blank" rel="noopener" class="block text-ukn-700 hover:underline">📄 ${esc(f.name)} <span class="text-slate-400">${schSize(f.size)}</span></a>`).join('');
     const stamp = a.stamp ? `<div class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded px-2.5 py-1.5">🔴 已蓋電子章：${esc(a.stamp.no)} · 驗證碼 <span class="font-mono">${esc(a.stamp.code)}</span></div>` : '';
     const actions = staff && a.status === '審核中' ? `
         <div class="flex flex-wrap gap-2 pt-1">
@@ -230,6 +233,7 @@ async function loadScholarshipApps() {
     const staff = isStaff();
     if (!isLoggedIn() || !(staff || ['學生', '家長'].includes(currentUser.role))) { section.classList.add('hidden'); return; }
     section.classList.remove('hidden');
+    section.querySelector('[data-secure-log]')?.classList.toggle('hidden', currentUser.role !== '學生');
     if (staff) {
         document.getElementById('scholarshipAppsTitle').textContent = '📎 獎助學金送件審核';
         document.getElementById('scholarshipAppsHint').textContent = '確認文件無誤後按「核准並蓋章」，系統會產生核定字號與電子章驗證碼並通知學生；退回請寫原因。';

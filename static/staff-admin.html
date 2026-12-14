@@ -1659,6 +1659,21 @@
                             <span>🏅 證照與競賽審核</span>
                             <span id="subBadge-certs" class="bg-slate-100 text-slate-600 text-[10px] px-1.5 rounded font-mono">0</span>
                         </button>
+                        <button type="button" id="approvalSubBtn-doclog" onclick="switchApprovalSubTab('doclog')"
+                            class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+                            <span>原件查看紀錄</span>
+                        </button>
+                    </div>
+
+                    <!-- 子分頁：原件查看紀錄 (secure_docs)：誰、何時、哪份文件、原因、成功或失敗 -->
+                    <div id="approvalSub-doclog" class="hidden space-y-3">
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <input id="docLogSearch" type="search" placeholder="搜尋學號、查看者、文件" onkeydown="if (event.key === 'Enter') loadDocAccessLog()"
+                                class="flex-1 min-w-[10rem] border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                            <button type="button" onclick="loadDocAccessLog()" class="border border-slate-300 hover:bg-slate-50 px-2.5 py-1.5 rounded font-semibold">↻ 重新整理</button>
+                        </div>
+                        <div id="docLogList" class="bg-white rounded border border-slate-200 p-3"></div>
                     </div>
 
                     <!-- 子分頁 1: 線上申請表 -->
@@ -3961,7 +3976,8 @@
             }
         }
     </script>
-    <script src="/js/staff-hub.js?v=20261201-merge9"></script>
+    <script src="/js/secure-docs.js?v=20261214-2"></script>
+    <script src="/js/staff-hub.js?v=20261214-secure"></script>
     <script src="/js/admin-issues.js?v=20261214"></script>
     <script src="/js/admin-core.js?v=20261214-student-parity"></script>
     <script src="/js/table-download.js?v=20261201"></script>

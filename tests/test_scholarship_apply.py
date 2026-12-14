@@ -13,8 +13,13 @@ import app as app_module
 import scholarship_apply
 
 SCH_ID = 10
-PDF = b"%PDF-1.4\n" + b"0" * 100
-PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 100
+from doc_samples import PDF, PNG  # 真的小 PDF / PNG：證明文件會被打開來自動遮蔽個資
+
+
+def originals(tmp_path):
+    """加密存放的原件 (secure_docs)"""
+    folder = tmp_path / "secure_docs"
+    return sorted(folder.glob("*.orig.enc")) if folder.exists() else []
 
 
 @pytest.fixture(autouse=True)
@@ -112,8 +117,11 @@ def test_apply_stores_files_outside_static(client, login, tmp_path):
     data = res.get_json()["data"]
     assert data["status"] == "審核中" and len(data["files"]) == 2
     assert "stored" not in data["files"][0]  # 不回傳存放檔名
-    assert len(list((tmp_path / "uploads").iterdir())) == 2
-    assert client.get(data["files"][0]["url"]).data == PDF
+    assert len(originals(tmp_path)) == 2 and not (tmp_path / "uploads").exists()
+    assert originals(tmp_path)[0].read_bytes() not in (PDF, PNG)  # 原件加密存放
+    assert data["files"][0]["redacted"] and data["files"][0]["secure_doc"]
+    got = client.get(data["files"][0]["url"])
+    assert got.data.startswith(b"%PDF") and got.data != PDF  # 下載拿到的是遮蔽版
     # 同一項不能重複送件
     assert upload(client, ("a.pdf", PDF)).status_code == 409
 
@@ -236,7 +244,7 @@ def test_draft_keeps_files_and_note_then_submit_uses_them(client, login, tmp_pat
     assert len(drafts) == 1 and drafts[0]["note"] == "還差低收證明"
     assert [f["name"] for f in drafts[0]["files"]] == ["成績單.pdf"]
     assert "stored" not in drafts[0]["files"][0]
-    assert client.get(drafts[0]["files"][0]["url"]).data == PDF
+    assert client.get(drafts[0]["files"][0]["url"]).data.startswith(b"%PDF")
     # 補上第二個文件，直接送出：暫存的檔案與備註一起送
     draft_upload(client, ("低收證明.png", PNG))
     res = upload(client, note="")
@@ -245,7 +253,7 @@ def test_draft_keeps_files_and_note_then_submit_uses_them(client, login, tmp_pat
     assert [f["name"] for f in data["files"]] == ["成績單.pdf", "低收證明.png"] and data["note"] == "還差低收證明"
     assert client.get("/api/scholarships/drafts").get_json()["data"] == []
     # 送出後檔案變成申請附件，不能被刪
-    assert len(list((tmp_path / "uploads").iterdir())) == 2
+    assert len(originals(tmp_path)) == 2
 
 
 def test_draft_remove_file_and_discard_delete_stored_files(client, login, tmp_path):
@@ -253,9 +261,9 @@ def test_draft_remove_file_and_discard_delete_stored_files(client, login, tmp_pa
     draft_upload(client, ("a.pdf", PDF), ("b.png", PNG))
     res = client.delete(f"/api/scholarships/{SCH_ID}/draft/files/0")
     assert [f["name"] for f in res.get_json()["data"]["files"]] == ["b.png"]
-    assert len(list((tmp_path / "uploads").iterdir())) == 1
+    assert len(originals(tmp_path)) == 1
     assert client.delete(f"/api/scholarships/{SCH_ID}/draft").status_code == 200
-    assert list((tmp_path / "uploads").iterdir()) == []
+    assert originals(tmp_path) == []
     assert client.get("/api/scholarships/drafts").get_json()["data"] == []
     # 沒有暫存也沒選檔案就送出 → 擋下
     assert upload(client).status_code == 400

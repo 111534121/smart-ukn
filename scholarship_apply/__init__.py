@@ -78,6 +78,12 @@ def _ensure_table():
 def init_app(app, app_deps):
     deps.__dict__.update(app_deps.__dict__)
     app.register_blueprint(bp)
+    import secure_docs
+    # 遮蔽版：看得到這張申請的人 (本人、家長、教職員)；原件：負責審核的生輔組行政人員
+    secure_docs.register_context(
+        "scholarship",
+        lambda app_id: bool(get_application(app_id)) and _can_view(get_application(app_id)),
+        lambda app_id: bool(get_application(app_id)) and session.get("role") == "行政人員")
 
 
 def _error(message, code=400):
@@ -184,6 +190,17 @@ def check_files(files, existing=()):
 
 
 def store_files(student_id, checked):
+    """證明文件一律交給 secure_docs：原件加密、自動遮蔽個資，申請上只記文件編號 (前端預覽確認過的走 attach_secure_doc)"""
+    import secure_docs
+    saved = []
+    for name, ext, data in checked:
+        doc = secure_docs.create_doc(session.get("username", ""), student_id, name, data, "scholarship", confirm=True)
+        saved.append({"name": doc["name"], "size": doc["size"], "sha256": doc["sha256"], "secure_doc": doc["id"]})
+    return saved
+
+
+def store_plain_files(student_id, checked):
+    """舊做法 (直接存檔)：只留給沒有 secure_docs 的環境備用"""
     os.makedirs(deps.upload_dir, exist_ok=True)
     saved = []
     for name, ext, data in checked:
@@ -205,10 +222,20 @@ def make_stamp(app, reviewer, at):
             "code": hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16].upper()}
 
 
+def _file_flags(f):
+    """遮蔽版文件：給前端「已遮蔽 N 處」與「查看原件」要用的編號"""
+    if not f.get("secure_doc"):
+        return {}
+    import secure_docs
+    doc = secure_docs.get_doc(f["secure_doc"])
+    return secure_docs.summary(doc) if doc else {}
+
+
 def public_view(app, student=None):
-    """給前端的資料：檔案不回傳存放檔名"""
+    """給前端的資料：檔案不回傳存放檔名；證明文件一律是遮蔽版"""
     return {**{k: v for k, v in app.items() if k != "files"},
-            "files": [{"name": f["name"], "size": f["size"], "url": f"/api/scholarships/applications/{app['id']}/files/{i}"}
+            "files": [{"name": f["name"], "size": f["size"], "url": f"/api/scholarships/applications/{app['id']}/files/{i}",
+                       **_file_flags(f)}
                       for i, f in enumerate(app["files"])],
             "certificate_url": f"/scholarship/applications/{app['id']}/certificate" if app["status"] == APPROVED else None,
             "student_name": (student or {}).get("full_name", ""), "class_name": (student or {}).get("class_name", "")}
@@ -254,7 +281,11 @@ def apply(sch_id):
     if message:
         return _error(message)
     note = str(request.form.get("note") or draft.get("note") or "").strip()[:300]
-    files = kept + store_files(student_id, checked)
+    from secure_docs import DocError
+    try:
+        files = kept + store_files(student_id, checked)
+    except DocError as e:
+        return _error(str(e))
     now = _now()
     saved = deps.db_execute(
         "INSERT INTO scholarship_applications (student_id, scholarship_id, scholarship_name, status, files_json, note, submitted_at) "
@@ -268,6 +299,10 @@ def apply(sch_id):
                                   "scholarship_name": result["name"], "status": RUNNING, "files": files, "note": note,
                                   "review_note": "", "reviewer": "", "reviewed_at": None, "stamp": None, "submitted_at": now})
     _drop_draft(student_id, sch_id, delete_files=False)  # 檔案已經變成正式申請的附件，只清暫存紀錄
+    import secure_docs
+    for f in files:
+        if f.get("secure_doc"):
+            secure_docs.attach(f["secure_doc"], session.get("username", ""), "scholarship", app_id)
     deps.write_audit_log("scholarship_applications", app_id, "新增", after={"scholarship_id": sch_id, "files": len(files)})
     return jsonify({"status": "success", "message": f"已送出「{result['name']}」申請，共 {len(files)} 個文件，等待生輔組審核",
                     "data": public_view(get_application(app_id))}), 201
@@ -283,7 +318,11 @@ def _drafts(student_id):
 
 
 def _remove_stored(files):
+    import secure_docs
     for f in files:
+        if f.get("secure_doc"):
+            secure_docs.delete_doc(f["secure_doc"])
+            continue
         try:
             os.remove(os.path.join(deps.upload_dir, f["stored"]))
         except OSError:
@@ -302,7 +341,8 @@ def _drop_draft(student_id, sch_id, delete_files=True):
 
 def _draft_view(sch_id, d):
     return {"scholarship_id": int(sch_id), "note": d.get("note", ""), "saved_at": d.get("saved_at", ""),
-            "files": [{"name": f["name"], "size": f["size"], "url": f"/api/scholarships/{int(sch_id)}/draft/files/{i}"}
+            "files": [{"name": f["name"], "size": f["size"], "url": f"/api/scholarships/{int(sch_id)}/draft/files/{i}",
+                       **_file_flags(f)}
                       for i, f in enumerate(d.get("files") or [])]}
 
 
@@ -368,8 +408,41 @@ def draft_add_files(sch_id):
     message, checked = check_files(incoming, kept)
     if message:
         return _error(message)
-    d = _save_draft(student_id, sch_id, files=kept + store_files(student_id, checked))
+    from secure_docs import DocError
+    try:
+        new_files = store_files(student_id, checked)
+    except DocError as e:
+        return _error(str(e))
+    d = _save_draft(student_id, sch_id, files=kept + new_files)
     return jsonify({"status": "success", "message": f"已暫存 {len(checked)} 個文件，還沒送出", "data": _draft_view(sch_id, d)}), 200
+
+
+@bp.route("/api/scholarships/<int:sch_id>/draft/secure-docs", methods=["POST"])
+def draft_add_secure_doc(sch_id):
+    """{doc_id}：學生在預覽畫面確認過遮蔽範圍的文件，加進這項獎學金的暫存"""
+    import secure_docs
+    student_id, err = _draft_student()
+    if err:
+        return err
+    result = deps.match_for(student_id).get(sch_id)
+    if not result:
+        return _error("找不到這項獎助學金", 404)
+    if result["days_left"] < 0:
+        return _error("這項獎助學金已經截止")
+    doc = secure_docs.usable_for(str((request.get_json(silent=True) or {}).get("doc_id") or ""), session.get("username"))
+    if not doc:
+        return _error("找不到這份文件，或還沒確認遮蔽範圍", 404)
+    kept = list((_drafts(student_id).get(str(sch_id)) or {}).get("files") or [])
+    if any(f.get("secure_doc") == doc["id"] for f in kept):
+        return _error("這份文件已經加過了", 409)
+    if len(kept) + 1 > MAX_FILES:
+        return _error(f"最多上傳 {MAX_FILES} 個檔案（暫存裡已經有 {len(kept)} 個）")
+    if sum(f["size"] for f in kept) + doc["size"] > MAX_TOTAL_MB * 1024 * 1024:
+        return _error(f"檔案合計超過 {MAX_TOTAL_MB} MB，請壓縮或分開送件")
+    kept.append({"name": doc["name"], "size": doc["size"], "sha256": doc["sha256"], "secure_doc": doc["id"]})
+    d = _save_draft(student_id, sch_id, files=kept)
+    return jsonify({"status": "success", "message": f"已加入「{doc['name']}」（遮蔽 {len(doc['boxes'])} 處），還沒送出",
+                    "data": _draft_view(sch_id, d)}), 200
 
 
 @bp.route("/api/scholarships/<int:sch_id>/draft/files/<int:index>", methods=["GET", "DELETE"])
@@ -381,6 +454,9 @@ def draft_file(sch_id, index):
     if not 0 <= index < len(files):
         return _error("找不到這個暫存檔案", 404)
     if request.method == "GET":
+        if files[index].get("secure_doc"):
+            import secure_docs
+            return secure_docs.redacted_response(files[index]["secure_doc"], files[index]["name"])
         return send_from_directory(deps.upload_dir, files[index]["stored"], download_name=files[index]["name"])
     removed = files.pop(index)
     d = _save_draft(student_id, sch_id, files=files)
@@ -422,6 +498,9 @@ def download_file(app_id, index):
     if not app or not _can_view(app) or not 0 <= index < len(app["files"]):
         abort(404)
     f = app["files"][index]
+    if f.get("secure_doc"):
+        import secure_docs
+        return secure_docs.redacted_response(f["secure_doc"], f["name"])
     return send_from_directory(deps.upload_dir, f["stored"], download_name=f["name"])
 
 

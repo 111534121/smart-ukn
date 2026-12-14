@@ -193,6 +193,8 @@ DEMO_APPLICATIONS = [
 
 
 def init_app(app, app_deps):
+    import secure_docs
+    secure_docs.register_context("application", lambda app_id: _viewer_for(app_id), lambda app_id: _reviewer_for(app_id))
     deps.__dict__.update(app_deps.__dict__)
     if not getattr(deps, "upload_dir", None):
         deps.upload_dir = os.path.join(ROOT, "data", "application_uploads")
@@ -361,7 +363,8 @@ def describe(app, student=None):
     finished_at, keep_until = retention(app)
     files = [{"name": f["name"], "size": f["size"], "url": f"/api/applications/{app['id']}/files/{i}",
               # 改版前上傳的檔案沒有 slot，標成「檔案」
-              "slot": f.get("slot"), "label": f.get("label") or UPLOAD_SLOTS.get(f.get("slot"), {}).get("label", "檔案")}
+              "slot": f.get("slot"), "label": f.get("label") or UPLOAD_SLOTS.get(f.get("slot"), {}).get("label", "檔案"),
+              **_secure_flags(f)}
              for i, f in enumerate(app["fields"].get("_files") or [])]
     return {
         **app, "fields": {k: v for k, v in app["fields"].items() if not k.startswith("_")}, "files": files,
@@ -696,14 +699,39 @@ def submit_upload():
         # 舊版頁面 (瀏覽器快取) 只有一格 files：第一個當申請表，其餘當附件，一樣要過申請表只收 PDF 的檢查
         legacy = files.getlist("files")
         form_files, attachment_files = legacy[:1], legacy[1:] + attachment_files
-    message, checked = check_upload_files(form_files, files.getlist("photo"), attachment_files,
-                                          kind.get("photos", []))
+    # 證件照、附件可以先在預覽畫面確認過遮蔽範圍 (secure_docs)，這裡只帶文件編號
+    photo_docs, attach_docs, message = _secure_docs_from_form(form.get("secure_docs"))
     if message:
         return _error(message)
+    photos_needed = kind.get("photos", [])
+    if len(photo_docs) > len(photos_needed):
+        return _error(f"照片只要 {len(photos_needed)} 張（{'、'.join(photos_needed)}）" if photos_needed
+                      else "這項申請不用附證件照，其他文件請放在「其他附件」")
+    message, checked = check_upload_files(form_files, files.getlist("photo"), attachment_files,
+                                          photos_needed[len(photo_docs):])
+    if message:
+        return _error(message)
+    if sum(1 for c in checked if c[0] == "attachment") + len(attach_docs) > UPLOAD_MAX_FILES:
+        return _error(f"其他附件最多 {UPLOAD_MAX_FILES} 個")
+    if sum(len(c[-1]) for c in checked) + sum(d["size"] for d in photo_docs + attach_docs) > UPLOAD_MAX_TOTAL_MB * 1024 * 1024:
+        return _error(f"檔案合計超過 {UPLOAD_MAX_TOTAL_MB} MB，請壓縮後再上傳")
 
     os.makedirs(deps.upload_dir, exist_ok=True)
-    saved = []
+    import secure_docs
+    saved = [{"name": d["name"], "size": d["size"], "sha256": d["sha256"], "slot": "photo", "label": label, "secure_doc": d["id"]}
+             for label, d in zip(photos_needed, photo_docs)] + \
+            [{"name": d["name"], "size": d["size"], "sha256": d["sha256"], "slot": "attachment", "label": "附件", "secure_doc": d["id"]}
+             for d in attach_docs]
     for slot, label, name, ext, data in checked:
+        if slot != "form":
+            # 證件照、附件：原件加密，自動遮蔽個資 (沒經過預覽的舊頁面也一樣保護)
+            try:
+                doc = secure_docs.create_doc(session.get("username", ""), student_id, name, data, "application", confirm=True)
+            except secure_docs.DocError as e:
+                return _error(str(e))
+            saved.append({"name": doc["name"], "size": doc["size"], "sha256": doc["sha256"], "slot": slot, "label": label,
+                          "secure_doc": doc["id"]})
+            continue
         stored = f"app_{secure_filename(student_id)}_{datetime.now():%Y%m%d%H%M%S}_{uuid.uuid4().hex[:8]}.{ext}"
         with open(os.path.join(deps.upload_dir, stored), "wb") as fh:
             fh.write(data)
@@ -712,9 +740,68 @@ def submit_upload():
     fields = {"title": title, "type": kind["key"], "reason": reason, "phone": phone, "_files": saved}
     stages = [{"name": "線上送出", "icon": "📤", "role": "學生"}] + \
              [dict(ROUTE_BY_KEY[k]) for k in route] + [{"name": "完成", "icon": "✅", "role": None}]
+    # 申請表排第一個 (蓋章、下載都靠它的位置)，證件照、附件接在後面
+    saved.sort(key=lambda f: {"form": 0, "photo": 1}.get(f["slot"], 2))
+    fields["_files"] = saved
     app_id = insert_application(student_id, UPLOAD_ITEM_ID, UPLOAD_FORM_CODE, title, fields, stages)
+    for f in saved:
+        if f.get("secure_doc"):
+            secure_docs.attach(f["secure_doc"], session.get("username", ""), "application", app_id)
     return jsonify({"status": "success", "message": f"已上傳並送出，下一關：{stages[1]['name']}",
                     "data": describe(get_application(app_id), deps.load_student(student_id))}), 201
+
+
+def _secure_docs_from_form(raw):
+    """form 欄位 secure_docs = JSON {"photo": [文件編號], "attachment": [文件編號]} → (證件照文件, 附件文件, 錯誤訊息)"""
+    if not raw:
+        return [], [], None
+    import secure_docs
+    try:
+        data = json.loads(raw)
+        ids = {k: [str(x) for x in (data.get(k) or [])][:UPLOAD_MAX_FILES + 2] for k in ("photo", "attachment")}
+    except (ValueError, TypeError, AttributeError):
+        return [], [], "附件資料格式錯誤，請重新選擇檔案"
+    docs = {}
+    for k, values in ids.items():
+        docs[k] = []
+        for doc_id in values:
+            doc = secure_docs.usable_for(doc_id, session.get("username"))
+            if not doc:
+                return [], [], "有附件還沒確認遮蔽範圍，或已經用在別的申請，請重新選擇檔案"
+            docs[k].append(doc)
+    if len({d["id"] for d in docs["photo"] + docs["attachment"]}) != len(docs["photo"]) + len(docs["attachment"]):
+        return [], [], "同一份文件不能重複附上"
+    return docs["photo"], docs["attachment"], None
+
+
+def _secure_flags(f):
+    if not f.get("secure_doc"):
+        return {}
+    import secure_docs
+    doc = secure_docs.get_doc(f["secure_doc"])
+    return secure_docs.summary(doc) if doc else {}
+
+
+def _reviewer_for(app_id):
+    """負責審核這張申請的人：流程裡有導師／老師關卡 → 導師班老師；有處室關卡 → 行政人員"""
+    app = get_application(app_id)
+    if not app:
+        return False
+    roles = {st.get("role") for st in app["stages"][1:-1]}
+    role = session.get("role")
+    if role == "行政人員":
+        return "行政人員" in roles or "教職員" in roles
+    if role == "老師" and "老師" in roles:
+        student = deps.load_student(app["student_id"]) or {}
+        return bool(student.get("class_name")) and student.get("class_name") == session.get("advised_class")
+    return False
+
+
+def _viewer_for(app_id):
+    app = get_application(app_id)
+    if not app:
+        return False
+    return can_view(app, (deps.load_student(app["student_id"]) or {}).get("class_name"))
 
 
 @bp.route("/api/applications/<int:app_id>/files/<int:index>", methods=["GET"])
@@ -732,6 +819,9 @@ def download_upload(app_id, index):
     if is_past_retention(app):
         return _retention_error()
     f = files[index]
+    if f.get("secure_doc"):  # 證件照、附件一律給遮蔽版；要看原件走「查看原件」(授權 + 驗證碼)
+        import secure_docs
+        return secure_docs.redacted_response(f["secure_doc"], f["name"])
     if not os.path.isfile(os.path.join(deps.upload_dir, f["stored"])):
         return _error("檔案已不存在，請洽承辦單位", 404)
     return send_from_directory(deps.upload_dir, f["stored"], download_name=f["name"])

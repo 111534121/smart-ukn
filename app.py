@@ -5341,6 +5341,10 @@ faculty.init_app(app, SimpleNamespace(
     write_audit_log=write_audit_log,
 ))
 
+# 上傳證件自動遮蔽個資 + 授權／雙重驗證才看得到原件 (secure_docs 套件)；要比獎學金、線上申請先註冊
+import secure_docs
+secure_docs.init_app(app, SimpleNamespace(write_audit_log=write_audit_log))
+
 # 用 Google 帳號登入 (google_login 套件)：先用學號登入綁定，之後可直接用 Google 登入
 import google_login
 google_login.init_app(app, SimpleNamespace(

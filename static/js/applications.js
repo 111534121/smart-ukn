@@ -66,7 +66,8 @@ function appCard(app, { compact = false, review = false } = {}) {
                     ${app.history.map(h => `<li><span class="text-slate-400">${escapeHtml(h.at)}</span> ${escapeHtml(app.stages[h.stage]?.name || '')} · <b>${escapeHtml(h.action)}</b> · ${escapeHtml(h.by)}${h.note ? `：${escapeHtml(h.note)}` : ''}${h.stamp ? ` <span class="text-rose-700">🔴 已蓋章 <span class="font-mono">${escapeHtml(h.stamp.code)}</span></span>` : ''}</li>`).join('')}
                 </ol>
             </details>`}
-            ${(app.files || []).length ? `<div class="flex flex-wrap gap-2 text-xs">${app.files.map(f => `<a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" class="border border-slate-300 rounded px-2 py-1 hover:border-ukn-500">📎 <span class="text-slate-500">${escapeHtml(f.label || '檔案')}：</span>${escapeHtml(f.name)}</a>`).join('')}</div>` : ''}
+            ${(app.files || []).length ? `<div class="flex flex-wrap gap-2 text-xs min-w-0">${app.files.map(f => f.secure_doc ? SecureDocs.fileChip(f, f.label || '檔案')
+                : `<a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" class="border border-slate-300 rounded px-2 py-1 hover:border-ukn-500 max-w-full truncate">📎 <span class="text-slate-500">${escapeHtml(f.label || '檔案')}：</span>${escapeHtml(f.name)}</a>`).join('')}</div>` : ''}
             <div class="flex flex-wrap gap-2">
                 ${app.can_withdraw && !review ? `<button type="button" onclick="withdrawOnlineApp(${Number(app.id)})" class="text-xs border border-slate-300 rounded px-2.5 py-1 hover:border-rose-400 text-slate-600">撤回申請</button>` : ''}
                 ${app.status === '已退回' && currentUser.role === '學生' && !review ? `<button type="button" onclick="${app.is_upload ? `openUploadModal(${Number(app.id)})` : `openApplyModal(${Number(app.item_id)}, ${Number(app.id)})`}"class="text-xs bg-ukn-800 text-white rounded px-2.5 py-1">修改後重新送出</button>` : ''}
@@ -100,6 +101,7 @@ async function loadOnlineApps() {
     let data;
     try { data = await api('/api/applications/mine'); } catch (e) { box.innerHTML = `<p class="text-xs text-rose-700">${escapeHtml(e.message)}</p>`; return; }
     onlineAppsCache = data.data;
+    document.querySelector('[data-secure-log="apps"]')?.classList.toggle('hidden', !isLoggedIn() || currentUser.role !== '學生');
     loadApplyDrafts();
     // 通知中心 (index.html 的 buildNotifications)：申請全部蓋完章或被退回時提醒
     if (typeof notifSources !== 'undefined') {
@@ -330,13 +332,21 @@ async function openUploadModal(retryOf = null) {
             <p id="uploadError" class="hidden text-xs text-rose-700"></p>
             <button type="submit" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-4 py-2 text-sm">📤 上傳並送出</button>
         </form>`);
+    uploadSecureDocs = { photo: [], attachment: [] };
     refreshUploadRoute();
     const form = document.getElementById('uploadForm');
     form.addEventListener('submit', async e => {
         e.preventDefault();
         const err = document.getElementById('uploadError');
         try {
-            const res = await api('/api/applications/upload', { method: 'POST', body: new FormData(form) });
+            const missing = uploadPhotoLabels.find((label, i) => !uploadSecureDocs.photo[i]);
+            if (missing) throw new Error(`請上傳「${missing}」`);
+            const fd = new FormData(form);
+            fd.delete('photo');
+            fd.delete('attachments');
+            fd.append('secure_docs', JSON.stringify({ photo: uploadSecureDocs.photo.filter(Boolean).map(d => d.id),
+                                                      attachment: uploadSecureDocs.attachment.map(d => d.id) }));
+            const res = await api('/api/applications/upload', { method: 'POST', body: fd });
             closeModal();
             toast(res.message);
             await loadOnlineApps();
@@ -375,16 +385,65 @@ function renderUploadExtraSlots(kind) {
     const slots = uploadOptions.limits.slots;
     const photos = kind?.photos || [];
     const docs = kind?.attachments || [];
-    box.innerHTML = photos.map(label => `
+    uploadPhotoLabels = photos;
+    // 換了申請種類：照片張數可能不一樣，多出來的照片不要
+    uploadSecureDocs.photo = uploadSecureDocs.photo.slice(0, photos.length);
+    box.innerHTML = photos.map((label, i) => `
         <label class="block space-y-1">
             <span class="text-xs font-semibold text-slate-700">${escapeHtml(label)} <span class="text-rose-600">*</span> <span class="font-normal text-slate-400">(只收 ${escapeHtml(slots.photo.types)} 照片)</span></span>
-            <input type="file" name="photo" required accept="${escapeHtml(slots.photo.accept)}" data-slot="photo" onchange="checkUploadSlot(this)" class="block w-full text-xs">
+            <div data-secure-list="photo-${i}"></div>
+            <input type="file" name="photo" accept="${escapeHtml(slots.photo.accept)}" data-slot="photo" data-photo-index="${i}" onchange="checkUploadSlot(this)" class="block w-full text-xs">
         </label>`).join('') + `
         <label class="block space-y-1">
             <span class="text-xs font-semibold text-slate-700">其他附件 <span class="font-normal text-slate-400">(選填，${escapeHtml(slots.attachment.types)}，最多 ${Number(uploadOptions.limits.max_files)} 個)</span></span>
+            <div data-secure-list="attachment"></div>
             <input type="file" name="attachments" multiple accept="${escapeHtml(slots.attachment.accept)}" data-slot="attachment" onchange="checkUploadSlot(this)" class="block w-full text-xs">
             ${docs.length ? `<span class="block text-[11px] text-slate-500">📎 這項申請通常要附：${docs.map(escapeHtml).join('、')}</span>` : ''}
-        </label>`;
+        </label>
+        ${SecureDocs.demoLinks()}`;
+    paintUploadSecureDocs();
+}
+
+// ---------- 證件照、附件：先自動遮蔽個資、學生確認後才加進申請 (secure_docs) ----------
+let uploadSecureDocs = { photo: [], attachment: [] };
+let uploadPhotoLabels = [];
+
+function paintUploadSecureDocs() {
+    const chip = (doc, slot, i) => `<span class="inline-flex items-center gap-1 max-w-full">${SecureDocs.fileChip({ secure_doc: doc.id, name: doc.name, masked_count: doc.masked_count })}
+        <button type="button" onclick="removeUploadSecureDoc('${slot}', ${i})" class="text-rose-700 hover:underline text-xs shrink-0">移除</button></span>`;
+    uploadPhotoLabels.forEach((_, i) => {
+        const el = document.querySelector(`[data-secure-list="photo-${i}"]`);
+        const doc = uploadSecureDocs.photo[i];
+        if (el) el.innerHTML = doc ? chip(doc, 'photo', i) : '';
+        const input = document.querySelector(`[data-photo-index="${i}"]`);
+        if (input) input.classList.toggle('hidden', !!doc);
+    });
+    const list = document.querySelector('[data-secure-list="attachment"]');
+    if (list) list.innerHTML = `<div class="flex flex-wrap gap-2">${uploadSecureDocs.attachment.map((d, i) => chip(d, 'attachment', i)).join('')}</div>`;
+}
+
+function removeUploadSecureDoc(slot, i) {
+    const doc = uploadSecureDocs[slot][i];
+    if (slot === 'photo') uploadSecureDocs.photo[i] = undefined; else uploadSecureDocs.attachment.splice(i, 1);
+    // 還沒送出的文件直接刪掉 (原件不留在伺服器)
+    if (doc) api(`/api/secure-docs/${doc.id}`, { method: 'DELETE' }).catch(() => {});
+    paintUploadSecureDocs();
+}
+
+async function pickUploadSecureDocs(input) {
+    const files = [...input.files];
+    input.value = '';
+    for (const file of files) {
+        if (input.dataset.slot === 'attachment' && uploadSecureDocs.attachment.length >= uploadOptions.limits.max_files) {
+            toast(`其他附件最多 ${uploadOptions.limits.max_files} 個`, 'error');
+            break;
+        }
+        const doc = await SecureDocs.edit(file, 'application');
+        if (!doc) continue;
+        if (input.dataset.slot === 'photo') uploadSecureDocs.photo[Number(input.dataset.photoIndex)] = doc;
+        else uploadSecureDocs.attachment.push(doc);
+    }
+    paintUploadSecureDocs();
 }
 
 // 選完檔案馬上檢查格式，不用等按送出才被後端擋 (後端一樣會再檢查)
@@ -401,13 +460,14 @@ function checkUploadSlot(input) {
         input.value = '';
         return;
     }
-    if (input.dataset.slot === 'attachment' && input.files.length > uploadOptions.limits.max_files) {
+    if (input.dataset.slot === 'attachment' && input.files.length + uploadSecureDocs.attachment.length > uploadOptions.limits.max_files) {
         err.textContent = `其他附件最多 ${uploadOptions.limits.max_files} 個。`;
         err.classList.remove('hidden');
         input.value = '';
         return;
     }
     err.classList.add('hidden');
+    if (input.dataset.slot !== 'form') pickUploadSecureDocs(input);
 }
 
 // ---------- 老師 / 行政人員：我的印章 ----------
