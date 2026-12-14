@@ -119,7 +119,8 @@
                     ${card('退件原因前 5 名', hbars(s.reject_reasons.map(r => ({ label: r.tag, value: r.count, note: `${r.pct}%`, tone: 'bg-rose-500' })), { unit: ' 件' }), adv.reject)}
                     ${card('滿意度趨勢（每週平均）', line(s.weekly.map(w => ({ label: w.label, value: w.rating_avg, n: w.rating_n })), { width: el.clientWidth < 1024 ? el.clientWidth - 40 : (el.clientWidth - 12) / 2 - 40 }), adv.satisfaction)}
                     ${card('問題反映處理狀況', hbars(Object.entries(s.issues.by_status).map(([st, n]) => ({ label: st, value: n, tone: st === '已處理' ? 'bg-emerald-600' : st === '處理中' ? 'bg-sky-500' : 'bg-amber-500' })), { unit: ' 件', max: Math.max(s.issues.total, 1) }), adv.issues)}
-                    ${card('專題審查完成率', hbars(s.projects.map(p => ({ label: `${p.stage}${p.is_due ? '' : '（未到期）'}`, value: p.rate, note: `${p.done}/${p.total} 組`, tone: p.is_due ? (p.rate < 80 ? 'bg-amber-500' : 'bg-emerald-600') : 'bg-slate-400' })), { unit: '%', max: 100 }), adv.projects)}
+                    ${card('專題審查完成率（資管科專題審查系統）', hbars(s.projects.map(p => ({ label: `${p.stage}${p.is_due ? '' : '（未到期）'}`, value: p.rate, note: `${p.done}/${p.total} 組`, tone: p.is_due ? (p.rate < 80 ? 'bg-amber-500' : 'bg-emerald-600') : 'bg-slate-400' })), { unit: '%', max: 100 })
+                        + `<div class="flex flex-wrap items-center gap-1.5 text-xs"><span class="text-slate-500">公告結果給全部組員：</span>${[['proposal', '初審'], ['midterm', '期中'], ['final', '期末']].map(([k, n]) => `<button type="button" onclick="Insights.announceProject('${k}', '${n}')" class="border border-ukn-700 text-ukn-700 hover:bg-ukn-50 rounded px-2 py-1 font-semibold">公告${n}</button>`).join('')}</div>`, adv.projects)}
                 </div>
                 <section class="rounded border border-slate-200 bg-white p-3 sm:p-4 space-y-2 min-w-0">
                     <h3 class="font-bold text-slate-900 text-sm">各類申請統計（${esc(s.period_label)}）</h3>
@@ -153,6 +154,18 @@
         el.querySelectorAll('[data-filter]').forEach(sel => sel.onchange = () => { state[sel.dataset.filter] = sel.value; mount(el); });
     }
 
-    window.Insights = { mount };
+    // 專題各階段結果公告 (通知全部組員；通過名單在「專題審查與實習」頁)
+    async function announceProject(stage, name) {
+        if (!confirm(`要公告專題「${name}」結果，通知全部組員嗎？`)) return;
+        // 行政後台 (staff-admin.html) 沒有 campus-shell.js 的 api／toast，這裡自己 fetch
+        const say = (msg, bad) => (typeof toast === 'function' ? toast(msg, bad ? 'error' : 'ok') : alert(msg));
+        try {
+            const r = await fetch('/api/projects/results/announce', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stage }) });
+            const data = await r.json().catch(() => ({}));
+            say(data.message || (r.ok ? '已公告' : '公告失敗'), !r.ok);
+        } catch (e) { say('公告失敗，請稍後再試', true); }
+    }
+
+    window.Insights = { mount, announceProject };
     if (typeof tabLoaders !== 'undefined') tabLoaders['tab-insights'] = () => mount(document.getElementById('insightsBody'));
 })();

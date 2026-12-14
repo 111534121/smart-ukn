@@ -318,5 +318,14 @@
         </div>`;
     }
 
-    window.SecureDocs = { edit, view, renderLog, fileChip, icon, demoLinks };
+    // 舊資料的附件是一般連結；改走證件遮蔽後 (例如請假證明) 網址是 /api/secure-docs/<id>/file，改成開遮蔽檢視器
+    function attachmentLink(url, name, cls) {
+        const m = /^\/api\/secure-docs\/([0-9a-f]{16})\/file$/.exec(String(url || ''));
+        if (m) {
+            return `<button type="button" onclick="SecureDocs.view('${m[1]}')" class="${esc(cls || '')} inline-flex items-center gap-1 max-w-full text-left">${icon('shield', 'w-3.5 h-3.5 shrink-0')}<span class="break-all">${esc(name || '附加證明')}</span><span class="shrink-0 text-[10px] text-emerald-700">已遮蔽</span></button>`;
+        }
+        return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="${esc(cls || '')}">📎 ${esc(name || '附加證明')}</a>`;
+    }
+
+    window.SecureDocs = { edit, view, renderLog, fileChip, icon, demoLinks, attachmentLink };
 })();

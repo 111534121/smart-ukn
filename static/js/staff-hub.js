@@ -454,9 +454,10 @@
                 const dateRange = r.end_date && r.end_date !== r.start_date
                     ? `${r.start_date} ～ ${r.end_date}`
                     : (r.start_date || '');
-                const attachHtml = r.attachment_url
-                    ? `<a href="${_esc(r.attachment_url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded">📎 ${_esc(r.attachment_name || '查看請假證明')}</a>`
-                    : '';
+                const attachCls = 'inline-flex items-center gap-1 text-xs bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded';
+                const attachHtml = !r.attachment_url ? ''
+                    : (window.SecureDocs ? SecureDocs.attachmentLink(r.attachment_url, r.attachment_name || '查看請假證明', attachCls)
+                        : `<a href="${_esc(r.attachment_url)}" target="_blank" rel="noopener" class="${attachCls}">📎 ${_esc(r.attachment_name || '查看請假證明')}</a>`);
                 const actionsHtml = r.status === '待審核'
                     ? `<div class="flex flex-wrap items-center gap-2 pt-1">
                            <input type="text" id="leaveNote-${r.id}" maxlength="255" placeholder="審核備註（核准選填，退回建議填寫原因）"

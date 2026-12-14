@@ -2189,6 +2189,15 @@
             </section>
         </div>
 
+        <!-- 資管科專題審查與實習 (projects.js；學生、老師、行政人員) -->
+        <div id="tab-projects" class="tab-content hidden space-y-4">
+            <section class="bg-white rounded border border-slate-200 p-4 sm:p-6 space-y-1 min-w-0">
+                <h2 class="ukn-title text-xl font-bold text-slate-900">資管科專題審查與實習</h2>
+                <p class="text-sm text-slate-600">送分組名單 → 指導老師確認 → 題目初審 → 期中審查 → 期末審查；另外填實習志願序、上傳履歷。<span class="text-amber-800">展示版：組別與實習單位是虛構資料。</span></p>
+            </section>
+            <div id="projectsBody" class="space-y-4 min-w-0"></div>
+        </div>
+
         <div id="tab-meetings" class="tab-content hidden space-y-6">
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <div class="border-b border-slate-100 pb-3 flex flex-wrap items-end justify-between gap-3">
@@ -2706,7 +2715,7 @@
                             <div class="text-xs text-slate-500 flex justify-between gap-2"><span>${escapeHtml(r.reason || '')}</span>
                                 ${r.status === '待審核' && dashboardCanMarkRead ? `<button type="button" onclick="cancelLeaveRequest(${Number(r.id)})" class="text-slate-500 hover:text-rose-700 whitespace-nowrap">撤回</button>` : ''}</div>
                             ${r.status === '待審核' && r.total_stages > 1 ? `<div class="text-[11px] text-amber-700 mt-0.5">審核進度：第 ${r.approval_stage}／${r.total_stages} 關，目前等「${escapeHtml(r.stage_label)}」審核</div>` : ''}
-                            ${r.attachment_url ? `<a href="${escapeHtml(r.attachment_url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-ukn-700 font-semibold hover:underline">📎 ${escapeHtml(r.attachment_name || '附加證明')}</a>` : ''}
+                            ${r.attachment_url ? SecureDocs.attachmentLink(r.attachment_url, r.attachment_name, 'text-[11px] text-ukn-700 font-semibold hover:underline') : ''}
                             ${r.review_note ? `<div class="text-xs text-rose-700 mt-0.5">審核意見：${escapeHtml(r.review_note)}</div>` : ''}
                         </li>`;
                 }).join('')
@@ -2911,7 +2920,7 @@
                             </div>
                             <div class="text-xs text-slate-700">${escapeHtml(r.leave_type)} · ${range}${r.periods ? ` 第 ${escapeHtml(r.periods)} 節` : ''} · ${escapeHtml(r.reason || '')}</div>
                             ${r.total_stages > 1 ? `<div class="text-[11px] text-amber-700">多日請假逐級審核：第 ${r.approval_stage}／${r.total_stages} 關 (目前輪到「${escapeHtml(r.stage_label)}」)</div>` : ''}
-                            ${r.attachment_url ? `<a href="${escapeHtml(r.attachment_url)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] text-ukn-700 font-semibold hover:underline">📎 ${escapeHtml(r.attachment_name || '附加證明')}</a>` : ''}
+                            ${r.attachment_url ? SecureDocs.attachmentLink(r.attachment_url, r.attachment_name, 'text-[11px] text-ukn-700 font-semibold hover:underline') : ''}
                             <div class="text-[11px] text-slate-400">送出時間 ${escapeHtml(r.submitted_at)}</div>
                             ${r.review_note ? `<div class="text-xs text-slate-600">審核意見：${escapeHtml(r.review_note)}</div>` : ''}
                             ${r.status === '待審核' ? `
@@ -4937,13 +4946,14 @@
         // 分頁切換 switchTab()：見 campus-shell.js (同步網址 #hash、選單反白、分頁第一次打開時才載入資料)
     </script>
     <script src="/js/field-validate.js"></script>
-    <script src="/js/campus-shell.js?v=20261214-bell"></script>
+    <script src="/js/campus-shell.js?v=20261214-pj"></script>
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=53"></script>
     <script src="/js/campus-features.js?v=20261213-night4"></script>
-    <script src="/js/secure-docs.js?v=20261214-2"></script>
+    <script src="/js/secure-docs.js?v=20261214-3"></script>
     <script src="/js/interaction.js?v=20261214-m"></script>
-    <script src="/js/insights.js?v=20261214-m"></script>
+    <script src="/js/insights.js?v=20261214-p"></script>
+    <script src="/js/projects.js?v=20261214-p"></script>
     <script src="/js/campus-life.js?v=20261214-m"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
@@ -4952,7 +4962,7 @@
     <script src="/js/retake.js?v=20261109"></script>
     <script src="/js/forms-finder.js?v=20261214-m"></script>
     <script src="/js/meetings.js?v=20261029b"></script>
-    <script src="/js/assistant.js?v=20261214-hl"></script>
+    <script src="/js/assistant.js?v=20261214-dg"></script>
     <script src="/js/tour.js?v=20261214-modules"></script>
     <script src="/js/issue-report.js?v=20261214-url"></script>
     <script src="/js/week-schedule.js?v=20261214-m"></script>

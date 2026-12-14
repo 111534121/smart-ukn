@@ -44,7 +44,7 @@ FEATURES = [
 def build():
     modules = {}
     paths = [ROOT / 'app.py', ROOT / 'public_portal.py', ROOT / 'admin_core.py']
-    for directory in ('campus', 'faculty', 'assistant', 'anniversary', 'preferences', 'attendance', 'dashboard', 'curriculum', 'moodle_sync', 'school_calendar', 'applications', 'conduct', 'devmap', 'retake', 'scholarship_apply', 'google_login', 'secure_docs', 'interaction', 'insights'):
+    for directory in ('campus', 'faculty', 'assistant', 'anniversary', 'preferences', 'attendance', 'dashboard', 'curriculum', 'moodle_sync', 'school_calendar', 'applications', 'conduct', 'devmap', 'retake', 'scholarship_apply', 'google_login', 'secure_docs', 'interaction', 'insights', 'im_projects'):
         paths.extend((ROOT / directory).glob('*.py'))
     for path in sorted(paths):
         source = path.read_text(encoding='utf-8-sig')

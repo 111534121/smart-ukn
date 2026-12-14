@@ -60,7 +60,8 @@ def init_app(app, app_deps):
 
 
 def register_thread(kind, info, is_reviewer):
-    """info(ref_id) 回傳 {student_id, title, status, finished, reviewers: [targets]} 或 None"""
+    """info(ref_id) 回傳 {student_id, title, status, finished, reviewers: [targets]} 或 None；
+    多人共有的 (例如專題組別) 另外給 student_ids: [學號…]，組員都算申請人"""
     _threads[kind] = (info, is_reviewer)
 
 
@@ -104,6 +105,16 @@ def me():
 
 def student_target(student_id):
     return {"user": str(student_id)}
+
+
+def owner_ids(info):
+    """申請人學號 (專題組別是全部組員)"""
+    ids = [str(x) for x in (info.get("student_ids") or []) if x]
+    return ids or ([str(info["student_id"])] if info.get("student_id") else [])
+
+
+def owner_targets(info):
+    return [student_target(x) for x in owner_ids(info)]
 
 
 def _matches(target, who):
@@ -329,7 +340,7 @@ def _access(kind, ref_id):
     info = fns[0](ref_id)
     if not info:
         return None, None, _error("找不到這筆申請", 404)
-    if who["role"] == "學生" and who["student_id"] == info["student_id"]:
+    if who["role"] == "學生" and who["student_id"] and str(who["student_id"]) in owner_ids(info):
         return info, "student", None
     try:
         if who["role"] in REVIEWER_ROLES and fns[1](ref_id):
@@ -358,9 +369,9 @@ def add_comment(kind, ref_id, text, side, info, need_more=False, system=False, t
     link = info.get("link") or {}
     if side == "reviewer":
         if need_more:
-            push([student_target(info["student_id"])], "application", f"待補件：{info['title']}", text[:120], link, f"{kind}:{ref_id}")
+            push(owner_targets(info), "application", f"待補件：{info['title']}", text[:120], link, f"{kind}:{ref_id}")
         elif not system:
-            push([student_target(info["student_id"])], "comment", f"審核者留言：{info['title']}", text[:120], link, f"{kind}:{ref_id}")
+            push(owner_targets(info), "comment", f"審核者留言：{info['title']}", text[:120], link, f"{kind}:{ref_id}")
     else:
         push(info.get("reviewers") or [], "comment", f"學生留言：{info['title']}", text[:120], info.get("review_link") or link,
              f"{kind}:{ref_id}")

@@ -213,6 +213,42 @@ function renderAssistantFlow(f, open) {
         </details>`;
 }
 
+// ---------- 整理頁：搜尋後先列出分好類的相關項目 (每項是連結，字放大)，詳細搜尋結果收在下面 ----------
+const DIGEST_KIND_TONE = { '本站': 'border-ukn-300 text-ukn-800 bg-ukn-50', '官網': 'border-slate-300 text-slate-600 bg-white', '處室': 'border-amber-300 text-amber-900 bg-amber-50' };
+
+function assistantDigestHtml(d) {
+    const safeUrl = u => /^(https?:\/\/|\/)/.test(String(u || '')) ? u : '';
+    return `
+        <section class="space-y-4" aria-label="整理好的相關項目">
+            <div>
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900 break-words">${escapeHtml(d.title)}</h2>
+                ${d.note ? `<p class="mt-1 text-sm sm:text-base text-slate-700 leading-relaxed break-words">${escapeHtml(d.note)}</p>` : ''}
+            </div>
+            ${d.groups.map(g => `
+                <div class="space-y-2">
+                    <h3 class="text-base sm:text-lg font-bold text-ukn-900 break-words">${escapeHtml(g.name)}</h3>
+                    ${g.desc ? `<p class="text-sm text-slate-600 break-words">${escapeHtml(g.desc)}</p>` : ''}
+                    <ul class="grid grid-cols-1 md:grid-cols-2 gap-2">${g.items.map(it => {
+                        const url = safeUrl(it.url);
+                        const external = /^https?:/.test(url);
+                        return `<li class="min-w-0"><a href="${escapeHtml(url)}" ${external ? 'target="_blank" rel="noopener noreferrer"' : ''}
+                            class="flex items-start gap-3 rounded border border-slate-200 bg-white px-3.5 py-3 min-h-12 hover:border-ukn-400 hover:bg-ukn-50 transition">
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-base font-semibold text-ukn-900 break-words">${hl(it.title)}${external ? ' <span class="text-xs font-normal text-slate-500">↗</span>' : ''}</span>
+                                ${it.desc ? `<span class="block text-sm text-slate-600 leading-relaxed break-words">${hl(it.desc)}</span>` : ''}
+                            </span>
+                            <span class="shrink-0 text-[11px] font-semibold border rounded px-1.5 py-0.5 ${DIGEST_KIND_TONE[it.kind] || DIGEST_KIND_TONE['官網']}">${escapeHtml(it.kind)}</span>
+                        </a></li>`;
+                    }).join('')}</ul>
+                </div>`).join('')}
+            ${(d.related || []).length ? `<div class="flex flex-wrap items-center gap-2 text-sm">
+                <span class="text-slate-600">也可能要找：</span>
+                ${d.related.map(r => `<button type="button" data-q="${escapeHtml(r.q)}" onclick="askAssistant(this.dataset.q)"
+                    class="rounded-full border border-ukn-300 text-ukn-800 px-3 py-1.5 hover:bg-ukn-50 break-words">${escapeHtml(r.label)} →</button>`).join('')}
+            </div>` : ''}
+        </section>`;
+}
+
 function renderAssistantAnswers() {
     const box = document.getElementById('assistantAnswers');
     if (!box) return;
@@ -225,9 +261,7 @@ function renderAssistantAnswers() {
         if (a.error) {
             return `<article class="rounded border border-rose-200 bg-rose-50 p-4 text-sm"><div class="font-semibold text-slate-900 mb-1">🙋 ${escapeHtml(a.question)}</div><p class="text-rose-700">${escapeHtml(a.error)}</p></article>`;
         }
-        return `
-            <article class="rounded border ${i === 0 ? 'border-ukn-300' : 'border-slate-200'} p-4 space-y-3">
-                <div class="font-semibold text-slate-900">🙋 ${escapeHtml(a.question)}</div>
+        const detail = `
                 <div class="flex gap-2">
                     <span class="text-xl leading-none">🤖</span>
                     <div class="space-y-1 min-w-0">
@@ -269,7 +303,15 @@ function renderAssistantAnswers() {
                         ${a.contacts.slice(a.office_suggested ? 1 : 0).map(c => `<div class="text-xs text-slate-600 mt-1">${escapeHtml(c.office)}：${escapeHtml(c.location)}，${escapeHtml(c.phone)}（${escapeHtml(c.business)}）</div>`).join('')}</details>
                     <div class="flex flex-wrap gap-2 text-xs">
                         <a href="#checklist" class="px-2 py-1 rounded bg-white border border-amber-300 text-amber-900 hover:bg-amber-100">看全部申辦流程 →</a>                    </div>
-                    <p class="text-[11px] text-slate-500">這個問題已記錄下來，管理員會補上答案；也可以換個說法再問一次。</p></div>` : ''}
+                    <p class="text-[11px] text-slate-500">這個問題已記錄下來，管理員會補上答案；也可以換個說法再問一次。</p></div>` : ''}`;
+        return `
+            <article class="rounded border ${i === 0 ? 'border-ukn-300' : 'border-slate-200'} p-3.5 sm:p-4 space-y-3 min-w-0">
+                <div class="font-semibold text-slate-900 break-words">🙋 ${escapeHtml(a.question)}</div>
+                ${a.digest ? `${assistantDigestHtml(a.digest)}
+                    <details class="rounded border border-slate-200 bg-slate-50">
+                        <summary class="cursor-pointer select-none px-3 py-2.5 text-sm font-semibold text-slate-700">看詳細搜尋結果（規章原文、申辦步驟、期限）</summary>
+                        <div class="px-3 pb-3 space-y-3">${detail}</div>
+                    </details>` : detail}
             </article>`;
     }).join('');
     assistantHlTerms = [];

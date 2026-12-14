@@ -57,6 +57,9 @@ def offline_db(monkeypatch, tmp_path, admin_sqlite_template):
     monkeypatch.setenv("SECURE_DOC_KEY", "test-only-key")
     monkeypatch.setenv("SECURE_DOC_DISABLE_OCR", "1")
     monkeypatch.setenv("SECURE_DOC_OTP_DEMO", "1")
+    # 資管科專題上傳的檔案寫到暫存資料夾
+    import im_projects
+    monkeypatch.setattr(im_projects.deps, "upload_dir", str(tmp_path / "project_uploads"))
 
     def no_network(*a, **k):
         raise OSError("測試中不連外網")

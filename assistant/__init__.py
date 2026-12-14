@@ -207,6 +207,16 @@ def ask():
     if dates:
         answer = (answer + " " if answer else "") + date_sentence(dates, today)
     contacts, office_hit = suggest_offices(question, deps.contacts)
+    # 整理頁：先把相關項目分類列好 (每項是連結)，詳細搜尋結果收在下面
+    from .site_features import OFFICE_HINTS
+    from .topics import build_digest
+    hit_offices = [o for o, words in OFFICE_HINTS.items() if any(w in question for w in words)]
+    try:
+        digest = build_digest(question, deps.load_rules(), deps.contacts,
+                              [f for _, f in found["flows"]], [_rule_payload(s, r) for s, r in found["rules"]], hit_offices)
+    except Exception:  # 整理頁出錯不影響原本的搜尋結果
+        log.exception("智慧搜尋：整理頁產生失敗")
+        digest = None
     if not matched and office_hit:
         c = contacts[0]
         answer = (f"資料庫還沒有這件事的申辦流程，這類問題通常由「{c['office']}」承辦（{c['location']}，{c['phone']}），"
@@ -230,6 +240,7 @@ def ask():
         "places": places,
         "dates": [_date_payload(d, rules, today) for d in dates],
         "fallback": bool(found.get("fallback")),
+        "digest": digest,
     }), 200
 
 

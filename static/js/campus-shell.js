@@ -32,6 +32,7 @@ const FEATURES = [
     { key: 'traffic', tab: 'tab-traffic', name: '天氣與交通', icon: '🚌', group: '校園生活', desc: '目前天氣、預報與上學路線', staff: false },
     { key: 'links', tab: 'tab-links', name: '常用系統', icon: '🔗', group: '校園生活', desc: '直接連到要用的系統', staff: false },
     { key: 'notif-center', tab: 'tab-notifcenter', name: '通知中心', icon: '🔔', group: '互動服務', desc: '申請進度、留言、截止提醒，可篩選、設定要收哪些', onlyRoles: ['學生', '家長', ...STAFF_ROLE_LIST] },
+    { key: 'projects', tab: 'tab-projects', name: '專題審查與實習', icon: '🧑‍💻', group: '個人學習', desc: '資管科專題分組、初審／期中／期末送審，實習志願序與履歷', onlyRoles: ['學生', ...STAFF_ROLE_LIST] },
     { key: 'insights', tab: 'tab-insights', name: '校務統計與決策建議', icon: '📊', group: '校務管理', desc: '申請件數、審核天數、退件原因、滿意度，附改善建議', onlyRoles: STAFF_ROLE_LIST },
     { key: 'notices', tab: 'tab-notices', name: '班級通知', icon: '📣', group: '互動服務', desc: '導師、任課老師發給你的通知', staff: { desc: '發給導師班、課程廣播；行政人員可廣播科系、年級、全校' } },
     { key: 'meetings', tab: 'tab-meetings', name: '線上會議', icon: '🎥', group: '互動服務', desc: '開視訊會議、邀請同學老師、用邀請碼加入' },

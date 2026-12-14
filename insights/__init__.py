@@ -10,6 +10,7 @@ CAMPUS_DEMO_DATA 沒關掉時再加上 demo.py 的展示資料 (日期相對今�
 """
 import csv
 import io
+import logging
 import re
 from datetime import date, datetime
 from types import SimpleNamespace
@@ -18,6 +19,8 @@ from urllib.parse import quote
 from flask import Blueprint, Response, jsonify, request, session
 
 from . import demo, rules, stats as stats_mod
+
+log = logging.getLogger(__name__)
 
 bp = Blueprint("insights", __name__)
 deps = SimpleNamespace()
@@ -123,11 +126,16 @@ def issue_records():
 def collect(today):
     records = application_records() + scholarship_records()
     issues = issue_records()
-    projects = []
     if _demo_on():
         records += demo.demo_records(today)
         issues += demo.demo_issues(today)
-        projects += demo.demo_projects(today)
+    # 專題審查完成率：資管科「專題審查申請系統」的組別 (展示資料開著時含虛構展示組)
+    try:
+        import im_projects
+        projects = im_projects.insight_teams(today)
+    except Exception:
+        log.exception("校務統計：讀取專題組別失敗")
+        projects = demo.demo_projects(today) if _demo_on() else []
     return records, issues, projects
 
 

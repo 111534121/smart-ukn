@@ -4952,6 +4952,48 @@ def notify_leave_result(student_id):
         return False
 
 LEAVE_ATTACHMENT_EXTENSIONS = {"pdf", "png", "jpg", "jpeg", "webp"}
+
+
+def _leave_secure_doc(file_obj, ext):
+    """請假附件存成 secure_docs 文件 (自動遮蔽)；WEBP 先轉 PNG (遮蔽模組只收 PDF／JPG／PNG)。回傳 (doc, 錯誤訊息)"""
+    import io
+    import secure_docs
+    data = file_obj.read()
+    name = os.path.basename(file_obj.filename)
+    if ext == "webp":
+        try:
+            from PIL import Image
+            buf = io.BytesIO()
+            Image.open(io.BytesIO(data)).convert("RGB").save(buf, format="PNG")
+            data, name = buf.getvalue(), name.rsplit(".", 1)[0] + ".png"
+        except Exception:
+            return None, "附加證明圖片讀不出來，請改存成 JPG 或 PDF 再上傳"
+    try:
+        return secure_docs.create_doc(session["username"], session["student_id"], name, data, "leave", confirm=True), None
+    except secure_docs.DocError as e:
+        return None, str(e)
+
+
+def _leave_attachment_visible(leave_id, original=False):
+    """請假附件 (遮蔽版／申請看原件) 誰能看：有權審這張假單的老師 (導師班) 或行政人員；遮蔽版另外開給家長看自己孩子的"""
+    from campus import admin_cases
+    try:
+        record = get_dashboard_source().get_leave_request(int(leave_id))
+    except (TypeError, ValueError):
+        return False
+    if not record:
+        return False
+    role = session.get("role")
+    if role in LEAVE_REVIEW_ROLES and not admin_cases.is_dorm_staff():
+        allowed = reviewable_student_ids()
+        return allowed is None or record["student_id"] in allowed
+    return not original and role == "家長" and current_student_id() == record["student_id"]
+
+
+import secure_docs  # noqa: E402 (下面註冊「請假附件」的看檔權限)
+
+secure_docs.register_context("leave", lambda ref: _leave_attachment_visible(ref),
+                             lambda ref: _leave_attachment_visible(ref, original=True))
 LEAVE_MAX_DAYS_AHEAD = 90  # 防呆：擋「請 3 年後的假」這種打錯的日期
 
 @app.route("/api/student/week-schedule", methods=["GET"])
@@ -5065,21 +5107,30 @@ def submit_leave_request():
         if start <= r_end and r_start <= end:
             return jsonify({"status": "error", "message": f"{r_start.isoformat()}～{r_end.isoformat()} 已經有一張「{r['status']}」的{r['leave_type']}假單，不能重複請同樣的日期"}), 400
     attachment_url = attachment_name = None
+    leave_doc = None
     file_obj = request.files.get("attachment")
     if file_obj and file_obj.filename:
         ext = file_obj.filename.rsplit(".", 1)[-1].lower() if "." in file_obj.filename else ""
         if ext not in LEAVE_ATTACHMENT_EXTENSIONS:
             return jsonify({"status": "error", "message": "附加證明僅限 PDF、JPG、PNG、WEBP 格式"}), 400
-        attachment_url, attachment_name, _ = save_uploaded_file(file_obj, prefix=f"leave_{session['student_id']}")
-        if not attachment_url:
+        if not file_signature_ok(file_obj, ext):
             return jsonify({"status": "error", "message": "附加證明內容不是真的 PDF／JPG／PNG／WEBP 檔（只改副檔名不算），請重新存檔後再上傳"}), 400
+        # 診斷證明、喪葬證明上面有身分證字號、病歷號、地址：走證件遮蔽 (原件加密、審核看遮蔽版、看原件要驗證碼＋浮水印)
+        leave_doc, err = _leave_secure_doc(file_obj, ext)
+        if err:
+            return jsonify({"status": "error", "message": err}), 400
+        attachment_url, attachment_name = f"/api/secure-docs/{leave_doc['id']}/file", leave_doc["name"]
 
     try:
         record = get_dashboard_source().add_leave_request(
             session["student_id"], leave_type, start_date, end_date, periods, reason[:255],
             attachment_url=attachment_url, attachment_name=attachment_name)
     except Exception as e:
+        if leave_doc:
+            secure_docs.delete_doc(leave_doc["id"])
         return jsonify({"status": "error", "message": f"送出失敗：{e}"}), 500
+    if leave_doc:
+        secure_docs.attach(leave_doc["id"], session["username"], "leave", record["id"])
     stages = leave_approval_stages((end - start).days + 1)
     ladder_note = f"，共需 {' → '.join(s[0] for s in stages)} {len(stages)} 關核准" if len(stages) > 1 else ""
     return jsonify({"status": "success", "message": f"假單已送出，等待導師審核{ladder_note}", "data": record}), 201
@@ -5528,6 +5579,25 @@ insights.init_app(app, SimpleNamespace(
     load_scholarship_apps=lambda: scholarship_apply.load_applications(),
     load_issues=lambda: _issue_reports.all_reports(),
     load_student=_load_student_info,
+))
+
+# 資管科「專題審查申請系統」＋實習志願序、履歷上傳 (im_projects 套件，展示版)
+import im_projects
+
+
+def _teacher_username(name):
+    """指導老師姓名 (例「彭賓鈺」) → 老師帳號，用來發通知；資料庫沒有就找示範帳號"""
+    names = (name, f"{name} 老師", f"{name}老師")
+    rows = fetch_db_rows("SELECT username FROM users WHERE role = '老師' AND full_name IN (%s, %s, %s) LIMIT 1", names)
+    if rows:
+        return rows[0]["username"]
+    return next((u["username"] for u in DEMO_USERS if u.get("role") == "老師" and u.get("full_name") in names), None)
+
+
+im_projects.init_app(app, SimpleNamespace(
+    load_student=_load_student_info,
+    teacher_username=_teacher_username,
+    upload_dir=os.getenv("PROJECT_UPLOAD_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "project_uploads")),
 ))
 
 # 功能對照表 /admin/feature-map (devmap 套件)：學生功能 → API → 程式碼行號 → XAMPP 資料表
