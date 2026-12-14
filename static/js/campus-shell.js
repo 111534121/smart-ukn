@@ -193,7 +193,7 @@ async function logoutUser() {
 function renderNav() {
     const nav = document.getElementById('megaNav');
     // 12/14：電腦版上方選單只留「首頁」「智慧搜尋」(學習、校務、校園生活、社群的下拉選單拿掉)；
-    // 全部功能從頁尾「全部功能」、首頁「我的置頂」、手機 ☰ 進去，功能本身都還在
+    // 全部功能從頁尾「全部功能」、上方「常用功能」選單、手機 ☰ 進去，功能本身都還在
     nav.innerHTML = `<button type="button" class="mega-btn" data-home onclick="switchTab('${HOME_TAB}')">首頁</button>`
         + `<button type="button" class="mega-btn" data-tab="tab-assistant" onclick="switchTab('tab-assistant')">智慧搜尋</button>`
         + `<button type="button" class="mega-btn" data-favs aria-haspopup="true" aria-expanded="false" onclick="toggleFavPanel()" onmouseenter="openFavPanel()">常用功能 ▾</button>`;
@@ -327,7 +327,10 @@ function openFavPanel() {
                     <span class="text-2xl">${f.icon}</span>
                     <span><span class="block font-semibold text-sm">${escapeHtml(menuName(f))}</span><span class="block text-[11px] text-slate-500">${escapeHtml(f.desc)}</span></span>
                 </button>`).join('')}</div>` : `<p class="text-sm text-slate-600">${FAV_EMPTY}</p>`}
-            <div class="mt-3 text-right"><button type="button" onclick="switchTab('tab-allservices')" class="text-xs text-ukn-700 hover:underline">到全部功能設定 →</button></div>
+            <div class="mt-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                ${canBindLine() ? `<button type="button" data-line-bind onclick="openLineBindModal()" class="text-xs text-ukn-700 hover:underline">🔗 綁定 LINE，在 LINE 使用常用功能</button>` : ''}
+                <button type="button" onclick="switchTab('tab-allservices')" class="text-xs text-ukn-700 hover:underline">到全部功能設定 →</button>
+            </div>
         </div>`;
     panel.classList.remove('hidden');
     const btn = document.querySelector('#megaNav [data-favs]');
@@ -343,7 +346,7 @@ function renderAllServices() {
     const box = document.getElementById('allServicesGrid');
     if (!box) return;
     const groups = [...FEATURE_GROUPS, ...(FEATURES.some(f => f.group === '導師班') && !FEATURE_GROUPS.includes('導師班') ? ['導師班'] : [])];
-    // 每個功能旁邊一顆星：按了加進「常用功能」(跟首頁「我的置頂」同一份清單)，這頁本身不會少東西
+    // 每個功能旁邊一顆星：按了加進「常用功能」(LINE 常用功能也是同一份清單)，這頁本身不會少東西
     const link = f => {
         const on = pinnedKeys.includes(f.key);
         return `<div class="flex items-center gap-1 min-w-0">
@@ -524,9 +527,13 @@ async function loadPinned() {
     }
     pinnedKeys = pinnedKeys.filter(k => featureByKey(k));
     renderServices();
-    renderAllServices();
-    renderFavorites();
-    document.getElementById('lineBindBtn')?.classList.toggle('hidden', !isLoggedIn() || currentUser.role === '家長');
+    paintLineBindButtons();
+}
+
+// 「綁定 LINE」按鈕在「全部功能」頁與「常用功能」下拉選單裡；家長、未登入不顯示
+function canBindLine() { return isLoggedIn() && currentUser.role !== '家長'; }
+function paintLineBindButtons() {
+    document.querySelectorAll('[data-line-bind]').forEach(b => b.classList.toggle('hidden', !canBindLine()));
 }
 
 // ---------- 綁定 LINE：取代碼，在 LINE「設定常用功能」輸入即可同步置頂清單 ----------
@@ -561,8 +568,6 @@ async function togglePin(key, event) {
     }
     pinnedKeys = pinnedKeys.includes(key) ? pinnedKeys.filter(k => k !== key) : [...pinnedKeys, key];
     renderServices();
-    renderAllServices();
-    renderFavorites();
     if (isLoggedIn()) {
         try { await api('/api/campus/prefs', { method: 'PUT', json: { pinned: pinnedKeys } }); }
         catch (e) { toast('置頂設定儲存失敗：' + e.message, 'error'); }
@@ -584,27 +589,11 @@ function serviceTile(f) {
         </div>`;
 }
 
+// 首頁「常用服務／我的置頂」區塊已拿掉 (12/14)：置頂清單改由上方「常用功能」選單與「全部功能」頁的 ☆ 呈現。
+// 保留這個函式名稱給其他地方呼叫 (置頂變動、登入切換)，只負責重畫還存在的畫面
 function renderServices() {
-    const pinned = pinnedKeys.map(featureByKey).filter(Boolean);
-    document.getElementById('pinnedServices').innerHTML = pinned.length
-        ? pinned.map(serviceTile).join('')
-        : '<div class="col-span-full text-xs text-slate-500 py-2">還沒有置頂的功能，按「顯示全部服務」後點 ☆ 就能加入。</div>';
-    // 已置頂的功能只出現在上面「我的置頂」，下面分類裡那一格拿掉 (取消置頂就回到原本的分類)；整類都置頂了就不顯示那一類
-    const unpinned = g => FEATURES.filter(f => f.group === g && !pinnedKeys.includes(f.key));
-    document.getElementById('allServicesWrap').innerHTML = FEATURE_GROUPS.filter(g => unpinned(g).length).map(g => `
-        <div>
-            <div class="text-xs font-bold text-slate-600 mb-2">${g}</div>
-            <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">${unpinned(g).map(serviceTile).join('')}</div>
-        </div>`).join('') || '<div class="text-xs text-slate-600">全部功能都已經置頂了。</div>';
-    // 置頂清單變動時，上面的「常用服務捷徑」也要跟著重新濾掉已置頂的項目，兩邊才不會一直重複
-    if (typeof selectPortalAudience === 'function' && typeof portalAudience === 'string') selectPortalAudience(portalAudience);
-}
-
-function toggleAllServices() {
-    const wrap = document.getElementById('allServicesWrap');
-    const show = wrap.classList.contains('hidden');
-    wrap.classList.toggle('hidden', !show);
-    document.getElementById('toggleServicesBtn').textContent = show ? '收合全部服務 ▴' : '顯示全部服務 ▾';
+    renderAllServices();
+    renderFavorites();
 }
 
 // ---------- 首頁：最新公告 / 班級通知 ----------

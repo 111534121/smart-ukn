@@ -558,8 +558,8 @@
         }
 
         /* 精簡首頁 (登入後所有身分；loadDashboard 依身分加上 simple-home，訪客維持完整入口頁)：
-           學生／家長：今天的重點 → 常用服務 → 把官網帶著走
-           老師／行政：今日工作台 → 請假審核 → 線上申辦審核 → 常用服務 → 把官網帶著走
+           學生／家長：今天的重點 → 把官網帶著走
+           老師／行政：今日工作台 → 請假審核 → 線上申辦審核 → 把官網帶著走
            其餘區塊在各自的功能頁看，到期提醒在右上角通知中心 */
         #tab-home.simple-home:not(.hidden) {
             display: flex;
@@ -572,7 +572,6 @@
         #tab-home.simple-home > #homeDashboard { order: 2; }
         #tab-home.simple-home > #homeLeaveReview { order: 3; }
         #tab-home.simple-home > #homeAppReview { order: 4; }
-        #tab-home.simple-home > #homeServices { order: 5; }
         #tab-home.simple-home > .campus-access { order: 6; }
         #tab-home.simple-home > .portal-welcome,
         #tab-home.simple-home > #heroSection,
@@ -719,7 +718,14 @@
         <!-- ======================================================== -->
         <!-- 全部功能：依身分列出全部功能 (campus-shell.js 的 renderAllServices) -->
         <div id="tab-allservices" class="tab-content hidden space-y-4">
-            <h2 class="ukn-title text-xl font-bold text-slate-900">全部功能</h2>
+            <div class="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                    <h2 class="ukn-title text-xl font-bold text-slate-900">全部功能</h2>
+                    <p class="text-xs text-slate-600 mt-1">按功能旁的 ☆ 加進上方「常用功能」，存在帳號裡，下次登入還在。</p>
+                </div>
+                <button type="button" data-line-bind onclick="openLineBindModal()"
+                    class="hidden rounded border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-ukn-700 hover:border-ukn-300 hover:bg-ukn-50">🔗 綁定 LINE，在 LINE 使用我的常用功能</button>
+            </div>
             <div id="allServicesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start"></div>
         </div>
 
@@ -972,25 +978,7 @@
                 </div>
             </section>
 
-            <!-- 常用服務 (可置頂) -->
-            <section id="homeServices" class="bg-white rounded border border-slate-200 p-5 sm:p-6 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-                    <div>
-                        <h2 class="ukn-title text-lg sm:text-xl font-bold text-slate-900">常用服務</h2>
-                    </div>
-                    <button type="button" onclick="toggleAllServices()" id="toggleServicesBtn"
-                        class="text-xs text-ukn-700 font-semibold hover:underline self-start sm:self-auto">顯示全部服務
-                        ▾</button>
-                </div>
-                <!-- 「常用服務捷徑」(系統依身分挑的) 已拿掉：常用的由使用者自己按 ☆ 放到「我的置頂」 -->
-                <div>
-                    <div class="text-[11px] font-bold text-accent-500 tracking-wider mb-2">★ 我的置頂</div>
-                    <div id="pinnedServices" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5"></div>
-                    <button type="button" id="lineBindBtn" onclick="openLineBindModal()"
-                        class="hidden mt-3 max-w-full rounded border border-slate-200 px-3 py-1.5 text-left text-xs font-semibold text-ukn-700 hover:border-ukn-300 hover:bg-ukn-50">🔗 綁定 LINE，在 LINE 使用我的常用功能</button>
-                </div>
-                <div id="allServicesWrap" class="hidden space-y-4 pt-3 border-t border-slate-100"></div>
-            </section>
+            <!-- 首頁「常用服務／我的置頂」已拿掉：上方「常用功能」選單就是同一份清單 (在「全部功能」按 ☆ 加入) -->
 
             <div id="homeNewsGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- 最新消息：校園公告 / 班級通知 -->
@@ -4777,7 +4765,7 @@
         // 分頁切換 switchTab()：見 campus-shell.js (同步網址 #hash、選單反白、分頁第一次打開時才載入資料)
     </script>
     <script src="/js/field-validate.js"></script>
-    <script src="/js/campus-shell.js?v=20261214-allname"></script>
+    <script src="/js/campus-shell.js?v=20261214-nohomesvc"></script>
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=53"></script>
     <script src="/js/campus-features.js?v=20261213-night4"></script>
@@ -4790,7 +4778,7 @@
     <script src="/js/forms-finder.js?v=20261212"></script>
     <script src="/js/meetings.js?v=20261029b"></script>
     <script src="/js/assistant.js?v=20261214-dates"></script>
-    <script src="/js/tour.js?v=20261214-allname"></script>
+    <script src="/js/tour.js?v=20261214-nohomesvc"></script>
     <script src="/js/issue-report.js?v=20261212"></script>
     <script src="/js/week-schedule.js?v=20261213-sat"></script>
     <script src="/js/anniversary.js"></script>

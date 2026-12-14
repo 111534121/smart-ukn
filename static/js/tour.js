@@ -8,15 +8,15 @@
 const TOUR_STEPS = [
     { title: '歡迎來到康寧大學服務系統 👋', text: '花 30 秒帶你認識常用功能。隨時可以按「跳過導覽」，之後也能從上方的「🧭 導覽」重新觀看。' },
     { title: '這個網站可以做什麼', text: () => tourFeatureLines() },
-    { target: ['#megaNav', '#mobileMenuBtn'], title: '功能選單', text: '上方有「首頁」「智慧搜尋」「常用功能」；所有功能都在右上角的「全部功能」，在想要的功能旁邊按 ☆ 就會放進「常用功能」。手機版在右上角 ☰ 裡。' },
-    { target: ['#pinnedServices'], title: '常用服務可以置頂', text: '點功能右上角的 ☆ 就能把它釘在最前面，下次打開首頁直接點。' },
+    { target: ['#megaNav', '#mobileMenuBtn'], title: '功能選單', text: '上方有「首頁」「智慧搜尋」「常用功能」三個入口；網站的所有功能都在右上角「☰ 全部功能」，依學習、校務、校園生活、社群分類。手機版都在右上角 ☰ 裡。' },
+    { target: ['#megaNav [data-favs]', '#mobileMenuBtn'], title: '常用功能', text: '到右上角「全部功能」，在常用的功能旁邊按 ☆，它就會出現在上方「常用功能」選單裡；再按一次 ★ 就移除。清單存在帳號裡，換電腦登入也還在，綁定 LINE 後在 LINE 也能用同一份。' },
     { target: ['#homeSearch', '#megaNav [data-tab="tab-assistant"]'], title: '智慧搜尋', text: '首頁最上面就能搜尋。直接用一句話問，例如「生病不能來上課怎麼辦」，就會找出要辦的申請流程、步驟與要帶的文件；也可以展開「瀏覽全部規章與申辦流程」直接逛，不用先打字。' },
     { target: ['#homeDashboard', '#loginLink'], title: () => isTourLoggedIn() ? '你今天的重點' : '登入看個人化資訊',
       text: () => isTourLoggedIn()
           ? '今天的課、待繳作業、未讀公告、請假與缺曠都在這裡；「學習」選單裡還有重補修推薦和畢業門檻。'
           : '用學號登入後，可以看到自己的課表、成績預警、請假進度，還能線上申請、上傳證照。' },
     { target: ['#annivBar'], title: '校慶跑馬燈', text: '校慶期間最上方會出現跑馬燈，可以切換中文 / English / 日本語，也能留下匿名祝福。' },
-    { target: ['#tourReplayBtn', '#mobileMenuBtn', '#siteNameText'], title: '導覽結束 🎉', text: () => isTourLoggedIn() ? '想再看一次，點上方的「導覽」（手機在右上角 ☰ 選單裡）就可以了；有問題也可以到「校務 → 智慧搜尋」用自己的話問。' : '有問題時，可以到「校務 → 智慧搜尋」用自己的話問。' },
+    { target: ['#tourReplayBtn', '#mobileMenuBtn', '#siteNameText'], title: '導覽結束 🎉', text: () => isTourLoggedIn() ? '想再看一次，點上方的「導覽」（手機在右上角 ☰ 選單裡）就可以了；有問題可以直接在首頁最上面的搜尋框，或上方「智慧搜尋」用自己的話問。' : '有問題時，可以在首頁最上面的搜尋框，或上方「智慧搜尋」用自己的話問。' },
 ];
 
 window.siteTourActive = false;
