@@ -20,6 +20,7 @@ import calendar
 import hashlib
 import json
 import os
+import re
 import uuid
 from datetime import datetime
 from types import SimpleNamespace
@@ -968,6 +969,26 @@ def submit_low_income_application():
         return _error(f"上傳檔案合計超過 {UPLOAD_MAX_TOTAL_MB} MB，請壓縮後再上傳")
 
     # 證明書、戶籍謄本都有個資：原件加密，自動遮蔽 (審核流程一律看遮蔽版，要看原件得填原因＋驗證碼)
+    msg, saved = _save_secure(checked, student_id)
+    if msg:
+        return _error(msg)
+    fields["_files"] = saved
+
+    stages = stages_for(tpl)
+    business_name = f"低收入戶學雜費減免申請（{fields.get('semester', '')}）".strip()
+    app_id = insert_application(student_id, item_id, LOW_INCOME_FORM_CODE, business_name, fields, stages)
+    _attach_secure(saved, app_id)
+    _drop_draft(student_id, item_id)
+    app = get_application(app_id)
+    return jsonify({
+        "status": "success",
+        "message": f"低收入戶線上申請已送出（編號 #{app_id}），下一關：{stages[1]['name']}",
+        "data": describe(app, deps.load_student(student_id)),
+    }), 201
+
+
+def _save_secure(checked, student_id):
+    """[(格, 標籤, 檔名, 副檔名, 內容)] → secure_docs 文件 (原件加密＋自動遮蔽)；任一份失敗就全部刪掉。回傳 (錯誤訊息, 檔案清單)"""
     import secure_docs
     saved = []
     for slot, label, name, ext, data in checked:
@@ -976,21 +997,150 @@ def submit_low_income_application():
         except secure_docs.DocError as e:
             for f in saved:
                 secure_docs.delete_doc(f["secure_doc"])
-            return _error(str(e))
+            return str(e), None
         saved.append({"name": doc["name"], "size": doc["size"], "sha256": doc["sha256"], "slot": slot, "label": label,
                       "secure_doc": doc["id"]})
-    fields["_files"] = saved
+    return None, saved
 
-    stages = stages_for(tpl)
-    business_name = f"低收入戶學雜費減免申請（{fields.get('semester', '')}）".strip()
-    app_id = insert_application(student_id, item_id, LOW_INCOME_FORM_CODE, business_name, fields, stages)
+
+def _attach_secure(saved, app_id):
+    import secure_docs
     for f in saved:
         secure_docs.attach(f["secure_doc"], session.get("username", ""), "application", app_id)
-    _drop_draft(student_id, item_id)
+
+
+# ---------- 就學貸款申請 (對保單、撥款通知書線上繳交；比照低收入戶線上申請) ----------
+
+STUDENT_LOAN_FORM_CODE = "student_loan_form"
+STUDENT_LOAN_ITEM_ID = 9002  # 申辦清單沒有這一項時用的編號 (online_applications.item_id 沒有外鍵；用表單代碼分辨)
+LOAN_SEMESTERS = ("115 學年度第 1 學期", "115 學年度第 2 學期", "116 學年度第 1 學期")
+LOAN_BANKS = ("臺灣銀行", "高雄銀行", "臺北富邦銀行")
+LOAN_ITEMS = ("學雜費", "住宿費", "書籍費", "生活費", "實習費", "電腦及網路使用費", "學生團體保險費", "海外研修費")
+LOAN_INCOME_LEVELS = ("120 萬元以下（全額補貼利息）", "120～148 萬元（半額補貼利息）", "超過 148 萬元，家中 2 位以上子女就讀高中以上（不補貼利息）")
+LOAN_RELATIONS = ("父親", "母親", "監護人", "配偶", "其他法定代理人")
+LOAN_AMOUNT_MIN, LOAN_AMOUNT_MAX = 1000, 300000
+PHONE_RE = re.compile(r"0\d{1,3}-?\d{3,4}-?\d{3,4}")
+
+
+def _student_loan_item_id():
+    for c in deps.load_checklists():
+        if form_code_from_url(c.get("form_download_url")) == STUDENT_LOAN_FORM_CODE:
+            return int(c["item_id"])
+    return STUDENT_LOAN_ITEM_ID
+
+
+@bp.route("/api/applications/student-loan/config", methods=["GET"])
+def student_loan_config():
+    tpl = FORMS[STUDENT_LOAN_FORM_CODE]
+    role = session.get("role")
+    student_id = session.get("student_id")
+    student = deps.load_student(student_id) if (role in ("學生", "家長") and student_id) else None
+    mine = [describe(a, student) for a in load_applications([student_id]) if a.get("form_code") == STUDENT_LOAN_FORM_CODE] \
+        if role in ("學生", "家長") and student_id else []
+    return jsonify({
+        "status": "success", "form_code": STUDENT_LOAN_FORM_CODE, "title": tpl["title"], "office": tpl["office"],
+        "intro": tpl["intro"], "stages": stages_for(tpl), "attachments": tpl["attachments"], "notes": tpl["notes"],
+        "official_url": "https://ukn05.ukn.edu.tw/p/412-1003-858.php?Lang=zh-tw",
+        "printable_form_url": f"/forms/{STUDENT_LOAN_FORM_CODE}",
+        "options": {"semesters": LOAN_SEMESTERS, "banks": LOAN_BANKS, "items": LOAN_ITEMS, "income_levels": LOAN_INCOME_LEVELS,
+                    "relations": LOAN_RELATIONS, "amount_min": LOAN_AMOUNT_MIN, "amount_max": LOAN_AMOUNT_MAX},
+        "student": {k: (student or {}).get(k, "") for k in ("student_id", "full_name", "class_name", "dept_name")} if student else None,
+        "can_apply": role == "學生" and bool(student_id),
+        "requires_login": "username" not in session or role not in ("學生", "家長"),
+        "applications": mine,
+    }), 200
+
+
+def _loan_fields(raw):
+    """就學貸款表單欄位防呆：選項要在清單裡、金額是整數且在範圍內、電話格式。回傳 (錯誤訊息, 欄位)"""
+    def val(k):
+        v = raw.get(k)
+        return re.sub(r"\s+", " ", str(v)).strip() if v is not None else ""
+    f = {k: val(k) for k in ("semester", "loan_bank", "income_level", "guardian_name", "guardian_relation", "phone",
+                             "guardian_phone", "note")}
+    if f["semester"] not in LOAN_SEMESTERS:
+        return "請選擇申請學年度 / 學期", None
+    if f["loan_bank"] not in LOAN_BANKS:
+        return "請選擇承貸銀行（臺灣銀行、高雄銀行、臺北富邦銀行）", None
+    amount = val("loan_amount").replace(",", "").replace("，", "")
+    if not amount.isdigit():
+        return "貸款金額請填整數數字，例如 45000", None
+    if not LOAN_AMOUNT_MIN <= int(amount) <= LOAN_AMOUNT_MAX:
+        return f"貸款金額要在 {LOAN_AMOUNT_MIN:,}～{LOAN_AMOUNT_MAX:,} 元之間，請和對保單核對", None
+    f["loan_amount"] = str(int(amount))
+    items = raw.getlist("loan_items") if hasattr(raw, "getlist") else raw.get("loan_items") or []
+    items = [items] if isinstance(items, str) else items
+    items = [str(i).strip() for i in items if str(i).strip()]
+    if not items:
+        return "請至少勾選一個貸款項目", None
+    if any(i not in LOAN_ITEMS for i in items) or len(set(items)) != len(items):
+        return "貸款項目有不在清單裡的選項", None
+    f["loan_items"] = "、".join(items)
+    if f["income_level"] not in LOAN_INCOME_LEVELS:
+        return "請選擇家庭年所得級距", None
+    if not 2 <= len(f["guardian_name"]) <= 30:
+        return "請填連帶保證人 / 家長姓名（2～30 字）", None
+    if f["guardian_relation"] not in LOAN_RELATIONS:
+        return "請選擇與申請人關係", None
+    for key, label in (("phone", "學生聯絡電話"), ("guardian_phone", "家長聯絡電話")):
+        if not PHONE_RE.fullmatch(f[key]):
+            return f"{label}格式不對，例如 0912-345-678", None
+    if len(f["note"]) > FIELD_MAX:
+        return f"補充說明最多 {FIELD_MAX} 字", None
+    if not f["note"]:
+        f.pop("note")
+    if str(raw.get("data_confirm") or "") not in ("1", "on", "true", "已確認"):
+        return "請勾選「對保單金額、項目與本表相同」切結", None
+    f["data_confirm"] = "已確認對保單金額、項目與本表相同"
+    return None, f
+
+
+@bp.route("/api/applications/student-loan", methods=["POST"])
+def submit_student_loan_application():
+    """就學貸款申請：表單欄位＋對保單、撥款通知書上傳 (走證件遮蔽)，寫入 online_applications，跟其他線上申請一樣逐關審核"""
+    if "username" not in session:
+        return _error("請先登入學生帳號", 401)
+    if session.get("role") != "學生" or not session.get("student_id"):
+        return _error("就學貸款申請僅限學生本人送出", 403)
+    student_id = session["student_id"]
+    if any(a.get("form_code") == STUDENT_LOAN_FORM_CODE and a["status"] == STATUS_RUNNING for a in load_applications([student_id])):
+        return _error("你已有一張審核中的就學貸款申請，請等審核結果，或先撤回再重送", 409)
+    msg, fields = _loan_fields(request.form)
+    if msg:
+        return _error(msg)
+    contract = [f for f in request.files.getlist("loan_contract") if f and f.filename]
+    notice = [f for f in request.files.getlist("disbursement_notice") if f and f.filename]
+    extra = [f for f in request.files.getlist("extra_files") if f and f.filename]
+    if not contract:
+        return _error("請上傳「就學貸款對保單（學校存執聯）」（PDF 或照片）")
+    if not notice:
+        return _error("請上傳「撥款通知書」（PDF 或照片）")
+    if len(contract) > 2 or len(notice) > 2 or len(extra) > 2:
+        return _error("每一格最多上傳 2 個檔案")
+    jobs = ([("attachment", "就學貸款對保單", f) for f in contract] + [("attachment", "撥款通知書", f) for f in notice]
+            + [("attachment", "補充佐證", f) for f in extra])
+    checked = []
+    for slot, label, f in jobs:
+        err, item = _check_one_file(f, slot)
+        if err:
+            return _error(err)
+        checked.append((slot, label, *item))
+    if sum(len(c[-1]) for c in checked) > UPLOAD_MAX_TOTAL_MB * 1024 * 1024:
+        return _error(f"上傳檔案合計超過 {UPLOAD_MAX_TOTAL_MB} MB，請壓縮後再上傳")
+    # 對保單、撥款通知書有身分證字號、地址、帳號：原件加密＋自動遮蔽，審核看遮蔽版，看原件要填原因＋驗證碼＋浮水印
+    err, saved = _save_secure(checked, student_id)
+    if err:
+        return _error(err)
+    fields["_files"] = saved
+    tpl = FORMS[STUDENT_LOAN_FORM_CODE]
+    stages = stages_for(tpl)
+    item_id = _student_loan_item_id()
+    app_id = insert_application(student_id, item_id, STUDENT_LOAN_FORM_CODE, f"就學貸款申請（{fields['semester']}）", fields, stages)
+    _attach_secure(saved, app_id)
     app = get_application(app_id)
     return jsonify({
         "status": "success",
-        "message": f"低收入戶線上申請已送出（編號 #{app_id}），下一關：{stages[1]['name']}",
+        "message": f"就學貸款申請已送出（編號 #{app_id}），下一關：{stages[1]['name']}",
         "data": describe(app, deps.load_student(student_id)),
     }), 201
 

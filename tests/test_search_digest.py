@@ -28,7 +28,7 @@ def test_tuition_topic_has_two_kinds(client, q):
     d = ask(client, q)["digest"]
     assert d["topic"] == "tuition"
     names = [g["name"] for g in d["groups"]]
-    assert sorted(names[:2]) == ["① 就學貸款", "② 身分別學雜費減免"]  # 指名身分時 ② 排前面 (見下面的測試)
+    assert "① 就學貸款" in names and "② 身分別學雜費減免" in names  # 指名身分時 ② 排前面 (見下面的測試)
     titles = " ".join(i["title"] for g in d["groups"] if g["name"].startswith("②") for i in g["items"])
     for identity in ("低收入戶", "中低收入戶", "身心障礙"):
         assert identity in titles
@@ -117,3 +117,24 @@ def test_pay_tuition_adds_cashier_group(client):
     assert groups[-1]["name"] == "③ 繳學費"
     assert any("出納組" in i["title"] for i in groups[-1]["items"])
     assert all(g["name"] != "③ 繳學費" for g in ask(client, "減免")["digest"]["groups"])
+
+
+@pytest.mark.parametrize("q", ["低收入戶", "中低收入戶", "低收"])
+def test_low_income_lists_aid_but_marks_not_waiver(client, q):
+    """低收入戶、中低收入戶：身分別減免後面接「也可以申請的助學金」，標明是助學金、不是減免"""
+    groups = ask(client, q)["digest"]["groups"]
+    names = [g["name"] for g in groups]
+    i = next(k for k, n in enumerate(names) if n.startswith("②"))
+    aid = groups[i + 1]
+    assert "助學金" in aid["name"] and "不是減免" in aid["name"]
+    assert aid["items"][0]["title"] == "學產基金低收入戶助學金"
+
+
+def test_aid_group_only_for_low_income(client):
+    for q in ("身障", "減免", "就學貸款"):
+        assert all("不是減免" not in g["name"] for g in ask(client, q)["digest"]["groups"])
+
+
+def test_loan_digest_links_online_application(client):
+    items = ask(client, "就學貸款")["digest"]["groups"][0]["items"]
+    assert items[0]["url"] == "/#student-loan" and items[0]["kind"] == "本站"

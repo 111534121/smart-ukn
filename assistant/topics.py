@@ -90,11 +90,30 @@ def _tuition(rules, contacts):
     reduce = kb_items(rules, r"減免", exclude_re=r"獎學金", limit=4)
     return [
         {"name": "① 就學貸款", "desc": "自己向銀行貸款繳學費，畢業後再分期還；學校負責收件與對保文件",
-         "items": loan + [{**office_item("學務處課外活動組", contacts), "words": LOAN_WORDS}]},
+         "items": [{**site("就學貸款線上申請", "對保後上傳對保單、撥款通知書 (自動遮蔽個資)，線上追蹤審核", "/#student-loan"),
+                    "words": LOAN_WORDS}]
+                  + loan + [{**office_item("學務處課外活動組", contacts), "words": LOAN_WORDS}]},
         {"name": "② 身分別學雜費減免", "desc": "符合身分由政府補助學雜費，不用還；每學期開學前後收件",
          "items": [{"title": t, "desc": d, "url": u or TUITION_OFFICIAL, "kind": "本站" if u else "官網", "words": w}
                    for t, d, u, w in TUITION_IDENTITIES] + reduce},
     ]
+
+
+# 低收入戶、中低收入戶除了減免，還可以另外申請的助學金 (12/14：相關的都要列在底下，但要標明是助學金、不是減免)
+LOW_INCOME_AID = [
+    ("學產基金低收入戶助學金", "限低收入戶學生；教育部學產基金另外發給的助學金，資格與能否和減免併領以學務處公告為準",
+     "https://ukn05.ukn.edu.tw/p/412-1003-4779.php?Lang=zh-tw"),
+    ("大專校院弱勢學生助學計畫", "依家庭年所得與存款核發；跟學雜費減免只能擇一申請",
+     "https://ukn05.ukn.edu.tw/p/412-1003-1094.php?Lang=zh-tw"),
+    ("弱勢生活助學金", "依家庭經濟狀況申請，部分要搭配生活學習時數；每學年開學一個月內申請",
+     "https://ukn05.ukn.edu.tw/p/412-1003-4577.php?Lang=zh-tw"),
+]
+
+
+def _low_income_aid():
+    return {"name": "也可以申請的助學金（這是助學金，不是減免）",
+            "desc": "減免是少繳學雜費；助學金是另外發給你的錢，要另外申請",
+            "items": [{"title": t, "desc": d, "url": u, "kind": "官網"} for t, d, u in LOW_INCOME_AID]}
 
 
 def _tuition_pay(rules, contacts):
@@ -228,6 +247,9 @@ def build_digest(question, rules_all, contacts, flows=(), rules=(), office_names
         for g in groups:
             for it in g["items"]:
                 it.pop("words", None)
+        if topic["key"] == "tuition" and "低收" in q:  # 低收入戶、中低收入戶：身分別減免那組後面接助學金
+            at = next((i + 1 for i, g in enumerate(groups) if g["name"].startswith("②")), len(groups))
+            groups.insert(at, _low_income_aid())
         if groups:
             return {"topic": topic["key"], "title": topic["title"], "note": topic["note"], "groups": groups,
                     "hide_features": list(topic.get("hide_features") or ()),
