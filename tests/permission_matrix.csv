@@ -432,3 +432,5 @@ GET,/api/secure-docs/<doc_id>/original/<int:page>,/api/secure-docs/nope/original
 GET,/api/secure-docs/access-log/mine,/api/secure-docs/access-log/mine,,誰看過我的原件,401,OK,OK,OK,OK,OK,OK,只列自己上傳的文件
 GET,/api/admin/secure-docs/access-log,/api/admin/secure-docs/access-log,,原件查看紀錄 (全部),401,403,403,403,403,403,OK,行政人員、管理員
 POST,/api/scholarships/<int:sch_id>/draft/secure-docs,/api/scholarships/10/draft/secure-docs,{},把遮蔽好的證件放進獎學金暫存,401,403,OK,403,403,403,403,只有學生本人
+GET,/api/applications/low-income/config,/api/applications/low-income/config,,低收入戶減免申請設定與我的申請,OK,OK,OK,OK,OK,OK,OK,未登入只回表單設定；學生、家長才附自己的申請
+POST,/api/applications/low-income,/api/applications/low-income,{},送出低收入戶減免申請,401,403,OK,403,403,403,403,只有學生本人；證明文件自動遮蔽、原件加密

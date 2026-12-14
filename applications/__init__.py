@@ -366,8 +366,15 @@ def describe(app, student=None):
               "slot": f.get("slot"), "label": f.get("label") or UPLOAD_SLOTS.get(f.get("slot"), {}).get("label", "檔案"),
               **_secure_flags(f)}
              for i, f in enumerate(app["fields"].get("_files") or [])]
+    tpl_for_labels = FORMS.get(app.get("form_code") or "") or {}
+    field_labels = {f["key"]: f["label"] for f in COMMON_FIELDS}
+    for f in tpl_for_labels.get("fields") or []:
+        field_labels[f["key"]] = f["label"]
+    field_labels.setdefault("title", "申請表名稱")
+    field_labels.setdefault("reason", "申請事項說明")
     return {
         **app, "fields": {k: v for k, v in app["fields"].items() if not k.startswith("_")}, "files": files,
+        "field_labels": field_labels,
         "is_upload": app.get("form_code") == UPLOAD_FORM_CODE,
         "route_keys": [s.get("key") for s in stages[1:-1]],
         "steps": steps, "summary": summary, "stamp_count": len(stamps),
@@ -802,6 +809,133 @@ def _viewer_for(app_id):
     if not app:
         return False
     return can_view(app, (deps.load_student(app["student_id"]) or {}).get("class_name"))
+
+
+LOW_INCOME_FORM_CODE = "low_income_waiver_form"
+LOW_INCOME_ITEM_ID = 6
+
+
+def _low_income_item_id():
+    for c in deps.load_checklists():
+        if form_code_from_url(c.get("form_download_url")) == LOW_INCOME_FORM_CODE:
+            return int(c["item_id"])
+    return LOW_INCOME_ITEM_ID
+
+
+@bp.route("/api/applications/low-income/config", methods=["GET"])
+def low_income_config():
+    tpl = FORMS[LOW_INCOME_FORM_CODE]
+    item_id = _low_income_item_id()
+    role = session.get("role")
+    student_id = session.get("student_id")
+    student = deps.load_student(student_id) if (role in ("學生", "家長") and student_id) else None
+    mine = []
+    if role in ("學生", "家長") and student_id:
+        mine = [describe(a, student) for a in load_applications([student_id])
+                if a.get("form_code") == LOW_INCOME_FORM_CODE or a.get("item_id") == item_id]
+    return jsonify({
+        "status": "success",
+        "item_id": item_id,
+        "form_code": LOW_INCOME_FORM_CODE,
+        "title": tpl["title"],
+        "office": tpl["office"],
+        "intro": tpl["intro"],
+        "stages": stages_for(tpl),
+        "attachments": tpl["attachments"],
+        "notes": tpl["notes"],
+        "official_url": "https://www.ukn.edu.tw/?Lang=zh-tw",
+        "printable_form_url": f"/forms/{LOW_INCOME_FORM_CODE}",
+        "student": {
+            "student_id": (student or {}).get("student_id", ""),
+            "full_name": (student or {}).get("full_name", ""),
+            "class_name": (student or {}).get("class_name", ""),
+            "dept_name": (student or {}).get("dept_name", ""),
+        } if student else None,
+        "can_apply": role == "學生" and bool(student_id),
+        "requires_login": "username" not in session or role not in ("學生", "家長"),
+        "applications": mine,
+    }), 200
+
+
+@bp.route("/api/applications/low-income", methods=["POST"])
+def submit_low_income_application():
+    """低收入戶學雜費減免暨免住宿線上申請：結構化表單欄位＋佐證證明上傳，寫入 student_applications 與老師/行政後台即時連動"""
+    if "username" not in session:
+        return _error("請先登入學生帳號", 401)
+    if session.get("role") != "學生" or not session.get("student_id"):
+        return _error("低收入戶線上申請僅限學生本人送出", 403)
+    student_id = session["student_id"]
+    item_id = _low_income_item_id()
+    tpl = FORMS[LOW_INCOME_FORM_CODE]
+
+    if any((a.get("form_code") == LOW_INCOME_FORM_CODE or a.get("item_id") == item_id) and a["status"] == STATUS_RUNNING
+           for a in load_applications([student_id])):
+        return _error("你已有一張審核中的低收入戶減免申請，請等待審核結果或先撤回後再重送", 409)
+
+    raw = request.form if request.form else (request.get_json(silent=True) or {})
+    fields, missing = {}, []
+    for f in [c for c in COMMON_FIELDS if not c.get("auto")] + tpl["fields"]:
+        value = str(raw.get(f["key"]) or "").strip()
+        if len(value) > FIELD_MAX:
+            return _error(f"「{f['label']}」最多 {FIELD_MAX} 字")
+        if not value and not f.get("optional"):
+            missing.append(f["label"])
+        if value:
+            fields[f["key"]] = value
+    if missing:
+        return _error(f"請先填寫必填欄位：{'、'.join(missing)}")
+
+    # 佐證文件上傳（低收入戶證明書、三個月內戶籍謄本／戶口名簿為必附；免住宿切結書／其他附件選附）
+    cert_files = [f for f in request.files.getlist("low_income_cert") if f and f.filename]
+    household_files = [f for f in request.files.getlist("household_doc") if f and f.filename]
+    dorm_files = [f for f in request.files.getlist("dorm_waiver_doc") if f and f.filename]
+    extra_files = [f for f in request.files.getlist("extra_files") if f and f.filename]
+    if not cert_files:
+        return _error("請上傳有效期限內之「低收入戶證明書」（PDF 或照片）")
+    if not household_files:
+        return _error("請上傳三個月內之「新式戶口名簿或全戶戶籍謄本」（PDF 或照片）")
+
+    jobs = (
+        [("attachment", "低收入戶證明書", f) for f in cert_files[:2]] +
+        [("attachment", "戶口名簿／戶籍謄本", f) for f in household_files[:2]] +
+        [("attachment", "免住宿切結書", f) for f in dorm_files[:2]] +
+        [("attachment", "補充佐證", f) for f in extra_files[:3]]
+    )
+    checked = []
+    for slot, label, f in jobs:
+        msg, item = _check_one_file(f, slot)
+        if msg:
+            return _error(msg)
+        checked.append((slot, label, *item))
+    if sum(len(c[-1]) for c in checked) > UPLOAD_MAX_TOTAL_MB * 1024 * 1024:
+        return _error(f"上傳檔案合計超過 {UPLOAD_MAX_TOTAL_MB} MB，請壓縮後再上傳")
+
+    # 證明書、戶籍謄本都有個資：原件加密，自動遮蔽 (審核流程一律看遮蔽版，要看原件得填原因＋驗證碼)
+    import secure_docs
+    saved = []
+    for slot, label, name, ext, data in checked:
+        try:
+            doc = secure_docs.create_doc(session.get("username", ""), student_id, name, data, "application", confirm=True)
+        except secure_docs.DocError as e:
+            for f in saved:
+                secure_docs.delete_doc(f["secure_doc"])
+            return _error(str(e))
+        saved.append({"name": doc["name"], "size": doc["size"], "sha256": doc["sha256"], "slot": slot, "label": label,
+                      "secure_doc": doc["id"]})
+    fields["_files"] = saved
+
+    stages = stages_for(tpl)
+    business_name = f"低收入戶學雜費減免申請（{fields.get('semester', '')}）".strip()
+    app_id = insert_application(student_id, item_id, LOW_INCOME_FORM_CODE, business_name, fields, stages)
+    for f in saved:
+        secure_docs.attach(f["secure_doc"], session.get("username", ""), "application", app_id)
+    _drop_draft(student_id, item_id)
+    app = get_application(app_id)
+    return jsonify({
+        "status": "success",
+        "message": f"低收入戶線上申請已送出（編號 #{app_id}），下一關：{stages[1]['name']}",
+        "data": describe(app, deps.load_student(student_id)),
+    }), 201
 
 
 @bp.route("/api/applications/<int:app_id>/files/<int:index>", methods=["GET"])

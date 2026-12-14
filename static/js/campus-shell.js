@@ -21,6 +21,7 @@ const FEATURES = [
     { key: 'checklist', tab: 'tab-checklist', name: '行政申請流程', icon: '📝', group: '校務', desc: '要準備什麼、去哪裡辦', staff: false },
     { key: 'calendar', tab: 'tab-calendar', name: '行事曆', icon: '📅', group: '校務', desc: '假日、申辦期限與我的行程' },
     { key: 'scholarship', tab: 'tab-scholarship', name: '獎助學金檢核', icon: '💰', group: '校務', desc: '勾選看看自己符不符合', staff: false },
+    { key: 'low-income', tab: 'tab-lowincome', name: '低收入戶線上申請', icon: '🪪', group: '校務', desc: '學雜費減免暨免住宿線上填報、上傳證明與即時簽核追蹤', staff: false },
     { key: 'services', tab: 'tab-services', name: '宿舍與總務申請', icon: '🏢', group: '校務', desc: '床位申請進度、報帳檢查', staff: { name: '宿舍申請審核', desc: '床位申請審核與進度', roles: ['行政人員', '教職員', '管理員'] } },
     { key: 'reports', tab: 'tab-reports', name: '報表與文件下載', icon: '📄', group: '校務', desc: '公告、表單、活動資料下載' },
     { key: 'rent', tab: 'tab-rent', name: '教室與櫃子租借', icon: '🔑', group: '校園生活', desc: '線上看空教室、點格子租櫃子', staff: { name: '教室借用', desc: '線上看空教室、借教室' } },
@@ -66,7 +67,7 @@ const FEATURE_SUBGROUPS = {
     'my-schedule': '課表與導師班', 'my-class': '課表與導師班', 'class-attendance': '導師班', 'counseling': '導師班',
     course: '修課與畢業', 'course-plan': '修課與畢業', graduation: '修課與畢業', retake: '修課與畢業', warning: '修課與畢業',
     certs: '成果與操行', conduct: '成果與操行', notices: '通知',
-    assistant: '找資料、辦申請', checklist: '找資料、辦申請', scholarship: '找資料、辦申請', services: '找資料、辦申請',
+    assistant: '找資料、辦申請', checklist: '找資料、辦申請', scholarship: '找資料、辦申請', 'low-income': '找資料、辦申請', services: '找資料、辦申請',
     calendar: '日程與文件', reports: '日程與文件',
     rent: '空間與地圖', map: '空間與地圖', events: '活動與生活', traffic: '活動與生活', links: '活動與生活',
     meetings: '通知與會議',
@@ -418,7 +419,7 @@ function switchTab(tabId, { updateHash = true, skipScroll = false } = {}) {
         history.replaceState(null, '', f ? `#${f.key}` : location.pathname);
     }
     document.title = `校園智慧官網｜${featureByTab(tabId)?.name || (tabId === 'tab-allservices' ? '全部功能' : '首頁')} - 康寧大學 ${typeof siteName === 'function' ? siteName() : '學生學習與校務服務系統'}`;
-    if (tabLoaders[tabId] && (!loadedTabs.has(tabId) || ['tab-home', 'tab-counseling', 'tab-notices', 'tab-classattend', 'tab-meetings'].includes(tabId))) {
+    if (tabLoaders[tabId] && (!loadedTabs.has(tabId) || ['tab-home', 'tab-counseling', 'tab-notices', 'tab-classattend', 'tab-meetings', 'tab-lowincome'].includes(tabId))) {
         loadedTabs.add(tabId);
         Promise.resolve(tabLoaders[tabId]()).catch(err => console.error(err));
     }

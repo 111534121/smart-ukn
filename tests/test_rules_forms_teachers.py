@@ -22,7 +22,7 @@ def test_rules_have_official_sources_and_unique_terms():
 
 def test_forms_list_and_search_without_login(client):
     data = client.get("/api/campus/forms").get_json()
-    assert data["logged_in"] is False and len(data["data"]) == 5
+    assert data["logged_in"] is False and len(data["data"]) == 6  # 23-1214-1 加了低收入戶減免申請書
     assert not any(f["is_favorite"] for f in data["data"])
     titles = lambda q: [f["title"] for f in client.get("/api/campus/forms", query_string={"q": q}).get_json()["data"]]
     assert titles("請假") == ["學生請假單"]  # 兩個字要完全符合，不會因為「申請」的請字誤中停修

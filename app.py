@@ -676,6 +676,28 @@ DEMO_CHECKLISTS = [
         "deadline_week_info": "每學期第 1-5 週",
         "related_kb_id": 5,
         "audience": "學生"
+    },
+    {
+        "item_id": 6,
+        "category_id": 2,
+        "category_name": "課外活動組",
+        "business_name": "低收入戶學雜費減免暨免住宿申請",
+        "steps_json": [
+            "線上填寫低收入戶學雜費減免申請書暨切結書",
+            "上傳有效期限內低收入戶證明書（含學生姓名與身分證字號）",
+            "上傳三個月內新式戶口名簿（含詳細記事）或全戶戶籍謄本",
+            "送出後依序由導師初審、學務處課外活動組審查及出納組換單",
+            "核准完成後下載蓋章申請表並更換減免後學雜費繳費單"
+        ],
+        "required_docs": "有效期限內低收入戶證明書、三個月內新式戶口名簿或全戶戶籍謄本、家長簽名切結書（有住宿需求者加附免住宿切結書）",
+        "office_hours": "週一至週五 08:30 - 17:00",
+        "office_location": "行政大樓 1 樓 學務處課外活動組",
+        "contact_phone": "02-2632-1181",
+        "form_download_url": "/forms/low_income_waiver_form",
+        "system_url": "https://www.ukn.edu.tw/?Lang=zh-tw",
+        "deadline_week_info": "每學期註冊繳費前（開學第一週補申請）",
+        "related_kb_id": None,
+        "audience": "學生"
     }
 ]
 
