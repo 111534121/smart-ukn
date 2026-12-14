@@ -408,3 +408,9 @@ GET,/api/applications/drafts,/api/applications/drafts,,我的申請暫存清單,
 GET,/api/applications/drafts/<int:item_id>,/api/applications/drafts/1,,讀取申請暫存,403,403,OK,403,403,403,403,僅學生本人
 PUT,/api/applications/drafts/<int:item_id>,/api/applications/drafts/1,,儲存申請暫存,403,403,OK,403,403,403,403,僅學生本人
 DELETE,/api/applications/drafts/<int:item_id>,/api/applications/drafts/1,,刪除申請暫存,403,403,OK,403,403,403,403,僅學生本人
+GET,/api/scholarships/drafts,/api/scholarships/drafts,,我的獎助學金申請暫存,OK,OK,OK,OK,OK,OK,OK,非學生回空清單
+PUT,/api/scholarships/<int:sch_id>/draft,/api/scholarships/10/draft,{},自動暫存獎助學金申請備註,401,403,OK,403,403,403,403,僅學生本人
+DELETE,/api/scholarships/<int:sch_id>/draft,/api/scholarships/10/draft,,清除獎助學金申請暫存,401,403,OK,403,403,403,403,僅學生本人
+POST,/api/scholarships/<int:sch_id>/draft/files,/api/scholarships/10/draft/files,{},暫存獎助學金證明文件,401,403,OK,403,403,403,403,僅學生本人
+GET,/api/scholarships/<int:sch_id>/draft/files/<int:index>,/api/scholarships/10/draft/files/0,,下載暫存的證明文件,401,403,OK,403,403,403,403,僅學生本人
+DELETE,/api/scholarships/<int:sch_id>/draft/files/<int:index>,/api/scholarships/10/draft/files/0,,移除暫存的證明文件,401,403,OK,403,403,403,403,僅學生本人

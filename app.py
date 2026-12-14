@@ -740,6 +740,8 @@ DEMO_GRADUATION_REQUIREMENTS = {
 # semester_week 以 115-1 開學日 9/14 為第 1 週推算
 _CLASS_SYSTEM_URL = "http://talk.ukn.edu.tw/class_redi/class.php"
 _ACADEMIC_SYSTEM_URL = "http://203.71.63.13/academic/"
+# 學務處就學貸款專區 (db_migrations/0013 也把資料庫那筆期限補上這個連結)
+STUDENT_LOAN_URL = "https://ukn05.ukn.edu.tw/p/412-1003-858.php?Lang=zh-tw"
 DEMO_DEADLINES = [
     {"deadline_id": 1, "title": "115-1 受理棄選（停修）", "category": "教務處課程與教學組", "semester_week": 10,
      "start_date": "2026-11-16", "end_date": "2026-12-04", "applies_to_role": "學生", "applies_to_dept": None,
@@ -779,7 +781,7 @@ DEMO_DEADLINES = [
      "description": "下學期開學週辦理；先修科目不及格需重修者請在這週選課。"},
     {"deadline_id": 10, "title": "就學貸款申請、學雜費減免收件截止", "category": "學生事務處", "semester_week": 1,
      "start_date": "2027-02-01", "end_date": "2027-02-23", "applies_to_role": "學生", "applies_to_dept": None,
-     "related_system_url": "", "status_badge": "依 115 學年度行事曆",
+     "related_system_url": STUDENT_LOAN_URL, "status_badge": "依 115 學年度行事曆",
      "description": "115-2 就學貸款與學雜費減免都在 2/23 截止。"},
     {"deadline_id": 11, "title": "大學部申請本學期提前畢業", "category": "教務處註冊組", "semester_week": 1,
      "start_date": "2027-02-22", "end_date": "2027-03-05", "applies_to_role": "學生", "applies_to_dept": None,
@@ -5323,7 +5325,19 @@ def load_rules_for_assistant():
     rules += [dict(r) for r in OFFICIAL_RULES if r["official_term"] not in terms]
     return rules + assistant_site_features.RULES
 
+def load_dates_for_assistant():
+    """智慧搜尋的「相關期限」：首頁的重要期限 + 全校校曆 (都是資料庫優先，離線用示範資料)"""
+    rows = fetch_db_rows("SELECT * FROM deadlines ORDER BY end_date ASC")
+    rows = DEMO_DEADLINES if rows is None else [normalize_deadline_row(r) for r in rows]
+    items = [{"title": r["title"], "start_date": r.get("start_date"), "end_date": r.get("end_date"),
+              "office": r.get("category") or "", "url": r.get("related_system_url") or ""}
+             for r in rows if _deadline_visible_to_role(r.get("applies_to_role"), session.get("role") or "學生")]
+    items += [{"title": e["event_name"], "start_date": e.get("start_date"), "end_date": e.get("end_date") or e.get("start_date"),
+               "office": "", "url": ""} for e in fetch_calendar_events()]
+    return [i for i in items if i["title"] and i["end_date"]]
+
 assistant.init_app(app, SimpleNamespace(
+    load_dates=load_dates_for_assistant,
     load_checklists=load_checklists,
     load_rules=load_rules_for_assistant,
     load_synonyms=load_synonyms_for_assistant,

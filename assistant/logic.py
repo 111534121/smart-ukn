@@ -19,7 +19,7 @@ INTENT_HINTS = {
     "證照": ["證照", "獎勵"], "比賽": ["競賽", "獎勵"], "得獎": ["競賽", "獎勵"], "獎金": ["獎勵"],
     # 「被當」是科目沒過：找重補修，不要用「不及格」(會配到「操行不及格自述書」)
     "被當": ["重補修", "重修", "學期成績不及格", "擋修"], "沒過": ["重補修", "重修"], "不及格": ["擋修"], "擋修": ["先修", "擋修"],
-    "停車證": ["停車", "停車線上申請"],
+    "停車證": ["停車", "停車線上申請"], "就貸": ["就學貸款"], "學貸": ["就學貸款"], "助學貸款": ["就學貸款"],
     # 校園全面禁菸：抽菸查《菸害防制辦法》，違規記大過 (學生獎懲規定、宿舍管理辦法)
     "抽菸": ["菸害防制辦法", "抽菸"], "吸菸": ["菸害防制辦法", "抽菸"], "電子菸": ["菸害防制辦法", "抽菸"], "香菸": ["菸害防制辦法", "抽菸"],
     # 學校宿舍的申請表叫「住宿申請單」；不加這個，「宿舍申請」第一筆會是護理科實習醫院的宿舍申請表
@@ -337,3 +337,59 @@ def local_answer(flows, rules, question=""):
     elif "請點下方" not in "".join(parts):  # 規章內容已經說了「請點下方「原文」」就不再重複
         parts.append("詳細內容請看下方。")
     return "".join(parts)
+
+
+# ---------- 相關期限：問到的事情在「重要期限」或校曆裡有還沒過的日期，就一起列出來 ----------
+# 例：「就學貸款」→ 115-2 就學貸款申請、學雜費減免收件 2/1～2/23；查到就知道什麼時候要辦，不用再去翻行事曆
+DATE_GENERIC = {"申請", "辦理", "截止", "收件", "行事曆", "期限", "日期", "時間", "學期", "開始", "結束", "規定", "辦法"}
+TOP_DATES = 3
+
+
+def date_keys(question, terms):
+    """拿來比對期限標題的詞：問題本身 (去掉「怎麼、申請…」) 與擴充後的正式名稱"""
+    q = normalize(fix_typos(question))
+    for w in FILLER:
+        q = q.replace(w, "")
+    keys = {q} | {normalize(t) for t in terms}
+    return {k for k in keys if len(k) >= 2 and k not in DATE_GENERIC}
+
+
+def match_dates(question, terms, items, today):
+    """items：[{title, start_date, end_date, ...}]，日期為 YYYY-MM-DD；回傳還沒結束、標題含關鍵字的，依截止日排序"""
+    keys = date_keys(question, terms)
+    if not keys:
+        return []
+    today_s = today.isoformat()
+    seen, found = set(), []
+    for it in items:
+        title = str(it.get("title") or "")
+        end = str(it.get("end_date") or it.get("start_date") or "")[:10]
+        if not title or not end or end < today_s or title in seen:
+            continue
+        t = normalize(title)
+        if any(k in t for k in keys):
+            seen.add(title)
+            found.append(it)
+    found.sort(key=lambda it: str(it.get("end_date") or it.get("start_date")))
+    return found[:TOP_DATES]
+
+
+def date_status(start, end, today):
+    """尚未開放 / 進行中 / 今天截止 (跟首頁「重要期限」同一套說法)"""
+    from datetime import date
+    s, e = date.fromisoformat(start[:10]), date.fromisoformat(end[:10])
+    if today < s:
+        return f"尚未開放，{(s - today).days} 天後開始"
+    left = (e - today).days
+    return "今天截止" if left == 0 else f"進行中，剩 {left} 天"
+
+
+def date_sentence(dates, today):
+    def md(d):
+        return f"{int(d[5:7])}/{int(d[8:10])}"
+    parts = []
+    for it in dates:
+        start, end = str(it.get("start_date") or it["end_date"])[:10], str(it["end_date"])[:10]
+        span = md(end) if start == end else f"{md(start)}～{md(end)}"
+        parts.append(f"「{it['title']}」{span}（{date_status(start, end, today)}）")
+    return "📅 近期相關期限：" + "；".join(parts) + "。"

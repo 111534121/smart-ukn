@@ -220,6 +220,12 @@ function renderAssistantAnswers() {
                             <div class="text-slate-600">${escapeHtml(p.where)}</div></div>
                         <button type="button" onclick="assistantShowPlace(${escapeHtml(JSON.stringify(p))})" class="shrink-0 px-2 py-1 rounded bg-emerald-700 text-white font-semibold hover:bg-emerald-800">在地圖上看 →</button>
                     </div>`).join('')}</div>` : ''}
+                ${(a.dates || []).length ? `<div class="space-y-1.5"><h3 class="text-xs font-bold text-slate-600">📅 相關期限</h3>${a.dates.map(d => `
+                    <div class="flex items-center justify-between gap-2 text-xs rounded bg-amber-50 border border-amber-200 px-3 py-2">
+                        <div class="min-w-0"><span class="font-semibold text-slate-900">${escapeHtml(d.title)}</span>
+                            <div class="text-slate-600">${escapeHtml(d.start_date === d.end_date ? d.end_date : `${d.start_date} ～ ${d.end_date}`)}・<span class="${d.status.startsWith('進行中') || d.status === '今天截止' ? 'text-rose-700 font-semibold' : ''}">${escapeHtml(d.status)}</span>${d.office ? `・${escapeHtml(d.office)}` : ''}</div></div>
+                        ${d.url ? `<a href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2 py-1 rounded bg-amber-600 text-white font-semibold hover:bg-amber-700">去辦理 ↗</a>` : ''}
+                    </div>`).join('')}</div>` : ''}
                 ${a.flows.length ? `<div class="space-y-2"><h3 class="text-xs font-bold text-slate-600">相關申請步驟</h3>${a.flows.map((f, j) => renderAssistantFlow(f, i === 0 && j === 0)).join('')}</div>` : ''}
                 ${a.rules.some(r => r.feature) ? `<div class="space-y-1.5"><h3 class="text-xs font-bold text-slate-600">本站可以辦的功能</h3>${a.rules.filter(r => r.feature).map(r => `
                     <a href="${escapeHtml(r.url)}" class="block text-xs rounded bg-ukn-50 border border-ukn-200 px-3 py-2 hover:bg-ukn-100"><span class="font-semibold text-ukn-800">${escapeHtml(r.title)} →</span>

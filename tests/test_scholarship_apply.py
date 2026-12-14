@@ -215,3 +215,62 @@ def test_withdraw(client, login):
     assert client.post(f"/api/scholarships/applications/{app_id}/withdraw", json={}).status_code == 200
     assert client.post(f"/api/scholarships/applications/{app_id}/withdraw", json={}).status_code == 400
     assert client.get("/api/scholarships/applications/mine").get_json()["data"][0]["status"] == "已撤回"
+
+
+# ---------- 自動暫存：文件還沒備齊先存在帳號裡，下次再進來繼續 (1210 指導老師建議) ----------
+
+def draft_upload(client, *files, sch_id=SCH_ID):
+    data = {"files": [(io.BytesIO(content), name) for name, content in files]}
+    return client.post(f"/api/scholarships/{sch_id}/draft/files", data=data, content_type="multipart/form-data")
+
+
+def test_draft_keeps_files_and_note_then_submit_uses_them(client, login, tmp_path):
+    login("student2")
+    res = draft_upload(client, ("成績單.pdf", PDF))
+    assert res.status_code == 200, res.get_json()
+    assert client.put(f"/api/scholarships/{SCH_ID}/draft", json={"note": "還差低收證明"}).status_code == 200
+    # 重新登入 (換台電腦) 還在
+    client.post("/api/auth/logout")
+    login("student2")
+    drafts = client.get("/api/scholarships/drafts").get_json()["data"]
+    assert len(drafts) == 1 and drafts[0]["note"] == "還差低收證明"
+    assert [f["name"] for f in drafts[0]["files"]] == ["成績單.pdf"]
+    assert "stored" not in drafts[0]["files"][0]
+    assert client.get(drafts[0]["files"][0]["url"]).data == PDF
+    # 補上第二個文件，直接送出：暫存的檔案與備註一起送
+    draft_upload(client, ("低收證明.png", PNG))
+    res = upload(client, note="")
+    assert res.status_code == 201, res.get_json()
+    data = res.get_json()["data"]
+    assert [f["name"] for f in data["files"]] == ["成績單.pdf", "低收證明.png"] and data["note"] == "還差低收證明"
+    assert client.get("/api/scholarships/drafts").get_json()["data"] == []
+    # 送出後檔案變成申請附件，不能被刪
+    assert len(list((tmp_path / "uploads").iterdir())) == 2
+
+
+def test_draft_remove_file_and_discard_delete_stored_files(client, login, tmp_path):
+    login("student2")
+    draft_upload(client, ("a.pdf", PDF), ("b.png", PNG))
+    res = client.delete(f"/api/scholarships/{SCH_ID}/draft/files/0")
+    assert [f["name"] for f in res.get_json()["data"]["files"]] == ["b.png"]
+    assert len(list((tmp_path / "uploads").iterdir())) == 1
+    assert client.delete(f"/api/scholarships/{SCH_ID}/draft").status_code == 200
+    assert list((tmp_path / "uploads").iterdir()) == []
+    assert client.get("/api/scholarships/drafts").get_json()["data"] == []
+    # 沒有暫存也沒選檔案就送出 → 擋下
+    assert upload(client).status_code == 400
+
+
+def test_draft_limits_count_existing_files(client, login):
+    login("student2")
+    draft_upload(client, *[(f"{i}.pdf", PDF) for i in range(5)])
+    res = draft_upload(client, ("6.pdf", PDF))
+    assert res.status_code == 400 and "暫存裡已經有 5 個" in res.get_json()["message"]
+    assert draft_upload(client, ("x.pdf", b"not a pdf")).status_code == 400
+
+
+def test_draft_only_for_students(client, login):
+    assert draft_upload(client, ("a.pdf", PDF)).status_code == 401
+    login("parent1")
+    assert draft_upload(client, ("a.pdf", PDF)).status_code == 403
+    assert client.get("/api/scholarships/drafts").get_json()["data"] == []

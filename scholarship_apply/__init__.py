@@ -155,13 +155,14 @@ def save_status(app, status, expect, **fields):
 
 # ---------- 上傳檢查 ----------
 
-def check_files(files):
-    """回傳 (錯誤訊息, None) 或 (None, [(檔案物件, 副檔名, 內容), ...])"""
+def check_files(files, existing=()):
+    """回傳 (錯誤訊息, None) 或 (None, [(檔名, 副檔名, 內容), ...])
+    existing：暫存裡已經上傳好的檔案 (dict，有 size)，跟這次的一起算數量與合計大小"""
     files = [f for f in files if f and f.filename]
-    if not files:
+    if not files and not existing:
         return "請至少上傳 1 個證明文件", None
-    if len(files) > MAX_FILES:
-        return f"最多上傳 {MAX_FILES} 個檔案", None
+    if len(files) + len(existing) > MAX_FILES:
+        return f"最多上傳 {MAX_FILES} 個檔案" + (f"（暫存裡已經有 {len(existing)} 個）" if existing else ""), None
     checked = []
     for f in files:
         name = os.path.basename(f.filename)
@@ -176,7 +177,7 @@ def check_files(files):
         if not data.startswith(FILE_SIGNATURES[ext]):
             return f"「{name}」內容不是真的 {ext.upper()} 檔，請重新匯出後再上傳", None
         checked.append((name, ext, data))
-    total = sum(len(d) for _, _, d in checked)
+    total = sum(len(d) for _, _, d in checked) + sum(f["size"] for f in existing)
     if total > MAX_TOTAL_MB * 1024 * 1024:
         return f"檔案合計超過 {MAX_TOTAL_MB} MB（目前 {total / 1024 / 1024:.1f} MB），請壓縮或分開送件", None
     return None, checked
@@ -247,11 +248,13 @@ def apply(sch_id):
         return _error("你目前不符合這項獎助學金的申請資格：" + "、".join(result["missing"]))
     if any(a["scholarship_id"] == sch_id and a["status"] in (RUNNING, APPROVED) for a in load_applications(student_id)):
         return _error("這項獎助學金你已經申請過了，請到「我的申請」查看進度", 409)
-    message, checked = check_files(request.files.getlist("files"))
+    draft = _drafts(student_id).get(str(sch_id)) or {}
+    kept = list(draft.get("files") or [])
+    message, checked = check_files(request.files.getlist("files"), kept)
     if message:
         return _error(message)
-    note = str(request.form.get("note") or "").strip()[:300]
-    files = store_files(student_id, checked)
+    note = str(request.form.get("note") or draft.get("note") or "").strip()[:300]
+    files = kept + store_files(student_id, checked)
     now = _now()
     saved = deps.db_execute(
         "INSERT INTO scholarship_applications (student_id, scholarship_id, scholarship_name, status, files_json, note, submitted_at) "
@@ -264,9 +267,125 @@ def apply(sch_id):
         DEMO_APPLICATIONS.append({"id": app_id, "student_id": student_id, "scholarship_id": sch_id,
                                   "scholarship_name": result["name"], "status": RUNNING, "files": files, "note": note,
                                   "review_note": "", "reviewer": "", "reviewed_at": None, "stamp": None, "submitted_at": now})
+    _drop_draft(student_id, sch_id, delete_files=False)  # 檔案已經變成正式申請的附件，只清暫存紀錄
     deps.write_audit_log("scholarship_applications", app_id, "新增", after={"scholarship_id": sch_id, "files": len(files)})
     return jsonify({"status": "success", "message": f"已送出「{result['name']}」申請，共 {len(files)} 個文件，等待生輔組審核",
                     "data": public_view(get_application(app_id))}), 201
+
+
+# ---------- 自動暫存：文件還沒備齊時，選好的檔案和備註先存在帳號裡，下次 (換台電腦也可以) 再進來繼續 ----------
+# 存在 campus_store.json 的 scholarship_drafts：{學號: {獎學金 id: {files, note, saved_at}}}
+# 檔案跟正式申請放同一個資料夾 (data/scholarship_uploads)；送出後變成申請附件，刪掉暫存或單一檔案時才刪實體檔
+
+def _drafts(student_id):
+    from campus.common import store
+    return store.section("scholarship_drafts", dict).setdefault(student_id, {})
+
+
+def _remove_stored(files):
+    for f in files:
+        try:
+            os.remove(os.path.join(deps.upload_dir, f["stored"]))
+        except OSError:
+            pass
+
+
+def _drop_draft(student_id, sch_id, delete_files=True):
+    from campus.common import store
+    with store.lock:
+        old = _drafts(student_id).pop(str(sch_id), None)
+        if old is not None:
+            store.save()
+    if old and delete_files:
+        _remove_stored(old.get("files") or [])
+
+
+def _draft_view(sch_id, d):
+    return {"scholarship_id": int(sch_id), "note": d.get("note", ""), "saved_at": d.get("saved_at", ""),
+            "files": [{"name": f["name"], "size": f["size"], "url": f"/api/scholarships/{int(sch_id)}/draft/files/{i}"}
+                      for i, f in enumerate(d.get("files") or [])]}
+
+
+def _draft_student():
+    if "username" not in session:
+        return None, _error("請先登入學生帳號", 401)
+    if session.get("role") != "學生" or not session.get("student_id"):
+        return None, _error("暫存僅限學生本人使用", 403)
+    return session["student_id"], None
+
+
+def _save_draft(student_id, sch_id, **changes):
+    from campus.common import store
+    with store.lock:
+        d = _drafts(student_id).setdefault(str(sch_id), {"files": [], "note": ""})
+        d.update(changes)
+        d["saved_at"] = _now()
+        if not d["files"] and not d["note"]:
+            _drafts(student_id).pop(str(sch_id), None)
+        store.save()
+        return dict(d)
+
+
+@bp.route("/api/scholarships/drafts", methods=["GET"])
+def list_drafts():
+    student_id, err = _draft_student()
+    if err:
+        return jsonify({"status": "success", "data": []}), 200
+    return jsonify({"status": "success", "data": [_draft_view(k, v) for k, v in _drafts(student_id).items()]}), 200
+
+
+@bp.route("/api/scholarships/<int:sch_id>/draft", methods=["PUT", "DELETE"])
+def draft(sch_id):
+    """PUT {note}：自動存備註；DELETE：整份暫存 (含已上傳的檔案) 刪掉"""
+    student_id, err = _draft_student()
+    if err:
+        return err
+    if request.method == "DELETE":
+        _drop_draft(student_id, sch_id)
+        return jsonify({"status": "success", "message": "已刪除暫存"}), 200
+    if not deps.match_for(student_id).get(sch_id):
+        return _error("找不到這項獎助學金", 404)
+    note = str((request.get_json(silent=True) or {}).get("note") or "").strip()[:300]
+    d = _save_draft(student_id, sch_id, note=note)
+    return jsonify({"status": "success", "message": "已自動暫存", "data": _draft_view(sch_id, d)}), 200
+
+
+@bp.route("/api/scholarships/<int:sch_id>/draft/files", methods=["POST"])
+def draft_add_files(sch_id):
+    """multipart/form-data：files。選好檔案就上傳存進暫存，跟送出時一樣檢查格式與大小"""
+    student_id, err = _draft_student()
+    if err:
+        return err
+    result = deps.match_for(student_id).get(sch_id)
+    if not result:
+        return _error("找不到這項獎助學金", 404)
+    if result["days_left"] < 0:
+        return _error("這項獎助學金已經截止")
+    kept = list((_drafts(student_id).get(str(sch_id)) or {}).get("files") or [])
+    incoming = [f for f in request.files.getlist("files") if f and f.filename]
+    if not incoming:
+        return _error("請選擇要上傳的檔案")
+    message, checked = check_files(incoming, kept)
+    if message:
+        return _error(message)
+    d = _save_draft(student_id, sch_id, files=kept + store_files(student_id, checked))
+    return jsonify({"status": "success", "message": f"已暫存 {len(checked)} 個文件，還沒送出", "data": _draft_view(sch_id, d)}), 200
+
+
+@bp.route("/api/scholarships/<int:sch_id>/draft/files/<int:index>", methods=["GET", "DELETE"])
+def draft_file(sch_id, index):
+    student_id, err = _draft_student()
+    if err:
+        return err
+    files = list((_drafts(student_id).get(str(sch_id)) or {}).get("files") or [])
+    if not 0 <= index < len(files):
+        return _error("找不到這個暫存檔案", 404)
+    if request.method == "GET":
+        return send_from_directory(deps.upload_dir, files[index]["stored"], download_name=files[index]["name"])
+    removed = files.pop(index)
+    d = _save_draft(student_id, sch_id, files=files)
+    _remove_stored([removed])
+    return jsonify({"status": "success", "message": f"已移除「{removed['name']}」", "data": _draft_view(sch_id, d)}), 200
 
 
 @bp.route("/api/scholarships/applications/mine", methods=["GET"])

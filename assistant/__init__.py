@@ -8,7 +8,8 @@ AI 申辦小幫手 (/api/assistant/ask)
 3. 查不到時記錄到「學生未命中搜尋詞彙」，管理員可在後台補同義詞
 
 app.py 呼叫 assistant.init_app(app, deps) 註冊；deps 提供 load_checklists、load_rules、load_synonyms、
-log_search、record_unmatched_query、contacts。
+log_search、record_unmatched_query、contacts，
+load_dates (選填：重要期限與校曆 [{title, start_date, end_date, office, url}]，問到的事情有近期期限就一起列出)。
 """
 import logging
 import os
@@ -19,7 +20,9 @@ from types import SimpleNamespace
 
 from flask import Blueprint, jsonify, request
 
-from .logic import MAX_QUESTION_LEN, local_answer, retrieve
+from datetime import date
+
+from .logic import MAX_QUESTION_LEN, date_sentence, date_status, local_answer, match_dates, retrieve
 from .site_features import suggest_offices
 
 
@@ -149,6 +152,23 @@ def _rule_payload(score, r):
             "page": r.get("page"), "url": r.get("url"), "feature": bool(r.get("feature")), "score": score}
 
 
+def _load_dates():
+    try:
+        return deps.load_dates() if hasattr(deps, "load_dates") else []
+    except Exception:  # 期限資料讀取失敗不影響其他搜尋結果
+        log.exception("智慧搜尋：讀取期限失敗")
+        return []
+
+
+def _date_payload(d, rules, today):
+    """期限本身沒有系統連結時，用標題相符的規章原文 (例如學務處就學貸款專區) 當「去辦理」的連結"""
+    start, end = str(d.get("start_date") or d["end_date"])[:10], str(d["end_date"])[:10]
+    url = d.get("url") or next((r.get("url") for r in rules if r.get("url") and
+                                str(r.get("official_term") or r.get("keyword") or "x") in d["title"]), "")
+    return {"title": d["title"], "start_date": start, "end_date": end, "status": date_status(start, end, today),
+            "office": d.get("office") or "", "url": url or ""}
+
+
 @bp.route("/api/assistant/ask", methods=["POST"])
 def ask():
     data = request.get_json(silent=True) or {}
@@ -165,7 +185,9 @@ def ask():
     flows = [f for _, f in found["flows"]]
     rules = [r for _, r in found["rules"]]
     places = find_places(question)
-    matched = bool(flows or rules or places)
+    today = date.today()
+    dates = match_dates(question, found["terms"], _load_dates(), today) if not found.get("fallback") else []
+    matched = bool(flows or rules or places or dates)
     deps.log_search(question, matched)
     if not matched:
         deps.record_unmatched_query(question)
@@ -182,6 +204,8 @@ def ask():
         where = "；".join(f"{p['name']}在{p['where']}" for p in places[:3])
         more = f"（共找到 {len(places)} 個地點）" if len(places) > 3 else ""
         answer = f"📍 {where}{more}，可以點下方「在地圖上看」標出位置。" + (answer if answer else "")
+    if dates:
+        answer = (answer + " " if answer else "") + date_sentence(dates, today)
     contacts, office_hit = suggest_offices(question, deps.contacts)
     if not matched and office_hit:
         c = contacts[0]
@@ -204,6 +228,7 @@ def ask():
         "contacts": [] if matched else contacts,
         "office_suggested": (not matched) and office_hit,
         "places": places,
+        "dates": [_date_payload(d, rules, today) for d in dates],
         "fallback": bool(found.get("fallback")),
     }), 200
 
