@@ -255,6 +255,8 @@ async function submitAdminLoginModal(event) {
         }
         currentAdminUser = data.user;
         applyRolePermissionUI();
+        renderAdminNav();
+        loadAdminPinned();
         closeAdminLoginModal();
         showAdminToast(`已登入：${data.user.full_name} (${data.user.role_display || data.user.role})`, 'success');
         await loadPageInitialData();
@@ -2143,9 +2145,367 @@ function cycleFontSize() {
 }
 
 // ==========================================
-// 頂部分組大選單、手機選單與側邊欄相容控制
+// 頂部精簡選單、常用功能置頂、全部功能與手機側邊選單（比照學生主頁 campus-shell.js）
 // ==========================================
+const ADMIN_MAX_PINNED = 12;
+const ADMIN_FAV_EMPTY = '還沒有常用功能。到「全部功能」在想要的功能旁邊按 ☆ 就會放到這裡。';
+
+const SYSADMIN_FEATURES = [
+    // 系統管理
+    { key: 'users', tab: 'users', group: '系統管理', icon: '👤', name: '帳號與權限管理', desc: '建立、編輯或停用帳號與權限' },
+    { key: 'meetings', tab: 'meetings', group: '系統管理', icon: '📅', name: '全校會議與歷史紀錄', desc: '檢視與管理全校線上會議' },
+    { key: 'audit', tab: 'audit', group: '系統管理', icon: '🔍', name: '操作紀錄（稽核日誌）', desc: '查詢各處室與管理員異動紀錄' },
+    { key: 'selfcheck', tab: 'selfcheck', group: '系統管理', icon: '🧪', name: '系統檢測', desc: '檢查資料庫與全站服務狀態' },
+    { key: 'ext-workbench', href: '/admin-workbench', group: '系統管理', icon: '📋', name: '行政案件工作台 ↗', desc: '15 處室跨單位行政案件處理' },
+    { key: 'ext-events', href: '/admin/events', group: '系統管理', icon: '🎟️', name: '活動報名管理 ↗', desc: '管理校園活動與報名名單' },
+    // 校規與搜尋
+    { key: 'rules', tab: 'rules', group: '校規與搜尋', icon: '📜', name: '校規條文', desc: '維護校規與行政規章條文' },
+    { key: 'categories', tab: 'categories', group: '校規與搜尋', icon: '📑', name: '規章分類', desc: '管理規章知識庫分類架構' },
+    { key: 'synonyms', tab: 'synonyms', group: '校規與搜尋', icon: '🔤', name: '同義詞設定', desc: '設定學生口語搜尋對應詞庫' },
+    { key: 'unmatched', tab: 'unmatched', group: '校規與搜尋', icon: '❓', name: '搜尋未命中問題', desc: '檢視學生查無結果的關鍵字' },
+    { key: 'missed', tab: 'missed', group: '校規與搜尋', icon: '🎯', name: '未命中統計', desc: '分析常見未命中搜尋趨勢' },
+    { key: 'feedback', tab: 'feedback', group: '校規與搜尋', icon: '💬', name: '搜尋回饋', desc: '查看使用者對搜尋結果的回饋' },
+    { key: 'issues', tab: 'issues', group: '校規與搜尋', icon: '📝', name: '問題反映與官網異動', desc: '處理使用者回報與官網檔案異動' },
+    { key: 'searchlogs', tab: 'searchlogs', group: '校規與搜尋', icon: '📊', name: '全校搜尋紀錄', desc: '檢視全校智慧搜尋查詢紀錄' },
+    // 申辦與日程
+    { key: 'checklists', tab: 'checklists', group: '申辦與日程', icon: '🏢', name: '申辦資訊管理', desc: '維護各處室申辦流程與表單' },
+    { key: 'calendar', tab: 'calendar', group: '申辦與日程', icon: '🗓️', name: '行事曆管理', desc: '同步與維護學期重要校曆' },
+    { key: 'deadlines', tab: 'deadlines', group: '申辦與日程', icon: '⏳', name: '重要期限管理', desc: '管理各項申請與繳費截止日' },
+    { key: 'anniversary', tab: 'anniversary', group: '申辦與日程', icon: '🎊', name: '校慶跑馬燈', desc: '管理首頁跑馬燈與校慶祝福' },
+    // 教務與公開
+    { key: 'departments', tab: 'departments', group: '教務與公開', icon: '🏛️', name: '科系與學院', desc: '維護全校學院與科系資料' },
+    { key: 'coursemap', tab: 'coursemap', group: '教務與公開', icon: '🗺️', name: '課程與擋修', desc: '維護各系課程地圖與擋修規則' },
+    { key: 'gradreqs', tab: 'gradreqs', group: '教務與公開', icon: '🎓', name: '畢業門檻', desc: '維護各系學分與證照畢業門檻' },
+    { key: 'faculty', tab: 'faculty', group: '教務與公開', icon: '👨‍🏫', name: '老師辦公室與課表', desc: '維護教師專長、辦公室與課表' },
+    { key: 'campus', tab: 'campus', group: '教務與公開', icon: '🏫', name: '校園地圖與教室', desc: '維護校園空間、教室與置物櫃' },
+    { key: 'visitors', tab: 'visitors', group: '教務與公開', icon: '🚶', name: '訪客紀錄', desc: '檢視校外訪客登記與預約' },
+    { key: 'links', tab: 'links', group: '教務與公開', icon: '🔗', name: '學生專區連結', desc: '維護常用系統與外部連結' },
+    // 學籍與獎懲
+    { key: 'conduct', tab: 'conduct', group: '學籍與獎懲', icon: '⚖️', name: '操行計分規則', desc: '維護操行加減分規則與紀錄' },
+    { key: 'credits', tab: 'credits', group: '學籍與獎懲', icon: '📝', name: '學生歷年成績', desc: '查詢學生修課與歷年學分成績' },
+    { key: 'attendance_audit', tab: 'attendance_audit', group: '學籍與獎懲', icon: '⏱️', name: '出缺勤紀錄', desc: '查詢全校學生出缺勤明細' },
+    { key: 'attendance', tab: 'attendance', group: '學籍與獎懲', icon: '📢', name: '缺曠通知', desc: '登記缺曠並發送預警通知' },
+    { key: 'records', tab: 'records', group: '學籍與獎懲', icon: '🎖️', name: '獎懲與幹部', desc: '維護學生獎懲與幹部經歷' },
+    { key: 'scholarwarn', tab: 'scholarwarn', group: '學籍與獎懲', icon: '⚠️', name: '學業與獎助通知', desc: '比對並推播學業預警與獎助學金' }
+];
+
+const STAFF_FEATURES = [
+    // 審核與互動
+    { key: 'approvals', tab: 'approvals', group: '審核與互動', icon: '📝', name: '審核簽核中心', desc: '蓋章、獎助學金、假單與證照審核' },
+    { key: 'comms', tab: 'comms', group: '審核與互動', icon: '💬', name: '廣播與家長留言', desc: '發布廣播、停調課與回覆家長留言' },
+    { key: 'ext-workbench', href: '/admin-workbench', group: '審核與互動', icon: '📋', name: '行政案件工作台 ↗', desc: '15 處室跨單位行政案件處理' },
+    // 教務與課務
+    { key: 'coursemap', tab: 'coursemap', group: '教務與課務', icon: '🗺️', name: '課程與擋修', desc: '維護各系課程地圖與擋修規則' },
+    { key: 'gradreqs', tab: 'gradreqs', group: '教務與課務', icon: '🎓', name: '畢業門檻', desc: '維護各系學分與證照畢業門檻' },
+    { key: 'calendar', tab: 'calendar', group: '教務與課務', icon: '📅', name: '行事曆管理', desc: '同步與維護學期重要校曆' },
+    { key: 'deadlines', tab: 'deadlines', group: '教務與課務', icon: '⏳', name: '重要期限管理', desc: '管理各項申請與繳費截止日' },
+    { key: 'faculty', tab: 'faculty', group: '教務與課務', icon: '👨‍🏫', name: '教師專長與辦公室', desc: '維護教師專長與辦公室名錄（送審）' },
+    // 校規與搜尋
+    { key: 'rules', tab: 'rules', group: '校規與搜尋', icon: '📜', name: '校規條文', desc: '維護校規與行政規章條文' },
+    { key: 'categories', tab: 'categories', group: '校規與搜尋', icon: '📑', name: '規章分類', desc: '管理規章知識庫分類架構' },
+    { key: 'synonyms', tab: 'synonyms', group: '校規與搜尋', icon: '🔤', name: '同義詞設定', desc: '設定學生口語搜尋對應詞庫' },
+    { key: 'unmatched', tab: 'unmatched', group: '校規與搜尋', icon: '❓', name: '搜尋未命中問題', desc: '檢視學生查無結果的關鍵字' },
+    { key: 'missed', tab: 'missed', group: '校規與搜尋', icon: '🎯', name: '未命中統計', desc: '分析常見未命中搜尋趨勢' },
+    { key: 'feedback', tab: 'feedback', group: '校規與搜尋', icon: '💬', name: '搜尋回饋', desc: '查看使用者對搜尋結果的回饋' },
+    { key: 'issues', tab: 'issues', group: '校規與搜尋', icon: '📝', name: '問題反映與官網異動', desc: '處理使用者回報與官網檔案異動' },
+    // 學務與申辦
+    { key: 'checklists', tab: 'checklists', group: '學務與申辦', icon: '🏢', name: '申辦資訊管理', desc: '維護各處室申辦流程與表單' },
+    { key: 'conduct', tab: 'conduct', group: '學務與申辦', icon: '⚖️', name: '操行／獎懲幹部', desc: '維護操行規則、獎懲與幹部' },
+    { key: 'attendance', tab: 'attendance', group: '學務與申辦', icon: '📢', name: '缺曠通知', desc: '登記缺曠並發送預警通知' },
+    { key: 'scholarwarn', tab: 'scholarwarn', group: '學務與申辦', icon: '⚠️', name: '學業與獎助通知', desc: '比對並推播學業預警與獎助學金' },
+    // 總務與服務
+    { key: 'campus', tab: 'campus', group: '總務與服務', icon: '🏫', name: '空間與置物櫃', desc: '維護教室借用與置物櫃管理' },
+    { key: 'visitors', tab: 'visitors', group: '總務與服務', icon: '🚶', name: '訪客紀錄', desc: '檢視校外訪客登記與預約' },
+    { key: 'anniversary', tab: 'anniversary', group: '總務與服務', icon: '🎊', name: '校慶跑馬燈', desc: '管理首頁跑馬燈與校慶祝福' },
+    { key: 'links', tab: 'links', group: '總務與服務', icon: '🔗', name: '學生專區連結', desc: '維護常用系統與外部連結' },
+    { key: 'reports', tab: 'reports', group: '總務與服務', icon: '📄', name: '報表與文件庫', desc: '管理並下載各處室常用報表與文件' },
+    { key: 'ext-events', href: '/admin/events', group: '總務與服務', icon: '🎟️', name: '活動報名管理 ↗', desc: '管理校園活動與報名名單' }
+];
+
+const ADMIN_DEFAULT_PINNED = {
+    sysadmin: ['users', 'rules', 'unmatched', 'audit'],
+    staff: ['approvals', 'comms', 'rules', 'calendar']
+};
+
+let adminPinnedKeys = [];
+let adminMegaPanelOpen = false;
+let currentAdminTabName = 'dashboard';
+
+function getAdminFeatures() {
+    return getAdminPageMode() === 'staff' ? STAFF_FEATURES : SYSADMIN_FEATURES;
+}
+
+function getAdminFeatureGroups() {
+    const groups = [];
+    getAdminFeatures().forEach(f => {
+        if (!groups.includes(f.group)) groups.push(f.group);
+    });
+    return groups;
+}
+
+function adminFeatureByKey(key) {
+    return getAdminFeatures().find(f => f.key === key) || null;
+}
+
+function adminPinStorageKey() {
+    const mode = getAdminPageMode();
+    const user = currentAdminUser?.username || 'default';
+    return `ukn_admin_pinned_${mode}_${user}`;
+}
+
+function loadAdminPinned() {
+    const mode = getAdminPageMode();
+    const fallback = ADMIN_DEFAULT_PINNED[mode] || ADMIN_DEFAULT_PINNED.sysadmin;
+    let loaded = null;
+    try {
+        const raw = localStorage.getItem(adminPinStorageKey());
+        if (raw !== null) loaded = JSON.parse(raw);
+    } catch (e) { /* 無痕模式 */ }
+    adminPinnedKeys = Array.isArray(loaded)
+        ? loaded.filter(k => adminFeatureByKey(k)).slice(0, ADMIN_MAX_PINNED)
+        : fallback.filter(k => adminFeatureByKey(k));
+    renderAdminServices();
+    renderAdminAllServices();
+    renderAdminFavorites();
+    updateCurrentTabPinBtn();
+}
+
+function saveAdminPinned() {
+    try {
+        localStorage.setItem(adminPinStorageKey(), JSON.stringify(adminPinnedKeys));
+    } catch (e) { /* 無痕模式 */ }
+}
+
+function adminFavItems() {
+    return adminPinnedKeys.map(adminFeatureByKey).filter(Boolean);
+}
+
+function openAdminFeature(key) {
+    const f = adminFeatureByKey(key);
+    if (!f) return;
+    closeAdminMegaPanel();
+    toggleMobileMenu(false);
+    if (f.href) {
+        window.location.href = f.href;
+        return;
+    }
+    if (f.tab) switchAdminCoreTab(f.tab);
+}
+
+function toggleAdminPin(key, event) {
+    if (event) event.stopPropagation();
+    if (!adminFeatureByKey(key)) return;
+    if (!adminPinnedKeys.includes(key) && adminPinnedKeys.length >= ADMIN_MAX_PINNED) {
+        showAdminToast(`常用功能最多 ${ADMIN_MAX_PINNED} 個，請先取消一個再加`, 'error');
+        return;
+    }
+    adminPinnedKeys = adminPinnedKeys.includes(key)
+        ? adminPinnedKeys.filter(k => k !== key)
+        : [...adminPinnedKeys, key];
+    saveAdminPinned();
+    renderAdminServices();
+    renderAdminAllServices();
+    renderAdminFavorites();
+    updateCurrentTabPinBtn();
+}
+
+function adminServiceTile(f) {
+    const on = adminPinnedKeys.includes(f.key);
+    return `
+        <div class="relative">
+            <button type="button" class="service-tile w-full h-full cursor-pointer" onclick="openAdminFeature('${f.key}')" title="${escapeHtml(f.desc)}">
+                <span class="text-2xl">${f.icon}</span>
+                <span class="leading-tight">${escapeHtml(f.name)}</span>
+            </button>
+            <button type="button" class="service-pin cursor-pointer ${on ? 'on' : ''}" onclick="toggleAdminPin('${f.key}', event)"
+                aria-pressed="${on}" aria-label="${on ? '取消置頂' : '置頂'}：${escapeHtml(f.name)}" title="${on ? '從常用功能移除' : '加入常用功能'}">${on ? '★' : '☆'}</button>
+        </div>`;
+}
+
+function renderAdminServices() {
+    const pinnedBox = document.getElementById('pinnedServices');
+    if (pinnedBox) {
+        const pinned = adminFavItems();
+        pinnedBox.innerHTML = pinned.length
+            ? pinned.map(adminServiceTile).join('')
+            : '<div class="col-span-full text-xs text-slate-500 py-2">還沒有置頂的功能，按「顯示全部服務」或到「全部功能」點 ☆ 就能加入。</div>';
+    }
+    const allWrap = document.getElementById('allServicesWrap');
+    if (allWrap) {
+        const groups = getAdminFeatureGroups();
+        const unpinned = g => getAdminFeatures().filter(f => f.group === g && !adminPinnedKeys.includes(f.key));
+        allWrap.innerHTML = groups.filter(g => unpinned(g).length).map(g => `
+            <div>
+                <div class="text-xs font-bold text-slate-600 mb-2">${escapeHtml(g)}</div>
+                <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">${unpinned(g).map(adminServiceTile).join('')}</div>
+            </div>`).join('') || '<div class="text-xs text-slate-600">全部功能都已經置頂了。</div>';
+    }
+}
+
+function toggleAllServices() {
+    const wrap = document.getElementById('allServicesWrap');
+    const btn = document.getElementById('toggleServicesBtn');
+    if (!wrap || !btn) return;
+    const show = wrap.classList.contains('hidden');
+    wrap.classList.toggle('hidden', !show);
+    btn.textContent = show ? '收合全部服務 ▴' : '顯示全部服務 ▾';
+}
+
+function renderAdminAllServices() {
+    const box = document.getElementById('allServicesGrid');
+    if (!box) return;
+    const link = f => {
+        const on = adminPinnedKeys.includes(f.key);
+        return `<div class="flex items-center gap-1 min-w-0">
+            <button type="button" onclick="toggleAdminPin('${f.key}', event)" aria-pressed="${on}"
+                aria-label="${on ? '從常用功能移除' : '加入常用功能'}：${escapeHtml(f.name)}"
+                title="${on ? '從常用功能移除' : '加入常用功能'}"
+                class="shrink-0 w-7 h-7 rounded text-base leading-none cursor-pointer ${on ? 'text-accent-500' : 'text-slate-400 hover:text-accent-500'}">${on ? '★' : '☆'}</button>
+            <button type="button" onclick="openAdminFeature('${f.key}')"
+                class="text-left text-sm text-slate-800 hover:text-ukn-800 hover:underline py-1 min-w-0 cursor-pointer">${escapeHtml(f.name)}</button>
+        </div>`;
+    };
+    box.innerHTML = getAdminFeatureGroups().map(g => {
+        const items = getAdminFeatures().filter(f => f.group === g);
+        return `
+            <section class="bg-white rounded border border-slate-200 p-4 space-y-3">
+                <h3 class="font-bold text-ukn-900 border-b border-slate-200 pb-2">${escapeHtml(g)}</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-0.5">${items.map(link).join('')}</div>
+            </section>`;
+    }).join('');
+}
+
+function renderAdminFavorites() {
+    const box = document.getElementById('mobileFavs');
+    if (box) {
+        const items = adminFavItems();
+        box.innerHTML = `<div class="px-2 pb-1 text-xs font-bold text-accent-500">★ 常用功能</div>` + (items.length
+            ? `<div class="grid grid-cols-1 gap-0.5">${items.map(f => `<button type="button" class="mega-link text-sm cursor-pointer" data-tab="${f.tab || ''}" onclick="openAdminFeature('${f.key}')"><span class="flex items-center gap-2"><span>${f.icon}</span><span>${escapeHtml(f.name)}</span></span></button>`).join('')}</div>`
+            : `<p class="px-2 text-xs text-slate-600">${ADMIN_FAV_EMPTY}</p>`);
+    }
+    if (adminMegaPanelOpen) openAdminFavPanel();
+}
+
+function openAdminFavPanel() {
+    const panel = document.getElementById('megaPanel');
+    if (!panel) return;
+    adminMegaPanelOpen = true;
+    const items = adminFavItems();
+    panel.innerHTML = `
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+            ${items.length ? `<div class="grid grid-cols-2 lg:grid-cols-4 gap-2">${items.map(f => `
+                <button type="button" class="mega-link text-left cursor-pointer" data-tab="${f.tab || ''}" onclick="openAdminFeature('${f.key}')">
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-2xl shrink-0">${f.icon}</span>
+                        <span class="min-w-0"><span class="block font-semibold text-sm truncate">${escapeHtml(f.name)}</span><span class="block text-[11px] text-slate-500 truncate">${escapeHtml(f.desc)}</span></span>
+                    </span>
+                </button>`).join('')}</div>` : `<p class="text-sm text-slate-600">${ADMIN_FAV_EMPTY}</p>`}
+            <div class="mt-3 text-right"><button type="button" onclick="switchAdminCoreTab('allservices')" class="text-xs text-ukn-700 hover:underline cursor-pointer">到全部功能設定 →</button></div>
+        </div>`;
+    panel.classList.remove('hidden');
+    const btn = document.querySelector('#megaNav [data-favs]');
+    if (btn) {
+        btn.classList.add('open');
+        btn.setAttribute('aria-expanded', 'true');
+    }
+}
+
+function closeAdminMegaPanel() {
+    adminMegaPanelOpen = false;
+    const panel = document.getElementById('megaPanel');
+    if (panel) panel.classList.add('hidden');
+    const btn = document.querySelector('#megaNav [data-favs]');
+    if (btn) {
+        btn.classList.remove('open');
+        btn.setAttribute('aria-expanded', 'false');
+    }
+}
+
+function toggleAdminFavPanel() {
+    if (adminMegaPanelOpen) closeAdminMegaPanel(); else openAdminFavPanel();
+}
+
+function renderAdminNav() {
+    const nav = document.getElementById('megaNav');
+    if (nav && !nav.dataset.customNavInit) {
+        nav.dataset.customNavInit = '1';
+        nav.innerHTML =
+            `<button type="button" class="mega-btn active cursor-pointer" id="tabBtn-dashboard" data-home data-tab="dashboard" onclick="switchAdminCoreTab('dashboard')">首頁</button>` +
+            `<button type="button" class="mega-btn cursor-pointer" data-favs aria-haspopup="true" aria-expanded="false" onclick="toggleAdminFavPanel()" onmouseenter="openAdminFavPanel()">常用功能 ▾</button>` +
+            `<button type="button" class="mega-btn cursor-pointer" id="tabBtn-allservices" data-tab="allservices" onclick="switchAdminCoreTab('allservices')">全部功能</button>`;
+        nav.addEventListener('mouseleave', e => {
+            const panel = document.getElementById('megaPanel');
+            if (panel && !panel.contains(e.relatedTarget)) closeAdminMegaPanel();
+        });
+        const panel = document.getElementById('megaPanel');
+        if (panel) panel.addEventListener('mouseleave', closeAdminMegaPanel);
+    }
+
+    const mobile = document.getElementById('mobileMenu');
+    if (mobile) {
+        const displayName = currentAdminUser?.full_name || (getAdminPageMode() === 'staff' ? '行政人員' : '系統管理員');
+        const displayRole = currentAdminUser?.role || (getAdminPageMode() === 'staff' ? '行政人員' : '系統管理員');
+        const fontLabel = document.getElementById('fontSizeText')?.textContent || '標準';
+        mobile.innerHTML = `
+            <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-200 sticky top-0 bg-white z-10">
+                <div class="min-w-0">
+                    <div class="font-bold text-slate-900 truncate">${escapeHtml(displayName)}</div>
+                    <div class="text-xs text-slate-600">${escapeHtml(displayRole)}</div>
+                </div>
+                <button type="button" onclick="toggleMobileMenu(false)" class="p-2 rounded text-slate-700 hover:bg-slate-100 cursor-pointer" aria-label="關閉選單">✕</button>
+            </div>
+            <div class="px-3 py-2 space-y-0.5 border-b border-slate-100">
+                <button type="button" onclick="switchAdminCoreTab('dashboard')" class="flex items-center gap-3 w-full px-3 py-2 rounded text-sm text-slate-800 hover:bg-slate-100 cursor-pointer"><span>🏠</span><span>回主頁</span></button>
+                <button type="button" onclick="switchAdminCoreTab('allservices')" class="flex items-center gap-3 w-full px-3 py-2 rounded text-sm text-slate-800 hover:bg-slate-100 cursor-pointer"><span>☰</span><span>全部功能</span></button>
+                <button type="button" onclick="cycleFontSize(); document.querySelectorAll('.mobile-font-size').forEach(e => e.textContent = document.getElementById('fontSizeText')?.textContent || '標準')" class="flex items-center gap-3 w-full px-3 py-2 rounded text-sm text-slate-800 hover:bg-slate-100 cursor-pointer"><span>Aa</span><span>字級：<span class="mobile-font-size">${escapeHtml(fontLabel)}</span></span></button>
+                <button type="button" onclick="toggleMobileMenu(false); openAdminLoginModal()" class="flex items-center gap-3 w-full px-3 py-2 rounded text-sm text-slate-800 hover:bg-slate-100 cursor-pointer"><span>🔄</span><span>切換帳號</span></button>
+            </div>
+            <div id="mobileFavs" class="px-3 py-2 border-b border-slate-100"></div>
+            <div class="px-4 py-2 space-y-1">
+                ${getAdminFeatureGroups().map(g => `
+                    <div class="border-b border-slate-100 last:border-0">
+                        <button type="button" data-group="${escapeHtml(g)}" onclick="toggleMobileGroup('${escapeHtml(g)}')" aria-expanded="false"
+                            class="mobile-group-toggle w-full flex items-center justify-between px-2 py-2.5 text-left cursor-pointer">
+                            <span class="text-sm font-bold text-slate-900">${escapeHtml(g)}</span>
+                            <span class="mobile-group-chevron text-slate-600 transition-transform">▾</span>
+                        </button>
+                        <div class="mobile-group-body hidden grid grid-cols-1 gap-0.5 pb-2">
+                            ${getAdminFeatures().filter(f => f.group === g).map(f => `<button type="button" class="mega-link text-sm cursor-pointer" data-tab="${f.tab || ''}" onclick="openAdminFeature('${f.key}')"><span class="flex items-center gap-2"><span>${f.icon}</span><span>${escapeHtml(f.name)}</span></span></button>`).join('')}
+                        </div>
+                    </div>`).join('')}
+            </div>
+            <div class="px-3 py-2 border-t border-slate-200 space-y-0.5">
+                <button type="button" onclick="handleAdminLogout()" class="flex items-center gap-3 w-full px-3 py-2 rounded text-sm text-rose-700 hover:bg-rose-50 cursor-pointer"><span>🚪</span><span>登出系統</span></button>
+            </div>`;
+        renderAdminFavorites();
+    }
+}
+
+function updateCurrentTabPinBtn() {
+    const btn = document.getElementById('currentTabPinBtn');
+    if (!btn) return;
+    const f = getAdminFeatures().find(item => item.tab === currentAdminTabName);
+    if (!f) {
+        btn.classList.add('hidden');
+        return;
+    }
+    const on = adminPinnedKeys.includes(f.key);
+    btn.classList.remove('hidden');
+    btn.dataset.pinKey = f.key;
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.className = on
+        ? 'text-xs font-semibold px-2.5 py-1 rounded border border-accent-500 bg-accent-50 text-accent-500 hover:bg-orange-100 transition cursor-pointer whitespace-nowrap'
+        : 'text-xs font-semibold px-2.5 py-1 rounded border border-slate-300 text-slate-600 hover:border-accent-500 hover:text-accent-500 transition cursor-pointer whitespace-nowrap';
+    btn.textContent = on ? '★ 已加入常用' : '☆ 加入常用';
+}
+
+function toggleCurrentTabPin() {
+    const btn = document.getElementById('currentTabPinBtn');
+    if (btn && btn.dataset.pinKey) toggleAdminPin(btn.dataset.pinKey);
+}
+
 function closeAllAdminDropdowns() {
+    closeAdminMegaPanel();
     document.querySelectorAll('.nav-dropdown-group.is-open').forEach(g => {
         g.classList.remove('is-open');
         const trigger = g.querySelector('.mega-btn');
@@ -2174,8 +2534,11 @@ function toggleMobileMenu(force) {
     if (!menu) return;
     const open = force !== undefined ? force : menu.classList.contains('hidden');
     menu.classList.toggle('hidden', !open);
+    const backdrop = document.getElementById('mobileMenuBackdrop');
+    if (backdrop) backdrop.classList.toggle('hidden', !open);
     const btn = document.getElementById('mobileMenuBtn');
     if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.body.style.overflow = open ? 'hidden' : '';
 }
 
 function toggleMobileGroup(groupKey) {
@@ -2191,7 +2554,9 @@ function toggleMobileGroup(groupKey) {
 }
 
 document.addEventListener('click', e => {
-    if (!e.target.closest('.nav-dropdown-group')) closeAllAdminDropdowns();
+    if (!e.target.closest('.nav-dropdown-group') && !e.target.closest('#megaNav') && !e.target.closest('#megaPanel')) {
+        closeAllAdminDropdowns();
+    }
     const sr = document.getElementById('adminNavSearchResults');
     if (sr && !e.target.closest('#adminNavSearchWrap')) sr.classList.add('hidden');
 });
@@ -2224,7 +2589,6 @@ function toggleSidebar() {
 
 function filterNavItems(query) {
     const q = (query || '').trim().toLowerCase();
-    // 頂部大選單版面：顯示即時搜尋下拉結果列
     const sr = document.getElementById('adminNavSearchResults');
     if (sr) {
         if (!q) {
@@ -2232,19 +2596,16 @@ function filterNavItems(query) {
             sr.innerHTML = '';
             return;
         }
-        const items = [];
-        document.querySelectorAll('#megaNav [data-tab]').forEach(btn => {
-            const tab = btn.dataset.tab;
-            const label = (btn.dataset.label || btn.textContent || '').trim();
-            const groupLabel = btn.dataset.groupLabel || '';
-            if (label.toLowerCase().includes(q) || groupLabel.toLowerCase().includes(q) || tab.toLowerCase().includes(q)) {
-                items.push({ tab, label, groupLabel });
-            }
-        });
+        const items = getAdminFeatures().filter(f =>
+            f.name.toLowerCase().includes(q) ||
+            f.desc.toLowerCase().includes(q) ||
+            f.group.toLowerCase().includes(q) ||
+            f.key.toLowerCase().includes(q)
+        );
         sr.classList.remove('hidden');
         sr.innerHTML = items.length
-            ? items.map(it => `<button type="button" onclick="switchAdminCoreTab('${it.tab}'); document.getElementById('adminNavSearch').value=''; document.getElementById('adminNavSearchResults').classList.add('hidden');" class="w-full text-left px-3 py-2 hover:bg-ukn-50 flex items-center justify-between gap-2 text-xs transition"><span class="font-semibold text-slate-800">${escapeHtml(it.label)}</span><span class="text-[11px] text-slate-400">${escapeHtml(it.groupLabel)}</span></button>`).join('')
-            : '<div class="px-3 py-2.5 text-xs text-slate-400">找不到符合的功能，請換個關鍵字。</div>';
+            ? items.map(f => `<button type="button" onclick="openAdminFeature('${f.key}'); const inp = document.getElementById('adminNavSearch'); if (inp) inp.value=''; document.getElementById('adminNavSearchResults').classList.add('hidden');" class="w-full text-left px-4 py-2.5 hover:bg-ukn-50 flex items-center justify-between gap-2 text-xs sm:text-sm transition cursor-pointer"><span class="flex items-center gap-2 min-w-0"><span>${f.icon}</span><span class="font-semibold text-slate-800 truncate">${escapeHtml(f.name)}</span><span class="hidden sm:inline text-xs text-slate-500 truncate">${escapeHtml(f.desc)}</span></span><span class="text-[11px] text-slate-400 shrink-0">${escapeHtml(f.group)}</span></button>`).join('')
+            : '<div class="px-4 py-3 text-xs text-slate-500">找不到符合的功能，請換個關鍵字。</div>';
         return;
     }
 
@@ -2277,8 +2638,10 @@ function switchAdminCoreTab(tabName) {
         return;
     }
 
+    currentAdminTabName = tabName;
+
     const allPanels = [
-        'dashboard', 'approvals', 'comms', 'reports',
+        'dashboard', 'allservices', 'approvals', 'comms', 'reports',
         'users', 'departments', 'coursemap', 'gradreqs', 'categories', 'synonyms', 'rules',
         'audit', 'searchlogs', 'unmatched', 'visitors', 'credits', 'attendance_audit', 'records',
         'missed', 'checklists', 'deadlines', 'feedback', 'links', 'calendar', 'attendance', 'scholarwarn', 'campus', 'faculty', 'conduct', 'anniversary', 'selfcheck',
@@ -2303,6 +2666,18 @@ function switchAdminCoreTab(tabName) {
     const activePanel = document.getElementById(`panel-${tabName}`);
     if (activePanel) activePanel.classList.remove('hidden');
 
+    // 主面板白卡容器：首頁與全部功能各自有獨立白卡區塊（比照學生主頁），其餘功能面板共用 #adminPanelCard
+    const panelCard = document.getElementById('adminPanelCard');
+    if (panelCard) {
+        const isStandalone = (tabName === 'dashboard' || tabName === 'allservices');
+        panelCard.classList.toggle('hidden', isStandalone);
+    }
+
+    const subBreadcrumb = document.getElementById('adminSubBreadcrumb');
+    if (subBreadcrumb) {
+        subBreadcrumb.classList.toggle('hidden', tabName === 'dashboard' || tabName === 'allservices');
+    }
+
     const activeBtn = document.getElementById(`tabBtn-${tabName}`);
     if (activeBtn) {
         if (isMegaLayout) {
@@ -2315,14 +2690,12 @@ function switchAdminCoreTab(tabName) {
     if (isMegaLayout) {
         document.querySelectorAll('#megaNav .mega-btn').forEach(b => b.classList.remove('active'));
         document.querySelectorAll('#mobileMenu [data-tab]').forEach(el => el.classList.toggle('active', el.dataset.tab === tabName));
-        if (activeBtn) {
-            const parentGroup = activeBtn.closest('.nav-dropdown-group');
-            if (parentGroup) {
-                const groupTrigger = parentGroup.querySelector('.mega-btn');
-                if (groupTrigger) groupTrigger.classList.add('active');
-            } else if (activeBtn.classList.contains('mega-btn')) {
-                activeBtn.classList.add('active');
-            }
+        if (tabName === 'dashboard') {
+            document.querySelector('#megaNav [data-home]')?.classList.add('active');
+        } else if (tabName === 'allservices') {
+            document.querySelector('#megaNav [data-tab="allservices"]')?.classList.add('active');
+        } else if (activeBtn && activeBtn.classList.contains('mega-btn')) {
+            activeBtn.classList.add('active');
         }
         closeAllAdminDropdowns();
         toggleMobileMenu(false);
@@ -2331,9 +2704,11 @@ function switchAdminCoreTab(tabName) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     applyRolePermissionUI();
+    updateCurrentTabPinBtn();
 
     const breadcrumbs = {
         'dashboard': ['總覽中心', '系統數據總覽'],
+        'allservices': ['功能目錄', '全部功能'],
         'approvals': ['師生審核與互動', '審核簽核中心'],
         'comms': ['師生審核與互動', '廣播、停調課與家長留言'],
         'reports': ['總務與公開服務', '報表與文件庫'],
@@ -2592,6 +2967,8 @@ async function loadAllCoreAdminData() {
         } else {
             currentAdminUser = meData.user;
             applyRolePermissionUI();
+            renderAdminNav();
+            loadAdminPinned();
         }
     } catch (e) {
         currentAdminUser = null;
@@ -2604,6 +2981,8 @@ async function loadAllCoreAdminData() {
 
 document.addEventListener('DOMContentLoaded', () => {
     showFontSize();
+    renderAdminNav();
+    loadAdminPinned();
     loadAllCoreAdminData();
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
