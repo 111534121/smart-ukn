@@ -1,0 +1,95 @@
+{
+  "_說明": "二技升學參考 (資管)：依試算表「二技升學參考（資管）」分頁整理 (115 學年度簡章，已逐校讀原文核對)。每年換新簡章時只改這個檔；timeline 的日期也在這裡改。",
+  "year_label": "115 學年度",
+  "disclaimer": "資料依 115 學年度簡章整理，以各校最新簡章為準。本頁不預測錄取、不計算錄取機率。",
+  "sources": [
+    {"label": "技專校院招生策略委員會（二技聯合資訊）", "url": "https://www.techadmi.edu.tw/"},
+    {"label": "115 學年度二技技優入學招生簡章", "url": "https://enrollstudents.nfu.edu.tw/download/20251121001/25845"}
+  ],
+  "schools": [
+    {
+      "id": "ntub-im", "school": "國立臺北商業大學（臺北校區）", "dept": "資訊管理系", "channel": "二技日間部申請入學", "quota": "31",
+      "exam_share": "25%", "exam_weights": {"國文": 1, "英文": 1}, "exam_required": "要準備 115 二技統測成績（臺北校區各系）",
+      "review_share": "75%", "review_focus": "書審委員綜合審議；證照、競賽、特殊才藝有助加分",
+      "must_submit": ["履歷自傳（含表A 自我推薦摘要、表B 課程學習成果）", "歷年成績單（含總平均及排名百分比）", "社團或幹部證明", "專業證照", "競賽獎狀或成果", "專題成果"],
+      "limits": "本校最多報 2 系；系有專業能力畢業門檻與外語能力指標",
+      "tie_break": "書審 → 二技統測總分 → 英文 → 國文",
+      "needs": ["rank", "cert", "contest", "project", "cadre"], "cadre_required": true,
+      "url": "https://admis.ntub.edu.tw/p/404-1028-116119.php"
+    },
+    {
+      "id": "nutc-im", "school": "國立臺中科技大學", "dept": "資訊管理系", "channel": "二技日間部申請入學", "quota": "40",
+      "exam_share": "20%", "exam_weights": {"國文": 1, "英文": 2}, "exam_required": "沒考二技統測也能報，但統測那 20% 拿不到",
+      "review_share": "80%", "review_focus": "歷年成績單（含排名百分比）占書審 40%；專題、競賽、證照占書審 60%",
+      "must_submit": ["學歷證明", "歷年成績單（含排名百分比）", "專題／競賽／證照證明（PDF）"],
+      "limits": "需具備基礎學科能力（修過程式設計、資料庫）",
+      "tie_break": "書審 → 統測總分 → 英文 → 國文",
+      "needs": ["rank", "cert", "contest", "project"],
+      "url": "https://admission.nutc.edu.tw/var/file/16/1016/img/3593/877266039.pdf"
+    },
+    {
+      "id": "nutc-elite", "school": "國立臺中科技大學", "dept": "資訊應用菁英班", "channel": "二技日間部申請入學", "quota": "3",
+      "exam_share": "10%", "exam_weights": {"國文": 1, "英文": 2}, "exam_required": "沒考二技統測也能報，但統測那 10% 拿不到",
+      "review_share": "90%", "review_focus": "歷年成績單（含排名百分比）占書審 30%；專題、競賽、證照占書審 70%",
+      "must_submit": ["學歷證明", "歷年成績單", "專題／競賽／證照證明（PDF）"],
+      "limits": "需具備基礎學科能力（程式設計、資料庫）",
+      "tie_break": "書審 → 統測總分 → 英文 → 國文",
+      "needs": ["rank", "cert", "contest", "project"],
+      "url": "https://admission.nutc.edu.tw/var/file/16/1016/img/3593/877266039.pdf"
+    },
+    {
+      "id": "nutc-cs", "school": "國立臺中科技大學", "dept": "資訊工程系", "channel": "二技日間部申請入學", "quota": "46",
+      "exam_share": "20%", "exam_weights": {"國文": 1, "英文": 2}, "exam_weights_note": "簡章表格與公式寫法不一致，以學校公告為準",
+      "exam_required": "沒考二技統測也能報，但統測那 20% 拿不到",
+      "review_share": "80%", "review_focus": "歷年成績單（含排名百分比）占書審 40%；專題、競賽、證照占書審 60%",
+      "must_submit": ["學歷證明", "歷年成績單", "專題／競賽／證照證明（PDF）"],
+      "limits": "需具備基礎學科能力；系有畢業門檻",
+      "tie_break": "書審 → 統測總分 → 英文 → 國文",
+      "needs": ["rank", "cert", "contest", "project"],
+      "url": "https://admission.nutc.edu.tw/var/file/16/1016/img/3593/877266039.pdf"
+    },
+    {
+      "id": "yuntech-im", "school": "國立雲林科技大學", "dept": "資訊管理系", "channel": "二技日間部申請入學", "quota": "52（含外加 2 名）",
+      "exam_share": "30%", "exam_weights": {"國文": 1, "英文": 3}, "exam_required": "必須參加 115 二技統測，任一科 0 分不錄取",
+      "review_share": "70%", "review_focus": "歷年成績及學習計畫書 50%；相關能力證明 50%",
+      "must_submit": ["自傳、學習計畫書（必繳）", "證照、競賽、語文檢定、作品集（選繳）", "歷年成績單及排名"],
+      "limits": "企管系、資管系只能擇一報名",
+      "tie_break": "統測加權總分 → 書審 → 英文 → 國文",
+      "needs": ["rank", "cert", "contest", "project", "exam"],
+      "url": "https://examweb.yuntech.edu.tw/Exams/Docs/Exam_2/115/GenlReg.pdf"
+    },
+    {
+      "id": "ntub-night", "school": "國立臺北商業大學", "dept": "資訊管理系（進修部）", "channel": "二技進修部申請入學", "quota": "52（含外加 2 名）",
+      "exam_share": "不採計", "exam_weights": {}, "exam_required": "不考統測",
+      "review_share": "100%", "review_focus": "專業成果 50%（證照、專題、競賽）；學習能力 30%（歷年成績含排名、幹部及社團）；履歷自傳與讀書計畫 20%",
+      "must_submit": ["書審資料上傳（PDF），缺交或零分不錄取"],
+      "limits": "晚上上課（週一～週五 18:30～21:50，週六部分排課），日間部沒上時的備案",
+      "tie_break": "專業成果 → 學習能力 → 履歷自傳",
+      "needs": ["rank", "cert", "contest", "project", "cadre"], "backup": true,
+      "url": "https://admis.ntub.edu.tw/p/406-1028-116588,r1712.php"
+    }
+  ],
+  "skill_channel": {
+    "title": "二技技優甄審（不考統測，要乙級以上技術士證或競賽得獎）",
+    "quotas": [
+      {"school": "國立臺中科技大學", "dept": "資訊管理系", "quota": 5},
+      {"school": "國立臺中科技大學", "dept": "資訊應用菁英班", "quota": 10},
+      {"school": "國立臺中科技大學", "dept": "資訊工程系", "quota": 8},
+      {"school": "國立臺北商業大學（臺北校區）", "dept": "資訊管理系", "quota": 4}
+    ],
+    "bonus": "乙級技術士證依相關程度加 15%、8% 或 4%，甲級 25%；全國技專校院學生實務專題製作競賽前 3 名加 20%、其餘得獎 15%；全國大專電腦軟體設計競賽前 3 名加 20%。多項只能擇一採計，最多報 5 個校系。",
+    "deadline_note": "證照與競賽要在專科入學後、當年 4 月中前取得（115 學年採計截止日 115/4/13）",
+    "url": "https://enrollstudents.nfu.edu.tw/download/20251121001/25845"
+  },
+  "project_contest": "全國技專校院學生實務專題製作競賽",
+  "english_note": "雲科資管英文 ×3、臺中科大英文 ×2：建議提早準備二技統測英文，或考英檢（多益、全民英檢）放進書審。",
+  "timeline": [
+    {"key": "exam-signup", "title": "二技統測報名", "date": "2026-11-27", "approx": "約 11 月底"},
+    {"key": "skill-signup", "title": "二技技優甄審報名", "date": "2027-04-06", "approx": "約 4 月初"},
+    {"key": "exam-day", "title": "二技統測考試", "date": "2027-04-24", "approx": "約 4 月底"},
+    {"key": "apply-signup", "title": "二技申請入學報名", "date": "2027-05-17", "approx": "約 5 月中"}
+  ],
+  "timeline_note": "日期為預估，正式日期以技專校院招生委員會聯合會公告為準。",
+  "remind_days": 14,
+  "remind_grades": [4, 5]
+}
