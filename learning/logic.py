@@ -265,10 +265,26 @@ def skill_channel_hint(cfg, assets):
     """有乙級以上證照或競賽得獎才提示可以報技優甄審"""
     if assets["b_certs"] or assets["contests"]:
         why = "、".join((assets["b_certs"] + assets["contests"])[:2])
-        return {"show": True, "text": f"你有「{why}」，也可以報二技技優甄審（不考統測）。", **cfg["skill_channel"]}
+        sc = cfg["skill_channel"]
+        return {"show": True, "text": f"你有「{why}」，也可以報二技技優甄審（不考統測）。",
+                **{k: v for k, v in sc.items() if k != "schools"}}
     if assets["project"]:
         return {"show": False, "text": f"專題可以參加{cfg['project_contest']}，得獎可走技優甄審加分。"}
     return {"show": False, "text": ""}
+
+
+def skill_cards(cfg, assets):
+    """技優甄審校系卡：只給有乙級以上證照或競賽得獎的學生；你有什麼 = 符合資格的證照／得獎"""
+    if not (assets["b_certs"] or assets["contests"]):
+        return []
+    have = "、".join((assets["b_certs"] + assets["contests"])[:2])
+    cards = []
+    for s in cfg["skill_channel"]["schools"]:
+        cards.append({**{k: s.get(k) for k in ("id", "school", "dept", "channel", "quota", "category", "exam_share", "exam_required",
+                                                "requirement", "review_focus", "limits", "url")},
+                      "checks": [{"need": "乙級以上證照或競賽得獎", "have": have, "status": "已具備",
+                                  "todo": "證照或得獎證明在 4 月中前備齊，技優甄審報名約 4 月初。"}]})
+    return cards
 
 
 def timeline(cfg, today):

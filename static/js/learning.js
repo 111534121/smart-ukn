@@ -157,9 +157,11 @@ async function loadTwotech() {
             </div>
             <dl class="grid grid-cols-[5rem_1fr] gap-x-2 gap-y-1 text-xs">
                 <dt class="text-slate-500">名額</dt><dd>${escapeHtml(c.quota)}</dd>
+                ${c.category ? `<dt class="text-slate-500">招生類別</dt><dd>${escapeHtml(c.category)}</dd>` : ''}
                 <dt class="text-slate-500">二技統測</dt><dd>${escapeHtml(c.exam_share)}${c.exam_weights ? `（${escapeHtml(c.exam_weights)}）` : ''}${c.exam_weights_note ? `<br><span class="text-slate-500">${escapeHtml(c.exam_weights_note)}</span>` : ''}<br><span class="text-slate-600">${escapeHtml(c.exam_required)}</span></dd>
-                <dt class="text-slate-500">書審</dt><dd>${escapeHtml(c.review_share)}：${escapeHtml(c.review_focus)}</dd>
-                <dt class="text-slate-500">必繳資料</dt><dd>${c.must_submit.map(escapeHtml).join('、')}</dd>
+                ${c.requirement ? `<dt class="text-slate-500">報名資格</dt><dd>${escapeHtml(c.requirement)}</dd>` : ''}
+                <dt class="text-slate-500">${c.review_share ? '書審' : '甄審方式'}</dt><dd>${c.review_share ? `${escapeHtml(c.review_share)}：` : ''}${escapeHtml(c.review_focus)}</dd>
+                ${c.must_submit ? `<dt class="text-slate-500">必繳資料</dt><dd>${c.must_submit.map(escapeHtml).join('、')}</dd>` : ''}
                 <dt class="text-slate-500">報考限制</dt><dd>${escapeHtml(c.limits)}</dd>
             </dl>
             <ul class="space-y-1.5">${c.checks.map(k => `<li class="rounded bg-slate-50 px-2.5 py-1.5 text-xs">
@@ -175,14 +177,16 @@ async function loadTwotech() {
     body.innerHTML = `
         ${r.skill.text ? `<div class="rounded border ${r.skill.show ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-sky-200 bg-sky-50 text-sky-900'} px-4 py-3 text-sm space-y-1">
             <div class="font-bold">${escapeHtml(r.skill.text)}</div>
-            ${r.skill.show ? `<div class="text-xs">${r.skill.quotas.map(q => `${escapeHtml(q.school)} ${escapeHtml(q.dept)} ${q.quota} 名`).join('、')}</div>
-            <div class="text-xs">${escapeHtml(r.skill.bonus)}</div><div class="text-xs">${escapeHtml(r.skill.deadline_note)}</div>` : ''}</div>` : ''}
+            ${r.skill.show ? `<div class="text-xs">${escapeHtml(r.skill.deadline_note)}；下方有技優甄審的校系卡。</div>` : ''}</div>` : ''}
         <div class="rounded border border-slate-200 p-4 space-y-2">
             <h3 class="font-bold text-slate-900">時程</h3>
             <ul class="space-y-1.5">${tl}</ul>
             <p class="text-[11px] text-slate-500">${escapeHtml(r.timeline_note)} 時程前 2 週會出現在通知中心。</p>
         </div>
         <div class="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded px-3 py-2">${escapeHtml(r.english_note)}</div>
+        ${r.skill_cards.length ? `<h3 class="font-bold text-slate-900">二技技優甄審（不考統測）</h3>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${r.skill_cards.map(card).join('')}</div>
+        <h3 class="font-bold text-slate-900">二技申請入學</h3>` : ''}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${r.cards.map(card).join('')}</div>
         <div class="text-[11px] text-slate-500">${escapeHtml(r.disclaimer)} 來源：${r.sources.map(s => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="text-ukn-700 hover:underline">${escapeHtml(s.label)}</a>`).join('、')}</div>`;
 }

@@ -4,7 +4,8 @@
       20 個學制科系、205 個班別、1,901 段課)；節次時間在 timetable/data/periods.json。每學期換檔即可，不用改程式。
 - 課表查詢：任一班級、老師、教室的課表；備註是「分組或選修用的班別」「開課單位」「跟某班課表完全一樣」時一併提示
 - 補課找時間：選要補課的班級 (可多選、跨科系跨年級) → 列出這些班級和老師本人都沒課的時段 (週一～週五第 1～10 節)，
-  可再篩「有空教室」。「自習/班週會」不算上課 (可以用來補課，但會標出來)。選定後由前端帶到既有的停調課通知發布。
+  可再篩「有空教室」。自習／班週會／教師諮詢時間另外標「需跟導師確認」，跟完全空堂分開，也可以只看完全空堂。
+  選定後由前端帶到既有的停調課通知發布。
 - 權限：課表是官網公開資料，查詢不用登入；補課找時間限老師、行政人員 (老師只能用自己的課表)
 """
 import json
@@ -21,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "data", "class_schedule_1151.json")
 PERIODS_FILE = os.path.join(HERE, "data", "periods.json")
 WEEKDAY_TEXT = ["", "一", "二", "三", "四", "五", "六", "日"]
-SOFT_WORDS = ("自習", "班週會")  # 這類時段沒有正式上課，可以拿來補課
+SOFT_WORDS = ("自習", "班週會", "教師諮詢")  # 這類時段沒有正式上課，但不是真的空堂：要跟導師確認才能拿來補課
 MAX_CLASSES = 12
 MAX_QUERY_LEN = 40
 
@@ -145,9 +146,10 @@ def _busy(items, weekday, period):
     return [r for r in items if r["weekday"] == weekday and r["period_start"] <= period <= r["period_end"]]
 
 
-def common_free_slots(class_labels, teacher=None, need_room=False, weekdays=(1, 2, 3, 4, 5), day_periods=None):
+def common_free_slots(class_labels, teacher=None, need_room=False, weekdays=(1, 2, 3, 4, 5), day_periods=None, only_free=False):
     """這些班級 + 老師本人都沒課的時段。純函式 (測試直接呼叫)。
-    回傳 [{weekday, period, time, soft_classes:[有自習的班], free_rooms:[...]}]"""
+    回傳 [{weekday, period, time, kind: "free"|"soft", soft_classes:[原本是自習／班週會的班], soft_teacher, free_rooms:[...]}]
+    kind = "soft"：原本是自習、班週會或教師諮詢時間，需跟導師確認；only_free=True 只回完全空堂"""
     day_periods = day_periods or periods().get("day_periods") or list(range(1, 11))
     data = rows()
     class_rows = [r for r in data if r["class_label"] in set(class_labels)]
@@ -159,10 +161,16 @@ def common_free_slots(class_labels, teacher=None, need_room=False, weekdays=(1, 
             busy_classes = _busy(class_rows, wd, p)
             if any(not is_soft(r) for r in busy_classes):
                 continue
-            if any(not is_soft(r) for r in _busy(teacher_rows, wd, p)):
+            teacher_busy = _busy(teacher_rows, wd, p)
+            if any(not is_soft(r) for r in teacher_busy):
                 continue
-            slot = {"weekday": wd, "period": p, "time": time_text(wd, p, p),
-                    "soft_classes": sorted({r["class_label"] for r in busy_classes})}
+            soft_classes = sorted({r["class_label"] for r in busy_classes})
+            soft = bool(soft_classes or teacher_busy)
+            if soft and only_free:
+                continue
+            slot = {"weekday": wd, "period": p, "time": time_text(wd, p, p), "kind": "soft" if soft else "free",
+                    "soft_classes": soft_classes, "soft_teacher": bool(teacher_busy),
+                    "soft_courses": sorted({r["course_name"] for r in busy_classes + teacher_busy})}
             if need_room:
                 used = {r["classroom"] for r in _busy(data, wd, p) if r["classroom"]}
                 slot["free_rooms"] = [x for x in rooms if x not in used]
@@ -228,11 +236,14 @@ def makeup_slots():
     if problem:
         return error(problem)
     labels = list(dict.fromkeys(labels))
-    slots = common_free_slots(labels, teacher, need_room=bool(data.get("need_room")))
+    slots = common_free_slots(labels, teacher, need_room=bool(data.get("need_room")), only_free=bool(data.get("only_free")))
+    free = sum(1 for s in slots if s["kind"] == "free")
     teacher_rows = [_public(r) for r in rows() if teacher and teacher in r["teachers"]]
     return ok(classes=[find_class(x) for x in labels], teacher=teacher, slots=slots, teacher_rows=teacher_rows,
               class_rows=[_public(r) for r in rows() if r["class_label"] in labels],
-              message=f"找到 {len(slots)} 個共同空堂" if slots else "這些班級和你沒有共同的空堂，試著少選一個班")
+              free_count=free, soft_count=len(slots) - free,
+              message=(f"完全空堂 {free} 個" + (f"、原本是自習／班週會 {len(slots) - free} 個 (需跟導師確認)" if len(slots) > free else ""))
+              if slots else "這些班級和你沒有共同的空堂，試著少選一個班")
 
 
 def init_app(app):

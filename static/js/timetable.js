@@ -93,10 +93,13 @@ async function loadMakeup() {
                     <div class="px-3 pb-2 grid grid-cols-2 sm:grid-cols-4 gap-1">${groups[p].map(c => `<label class="text-xs flex items-center gap-1.5 min-w-0"><input type="checkbox" value="${escapeHtml(c.label)}" onchange="toggleMakeupClass(this)" ${makeupPicked.has(c.label) ? 'checked' : ''}><span class="truncate">${escapeHtml(c.class_name || `${c.grade}年級${c.section}班`)}</span>${c.hints.length ? '<span class="text-amber-700" title="' + escapeHtml(c.hints.join('；')) + '">*</span>' : ''}</label>`).join('')}</div></details>`).join('')}
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <label class="text-sm flex items-center gap-2"><input type="checkbox" id="makeupNeedRoom"> 只看有空教室的時段</label>
+                <span class="flex flex-col gap-1">
+                    <label class="text-sm flex items-center gap-2"><input type="checkbox" id="makeupOnlyFree"> 只看完全空堂</label>
+                    <label class="text-sm flex items-center gap-2"><input type="checkbox" id="makeupNeedRoom"> 只看有空教室的時段</label>
+                </span>
                 <button type="button" onclick="runMakeupSearch()" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-5 py-2 text-sm">找共同空堂</button>
             </div>
-            <p class="text-[11px] text-slate-500">* 分組／選修用的班別或開課單位。自習、班週會時段算可以補課。</p>
+            <p class="text-[11px] text-slate-500">* 分組／選修用的班別或開課單位。自習、班週會、教師諮詢時間另外標出，要跟導師確認才能用。</p>
         </div>`;
     renderMakeupChips();
 }
@@ -118,7 +121,7 @@ async function runMakeupSearch() {
     const out = document.getElementById('makeupResult');
     if (!makeupPicked.size) { toast('請至少選一個要補課的班級', 'error'); return; }
     let r;
-    try { r = await api('/api/timetable/makeup-slots', { json: { classes: [...makeupPicked], need_room: document.getElementById('makeupNeedRoom').checked } }); }
+    try { r = await api('/api/timetable/makeup-slots', { json: { classes: [...makeupPicked], need_room: document.getElementById('makeupNeedRoom').checked, only_free: document.getElementById('makeupOnlyFree').checked } }); }
     catch (e) { out.innerHTML = `<div class="text-sm text-rose-700">${escapeHtml(e.message)}</div>`; return; }
     makeupLast = r;
     const periods = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -131,9 +134,14 @@ async function runMakeupSearch() {
                 <tbody>${periods.map(p => `<tr><td class="text-[10px] text-slate-500 leading-tight">${p}<br>${ttPeriodTime(1, p)}</td>${TT_DAYS.map(d => {
                     const s = slot(d, p);
                     if (!s) return '<td class="border border-slate-100 h-9 bg-slate-100"></td>';
-                    return `<td class="border border-slate-100 h-9 p-0"><button type="button" onclick="openMakeupNotice(${d}, ${p})" class="w-full h-full text-[11px] font-semibold ${s.soft_classes.length ? 'bg-amber-50 text-amber-900' : 'bg-emerald-50 text-emerald-800'} hover:ring-2 hover:ring-inset hover:ring-ukn-600">${s.soft_classes.length ? '自習' : '空'}</button></td>`;
+                    const soft = s.kind === 'soft';
+                    return `<td class="border border-slate-100 h-9 p-0"><button type="button" onclick="openMakeupNotice(${d}, ${p})" title="${soft ? '原本是班週會／自習，需跟導師確認' : '完全空堂'}" class="w-full h-full text-[11px] font-semibold ${soft ? 'bg-violet-50 text-violet-900 border border-dashed border-violet-300' : 'bg-emerald-50 text-emerald-800'} hover:ring-2 hover:ring-inset hover:ring-ukn-600">${soft ? '週會／自習' : '空堂'}</button></td>`;
                 }).join('')}</tr>`).join('')}</tbody></table></div>
-            <p class="text-[11px] text-slate-500">綠色：都沒課；黃色：有班級是自習／班週會。點格子發停調課通知。</p>
+            <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600">
+                <span><span class="inline-block w-3 h-3 align-middle rounded-sm bg-emerald-100 border border-emerald-300 mr-1"></span>空堂：都沒課</span>
+                <span><span class="inline-block w-3 h-3 align-middle rounded-sm bg-violet-100 border border-dashed border-violet-400 mr-1"></span>週會／自習：原本是班週會、自習或教師諮詢時間，需跟導師確認</span>
+            </div>
+            <p class="text-[11px] text-slate-500">點格子發停調課通知。</p>
         </div>`;
 }
 
@@ -151,10 +159,11 @@ async function openMakeupNotice(weekday, period) {
     const classes = makeupLast.classes.map(c => ({ ...c, ok: !!c.class_name && allowed.includes(c.class_name) }));
     // 同一天往後連續的空堂：可以一次補 1～3 節
     let maxLen = 1;
-    while (maxLen < 3 && makeupLast.slots.some(x => x.weekday === weekday && x.period === period + maxLen)) maxLen++;
+    while (maxLen < 3 && makeupLast.slots.some(x => x.weekday === weekday && x.period === period + maxLen && x.kind === s.kind)) maxLen++;
     openModal('發停調課通知（補課）', `
         <form onsubmit="submitMakeupNotice(event, ${weekday}, ${period})" class="space-y-3 text-sm">
             <div class="rounded bg-slate-50 border border-slate-200 px-3 py-2">補課時段：週${WEEKDAY_TEXT[weekday]} 第 ${period} 節起（${ttPeriodTime(weekday, period)}）</div>
+            ${s.kind === 'soft' ? `<div class="rounded bg-violet-50 border border-violet-300 text-violet-900 px-3 py-2 text-xs">這個時段原本是${escapeHtml(s.soft_courses.join('、'))}${s.soft_classes.length ? `（${escapeHtml(s.soft_classes.map(l => ttOptions.classes.find(c => c.label === l)?.class_name || l).join('、'))}）` : ''}，不是完全空堂，請先跟導師確認再發通知。</div>` : ''}
             <div class="space-y-1">${classes.map(c => `<div class="text-xs ${c.ok ? 'text-slate-700' : 'text-rose-700'}">${c.ok ? '✓' : '✕'} ${escapeHtml(c.class_name || c.label)}${c.ok ? '' : '：不是你任教或導師班，不能發通知'}</div>`).join('')}</div>
             <label class="block"><span class="text-xs font-semibold text-slate-600">課程名稱 *</span><input name="course_name" required maxlength="100" class="mt-1 w-full border border-slate-300 rounded px-3 py-2"></label>
             <div class="grid grid-cols-2 gap-2">

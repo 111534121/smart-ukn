@@ -113,6 +113,30 @@ def test_skill_channel_only_with_b_level_or_contest():
     assert logic.skill_channel_hint(cfg, logic.student_assets(contest, [], None, None))["show"]
 
 
+def test_skill_cards_only_for_b_level_or_contest():
+    """12/16 修正：技優甄審校系卡只對有乙級以上證照或競賽得獎的學生顯示"""
+    cfg = _cfg()
+    c_level = [{"kind": "證照", "name": "丙級電腦軟體應用技術士"}]
+    assert logic.skill_cards(cfg, logic.student_assets(c_level, [], None, None)) == []
+    assert logic.skill_cards(cfg, logic.student_assets([], [], None, None)) == []
+    b_level = [{"kind": "證照", "name": "乙級電腦軟體設計技術士"}]
+    cards = logic.skill_cards(cfg, logic.student_assets(b_level, [], None, None))
+    assert {c["id"]: c["quota"] for c in cards} == {
+        "skill-nutc-im": "5", "skill-nutc-elite": "10", "skill-nutc-cs": "8", "skill-ntub-im": "4"}
+    assert all(c["channel"] == "二技技優甄審" and c["checks"][0]["status"] == "已具備" for c in cards)
+    contest = [{"kind": "競賽", "name": "全國技專校院學生實務專題製作競賽", "award": "佳作"}]
+    assert len(logic.skill_cards(cfg, logic.student_assets(contest, [], None, None))) == 4
+
+
+def test_skill_cards_come_from_config():
+    cfg = _cfg()
+    schools = cfg["skill_channel"]["schools"]
+    assert [x["school"] for x in schools].count("國立臺中科技大學") == 3
+    names = {(x["dept"], x["quota"]) for x in schools}
+    assert any("菁英" in d and q == "10" for d, q in names)
+    assert any("資訊工程" in d and q == "8" for d, q in names)
+
+
 def test_project_done_no_contest_suggests_project_contest():
     team = {"topic": "校園選課小幫手", "name": "A 組", "stages": {"final": {"status": "已通過"}}}
     assets = logic.student_assets([], [], team, None)

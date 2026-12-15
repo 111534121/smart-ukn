@@ -171,6 +171,7 @@ def twotech():
     return _ok(student={"student_id": sid, "full_name": stu.get("full_name"), "grade_level": stu.get("grade_level")},
                year_label=cfg["year_label"], disclaimer=cfg["disclaimer"], sources=cfg["sources"],
                assets=assets, cards=logic.school_cards(cfg, assets), skill=logic.skill_channel_hint(cfg, assets),
+               skill_cards=logic.skill_cards(cfg, assets),
                english_note=cfg["english_note"], timeline=logic.timeline(cfg, date.today()), timeline_note=cfg["timeline_note"])
 
 

@@ -15,7 +15,7 @@ def fake_rows(monkeypatch):
     data = [
         row("一年級忠班", 1, 1, 4),                                   # 週一 1-4 有課
         row("三年級忠班", 1, 3, 6),                                   # 跨年級：週一 3-6 有課
-        row("三年級忠班", 2, 1, 2, course="自習/班週會/教師諮詢時間/證照輔導"),  # 自習算可以補課
+        row("三年級忠班", 2, 1, 2, course="自習/班週會/教師諮詢時間/證照輔導"),  # 自習：另外標，需跟導師確認
         row("別班", 2, 5, 6, teachers=("王老師",), room="C2"),          # 老師本人週二 5-6 在別班上課
         row("別班", 3, 1, 10, room="C1"),                             # 週三 C1 整天有人用
     ]
@@ -32,7 +32,7 @@ def test_common_free_slots_multi_class_cross_grade(fake_rows):
     for p in range(1, 7):
         assert (1, p) not in free                 # 兩班週一 1-6 合起來都有課
     assert (1, 7) in free and (1, 10) in free
-    assert (2, 1) in free and (2, 2) in free      # 三年級自習時段可以補課
+    assert (2, 1) in free and (2, 2) in free      # 三年級自習時段列出來 (標成 soft)
     only_one = slots(["一年級忠班"])
     assert (1, 5) in only_one                     # 只選一年級時週一 5 節是空的
 
@@ -40,6 +40,22 @@ def test_common_free_slots_multi_class_cross_grade(fake_rows):
 def test_soft_slots_are_marked(fake_rows):
     s = next(x for x in timetable.common_free_slots(["三年級忠班"], weekdays=(2,), day_periods=[1]))
     assert s["soft_classes"] == ["三年級忠班"]
+    assert s["kind"] == "soft" and "自習" in s["soft_courses"][0]
+
+
+def test_only_free_excludes_soft_slots(fake_rows):
+    """12/16 修正：自習／班週會不直接當空堂，勾「只看完全空堂」要排除"""
+    assert (2, 1) not in slots(["三年級忠班"], only_free=True)
+    assert (2, 3) in slots(["三年級忠班"], only_free=True)
+    plain = next(x for x in timetable.common_free_slots(["三年級忠班"], weekdays=(2,), day_periods=[3]))
+    assert plain["kind"] == "free" and plain["soft_classes"] == []
+
+
+def test_teacher_own_soft_row_marks_soft(fake_rows):
+    fake_rows.append(row("別班", 4, 1, 1, teachers=("王老師",), course="教師諮詢時間"))
+    s = next(x for x in timetable.common_free_slots(["一年級忠班"], teacher="王老師", weekdays=(4,), day_periods=[1]))
+    assert s["kind"] == "soft" and s["soft_teacher"]
+    assert (4, 1) not in slots(["一年級忠班"], teacher="王老師", only_free=True)
 
 
 def test_teacher_own_classes_excluded(fake_rows):

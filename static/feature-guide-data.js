@@ -378,15 +378,15 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 204
+          "line": 205
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 578
+          "line": 581
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 590
+          "line": 593
         },
         {
           "file": "static/js/events-admin.js",
@@ -4954,19 +4954,19 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/js/learning.js",
-          "line": 72
+          "line": 75
         },
         {
           "file": "static/js/learning.js",
-          "line": 108
+          "line": 111
         },
         {
           "file": "static/js/learning.js",
-          "line": 126
+          "line": 129
         },
         {
           "file": "static/js/learning.js",
-          "line": 147
+          "line": 150
         }
       ]
     },
@@ -4982,48 +4982,48 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "timetable/__init__.py",
-          "line": 186,
+          "line": 194,
           "function": "options",
           "tables": [],
           "files": [
             {
               "file": "timetable/__init__.py",
-              "line": 186,
+              "line": 194,
               "function": "options"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 31,
+              "line": 32,
               "function": "_load"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 116,
+              "line": 117,
               "function": "all_rooms"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 40,
+              "line": 41,
               "function": "rows"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 112,
+              "line": 113,
               "function": "all_teachers"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 92,
+              "line": 93,
               "function": "class_index"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 73,
+              "line": 74,
               "function": "note_hints"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 44,
+              "line": 45,
               "function": "semester"
             },
             {
@@ -5033,7 +5033,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "timetable/__init__.py",
-              "line": 48,
+              "line": 49,
               "function": "periods"
             }
           ],
@@ -5045,23 +5045,23 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "timetable/__init__.py",
-          "line": 195,
+          "line": 203,
           "function": "query_api",
           "tables": [],
           "files": [
             {
               "file": "timetable/__init__.py",
-              "line": 195,
+              "line": 203,
               "function": "query_api"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 44,
+              "line": 45,
               "function": "semester"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 31,
+              "line": 32,
               "function": "_load"
             },
             {
@@ -5076,57 +5076,57 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "timetable/__init__.py",
-              "line": 125,
+              "line": 126,
               "function": "query"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 40,
+              "line": 41,
               "function": "rows"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 120,
+              "line": 121,
               "function": "_public"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 69,
+              "line": 70,
               "function": "is_soft"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 62,
+              "line": 63,
               "function": "time_text"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 52,
+              "line": 53,
               "function": "period_time"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 48,
+              "line": 49,
               "function": "periods"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 88,
+              "line": 89,
               "function": "_plain_name"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 106,
+              "line": 107,
               "function": "find_class"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 92,
+              "line": 93,
               "function": "class_index"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 73,
+              "line": 74,
               "function": "note_hints"
             }
           ],
@@ -5138,63 +5138,63 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "timetable/__init__.py",
-          "line": 212,
+          "line": 220,
           "function": "makeup_slots",
           "tables": [],
           "files": [
             {
               "file": "timetable/__init__.py",
-              "line": 212,
+              "line": 220,
               "function": "makeup_slots"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 40,
+              "line": 41,
               "function": "rows"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 31,
+              "line": 32,
               "function": "_load"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 120,
+              "line": 121,
               "function": "_public"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 69,
+              "line": 70,
               "function": "is_soft"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 62,
+              "line": 63,
               "function": "time_text"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 52,
+              "line": 53,
               "function": "period_time"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 48,
+              "line": 49,
               "function": "periods"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 106,
+              "line": 107,
               "function": "find_class"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 92,
+              "line": 93,
               "function": "class_index"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 73,
+              "line": 74,
               "function": "note_hints"
             },
             {
@@ -5209,32 +5209,32 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "timetable/__init__.py",
-              "line": 148,
+              "line": 149,
               "function": "common_free_slots"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 144,
+              "line": 145,
               "function": "_busy"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 116,
+              "line": 117,
               "function": "all_rooms"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 175,
+              "line": 183,
               "function": "_teacher_for"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 112,
+              "line": 113,
               "function": "all_teachers"
             },
             {
               "file": "timetable/__init__.py",
-              "line": 88,
+              "line": 89,
               "function": "_plain_name"
             },
             {
@@ -5262,7 +5262,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/timetable.js",
-          "line": 121
+          "line": 124
         }
       ]
     },
@@ -10852,7 +10852,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 869
+          "line": 872
         },
         {
           "file": "static/js/staff-hub.js",
@@ -15147,11 +15147,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 758
+          "line": 761
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 799
+          "line": 802
         }
       ]
     },
@@ -19529,7 +19529,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 775
+          "line": 778
         }
       ]
     },
@@ -22213,7 +22213,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 825
+          "line": 828
         },
         {
           "file": "static/js/staff-hub.js",
@@ -22245,15 +22245,15 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/timetable.js",
-          "line": 150
+          "line": 158
         },
         {
           "file": "static/js/timetable.js",
-          "line": 181
+          "line": 190
         },
         {
           "file": "static/js/timetable.js",
-          "line": 185
+          "line": 194
         }
       ]
     },
@@ -22646,7 +22646,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 1052
+          "line": 1055
         }
       ]
     },
@@ -23483,19 +23483,19 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 1110
+          "line": 1113
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 1131
+          "line": 1134
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 1147
+          "line": 1150
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 1155
+          "line": 1158
         }
       ]
     },
@@ -27089,7 +27089,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 672
+          "line": 675
         },
         {
           "file": "static/js/home-portal.js",
@@ -27372,11 +27372,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 552
+          "line": 555
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 637
+          "line": 640
         },
         {
           "file": "static/js/tour.js",
@@ -33669,11 +33669,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 885
+          "line": 888
         },
         {
           "file": "static/js/campus-shell.js",
-          "line": 1053
+          "line": 1056
         },
         {
           "file": "static/js/staff-hub.js",

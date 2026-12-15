@@ -16,7 +16,8 @@ const FEATURES = [
     { key: 'placement', tab: 'tab-placement', name: '落點分析', icon: '🎯', group: '個人學習', desc: '在班上、科內的 PR 區間與各科落點', staff: { name: '導師班成績分布', desc: '導師班 GPA 分布，不顯示個人排名', roles: ['老師'] } },
     { key: 'twotech', tab: 'tab-twotech', name: '二技升學建議', icon: '🧭', group: '個人學習', desc: '各校看什麼、你有什麼、還缺什麼', staff: false },
     { key: 'projects', tab: 'tab-projects', name: '專題審查與實習', icon: '🧑‍💻', group: '個人學習', desc: '資管科專題分組、初審／期中／期末送審，實習志願序與履歷', onlyRoles: ['學生', ...STAFF_ROLE_LIST] },
-    { key: 'makeup', tab: 'tab-makeup', name: '補課找時間', icon: '🧩', group: '個人學習', desc: '選班級找共同空堂，直接發停調課通知', onlyRoles: ['老師', '行政人員'] },
+    // 12/16 修正：補課找時間是老師的教學工作，放「互動服務」(個人學習只放學生自己的學習功能)
+    { key: 'makeup', tab: 'tab-makeup', name: '補課找時間', icon: '🧩', group: '互動服務', desc: '選班級找共同空堂，直接發停調課通知', onlyRoles: ['老師', '行政人員'] },
     // 下面四項併入「我的導師班」(上方分頁切換)，老師端選單不再個別列出 (group: '導師班' 不在 FEATURE_GROUPS 裡)
     { key: 'class-attendance', tab: 'tab-classattend', name: '班級出缺勤', icon: '🕒', group: '導師班', desc: '導師班誰曠課、誰快扣考，一鍵提醒', onlyRoles: ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'] },
     { key: 'counseling', tab: 'tab-counseling', name: '導生關懷紀錄', icon: '📝', group: '導師班', desc: '記下和學生談了什麼、要追蹤什麼', onlyRoles: ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'] },
@@ -82,7 +83,7 @@ const FEATURE_SUBGROUPS = {
     assistant: '找資料、辦申請', checklist: '找資料、辦申請', scholarship: '找資料、辦申請', 'low-income': '找資料、辦申請', 'student-loan': '找資料、辦申請', services: '找資料、辦申請',
     calendar: '日程與文件', reports: '日程與文件',
     'my-schedule': '課表與導師班', 'my-class': '課表與導師班', 'class-attendance': '導師班', 'counseling': '導師班',
-    'course-plan': '選課與升學', indicators: '選課與升學', placement: '選課與升學', twotech: '選課與升學', projects: '選課與升學', makeup: '課表與導師班',
+    'course-plan': '選課與升學', indicators: '選課與升學', placement: '選課與升學', twotech: '選課與升學', projects: '選課與升學', makeup: '教學',
     course: '修課與畢業', graduation: '修課與畢業', retake: '修課與畢業', warning: '修課與畢業',
     certs: '成果與操行', conduct: '成果與操行',
     timetable: '空間與地圖', rent: '空間與地圖', map: '空間與地圖', events: '活動與生活', traffic: '活動與生活', links: '活動與生活',
