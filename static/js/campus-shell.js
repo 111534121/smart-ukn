@@ -210,10 +210,12 @@ async function logoutUser() {
 
 function renderNav() {
     const nav = document.getElementById('megaNav');
-    // 12/14：電腦版上方選單只留「首頁」「智慧搜尋」(學習、校務、校園生活、社群的下拉選單拿掉)；
+    // 12/14：電腦版上方選單只留「首頁」「智慧搜尋」(12/16 加「選課」)(學習、校務、校園生活、社群的下拉選單拿掉)；
     // 全部功能從頁尾「全部功能」、上方「常用功能」選單、手機 ☰ 進去，功能本身都還在
     nav.innerHTML = `<button type="button" class="mega-btn" data-home onclick="switchTab('${HOME_TAB}')">首頁</button>`
         + `<button type="button" class="mega-btn" data-tab="tab-assistant" onclick="switchTab('tab-assistant')">智慧搜尋</button>`
+        // 12/16：選課 (含一鍵選課) 放在智慧搜尋右邊；老師、行政人員沒有選課檢查就不顯示
+        + (featureByKey('course-plan') ? `<button type="button" class="mega-btn" data-tab="tab-plan" onclick="switchTab('tab-plan')">選課</button>` : '')
         + `<button type="button" class="mega-btn" data-favs aria-haspopup="true" aria-expanded="false" onclick="toggleFavPanel()" onmouseenter="openFavPanel()">常用功能 ▾</button>`;
     nav.addEventListener('mouseleave', e => {
         if (!document.getElementById('megaPanel').contains(e.relatedTarget)) closeMegaPanel();
