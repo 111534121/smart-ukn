@@ -2499,11 +2499,19 @@ def graduation_audit():
         return jsonify({"status": "error", "message": err[0]}), err[1]
     if role == "老師" and not teacher_can_view_student(student_id):
         return jsonify({"status": "error", "message": "老師僅能查詢自己班級學生的資料"}), 403
+    result = graduation_audit_for(student_id)
+    if not result:
+        return jsonify({"status": "success", "available": False}), 200
+    return jsonify({"status": "success", "available": True, **result}), 200
+
+
+def graduation_audit_for(student_id):
+    """畢業缺課檢核結果 (沒有該屆修業科目表時回傳 None)；畢業門檻頁與③學習指標共用"""
     rows = fetch_db_rows("SELECT dept_id, admission_year, class_name FROM students WHERE student_id = %s", (student_id,))
     stu = rows[0] if rows else next((s for s in DEMO_STUDENTS if s["student_id"] == student_id), None)
     curriculum = load_curriculum(stu["dept_id"], stu["admission_year"]) if stu else None
     if not curriculum:
-        return jsonify({"status": "success", "available": False}), 200
+        return None
 
     course_by_id = {c["course_id"]: c for c in load_course_map()}
     credit_history = load_student_credits(student_id)
@@ -2520,8 +2528,7 @@ def graduation_audit():
               for r in credit_history if r["is_passed"] and r["course_id"] in course_by_id]
     current = [c["course_name"] for c in get_dashboard_source().list_schedule(stu["class_name"], student_id)]
     term = current_academic_term(datetime.now().date())
-    result = audit_curriculum(curriculum, passed, current, f"{term['academic_year']}-{term['semester']}")
-    return jsonify({"status": "success", "available": True, **result}), 200
+    return audit_curriculum(curriculum, passed, current, f"{term['academic_year']}-{term['semester']}")
 
 @app.route("/api/courses/what-if", methods=["POST"])
 def what_if_course_failed():
@@ -5386,6 +5393,7 @@ campus.init_app(app, SimpleNamespace(
     past_date_error=past_date_error,
     write_audit_log=write_audit_log,
     graduation_threshold=GRADUATION_CREDIT_THRESHOLD,
+    graduation_audit=graduation_audit_for,  # 一鍵選課：畢業還缺學分的類別優先
     students=DEMO_STUDENTS,
     checklists=DEMO_CHECKLISTS,
     deadlines=DEMO_DEADLINES,
@@ -5608,6 +5616,83 @@ im_projects.init_app(app, SimpleNamespace(
     teacher_username=_teacher_username,
     upload_dir=os.getenv("PROJECT_UPLOAD_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "project_uploads")),
 ))
+
+# ③個人學習：學習指標、落點分析、二技升學建議 (learning 套件)；全校班級課表查詢與補課找時間 (timetable 套件)
+import learning
+import timetable
+
+LEARNING_STUDENT_SQL = ("SELECT student_id, full_name, class_name, dept_id, grade_level, admission_year, gpa "
+                        "FROM students WHERE {where} ORDER BY student_id")
+
+
+def _learning_rows(where, params):
+    rows = fetch_db_rows(LEARNING_STUDENT_SQL.format(where=where), params)
+    return [{**r, "gpa": float(r["gpa"]) if r.get("gpa") is not None else None} for r in rows] if rows is not None else None
+
+
+def _learning_student(student_id):
+    rows = _learning_rows("student_id = %s", (student_id,))
+    if rows:
+        return rows[0]
+    return next(({**s, "gpa": s.get("gpa")} for s in DEMO_STUDENTS if s["student_id"] == student_id), None)
+
+
+def _learning_peers(class_name=None, dept_id=None, grade_level=None):
+    """同班或同科同年級的學生 (排名用，只取學號與 GPA，不會回傳給前端)"""
+    if class_name:
+        rows = _learning_rows("class_name = %s", (class_name,))
+        demo = [s for s in DEMO_STUDENTS if s.get("class_name") == class_name]
+    else:
+        rows = _learning_rows("dept_id = %s AND grade_level = %s", (dept_id, grade_level))
+        demo = [s for s in DEMO_STUDENTS if s.get("dept_id") == dept_id and s.get("grade_level") == grade_level]
+    return rows if rows is not None else [{**s, "gpa": s.get("gpa")} for s in demo]
+
+
+def _credits_many(student_ids):
+    ids = [str(x) for x in student_ids if x]
+    if not ids:
+        return {}
+    rows = fetch_db_rows(f"SELECT student_id, course_id, semester, score, is_passed FROM student_credits "
+                         f"WHERE student_id IN ({','.join(['%s'] * len(ids))}) ORDER BY semester ASC", tuple(ids))
+    if rows is None:
+        rows = [c for c in DEMO_STUDENT_CREDITS if c["student_id"] in ids]
+    out = {}
+    for r in rows:
+        out.setdefault(r["student_id"], []).append({**r, "score": float(r["score"]) if r.get("score") is not None else None})
+    return out
+
+
+def _learning_attendance(student_id):
+    records = get_attendance_source().list_records(student_id)
+    return summarize_attendance(records, course_weekly_hours(), course_semester_hours(), current_attendance_semester())
+
+
+def _learning_certs(student_id):
+    from campus.certificates import submissions
+    return [c for c in submissions() if c["student_id"] == student_id]
+
+
+def _learning_records(student_id):
+    from campus.records import load_records
+    return load_records(student_id)
+
+
+learning.init_app(app, SimpleNamespace(
+    load_student=_learning_student,
+    load_peers=_learning_peers,
+    load_student_credits=load_student_credits,
+    load_credits_many=_credits_many,
+    load_course_map=load_course_map,
+    graduation_audit=graduation_audit_for,
+    graduation_threshold=GRADUATION_CREDIT_THRESHOLD,
+    early_warning=compute_early_warning,
+    attendance=_learning_attendance,
+    load_certs=_learning_certs,
+    load_records=_learning_records,
+    team_for=im_projects.team_for_student,
+))
+interaction.register_deadline_source(learning.twotech_deadlines)
+timetable.init_app(app)
 
 # 功能對照表 /admin/feature-map (devmap 套件)：學生功能 → API → 程式碼行號 → XAMPP 資料表
 import devmap

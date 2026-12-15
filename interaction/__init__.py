@@ -183,13 +183,28 @@ def demo_deadlines(today):
     ]
 
 
-def deadline_items(today=None):
+_deadline_sources = []  # 其他套件的個人化期限：fn(who, today) -> [{title, end_date, office, link, remind_days?}]
+
+
+def register_deadline_source(fn):
+    """例如③二技升學建議的時程 (只給資管 4、5 年級)；remind_days 可以比預設的 3 天長"""
+    if fn not in _deadline_sources:
+        _deadline_sources.append(fn)
+
+
+def deadline_items(today=None, who=None):
     today = today or date.today()
     rows = []
     try:
         rows += list(deps.load_deadlines()) if getattr(deps, "load_deadlines", None) else []
     except Exception:
         rows = []
+    if who:
+        for fn in _deadline_sources:
+            try:
+                rows += list(fn(who, today))
+            except Exception:
+                pass
     if demo_enabled():
         rows += demo_deadlines(today)
     out, seen = [], set()
@@ -199,9 +214,10 @@ def deadline_items(today=None):
         except ValueError:
             continue
         left = (end - today).days
-        if left < 0 or left > max(REMIND_DAYS):
+        window = int(r.get("remind_days") or max(REMIND_DAYS))
+        if left < 0 or left > window:
             continue
-        stage = "1d" if left <= 1 else "3d"
+        stage = "1d" if left <= 1 else "3d" if left <= 3 else f"{window}d"
         rid = "dl-" + hashlib.sha1(f"{r['title']}|{end}".encode("utf-8")).hexdigest()[:10] + "-" + stage
         if rid in seen:
             continue
@@ -225,7 +241,7 @@ def inbox_for(who, today=None):
         n.pop("targets", None)
         n.pop("actor", None)
     if who["role"] in ("學生",):
-        items += deadline_items(today)
+        items += deadline_items(today, who)
     return sorted(items, key=lambda n: n["at"], reverse=True)[:200]
 
 

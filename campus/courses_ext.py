@@ -14,6 +14,15 @@ WEEKDAYS = ["", "一", "二", "三", "四", "五", "六", "日"]
 SEMESTER_MIN_CREDITS = 12
 SEMESTER_MAX_CREDITS = 28
 SEMESTERS_TOTAL = 10  # 五專共 10 學期
+CREDIT_LIMITS_BY_GRADE = {1: (20, 32), 2: (20, 32), 3: (20, 32), 4: (12, 28), 5: (12, 28)}
+
+
+def credit_limits(grade_level):
+    """(下限, 上限)；不知道年級 (未登入) 時用 4-5 年級的 12-28"""
+    try:
+        return CREDIT_LIMITS_BY_GRADE.get(int(grade_level), (SEMESTER_MIN_CREDITS, SEMESTER_MAX_CREDITS))
+    except (TypeError, ValueError):
+        return SEMESTER_MIN_CREDITS, SEMESTER_MAX_CREDITS
 
 # 下學期 (115-2) 開課時段 (示範)：同一門課可能有多個班別。
 # 只列資管科修業科目表排在「下學期」的課；時段、老師為示範值，教室代碼依資管五忠真實課表 (class_schedule) 採用的教室
@@ -27,6 +36,20 @@ COURSE_OFFERINGS = [
     {"offering_id": "CS401-A", "course_id": "CS401", "weekday": 5, "period_start": 6, "period_end": 7, "teacher": "彭賓鈺", "classroom": "C4100"},
     {"offering_id": "EN102-A", "course_id": "EN102", "weekday": 2, "period_start": 1, "period_end": 2, "teacher": "李智偉", "classroom": "C2060"},
     {"offering_id": "EN102-B", "course_id": "EN102", "weekday": 3, "period_start": 3, "period_end": 4, "teacher": "李智偉", "classroom": "C3050"},
+    # 12/16：一鍵選課要有選修可以補 → 加上資管科修業科目表的專業選修 (課號、學分照 course_map；時段、老師為示範值)
+    {"offering_id": "CS305-A", "course_id": "CS305", "weekday": 1, "period_start": 2, "period_end": 4, "teacher": "謝樹明", "classroom": "C4110"},
+    {"offering_id": "CS306-A", "course_id": "CS306", "weekday": 4, "period_start": 1, "period_end": 3, "teacher": "嚴竹華", "classroom": "C3060 電腦教室"},
+    {"offering_id": "WEB356-A", "course_id": "5344356H", "weekday": 2, "period_start": 6, "period_end": 8, "teacher": "管育潔", "classroom": "C3050"},
+    {"offering_id": "WEB356-B", "course_id": "5344356H", "weekday": 5, "period_start": 2, "period_end": 4, "teacher": "管育潔", "classroom": "C3050"},
+    {"offering_id": "SEC124-A", "course_id": "5344124H", "weekday": 4, "period_start": 6, "period_end": 8, "teacher": "朱錦文", "classroom": "C3060 電腦教室"},
+    {"offering_id": "WIN353-A", "course_id": "5344353H", "weekday": 3, "period_start": 1, "period_end": 3, "teacher": "朱錦文", "classroom": "C3060 電腦教室"},
+    {"offering_id": "GAI336-A", "course_id": "5341336H", "weekday": 1, "period_start": 6, "period_end": 8, "teacher": "彭賓鈺", "classroom": "C4100"},
+    {"offering_id": "INV211-A", "course_id": "5343211H", "weekday": 2, "period_start": 1, "period_end": 3, "teacher": "顏家棟", "classroom": "C4060"},
+    {"offering_id": "CRM103-A", "course_id": "5344103H", "weekday": 5, "period_start": 5, "period_end": 7, "teacher": "謝樹明", "classroom": "C4110"},
+    {"offering_id": "FIN097-A", "course_id": "5343097H", "weekday": 4, "period_start": 3, "period_end": 5, "teacher": "嚴竹華", "classroom": "C4060"},
+    {"offering_id": "BOT603-A", "course_id": "5345603H", "weekday": 2, "period_start": 7, "period_end": 9, "teacher": "顏家棟", "classroom": "C3050"},
+    {"offering_id": "MMD220-A", "course_id": "5344220H", "weekday": 3, "period_start": 7, "period_end": 9, "teacher": "管育潔", "classroom": "C3060 電腦教室"},
+    {"offering_id": "MMA397-A", "course_id": "5343397H", "weekday": 1, "period_start": 1, "period_end": 3, "teacher": "管育潔", "classroom": "C3050"},
 ]
 
 
@@ -104,6 +127,17 @@ def student_passed_ids():
     return None, set(), False
 
 
+def student_grade():
+    """登入學生 (家長看子女) 的年級；查不到回傳 None"""
+    u = current_user()
+    if not (u and u["role"] in ("學生", "家長") and u["student_id"]):
+        return None
+    rows = deps.fetch_db_rows("SELECT grade_level FROM students WHERE student_id = %s", (u["student_id"],))
+    if rows:
+        return rows[0].get("grade_level")
+    return next((s.get("grade_level") for s in deps.students if s["student_id"] == u["student_id"]), None)
+
+
 @bp.route("/api/campus/course-plan/offerings", methods=["GET"])
 def list_offerings():
     """開課清單；登入學生 / 家長：已經修過 (及格) 的課直接不列出來，其他每門課帶 blocked (擋修原因)，
@@ -111,7 +145,9 @@ def list_offerings():
     passed, _, from_record = student_passed_ids()
     data = [{**o, "blocked": block_reason(o, passed) if from_record else None} for o in offerings_with_course()
             if not (from_record and o["course_id"] in passed)]
-    return ok(data=data, min_credits=SEMESTER_MIN_CREDITS, max_credits=SEMESTER_MAX_CREDITS,
+    grade = student_grade()
+    lo, hi = credit_limits(grade)
+    return ok(data=data, min_credits=lo, max_credits=hi, grade_level=grade,
               passed_course_ids=sorted(passed) if from_record else None)
 
 
@@ -135,7 +171,7 @@ def save_my_plan():
     if not ids:
         return error("請至少選擇一門課")
     passed, failed, _ = student_passed_ids()
-    result, message = evaluate_plan(ids, passed, failed)
+    result, message = evaluate_plan(ids, passed, failed, credit_limits(student_grade()))
     if message:
         return error(message)
     errors = [i for i in result["issues"] if i["level"] == "error"]
@@ -147,7 +183,7 @@ def save_my_plan():
         store.section("course_plans", dict)[sid] = saved
         store.save()
     credits = result["credits"]["selected_total"]
-    return ok(message=f"選課已選填成功！共 {len(saved['offering_ids'])} 門、{credits} 學分", **saved)
+    return ok(message=f"已儲存，共 {len(saved['offering_ids'])} 門 {credits} 學分", **saved)
 
 
 def block_reason(o, passed):
@@ -170,15 +206,19 @@ def check_plan():
         return error("請至少選擇一門課")
     passed, failed, from_record = student_passed_ids()
     if passed is None:
-        passed = Passed({str(x) for x in data.get("passed_course_ids", [])})
-    result, message = evaluate_plan(chosen_ids, passed, failed)
+        raw_passed = data.get("passed_course_ids")
+        passed = Passed({str(x)[:20] for x in raw_passed[:300]} if isinstance(raw_passed, list) else set())
+    result, message = evaluate_plan(chosen_ids, passed, failed, credit_limits(student_grade()))
     if message:
         return error(message)
     return ok(from_record=from_record, **result)
 
 
-def evaluate_plan(chosen_ids, passed, failed):
-    """回傳 (檢查結果, None) 或 (None, 錯誤訊息)；check 與儲存共用"""
+def evaluate_plan(chosen_ids, passed, failed, limits=None):
+    """回傳 (檢查結果, None) 或 (None, 錯誤訊息)；check 與儲存共用。limits = (下限, 上限)，依年級"""
+    min_credits, max_credits = limits or (SEMESTER_MIN_CREDITS, SEMESTER_MAX_CREDITS)
+    if len(chosen_ids) > 60:
+        return None, "選課數量不合理"
     by_id = {o["offering_id"]: o for o in offerings_with_course()}
     unknown = [i for i in chosen_ids if i not in by_id]
     if unknown:
@@ -224,12 +264,12 @@ def evaluate_plan(chosen_ids, passed, failed):
     planned_credits = sum(o["credits"] for o in unique_counted.values())
     total_selected = sum(o["credits"] for o in chosen)
 
-    if planned_credits < SEMESTER_MIN_CREDITS:
+    if planned_credits < min_credits:
         issues.append({"type": "under_min", "level": "warn", "offering_ids": [],
-                       "message": f"本學期可採計 {planned_credits} 學分，低於下限 {SEMESTER_MIN_CREDITS} 學分"})
-    if total_selected > SEMESTER_MAX_CREDITS:
+                       "message": f"本學期可採計 {planned_credits} 學分，低於下限 {min_credits} 學分"})
+    if total_selected > max_credits:
         issues.append({"type": "over_max", "level": "error", "offering_ids": [],
-                       "message": f"選課共 {total_selected} 學分，超過上限 {SEMESTER_MAX_CREDITS} 學分"})
+                       "message": f"選課共 {total_selected} 學分，超過上限 {max_credits} 學分"})
 
     threshold = deps.graduation_threshold
     all_courses = {c["course_id"]: c for c in deps.load_course_map()}
@@ -258,8 +298,8 @@ def evaluate_plan(chosen_ids, passed, failed):
             "remaining": remaining,
             "progress_score": progress_score,
             "enough": projected >= threshold,
-            "min": SEMESTER_MIN_CREDITS,
-            "max": SEMESTER_MAX_CREDITS,
+            "min": min_credits,
+            "max": max_credits,
             # 以目前規劃的學分數推估還要幾個學期
             "semesters_needed": (-(-remaining // planned_credits) if planned_credits else None) if remaining else 0,
         },
@@ -269,3 +309,131 @@ def evaluate_plan(chosen_ids, passed, failed):
                     "conflict": any(o["offering_id"] in i["offering_ids"] and i["type"] == "time_conflict" for i in issues)}
                    for o in chosen],
     ), None
+
+
+# =====================================================================
+# 一鍵選課 (12/16)：保留已排入的必修，再從選修補到接近學分上限；只回傳「推薦」，按「確定」才走上面的儲存
+# =====================================================================
+
+REQUIRED_TYPES = ("專業必修", "共同必修")
+
+
+def _is_required(o):
+    return int(o.get("is_required") or 0) == 1 or o.get("course_type") in REQUIRED_TYPES
+
+
+def _overlap(a, b):
+    return a["weekday"] == b["weekday"] and a["period_start"] <= b["period_end"] and b["period_start"] <= a["period_end"]
+
+
+def _shortfall_types(audit):
+    """畢業還缺學分的課程類別 → 一鍵選課優先補這些類別的課"""
+    if not audit:
+        return set()
+    short = set()
+    if audit["elective"]["earned"] < audit["elective"]["required"]:
+        short.add("專業選修")
+    for c in audit["categories"]:
+        if c["earned"] < c["credits"] and "通識" in c["category"]:
+            short.add("通識教育")
+    return short
+
+
+def recommend_plan(offerings, passed, base_ids, cap, short_types=frozenset()):
+    """純函式 (pytest 直接呼叫)。
+    offerings：offerings_with_course() 的格式 (可以帶 blocked)；passed：已及格課號 (支援 `in`)；
+    base_ids：目前已排入的課 (只保留必修)；cap：這次最多排幾學分。
+    回傳 {base, recommended, total, skipped:[{course_name, reason}], reason (排不滿的原因或 None)}"""
+    by_id = {o["offering_id"]: o for o in offerings}
+    chosen = []
+    for oid in base_ids:
+        o = by_id.get(oid)
+        if o and _is_required(o) and o["course_id"] not in passed and not any(c["course_id"] == o["course_id"] for c in chosen) \
+                and not any(_overlap(o, c) for c in chosen):
+            chosen.append(o)
+    base = [o["offering_id"] for o in chosen]
+    total = sum(o["credits"] for o in chosen)
+
+    def reason_of(o):
+        if o["course_id"] in passed:
+            return "已經及格"
+        if o.get("blocked"):
+            return o["blocked"]
+        pre = o.get("prerequisite_id")
+        if pre and pre not in passed:
+            return f"擋修：需先通過「{o.get('prerequisite_name') or pre}」"
+        return None
+
+    # 候選：選修 (不是必修) 的每門課，同一門課多班時一起考慮
+    courses = {}
+    for o in offerings:
+        if not _is_required(o):
+            courses.setdefault(o["course_id"], []).append(o)
+    order = sorted(courses.values(), key=lambda secs: (secs[0].get("course_type") not in short_types, -secs[0]["credits"], secs[0]["course_id"]))
+    recommended, skipped = [], []
+    for secs in order:
+        name = secs[0]["course_name"]
+        if any(c["course_id"] == secs[0]["course_id"] for c in chosen):
+            continue
+        why = reason_of(secs[0])
+        if why:
+            skipped.append({"course_name": name, "reason": why})
+            continue
+        if total + secs[0]["credits"] > cap:
+            skipped.append({"course_name": name, "reason": "再加會超過學分上限"})
+            continue
+        pick = next((o for o in secs if not any(_overlap(o, c) for c in chosen)), None)
+        if not pick:
+            clash = next(c for c in chosen if _overlap(secs[0], c))
+            skipped.append({"course_name": name, "reason": f"每一班都跟「{clash['course_name']}」衝堂"})
+            continue
+        chosen.append(pick)
+        recommended.append(pick["offering_id"])
+        total += pick["credits"]
+
+    reason = None
+    if cap - total >= 3:
+        clashes = [s for s in skipped if "衝堂" in s["reason"]]
+        blocked = [s for s in skipped if s["reason"].startswith(("擋修", "已經及格"))]
+        if not any(s["reason"] == "再加會超過學分上限" for s in skipped):
+            parts = []
+            if clashes:
+                parts.append(f"{len(clashes)} 門選修都跟已排的課衝堂")
+            if blocked:
+                parts.append(f"{len(blocked)} 門已經修過或擋修")
+            reason = ("排不滿：" + "、".join(parts) + "，下學期開的選修只剩這些能選") if parts else "排不滿：下學期開的選修都已經排進去了"
+    return {"base": base, "recommended": recommended, "total": total, "skipped": skipped, "reason": reason, "cap": cap}
+
+
+@bp.route("/api/campus/course-plan/recommend", methods=["POST"])
+@require("學生")
+def recommend_my_plan():
+    """一鍵選課：回傳推薦結果 (不會存檔)；學生看完按「確定」才呼叫 PUT /mine 儲存"""
+    raw = (request.get_json(silent=True) or {}).get("offering_ids")
+    if raw is not None and not isinstance(raw, list):
+        return error("目前選課格式不對")
+    base_ids = [str(x)[:20] for x in (raw or [])][:60]
+    passed, failed, _ = student_passed_ids()
+    offerings = [{**o, "blocked": block_reason(o, passed)} for o in offerings_with_course()]
+    lo, hi = credit_limits(student_grade())
+    # 不能超過畢業學分上限 (evaluate_plan 的 over_graduation_cap)：已修 + 本學期 ≤ 畢業學分
+    all_courses = {c["course_id"]: c for c in deps.load_course_map()}
+    earned = sum(all_courses[c]["credits"] for c in passed if c in all_courses)
+    room = deps.graduation_threshold - earned
+    cap = min(hi, room) if room > 0 else hi
+    audit = None
+    try:
+        audit = deps.graduation_audit(current_user()["student_id"]) if getattr(deps, "graduation_audit", None) else None
+    except Exception:
+        audit = None
+    result = recommend_plan(offerings, passed, base_ids, cap, _shortfall_types(audit))
+    ids = result["base"] + result["recommended"]
+    check, message = evaluate_plan(ids, passed, failed, (lo, hi)) if ids else ({"credits": {"remaining": None}}, None)
+    if message:
+        return error(message)
+    by_id = {o["offering_id"]: o for o in offerings}
+    rec = [by_id[i] for i in result["recommended"]]
+    return ok(**result, offering_ids=ids, min_credits=lo, max_credits=hi,
+              recommended_credits=sum(o["credits"] for o in rec),
+              graduation_remaining=check["credits"]["remaining"],
+              summary=(f"推薦了 {len(rec)} 門、共 {sum(o['credits'] for o in rec)} 學分" if rec else "沒有可以再推薦的選修"))

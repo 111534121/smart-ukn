@@ -460,3 +460,11 @@ DELETE,/api/internship/resume,/api/internship/resume,,實習：刪除履歷,401,
 GET,/api/internship/overview,/api/internship/overview,,實習：老師看志願與履歷,401,403,403,403,OK,OK,OK,老師看資管科／導師班學生；行政人員看全部；履歷只給遮蔽版
 GET,/api/applications/student-loan/config,/api/applications/student-loan/config,,就學貸款線上申請：表單設定與我的申請,OK,OK,OK,OK,OK,OK,OK,表單說明公開；申請紀錄只回學生本人／綁定家長自己的
 POST,/api/applications/student-loan,/api/applications/student-loan,{},就學貸款線上申請：送出 (對保單、撥款通知書走證件遮蔽),401,403,OK,403,403,403,403,"只有學生本人；學期／銀行／金額 1,000～300,000／項目／所得級距／電話格式／切結都檢查；審核中不能重送 409"
+POST,/api/campus/course-plan/recommend,/api/campus/course-plan/recommend,{},一鍵選課：推薦結果 (不存檔，按確定才走儲存),401,403,OK,403,403,403,403,只有學生本人；依自己的成績與年級學分上限推薦
+GET,/api/learning/indicators,/api/learning/indicators,,③學習指標：畢業進度、成績趨勢、預警,401,403,OK,OK,403,403,403,學生看自己、家長看綁定的孩子；不接受網址指定學號
+GET,/api/learning/placement,/api/learning/placement,,③落點分析：班上／科內 PR 區間與各科落點,401,403,OK,OK,403,403,403,只給自己的 PR 與區間；少於 5 人顯示人數不足
+GET,/api/learning/placement/class,/api/learning/placement/class,,③落點分析：導師班成績分布,401,403,403,403,OK,403,403,只有導師看自己導師班；只給人數與區間，不給個人排名
+GET,/api/learning/twotech,/api/learning/twotech,,③二技升學建議,401,403,OK,OK,403,403,403,學生看自己、家長看綁定的孩子
+GET,/api/timetable/options,/api/timetable/options,,課表查詢：班級／老師／教室清單,OK,OK,OK,OK,OK,OK,OK,官網公開課表
+GET,/api/timetable/query,/api/timetable/query?type=class&q=資管五忠,,課表查詢：任一班級、老師、教室課表,OK,OK,OK,OK,OK,OK,OK,官網公開課表；查詢文字限 40 字
+POST,/api/timetable/makeup-slots,/api/timetable/makeup-slots,{},補課找時間：多班級共同空堂,401,403,403,403,OK,OK,403,老師用自己的課表；行政人員可指定老師；最多 12 班

@@ -284,6 +284,8 @@ const PLAN_PASSED = '已經及格，不用再修';  // 跟後端 campus/courses_
 
 async function loadPlan() {
     const body = document.getElementById('planBody');
+    planPreview = null;
+    document.getElementById('planConfirmBar')?.remove();
     try {
         const [off, courses, mine] = await Promise.all([api('/api/campus/course-plan/offerings'), api('/api/courses'),
             isStudentLoggedIn() ? api('/api/campus/course-plan/mine').catch(() => null) : Promise.resolve(null)]);
@@ -322,7 +324,9 @@ async function loadPlan() {
                             </label>`).join('')}
                     </div>
                 </div>`).join('')}
-            <div><div class="text-xs font-bold text-slate-600 mb-1.5">我的課表預覽</div><div id="planTimetable" class="overflow-x-auto"></div></div>
+            <div><div class="flex items-center justify-between gap-2 mb-1.5"><span class="text-xs font-bold text-slate-600">我的課表預覽</span>${currentUser?.role === '學生' ? `<button type="button" id="planAutoBtn" onclick="autoPlan()" class="shrink-0 text-xs font-bold rounded px-3 py-1.5 bg-ukn-800 hover:bg-ukn-900 text-white">一鍵選課</button>` : ''}</div>
+                <div id="planRecPanel"></div>
+                <div id="planTimetable" class="overflow-x-auto"></div></div>
         </div>
         <div class="lg:col-span-2"><div class="lg:sticky lg:top-40 space-y-4"><div id="planSaveBar"></div><div id="planResult" class="space-y-4">${planEmptyResult()}</div></div></div>`;
     renderPlanTimetable([]);
@@ -415,6 +419,10 @@ function renderPlanSaveBar() {
             : '<div class="rounded border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">登入學生帳號就能儲存選課。</div>';
         return;
     }
+    if (planPreview) {  // 一鍵選課預覽中：用畫面下方的「確定／取消」
+        bar.innerHTML = '<div class="rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">推薦的課還沒儲存：看完按畫面下方的「確定」才會存</div>';
+        return;
+    }
     const errors = (planLastCheck?.issues || []).filter(i => i.level === 'error');
     const dirty = planIsDirty();
     const canSave = planChosen.size > 0 && !errors.length && dirty;
@@ -503,15 +511,19 @@ async function runPlanCheck() {
             <div class="text-[11px] text-slate-400 pt-1">每學期學分上下限 ${c.min}–${c.max}（請以學則為準）</div>
         </div>`;
     renderPlanTimetable(r.timetable);
+    if (planPreview) renderPlanPreview();
 }
 
 function renderPlanTimetable(items) {
     const periods = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    const rec = planPreview ? planPreview.recommended : new Set();
     const cell = (wd, p) => {
         const hits = items.filter(t => t.weekday === wd && t.period_start <= p && t.period_end >= p);
         if (!hits.length) return '<td class="border border-slate-100 h-8"></td>';
         const conflict = hits.length > 1 || hits.some(h => h.conflict);
-        return `<td class="border border-slate-100 h-8 px-1 text-[10px] leading-tight ${conflict ? 'bg-rose-100 text-rose-800 font-bold' : 'bg-ukn-100 text-ukn-900'}">${hits.map(h => esc(h.course_name)).join(' / ')}</td>`;
+        const isRec = hits.some(h => rec.has(h.offering_id));
+        const tone = conflict ? 'bg-rose-100 text-rose-800 font-bold' : isRec ? 'bg-amber-100 text-amber-900 ring-1 ring-inset ring-amber-400' : 'bg-ukn-100 text-ukn-900';
+        return `<td class="border border-slate-100 h-8 px-1 text-[10px] leading-tight ${tone}">${isRec && hits[0].period_start === p ? '<span class="block text-[9px] font-bold text-amber-700">推薦</span>' : ''}${hits.map(h => esc(h.course_name)).join(' / ')}</td>`;
     };
     document.getElementById('planTimetable').innerHTML = `
         <table class="w-full min-w-[520px] table-fixed text-center border-collapse text-xs">
@@ -519,6 +531,112 @@ function renderPlanTimetable(items) {
             <tbody>${periods.map(p => `<tr><td class="text-slate-400 text-[10px]">${p}</td>${[1, 2, 3, 4, 5].map(d => cell(d, p)).join('')}</tr>`).join('')}</tbody>
         </table>`;
 }
+
+// ---------- 一鍵選課 (12/16)：推薦 → 課表預覽 → 調整 → 「確定」才儲存；「取消」回到按之前 ----------
+let planPreview = null;  // {prev: Set (按之前的課), recommended: Set, reason, graduationRemaining}
+
+async function autoPlan() {
+    const btn = document.getElementById('planAutoBtn');
+    if (btn) btn.disabled = true;
+    let r;
+    try {
+        r = await api('/api/campus/course-plan/recommend', { json: { offering_ids: [...planChosen] } });
+    } catch (e) { toast(e.message, 'error'); if (btn) btn.disabled = false; return; }
+    if (btn) btn.disabled = false;
+    planPreview = { prev: planPreview ? planPreview.prev : new Set(planChosen), recommended: new Set(r.recommended), reason: r.reason, cap: r.cap };
+    planChosen = new Set(r.offering_ids);
+    if (!r.recommended.length) toast(r.reason || '沒有可以再推薦的選修', 'error');
+    refreshPlanBlocks();
+    renderPlanSaveBar();
+    renderPlanPreview();
+    await runPlanCheck();
+    document.getElementById('planRecPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// 同時段可以換的課：跟這門推薦課時間重疊、不是必修、沒選過、拿掉這門後不會擋修或衝堂
+function planSwapChoices(id) {
+    const o = planOfferings.find(x => x.offering_id === id);
+    if (!o) return [];
+    planChosen.delete(id);
+    const list = planOfferings.filter(x => x.offering_id !== id && !planChosen.has(x.offering_id) && !planIsRequired(x)
+        && x.weekday === o.weekday && x.period_start <= o.period_end && o.period_start <= x.period_end && !planBlockReason(x));
+    planChosen.add(id);
+    return list;
+}
+
+function renderPlanPreview() {
+    const box = document.getElementById('planRecPanel');
+    if (!box) return;
+    document.getElementById('planConfirmBar')?.remove();
+    if (!planPreview) { box.innerHTML = ''; document.getElementById('tab-plan')?.classList.remove('pb-20'); return; }
+    const recs = planOfferings.filter(o => planPreview.recommended.has(o.offering_id) && planChosen.has(o.offering_id));
+    const credits = recs.reduce((a, o) => a + o.credits, 0);
+    const remaining = planLastCheck?.credits?.remaining;
+    box.innerHTML = `
+        <div class="rounded border border-amber-300 bg-amber-50 p-3 mb-2 space-y-2 text-xs">
+            <div class="font-bold text-amber-900 text-sm">推薦 ${recs.length} 門、共 ${credits} 學分${remaining != null ? `，選完還差畢業 ${remaining} 學分` : ''}</div>
+            ${planPreview.reason ? `<div class="text-amber-800">${esc(planPreview.reason)}</div>` : ''}
+            <ul class="space-y-1.5">${recs.map(o => {
+                const alts = planSwapChoices(o.offering_id);
+                return `<li class="flex flex-wrap items-center gap-2 bg-white border border-amber-200 rounded px-2 py-1.5">
+                    <span class="min-w-0 flex-1"><span class="font-semibold text-slate-900">${esc(o.course_name)}</span> <span class="text-slate-500">${esc(o.slot)} · ${o.credits} 學分</span></span>
+                    ${alts.length ? `<select aria-label="換成同時段的課" onchange="swapPlanRec('${esc(o.offering_id)}', this.value)" class="max-w-full border border-slate-300 rounded px-1.5 py-1 bg-white"><option value="">換課…</option>${alts.map(a => `<option value="${esc(a.offering_id)}">${esc(a.course_name)}（${a.credits} 學分）</option>`).join('')}</select>` : ''}
+                    <button type="button" onclick="dropPlanRec('${esc(o.offering_id)}')" aria-label="取消推薦 ${esc(o.course_name)}" class="shrink-0 w-7 h-7 rounded border border-slate-300 text-slate-600 hover:border-rose-400 hover:text-rose-700">✕</button>
+                </li>`;
+            }).join('') || '<li class="text-slate-600">推薦的課都取消了。</li>'}</ul>
+        </div>`;
+    const bar = document.createElement('div');
+    bar.id = 'planConfirmBar';
+    bar.className = 'fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur px-3 py-2.5';
+    bar.innerHTML = `<div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-600 min-w-0 truncate">推薦的課還沒儲存</span>
+            <span class="flex gap-2 shrink-0">
+                <button type="button" onclick="cancelPlanPreview()" class="text-sm font-bold rounded px-4 py-2 border border-slate-300 text-slate-700 bg-white">取消</button>
+                <button type="button" onclick="confirmPlanPreview()" class="text-sm font-bold rounded px-4 py-2 bg-ukn-800 hover:bg-ukn-900 text-white">確定</button>
+            </span></div>`;
+    document.getElementById('tab-plan')?.appendChild(bar);
+    document.getElementById('tab-plan')?.classList.add('pb-20');
+}
+
+function dropPlanRec(id) {
+    planChosen.delete(id);
+    planPreview?.recommended.delete(id);
+    refreshPlanBlocks(); renderPlanSaveBar(); renderPlanPreview(); schedulePlanCheck();
+}
+
+function swapPlanRec(oldId, newId) {
+    if (!newId) return;
+    const o = planOfferings.find(x => x.offering_id === newId);
+    planChosen.delete(oldId);
+    planPreview?.recommended.delete(oldId);
+    if (o && planBlockReason(o)) { planChosen.add(oldId); planPreview?.recommended.add(oldId); toast(planBlockReason(o), 'error'); renderPlanPreview(); return; }
+    planChosen.add(newId);
+    planPreview?.recommended.add(newId);
+    refreshPlanBlocks(); renderPlanSaveBar(); renderPlanPreview(); schedulePlanCheck();
+}
+
+async function confirmPlanPreview() {
+    if (!planChosen.size) { toast('請至少選擇一門課', 'error'); return; }
+    let r;
+    try {
+        r = await api('/api/campus/course-plan/mine', { method: 'PUT', json: { offering_ids: [...planChosen] } });
+    } catch (e) { toast(e.message, 'error'); return; }  // 衝堂、擋修、學分上下限沒過：留在預覽讓使用者調整
+    planSaved = { offering_ids: r.offering_ids, saved_at: r.saved_at };
+    planPreview = null;
+    renderPlanPreview(); renderPlanSaveBar(); runPlanCheck();
+    toast(r.message);
+}
+
+function cancelPlanPreview() {
+    if (!planPreview) return;
+    planChosen = new Set(planPreview.prev);
+    planPreview = null;
+    renderPlanPreview(); refreshPlanBlocks(); renderPlanSaveBar(); runPlanCheck();
+}
+
+// 還沒按確定就離開：切換分頁與關閉網頁都提醒
+if (typeof registerTabLeaveGuard === 'function') registerTabLeaveGuard('tab-plan', () => planPreview ? '推薦的課還沒儲存，確定要離開嗎？' : null);
+window.addEventListener('beforeunload', e => { if (planPreview) { e.preventDefault(); e.returnValue = '推薦的課還沒儲存'; } });
 
 // =====================================================================
 // 證照、競賽與作品集

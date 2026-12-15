@@ -10,11 +10,17 @@ const STUDENT_MOODLE_URL = 'https://moodle.ukn.edu.tw/';
 const FEATURES = [
     { key: 'my-schedule', tab: 'tab-myschedule', name: '我的課表', icon: '🗓️', group: '個人學習', desc: '本週授課、Office Hour 與現在狀態', onlyRoles: ['老師'] },
     { key: 'my-class', tab: 'tab-myclass', name: '我的導師班', icon: '🏫', group: '個人學習', desc: '全班出缺勤、學業預警、關懷紀錄一次看', onlyRoles: ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'] },
+    // 12/16 ③個人學習：選課檢查 (含一鍵選課)、學習指標、落點分析、二技升學建議、專題審查與實習 排在最前面
+    { key: 'course-plan', tab: 'tab-plan', name: '選課檢查', icon: '🧮', group: '個人學習', desc: '一鍵選課、學分夠不夠、有沒有撞修', staff: false },
+    { key: 'indicators', tab: 'tab-indicators', name: '學習指標', icon: '📈', group: '個人學習', desc: '畢業進度、成績趨勢、擋修與扣考預警', staff: false },
+    { key: 'placement', tab: 'tab-placement', name: '落點分析', icon: '🎯', group: '個人學習', desc: '在班上、科內的 PR 區間與各科落點', staff: { name: '導師班成績分布', desc: '導師班 GPA 分布，不顯示個人排名', roles: ['老師'] } },
+    { key: 'twotech', tab: 'tab-twotech', name: '二技升學建議', icon: '🧭', group: '個人學習', desc: '各校看什麼、你有什麼、還缺什麼', staff: false },
+    { key: 'projects', tab: 'tab-projects', name: '專題審查與實習', icon: '🧑‍💻', group: '個人學習', desc: '資管科專題分組、初審／期中／期末送審，實習志願序與履歷', onlyRoles: ['學生', ...STAFF_ROLE_LIST] },
+    { key: 'makeup', tab: 'tab-makeup', name: '補課找時間', icon: '🧩', group: '個人學習', desc: '選班級找共同空堂，直接發停調課通知', onlyRoles: ['老師', '行政人員'] },
     // 下面四項併入「我的導師班」(上方分頁切換)，老師端選單不再個別列出 (group: '導師班' 不在 FEATURE_GROUPS 裡)
     { key: 'class-attendance', tab: 'tab-classattend', name: '班級出缺勤', icon: '🕒', group: '導師班', desc: '導師班誰曠課、誰快扣考，一鍵提醒', onlyRoles: ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'] },
     { key: 'counseling', tab: 'tab-counseling', name: '導生關懷紀錄', icon: '📝', group: '導師班', desc: '記下和學生談了什麼、要追蹤什麼', onlyRoles: ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'] },
     { key: 'course', tab: 'tab-course', name: '修業進度與擋修', icon: '📚', group: '個人學習', desc: '已修學分、未通過科目與擋修連帶影響', staff: false },
-    { key: 'course-plan', tab: 'tab-plan', name: '選課檢查', icon: '🧮', group: '個人學習', desc: '220 學分夠不夠、有沒有撞修', staff: false },
     { key: 'graduation', tab: 'tab-graduation', name: '畢業門檻', icon: '🎓', group: '個人學習', desc: '學分與證照門檻一次看', staff: { group: '導師班', name: '導師班級總表', desc: '全班學分與證照進度、依學號查詢', otherStaffName: '畢業門檻查詢' } },
     { key: 'certs', tab: 'tab-certs', name: '證照與競賽成果', icon: '🏅', group: '個人學習', desc: '上傳證照獎狀，班導確認', staff: { name: '證照審核', desc: '審核學生上傳的證照與獎狀 (班導只看導師班)' } },
     { key: 'warning', tab: 'tab-warning', name: '學業預警', icon: '⚠️', group: '個人學習', desc: '這學期不及格科目與擋修提醒', staff: { group: '導師班', desc: '導師班誰有科目沒過、誰要特別注意（行政人員可用學號查詢）' } },
@@ -28,13 +34,13 @@ const FEATURES = [
     { key: 'student-loan', tab: 'tab-studentloan', name: '就學貸款線上申請', icon: '🏦', group: '申辦服務', desc: '對保後上傳對保單、撥款通知書（自動遮蔽個資），線上追蹤審核', staff: false },
     { key: 'services', tab: 'tab-services', name: '宿舍與總務申請', icon: '🏢', group: '申辦服務', desc: '床位申請進度、報帳檢查', staff: { name: '宿舍申請審核', desc: '床位申請審核與進度', roles: ['行政人員', '教職員', '管理員'] } },
     { key: 'reports', tab: 'tab-reports', name: '報表與文件下載', icon: '📄', group: '申辦服務', desc: '公告、表單、活動資料下載' },
+    { key: 'timetable', tab: 'tab-timetable', name: '課表查詢', icon: '🗓️', group: '校園生活', desc: '查任一班級、老師、教室的課表' },
     { key: 'rent', tab: 'tab-rent', name: '教室與櫃子租借', icon: '🔑', group: '校園生活', desc: '線上看空教室、點格子租櫃子', staff: { name: '教室借用', desc: '線上看空教室、借教室' } },
     { key: 'events', tab: 'tab-events', name: '活動報名', icon: '🎉', group: '校園生活', desc: '線上報名校園活動，查看我的報名與通知狀態' },
     { key: 'map', tab: 'tab-map', name: '校園地圖與老師辦公室', icon: '🗺️', group: '校園生活', desc: '找教室、看老師現在有沒有課、查教師專長與專題指導' },
     { key: 'traffic', tab: 'tab-traffic', name: '天氣與交通', icon: '🚌', group: '校園生活', desc: '目前天氣、預報與上學路線', staff: false },
     { key: 'links', tab: 'tab-links', name: '常用系統', icon: '🔗', group: '校園生活', desc: '直接連到要用的系統', staff: false },
     { key: 'notif-center', tab: 'tab-notifcenter', name: '通知中心', icon: '🔔', group: '互動服務', desc: '申請進度、留言、截止提醒，可篩選、設定要收哪些', onlyRoles: ['學生', '家長', ...STAFF_ROLE_LIST] },
-    { key: 'projects', tab: 'tab-projects', name: '專題審查與實習', icon: '🧑‍💻', group: '個人學習', desc: '資管科專題分組、初審／期中／期末送審，實習志願序與履歷', onlyRoles: ['學生', ...STAFF_ROLE_LIST] },
     { key: 'insights', tab: 'tab-insights', name: '校務統計與決策建議', icon: '📊', group: '校務管理', desc: '申請件數、審核天數、退件原因、滿意度，附改善建議', onlyRoles: STAFF_ROLE_LIST },
     { key: 'notices', tab: 'tab-notices', name: '班級通知', icon: '📣', group: '互動服務', desc: '導師、任課老師發給你的通知', staff: { desc: '發給導師班、課程廣播；行政人員可廣播科系、年級、全校' } },
     { key: 'meetings', tab: 'tab-meetings', name: '線上會議', icon: '🎥', group: '互動服務', desc: '開視訊會議、邀請同學老師、用邀請碼加入' },
@@ -76,9 +82,10 @@ const FEATURE_SUBGROUPS = {
     assistant: '找資料、辦申請', checklist: '找資料、辦申請', scholarship: '找資料、辦申請', 'low-income': '找資料、辦申請', 'student-loan': '找資料、辦申請', services: '找資料、辦申請',
     calendar: '日程與文件', reports: '日程與文件',
     'my-schedule': '課表與導師班', 'my-class': '課表與導師班', 'class-attendance': '導師班', 'counseling': '導師班',
-    course: '修課與畢業', 'course-plan': '修課與畢業', graduation: '修課與畢業', retake: '修課與畢業', warning: '修課與畢業',
+    'course-plan': '選課與升學', indicators: '選課與升學', placement: '選課與升學', twotech: '選課與升學', projects: '選課與升學', makeup: '課表與導師班',
+    course: '修課與畢業', graduation: '修課與畢業', retake: '修課與畢業', warning: '修課與畢業',
     certs: '成果與操行', conduct: '成果與操行',
-    rent: '空間與地圖', map: '空間與地圖', events: '活動與生活', traffic: '活動與生活', links: '活動與生活',
+    timetable: '空間與地圖', rent: '空間與地圖', map: '空間與地圖', events: '活動與生活', traffic: '活動與生活', links: '活動與生活',
 };
 // 每個模組的一句話 (全部功能頁標題下方)
 const FEATURE_GROUP_DESC = { '互動服務': '通知、溝通、回饋', '申辦服務': '找資料、線上申請、期限與文件', '個人學習': '修課、成績與學習進度', '校園生活': '空間、活動與交通', '校務管理': '統計、分析與決策' };
@@ -417,10 +424,19 @@ function highlightNav(tabId) {
 }
 
 let currentTabId = HOME_TAB;
+// 離開分頁前的提醒 (例如一鍵選課的推薦還沒按「確定」)：guard() 回傳提醒文字就跳確認，回傳 null 不擋
+const tabLeaveGuards = {};
+function registerTabLeaveGuard(tabId, guard) { tabLeaveGuards[tabId] = guard; }
+
 function switchTab(tabId, { updateHash = true, skipScroll = false } = {}) {
     if (tabId === 'tab-faculty') tabId = 'tab-map';
     const target = document.getElementById(tabId);
     if (!target) return;
+    const leaving = typeof currentTabId !== 'undefined' ? currentTabId : null;
+    if (leaving && leaving !== tabId && tabLeaveGuards[leaving]) {
+        const msg = tabLeaveGuards[leaving]();
+        if (msg && !confirm(msg)) return;
+    }
     document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
     target.classList.remove('hidden');
     currentTabId = tabId;
