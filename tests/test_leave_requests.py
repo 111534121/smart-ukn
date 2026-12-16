@@ -243,8 +243,12 @@ def test_higher_rank_can_override_and_finalize_immediately(client, login):
     """行政人員層級比老師高，1 天的假 (本來只要老師過) 行政人員也能直接核准定案
     核准後無法撤回，是永久紀錄；用專屬日期避免跟其他測試的假單日期重疊"""
     login("student1")
-    own_date = (date.today() + timedelta(days=50)).isoformat()
-    leave_id = submit(client, start_date=own_date, end_date=own_date).get_json()["data"]["id"]
+    for offset in range(50, 80):  # 今天 +50 天可能剛好是寒暑假、春節 (行事曆沒課會被擋)，往後找第一個有課的日子
+        own_date = (date.today() + timedelta(days=offset)).isoformat()
+        res = submit(client, start_date=own_date, end_date=own_date)
+        if res.status_code == 200 or "沒有課" not in (res.get_json() or {}).get("message", ""):
+            break
+    leave_id = res.get_json()["data"]["id"]
     login("staff1")
     res = client.post(f"/api/leave-requests/{leave_id}/review", json={"status": "已核准", "review_note": "ok"})
     assert res.status_code == 200

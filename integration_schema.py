@@ -14,7 +14,7 @@ def upgrade_columns(cursor):
         cursor.execute('SELECT COUNT(*) AS n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s AND COLUMN_NAME=%s', (table,column))
         if (lambda row: row['n'] if isinstance(row, dict) else row[0])(cursor.fetchone()) == 0:
             cursor.execute(f'ALTER TABLE `{table}` ADD COLUMN `{column}` {definition}')
-    cursor.execute("ALTER TABLE attendance_records MODIFY type enum('曠課','遲到','病假','事假','公假','重大傷病假','產假') NOT NULL")
+    cursor.execute("ALTER TABLE attendance_records MODIFY type enum('曠課','遲到','病假','事假','公假','生理假','心理假','重大傷病假','產假') NOT NULL")
 
 
 def upgrade(connection, legacy_path):

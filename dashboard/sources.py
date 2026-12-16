@@ -61,7 +61,7 @@ class DashboardSource:
 
 
 class PersonalScheduleSnapshotSource:
-    """Delegate other dashboard data and use the captured timetable for one student."""
+    """Delegate other dashboard data and use the captured timetable for students with a snapshot."""
 
     def __init__(self, source):
         self._source = source
@@ -71,8 +71,8 @@ class PersonalScheduleSnapshotSource:
         return getattr(self._source, name)
 
     def list_schedule(self, class_name, student_id):
-        from .official_schedule_snapshot import STUDENT_ID, rows
-        return rows() if student_id == STUDENT_ID else self._source.list_schedule(class_name, student_id)
+        from .official_schedule_snapshot import has_snapshot, rows
+        return rows(student_id) if has_snapshot(student_id) else self._source.list_schedule(class_name, student_id)
 
 
 def merge_coteachers(rows):

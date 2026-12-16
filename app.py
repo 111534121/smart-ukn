@@ -31,6 +31,7 @@ from attendance.sources import MemoryAttendanceSource, MySQLAttendanceSource, VA
 from attendance.policy import summarize_attendance
 from attendance.notify import send_pending_notifications, get_mailer, campus_email, NOTIFY_SUBJECT
 from dashboard.sources import MemoryDashboardSource, MySQLDashboardSource, PersonalScheduleSnapshotSource
+from dashboard.official_schedule_snapshot import has_snapshot as has_schedule_snapshot
 from dashboard.summary import build_dashboard
 from dashboard import demo_data as dashboard_demo
 from scholarship_demo import DEMO_SCHOLARSHIPS, DEMO_SCHOLARSHIP_PROFILES
@@ -4773,7 +4774,7 @@ def get_dashboard_source():
     source = MySQLDashboardSource(get_db_connection)
     source = source if source.is_available() else DEMO_DASHBOARD_SOURCE
     # 校方目前未提供正式串接；僅本人顯示已人工核對的 1151 學期快照。
-    if session.get("role") == "學生" and session.get("student_id") == "111534117":
+    if session.get("role") == "學生" and has_schedule_snapshot(session.get("student_id")):
         return PersonalScheduleSnapshotSource(source)
     return source
 
