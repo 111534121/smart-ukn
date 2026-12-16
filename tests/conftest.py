@@ -52,6 +52,14 @@ def offline_db(monkeypatch, tmp_path, admin_sqlite_template):
     # 從空白資料開始 (班級由示範學生自動產生)，結果不受每個人電腦裡的 campus_store.json 影響
     monkeypatch.setattr(store, "data", {})
     monkeypatch.setattr(store, "path", str(tmp_path / "campus_store.json"))
+    # 上傳證件 (secure_docs)：原件與遮蔽版寫到暫存資料夾；測試固定不用 OCR、驗證碼走展示模式
+    monkeypatch.setenv("SECURE_DOC_DIR", str(tmp_path / "secure_docs"))
+    monkeypatch.setenv("SECURE_DOC_KEY", "test-only-key")
+    monkeypatch.setenv("SECURE_DOC_DISABLE_OCR", "1")
+    monkeypatch.setenv("SECURE_DOC_OTP_DEMO", "1")
+    # 資管科專題上傳的檔案寫到暫存資料夾
+    import im_projects
+    monkeypatch.setattr(im_projects.deps, "upload_dir", str(tmp_path / "project_uploads"))
 
     def no_network(*a, **k):
         raise OSError("測試中不連外網")

@@ -109,7 +109,7 @@
 
     function switchApprovalSubTab(sub) {
         _activeApprovalSubTab = sub || 'apps';
-        ['apps', 'scholarships', 'leaves', 'certs'].forEach(k => {
+        ['apps', 'scholarships', 'leaves', 'certs', 'doclog'].forEach(k => {
             const panel = document.getElementById(`approvalSub-${k}`);
             const btn = document.getElementById(`approvalSubBtn-${k}`);
             if (panel) panel.classList.toggle('hidden', k !== _activeApprovalSubTab);
@@ -123,7 +123,15 @@
         else if (_activeApprovalSubTab === 'scholarships') loadStaffScholarships();
         else if (_activeApprovalSubTab === 'leaves') loadStaffLeaves();
         else if (_activeApprovalSubTab === 'certs') loadStaffCerts();
+        else if (_activeApprovalSubTab === 'doclog') loadDocAccessLog();
     }
+
+    // 原件查看紀錄 (secure_docs)：行政人員、管理員看全部
+    function loadDocAccessLog() {
+        const q = (document.getElementById('docLogSearch')?.value || '').trim();
+        window.SecureDocs?.renderLog(document.getElementById('docLogList'), '/api/admin/secure-docs/access-log' + (q ? `?q=${encodeURIComponent(q)}` : ''));
+    }
+    window.loadDocAccessLog = loadDocAccessLog;
 
     async function loadStaffApprovals() {
         loadStaffSeal();
@@ -265,11 +273,11 @@
 
                 const fieldEntries = Object.entries(a.fields || {}).filter(([k, v]) => v !== null && v !== undefined && String(v).trim() !== '');
                 const fieldsHtml = fieldEntries.length
-                    ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 bg-slate-50 border border-slate-200 rounded p-2.5 text-xs">${fieldEntries.map(([k, v]) => `<div><span class="text-slate-500">${_esc(k)}：</span><span class="font-medium text-slate-800">${_esc(v)}</span></div>`).join('')}</div>`
+                    ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 bg-slate-50 border border-slate-200 rounded p-2.5 text-xs">${fieldEntries.map(([k, v]) => `<div><span class="text-slate-500">${_esc((a.field_labels && a.field_labels[k]) || k)}：</span><span class="font-medium text-slate-800">${_esc(v)}</span></div>`).join('')}</div>`
                     : '';
 
                 const filesHtml = (a.files || []).length
-                    ? `<div class="flex flex-wrap items-center gap-2 text-xs"><span class="text-slate-500 font-semibold">附件：</span>${a.files.map(f => `<a href="${_esc(f.url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded">📎 ${_esc(f.label ? `[${f.label}] ` : '')}${_esc(f.name)}</a>`).join('')}</div>`
+                    ? `<div class="flex flex-wrap items-center gap-2 text-xs"><span class="text-slate-500 font-semibold">附件：</span>${a.files.map(f => f.secure_doc && window.SecureDocs ? SecureDocs.fileChip(f, f.label) : `<a href="${_esc(f.url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded">📎 ${_esc(f.label ? `[${f.label}] ` : '')}${_esc(f.name)}</a>`).join('')}</div>`
                     : '';
 
                 const actionsHtml = a.can_review
@@ -303,6 +311,7 @@
                         <div class="flex flex-wrap items-center gap-1.5">${stepsHtml}</div>
                         ${fieldsHtml}
                         ${filesHtml}
+                        ${a.thread && window.Interaction ? `<div class="flex flex-wrap items-center gap-2">${Interaction.threadButton('application', a.id, a.thread, a.business_name)}</div>` : ''}
                         ${actionsHtml}
                     </div>`;
             }).join('');
@@ -314,17 +323,18 @@
     async function reviewStaffApp(id, action) {
         const noteEl = document.getElementById(`appNote-${id}`);
         let note = (noteEl?.value || '').trim();
-        if (action === 'reject' && !note) {
-            const prompted = prompt('請填寫退回原因（學生會看到這則補件說明）：');
-            if (prompted === null) return;
-            note = prompted.trim();
-            if (!note) { _toast('退回請填寫原因', 'error'); return; }
+        let tag = null;
+        if (action === 'reject') {
+            // 退件：選原因分類＋寫原因，原因自動成為留言串的一則留言 (②統計退件原因前 5 名)
+            const picked = await Interaction.askReject(`申請 #${id}`, note);
+            if (!picked) return;
+            ({ note, tag } = picked);
         }
         try {
             const res = await _jsonApi(`/api/applications/${id}/review`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action, note })
+                body: JSON.stringify({ action, note, tag })
             });
             _toast(res.message || '已完成審核');
             await loadStaffApps();
@@ -356,7 +366,7 @@
 
             list.innerHTML = items.map(a => {
                 const filesHtml = (a.files || []).length
-                    ? `<div class="flex flex-wrap items-center gap-2 text-xs"><span class="text-slate-500 font-semibold">證明文件：</span>${a.files.map(f => `<a href="${_esc(f.url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded">📄 ${_esc(f.name)}</a>`).join('')}</div>`
+                    ? `<div class="flex flex-wrap items-center gap-2 text-xs"><span class="text-slate-500 font-semibold">證明文件：</span>${a.files.map(f => f.secure_doc && window.SecureDocs ? SecureDocs.fileChip(f) : `<a href="${_esc(f.url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded">📄 ${_esc(f.name)}</a>`).join('')}</div>`
                     : '';
                 const certLink = a.certificate_url
                     ? `<a href="${_esc(a.certificate_url)}" target="_blank" rel="noopener" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold px-2.5 py-1 rounded">🏆 核定證明 ↗</a>`
@@ -389,6 +399,7 @@
                             ${certLink}
                         </div>
                         ${filesHtml}
+                        ${a.thread && window.Interaction ? `<div class="flex flex-wrap items-center gap-2">${Interaction.threadButton('scholarship', a.id, a.thread, a.scholarship_name)}</div>` : ''}
                         ${actionsHtml}
                     </div>`;
             }).join('');
@@ -400,17 +411,17 @@
     async function reviewStaffScholarship(id, action) {
         const noteEl = document.getElementById(`schNote-${id}`);
         let note = (noteEl?.value || '').trim();
-        if (action === 'reject' && !note) {
-            const prompted = prompt('請填寫退回原因：');
-            if (prompted === null) return;
-            note = prompted.trim();
-            if (!note) { _toast('退回請填寫原因', 'error'); return; }
+        let tag = null;
+        if (action === 'reject') {
+            const picked = await Interaction.askReject(`獎助學金申請 #${id}`, note);
+            if (!picked) return;
+            ({ note, tag } = picked);
         }
         try {
             const res = await _jsonApi(`/api/admin/scholarship-applications/${id}/review`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action, note })
+                body: JSON.stringify({ action, note, tag })
             });
             _toast(res.message || '獎助學金審核完成');
             await loadStaffScholarships();
@@ -443,9 +454,10 @@
                 const dateRange = r.end_date && r.end_date !== r.start_date
                     ? `${r.start_date} ～ ${r.end_date}`
                     : (r.start_date || '');
-                const attachHtml = r.attachment_url
-                    ? `<a href="${_esc(r.attachment_url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded">📎 ${_esc(r.attachment_name || '查看請假證明')}</a>`
-                    : '';
+                const attachCls = 'inline-flex items-center gap-1 text-xs bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded';
+                const attachHtml = !r.attachment_url ? ''
+                    : (window.SecureDocs ? SecureDocs.attachmentLink(r.attachment_url, r.attachment_name || '查看請假證明', attachCls)
+                        : `<a href="${_esc(r.attachment_url)}" target="_blank" rel="noopener" class="${attachCls}">📎 ${_esc(r.attachment_name || '查看請假證明')}</a>`);
                 const actionsHtml = r.status === '待審核'
                     ? `<div class="flex flex-wrap items-center gap-2 pt-1">
                            <input type="text" id="leaveNote-${r.id}" maxlength="255" placeholder="審核備註（核准選填，退回建議填寫原因）"

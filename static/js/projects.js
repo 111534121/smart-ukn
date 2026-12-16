@@ -1,0 +1,309 @@
+// 資管科「專題審查申請系統」(展示版) ＋ 實習志願序、履歷上傳 (後端 im_projects 套件)
+// 學生：送分組名單 → 等指導老師確認 → 題目初審 (申請單) → 期中審查 (PPT＋Word) → 期末審查 (報告、簡報、海報、程式、授權書)
+// 老師：只看自己指導的組別，線上看檔案、寫評語、通過或退回 (退回走①互動服務的退件原因與留言串)
+// 行政人員：看全部組別 (唯讀)、公告結果；完成率也在「校務統計與決策建議」
+(function () {
+    const esc = s => escapeHtml(String(s ?? ''));
+    const STATUS_TONE = {
+        '未開放': 'border-slate-200 bg-slate-50 text-slate-500',
+        '待送件': 'border-sky-300 bg-sky-50 text-sky-800',
+        '審查中': 'border-amber-300 bg-amber-50 text-amber-900',
+        '已通過': 'border-emerald-300 bg-emerald-50 text-emerald-800',
+        '已退回': 'border-rose-300 bg-rose-50 text-rose-800',
+        '待確認': 'border-amber-300 bg-amber-50 text-amber-900',
+        '已確認': 'border-emerald-300 bg-emerald-50 text-emerald-800',
+        '已婉拒': 'border-rose-300 bg-rose-50 text-rose-800',
+    };
+    const badge = s => `<span class="inline-block text-xs border rounded px-1.5 py-0.5 whitespace-nowrap ${STATUS_TONE[s] || ''}">${esc(s)}</span>`;
+    const box = (title, inner, extra = '') => `<section class="bg-white rounded border border-slate-200 p-4 sm:p-5 space-y-3 min-w-0 ${extra}">
+        <h3 class="font-bold text-slate-900 text-base">${title}</h3>${inner}</section>`;
+    const inputCls = 'w-full border border-slate-300 rounded px-2.5 py-2 text-sm min-w-0';
+    const btn = 'bg-ukn-700 hover:bg-ukn-800 text-white text-sm font-bold rounded px-4 py-2 disabled:opacity-50';
+    const btnGhost = 'border border-slate-300 hover:border-ukn-500 text-slate-700 text-sm rounded px-3 py-2';
+    let state = {};
+
+    function root() { return document.getElementById('projectsBody'); }
+
+    async function loadProjects() {
+        const el = root();
+        if (!el) return;
+        el.innerHTML = '<p class="text-sm text-slate-500">載入中…</p>';
+        try {
+            if (currentUser && currentUser.role === '學生') {
+                const [mine, intern, results] = await Promise.all([api('/api/projects/mine'), api('/api/internship/mine'), api('/api/projects/results')]);
+                state = { mine: mine.data, intern: intern.data, results: results.data };
+                renderStudent();
+            } else {
+                const [adv, results, intern] = await Promise.all([api('/api/projects/advising'), api('/api/projects/results'),
+                    api('/api/internship/overview').catch(() => ({ data: null }))]);
+                state = { adv: adv.data, results: results.data, intern: intern.data, filter: state.filter || 'todo' };
+                renderStaff();
+            }
+        } catch (e) {
+            el.innerHTML = `<p class="text-sm text-rose-700">${esc(e.message)}</p>`;
+        }
+    }
+
+    // ---------- 共用：階段卡片 ----------
+    function fileLinks(files) {
+        if (!files.length) return '';
+        return `<ul class="flex flex-wrap gap-1.5">${files.map(f => `<li class="min-w-0 max-w-full"><a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 max-w-full text-xs border border-slate-300 rounded px-2 py-1 hover:border-ukn-500 text-ukn-700">
+            <span class="shrink-0">📄</span><span class="truncate"><span class="text-slate-500">${esc(f.label)}：</span>${esc(f.name)}</span></a></li>`).join('')}</ul>`;
+    }
+    function reviewsHtml(reviews) {
+        if (!reviews.length) return '';
+        return `<ul class="space-y-1">${reviews.slice().reverse().map(r => `<li class="text-xs rounded px-2 py-1.5 break-words ${r.action === '退回' ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'}">
+            <b>${esc(r.action)}</b>${r.tag ? `（${esc(r.tag)}）` : ''} · ${esc(r.by)} · ${esc(r.at)}${r.comment ? `<div class="text-slate-700 mt-0.5">${esc(r.comment)}</div>` : ''}</li>`).join('')}</ul>`;
+    }
+    function stepper(team) {
+        return `<ol class="grid grid-cols-3 gap-1.5 text-center">${team.stages.map(s => `<li class="rounded border px-1 py-1.5 min-w-0 ${STATUS_TONE[s.status] || ''}">
+            <div class="text-xs sm:text-sm font-bold truncate">${esc(s.name)}</div><div class="text-[11px]">${esc(s.status)}</div></li>`).join('')}</ol>`;
+    }
+    function teamHeader(team) {
+        return `<div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="text-lg font-bold text-slate-900 break-words">${esc(team.name)}${team.demo ? ' <span class="align-middle text-[10px] rounded bg-amber-100 text-amber-900 font-bold px-1.5 py-0.5">展示</span>' : ''}</div>
+                    <div class="text-sm text-slate-700 break-words">${team.topic ? `題目：${esc(team.topic)}` : '<span class="text-slate-400">題目：初審送件時填</span>'}</div>
+                </div>
+                ${team.viewer === 'staff' ? '' : `<div class="flex flex-wrap items-center gap-1.5">${Interaction.threadButton('project', team.id, team.thread, `專題：${team.name}`)}</div>`}
+            </div>
+            <div class="text-sm text-slate-600 break-words">指導老師：${esc(team.advisor)} 老師 ${badge(team.advisor_status)}${team.advisor_note ? `<span class="block text-xs text-rose-700 mt-0.5">老師說明：${esc(team.advisor_note)}</span>` : ''}</div>
+            <div class="text-xs text-slate-500 break-words">組員：${team.members.map(m => `${esc(m.name)}（${esc(m.student_id)}）`).join('、')}${team.class ? ` · ${esc(team.class)}` : ''}</div>`;
+    }
+
+    // ---------- 學生 ----------
+    function renderStudent() {
+        const { mine, intern, results } = state;
+        const parts = [];
+        if (!mine.eligible) {
+            parts.push(`<p class="rounded border border-amber-300 bg-amber-50 text-amber-900 text-sm p-3">這是資管科的專題審查系統，只有資管科學生可以送分組名單、填實習志願。</p>`);
+        } else if (!mine.team) {
+            parts.push(box('① 送分組名單', createForm(mine)));
+        } else {
+            parts.push(box('我的專題', teamHeader(mine.team) + stepper(mine.team) + advisorChange(mine) + mine.team.stages.map(s => stageCard(mine.team, s)).join('')));
+        }
+        parts.push(resultsBox(results, false));
+        if (mine.eligible) parts.push(internshipBox(intern));
+        root().innerHTML = parts.join('');
+    }
+
+    function createForm(mine) {
+        const extra = mine.members_max - 1;
+        return `<p class="text-sm text-slate-600">一組 ${mine.members_min}～${mine.members_max} 人 (含自己)，只能找資管科同學；送出後等指導老師確認，確認後才能送「題目初審」。</p>
+            <form onsubmit="Projects.createTeam(event)" class="space-y-3">
+                <label class="block text-sm font-semibold text-slate-700">組名（2～30 字）<input name="name" maxlength="30" required class="${inputCls} mt-1" placeholder="例如：校園小幫手組"></label>
+                <fieldset class="space-y-1.5"><legend class="text-sm font-semibold text-slate-700">其他組員學號（自己不用填）</legend>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${Array.from({ length: extra }, (_, i) => `<input name="member" maxlength="10" class="${inputCls} uppercase" placeholder="組員 ${i + 1} 學號，例如 S112002" ${i === 0 ? 'required' : ''}>`).join('')}</div></fieldset>
+                <label class="block text-sm font-semibold text-slate-700">指導老師<select name="advisor" required class="${inputCls} mt-1">
+                    <option value="">請選擇資管科老師</option>${mine.advisors.map(a => `<option value="${esc(a.name)}">${esc(a.name)} ${esc(a.title)}</option>`).join('')}</select></label>
+                <button class="${btn} w-full sm:w-auto">送出分組名單</button>
+            </form>`;
+    }
+
+    function advisorChange(mine) {
+        const t = mine.team;
+        if (t.advisor_status !== '已婉拒') return '';
+        return `<form onsubmit="Projects.changeAdvisor(event, ${Number(t.id)})" class="rounded border border-rose-200 bg-rose-50 p-3 space-y-2">
+            <div class="text-sm text-rose-800 font-semibold">指導老師婉拒了，請改選其他老師</div>
+            <div class="flex flex-col sm:flex-row gap-2"><select name="advisor" required class="${inputCls}"><option value="">請選擇資管科老師</option>
+                ${mine.advisors.filter(a => a.name !== t.advisor).map(a => `<option value="${esc(a.name)}">${esc(a.name)} ${esc(a.title)}</option>`).join('')}</select>
+            <button class="${btn} shrink-0">改請這位老師</button></div></form>`;
+    }
+
+    function stageCard(team, s) {
+        const open = team.can_submit && ['待送件', '已退回'].includes(s.status) && team.current_stage === s.key;
+        const form = open ? `<form onsubmit="Projects.submitStage(event, ${Number(team.id)}, '${esc(s.key)}')" class="space-y-2 rounded border border-sky-200 bg-sky-50/50 p-3">
+                ${s.key === 'proposal' ? `<label class="block text-sm font-semibold text-slate-700">專題題目（4～60 字）<input name="topic" maxlength="60" required value="${esc(s.topic || team.topic)}" class="${inputCls} mt-1"></label>` : ''}
+                ${s.spec.map(f => `<label class="block text-sm font-semibold text-slate-700 min-w-0">${esc(f.label)} <span class="font-normal text-xs text-slate-500">(${f.ext.map(e => e.toUpperCase()).join('、')}，20 MB 內)</span>
+                    <input type="file" name="${esc(f.slot)}" required accept="${f.ext.map(e => '.' + e).join(',')}" class="mt-1 block w-full text-sm min-w-0"></label>`).join('')}
+                <button class="${btn} w-full sm:w-auto">${s.status === '已退回' ? '修改後重新送審' : '送出' + esc(s.name)}</button>
+            </form>` : '';
+        return `<div class="rounded border border-slate-200 p-3 space-y-2 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-bold text-slate-900">${esc(s.name)}</span>
+                <span class="flex items-center gap-2 text-xs text-slate-500">截止 ${esc(s.due)} ${badge(s.status)}</span></div>
+            ${s.status === '未開放' ? `<p class="text-xs text-slate-500">前一階段通過後開放。要交：${s.spec.map(f => esc(f.label)).join('、')}</p>` : ''}
+            ${s.submitted_at ? `<div class="text-xs text-slate-500">送件時間 ${esc(s.submitted_at)}</div>` : ''}
+            ${fileLinks(s.files)}${reviewsHtml(s.reviews)}${form}</div>`;
+    }
+
+    function resultsBox(results, canAnnounce) {
+        const rows = results.stages.map(r => `<li class="rounded border border-slate-200 p-3 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-bold text-slate-900">${esc(r.stage)}</span>
+                <span class="text-sm text-slate-700">${r.passed}／${r.total} 組通過 · <b>${r.rate}%</b>${r.reviewing ? ` · 審查中 ${r.reviewing}` : ''}</span></div>
+            <div class="h-2 rounded bg-slate-100 mt-1.5 overflow-hidden"><div class="h-full bg-emerald-600" style="width:${Math.min(100, Number(r.rate) || 0)}%"></div></div>
+            ${r.passed_teams.length ? `<details class="mt-1.5"><summary class="text-xs text-ukn-700 cursor-pointer">看通過名單（${r.passed_teams.length} 組）</summary>
+                <ul class="mt-1 text-xs text-slate-700 space-y-0.5">${r.passed_teams.map(t => `<li class="break-words">${esc(t.name)} · ${esc(t.topic)} <span class="text-slate-400">${esc(t.class)}</span></li>`).join('')}</ul></details>` : ''}
+            ${canAnnounce ? `<button type="button" onclick="Projects.announce('${esc(r.key)}', '${esc(r.stage)}')" class="${btnGhost} mt-2 text-xs">公告${esc(r.stage)}結果</button>` : ''}</li>`).join('');
+        const anns = results.announcements.length ? `<div class="text-sm font-semibold text-slate-700">最新公告</div><ul class="space-y-1">${results.announcements.map(a =>
+            `<li class="text-sm rounded bg-slate-50 px-2 py-1.5 break-words">📢 ${esc(a.text)} <span class="text-xs text-slate-500">${esc(a.at)} ${esc(a.by)}</span></li>`).join('')}</ul>` : '';
+        return box('各階段結果與完成率', `${anns}<ul class="grid grid-cols-1 md:grid-cols-3 gap-2">${rows}</ul>`);
+    }
+
+    function internshipBox(intern) {
+        const n = intern.max;
+        const pick = i => `<label class="flex items-center gap-2 text-sm min-w-0"><span class="shrink-0 w-14 font-semibold text-slate-700">第 ${i + 1} 志願</span>
+            <select name="choice" class="${inputCls}"><option value="">${i === 0 ? '請選擇' : '（不填）'}</option>${intern.sites.map(s => `<option value="${esc(s.id)}" ${intern.choices[i] === s.id ? 'selected' : ''}>${esc(s.name)}｜${esc(s.role)}</option>`).join('')}</select></label>`;
+        const resume = intern.resume
+            ? `<div class="flex flex-wrap items-center gap-2 text-sm">${SecureDocs.fileChip({ ...intern.resume, name: intern.resume.name }, '履歷')}
+                <span class="text-xs text-slate-500">${esc(intern.resume.at)}</span>
+                <button type="button" onclick="Projects.deleteResume()" class="text-xs text-rose-700 hover:underline">刪除</button></div>`
+            : '<p class="text-sm text-slate-500">還沒上傳履歷。</p>';
+        return box('② 實習志願序與履歷', `
+            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2">${intern.sites.map(s => `<li class="rounded border border-slate-200 p-2.5 text-sm min-w-0">
+                <div class="font-semibold text-slate-900 break-words">${esc(s.name)}</div>
+                <div class="text-xs text-slate-600 break-words">${esc(s.role)} · ${esc(s.city)} · 名額 ${Number(s.slots)} · 目前 ${Number(s.first_choice_count)} 人填第一志願</div></li>`).join('')}</ul>
+            <form onsubmit="Projects.saveChoices(event)" class="space-y-2">
+                <div class="text-sm font-semibold text-slate-700">志願序（最多 ${n} 個，不能重複）${intern.updated_at ? `<span class="font-normal text-xs text-slate-500"> 上次儲存 ${esc(intern.updated_at)}</span>` : ''}</div>
+                ${Array.from({ length: n }, (_, i) => pick(i)).join('')}
+                <button class="${btn} w-full sm:w-auto">儲存志願序</button></form>
+            <div class="border-t border-slate-200 pt-3 space-y-2">
+                <div class="text-sm font-semibold text-slate-700">履歷（PDF、JPG、PNG）</div>
+                <p class="text-xs text-slate-500">履歷上有電話、地址、生日：上傳後會自動遮蔽，你可以再框選要遮的地方；老師看的是遮蔽版，要看原件須輸入驗證碼並加浮水印。</p>
+                ${resume}
+                <label class="${btnGhost} inline-block cursor-pointer">${intern.resume ? '換一份履歷' : '上傳履歷'}<input type="file" accept=".pdf,.jpg,.jpeg,.png" class="hidden" onchange="Projects.uploadResume(this)"></label>
+            </div>`);
+    }
+
+    async function createTeam(ev) {
+        ev.preventDefault();
+        const f = ev.target;
+        const members = [...f.querySelectorAll('[name=member]')].map(i => i.value.trim().toUpperCase()).filter(Boolean);
+        await send(f, () => api('/api/projects/teams', { json: { name: f.name.value, members, advisor: f.advisor.value } }));
+    }
+    async function changeAdvisor(ev, id) {
+        ev.preventDefault();
+        await send(ev.target, () => api(`/api/projects/teams/${Number(id)}/advisor`, { method: 'PUT', json: { advisor: ev.target.advisor.value } }));
+    }
+    async function submitStage(ev, id, stage) {
+        ev.preventDefault();
+        const f = ev.target;
+        for (const input of f.querySelectorAll('input[type=file]')) {
+            const file = input.files[0];
+            if (file && file.size > 20 * 1024 * 1024) { toast(`「${file.name}」超過 20 MB`, 'error'); return; }
+        }
+        await send(f, () => api(`/api/projects/teams/${Number(id)}/stages/${encodeURIComponent(stage)}/submit`, { method: 'POST', body: new FormData(f) }));
+    }
+    async function saveChoices(ev) {
+        ev.preventDefault();
+        const choices = [...ev.target.querySelectorAll('[name=choice]')].map(s => s.value).filter(Boolean);
+        if (!choices.length) { toast('至少選 1 個志願', 'error'); return; }
+        if (new Set(choices).size !== choices.length) { toast('同一個單位不能重複填', 'error'); return; }
+        await send(ev.target, () => api('/api/internship/choices', { method: 'PUT', json: { choices } }));
+    }
+    async function uploadResume(input) {
+        const file = input.files[0];
+        input.value = '';
+        if (!file) return;
+        const doc = await SecureDocs.edit(file, 'internship');
+        if (!doc) return;
+        try {
+            const res = await api('/api/internship/resume', { json: { doc_id: doc.id } });
+            toast(res.message || '已上傳');
+            loadProjects();
+        } catch (e) { toast(e.message, 'error'); }
+    }
+    async function deleteResume() {
+        if (!confirm('確定要刪除履歷嗎？')) return;
+        try { const res = await api('/api/internship/resume', { method: 'DELETE' }); toast(res.message || '已刪除'); loadProjects(); }
+        catch (e) { toast(e.message, 'error'); }
+    }
+
+    // 送出共用：按鈕先停用，避免連點
+    async function send(form, fn) {
+        const b = form && form.querySelector('button:not([type=button])');
+        if (b) b.disabled = true;
+        try {
+            const res = await fn();
+            toast(res.message || '已送出');
+            loadProjects();
+        } catch (e) {
+            toast(e.message, 'error');
+        } finally {
+            if (b) b.disabled = false;
+        }
+    }
+
+    // ---------- 老師／行政人員 ----------
+    const FILTERS = [['todo', '待我處理'], ['all', '全部'], ['done', '全部通過']];
+    function needsMe(t) { return t.can_review && (t.advisor_status === '待確認' || t.stages.some(s => s.status === '審查中')); }
+
+    function renderStaff() {
+        const { adv, results, intern } = state;
+        const isAdvisor = currentUser.role === '老師';
+        const teams = adv.teams.filter(t => state.filter === 'all' ? true : state.filter === 'done' ? t.current_stage === null : (isAdvisor ? needsMe(t) : t.current_stage !== null));
+        const todo = adv.teams.filter(needsMe).length;
+        const chips = FILTERS.map(([k, n]) => `<button type="button" onclick="Projects.setFilter('${k}')" class="shrink-0 text-sm rounded-full border px-3 py-1 ${state.filter === k ? 'border-ukn-700 bg-ukn-700 text-white font-bold' : 'border-slate-300 text-slate-700'}">${n}${k === 'todo' && isAdvisor && todo ? ` ${todo}` : ''}</button>`).join('');
+        root().innerHTML = [
+            box(esc(adv.scope), `<div class="flex gap-1.5 overflow-x-auto pb-1">${chips}</div>
+                ${teams.length ? `<div class="space-y-3">${teams.map(staffTeam).join('')}</div>` : '<p class="text-sm text-slate-500">沒有符合的組別。</p>'}`),
+            resultsBox(results, results.can_announce),
+            intern ? internshipOverview(intern) : '',
+        ].join('');
+    }
+
+    function staffTeam(t) {
+        const decide = t.can_review && t.advisor_status === '待確認' ? `<div class="flex flex-wrap gap-2">
+                <button type="button" onclick="Projects.decide(${Number(t.id)}, 'accept')" class="${btn}">同意指導</button>
+                <button type="button" onclick="Projects.decide(${Number(t.id)}, 'decline')" class="${btnGhost}">婉拒</button></div>` : '';
+        const stages = t.stages.filter(s => s.status !== '未開放').map(s => {
+            const review = t.can_review && s.status === '審查中' ? `<div class="space-y-2 rounded border border-amber-200 bg-amber-50/50 p-2.5">
+                    <label class="block text-sm font-semibold text-slate-700">評語（通過可不寫，最多 500 字）
+                        <textarea id="projComment-${Number(t.id)}-${esc(s.key)}" rows="2" maxlength="500" class="${inputCls} mt-1 font-normal"></textarea></label>
+                    <div class="flex flex-wrap gap-2"><button type="button" onclick="Projects.review(${Number(t.id)}, '${esc(s.key)}', 'approve')" class="${btn}">通過</button>
+                    <button type="button" onclick="Projects.review(${Number(t.id)}, '${esc(s.key)}', 'reject')" class="border border-rose-300 text-rose-700 hover:bg-rose-50 text-sm font-bold rounded px-4 py-2">退回</button></div></div>` : '';
+            return `<div class="rounded border border-slate-200 p-2.5 space-y-2 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-semibold text-slate-900">${esc(s.name)}</span>
+                    <span class="flex items-center gap-2 text-xs text-slate-500">${s.submitted_at ? `送件 ${esc(s.submitted_at)}` : ''} ${badge(s.status)}</span></div>
+                ${fileLinks(s.files)}${reviewsHtml(s.reviews)}${review}</div>`;
+        }).join('');
+        return `<article class="rounded border border-slate-300 p-3 sm:p-4 space-y-2 min-w-0">${teamHeader(t)}${stepper(t)}${decide}${stages}</article>`;
+    }
+
+    function internshipOverview(intern) {
+        const rows = intern.students;
+        return box('實習志願與履歷', `
+            <div class="flex flex-wrap gap-1.5">${intern.sites.map(s => `<span class="text-xs rounded border border-slate-200 px-2 py-1 break-words">${esc(s.name)}：第一志願 ${Number(s.first_choice_count)} 人／名額 ${Number(s.slots)}</span>`).join('')}</div>
+            ${rows.length ? `<ul class="space-y-2">${rows.map(r => `<li class="rounded border border-slate-200 p-2.5 text-sm min-w-0">
+                <div class="font-semibold text-slate-900 break-words">${esc(r.name)} <span class="font-mono text-xs text-slate-500">${esc(r.student_id)}</span> <span class="text-xs text-slate-500">${esc(r.class)}</span></div>
+                <ol class="list-decimal list-inside text-xs text-slate-700 break-words">${r.choices.map(c => `<li>${esc(c)}</li>`).join('') || '<li class="list-none text-slate-400">還沒填志願</li>'}</ol>
+                <div class="mt-1 text-xs">${r.resume ? SecureDocs.fileChip(r.resume, '履歷') : '<span class="text-slate-400">沒有履歷</span>'}</div></li>`).join('')}</ul>`
+                : '<p class="text-sm text-slate-500">還沒有學生填志願或上傳履歷。</p>'}`);
+    }
+
+    async function decide(id, action) {
+        let note = '';
+        if (action === 'decline') {
+            note = (prompt('婉拒原因（學生會看到，最多 500 字）') || '').trim();
+            if (!note) { toast('婉拒請寫原因', 'error'); return; }
+        }
+        try { const res = await api(`/api/projects/teams/${Number(id)}/advisor-decision`, { json: { action, note } }); toast(res.message); loadProjects(); }
+        catch (e) { toast(e.message, 'error'); }
+    }
+    async function review(id, stage, action) {
+        const comment = (document.getElementById(`projComment-${Number(id)}-${stage}`)?.value || '').trim();
+        let body = { action, comment };
+        if (action === 'reject') {
+            const r = await Interaction.askReject('專題審查', comment);
+            if (!r) return;
+            body = { action, comment: r.note, tag: r.tag };
+        }
+        try { const res = await api(`/api/projects/teams/${Number(id)}/stages/${encodeURIComponent(stage)}/review`, { json: body }); toast(res.message); loadProjects(); }
+        catch (e) { toast(e.message, 'error'); }
+    }
+    async function announce(stage, name) {
+        if (!confirm(`要公告「${name}」結果，通知全部組員嗎？`)) return;
+        try { const res = await api('/api/projects/results/announce', { json: { stage } }); toast(res.message); loadProjects(); }
+        catch (e) { toast(e.message, 'error'); }
+    }
+    function setFilter(k) { state.filter = k; renderStaff(); }
+
+    window.Projects = { load: loadProjects, createTeam, changeAdvisor, submitStage, saveChoices, uploadResume, deleteResume, decide, review, announce, setFilter };
+    tabLoaders['tab-projects'] = loadProjects;
+    // 留言、退件後回來重新整理
+    const prevChanged = window.onInteractionChanged;
+    window.onInteractionChanged = function (kind, id) {
+        if (typeof prevChanged === 'function') prevChanged(kind, id);
+        if (kind === 'project' && document.getElementById('tab-projects') && !document.getElementById('tab-projects').classList.contains('hidden')) loadProjects();
+    };
+})();

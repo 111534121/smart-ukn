@@ -7,17 +7,19 @@
 (function injectIssuesTab() {
     const feedbackBtn = document.getElementById('tabBtn-feedback');
     const feedbackPanel = document.getElementById('panel-feedback');
-    if (!feedbackBtn || !feedbackPanel || document.getElementById('tabBtn-issues')) return;
-    const btn = feedbackBtn.cloneNode(true);
-    btn.id = 'tabBtn-issues';
-    btn.setAttribute('onclick', "switchAdminCoreTab('issues')");
-    if (btn.dataset.tab) btn.dataset.tab = 'issues';
-    if (btn.dataset.label) btn.dataset.label = '問題反映與官網異動';
-    btn.classList.remove('col-span-2');
-    const spans = btn.querySelectorAll('span span');
-    if (spans.length >= 2) { spans[0].textContent = '📝'; spans[1].textContent = '問題反映與官網異動'; }
-    else btn.textContent = '📝 問題反映與官網異動';
-    feedbackBtn.after(btn);
+    if (!feedbackPanel || document.getElementById('panel-issues')) return;
+    if (feedbackBtn && !document.getElementById('tabBtn-issues')) {
+        const btn = feedbackBtn.cloneNode(true);
+        btn.id = 'tabBtn-issues';
+        btn.setAttribute('onclick', "switchAdminCoreTab('issues')");
+        if (btn.dataset.tab) btn.dataset.tab = 'issues';
+        if (btn.dataset.label) btn.dataset.label = '問題反映與官網異動';
+        btn.classList.remove('col-span-2');
+        const spans = btn.querySelectorAll('span span');
+        if (spans.length >= 2) { spans[0].textContent = '📝'; spans[1].textContent = '問題反映與官網異動'; }
+        else btn.textContent = '📝 問題反映與官網異動';
+        feedbackBtn.after(btn);
+    }
 
     const panel = document.createElement('div');
     panel.id = 'panel-issues';

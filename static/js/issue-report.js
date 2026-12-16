@@ -39,7 +39,10 @@ function openIssueReport() {
     }
     const form = dlg.querySelector('form');
     form.reset();
-    form.dataset.page = location.pathname + location.hash;
+    // 自動帶入目前頁面網址 (單頁網站另外補上目前分頁，管理端才知道是哪個畫面)
+    const tabId = (typeof currentTabId !== 'undefined' && currentTabId) ? currentTabId : '';
+    const url = location.href.split('#')[0] + (location.hash || (tabId ? `#${tabId}` : ''));
+    form.dataset.page = url.slice(0, 200);
     form.dataset.feature = issueCurrentFeature();
     dlg.querySelector('#issueReportWhere').textContent = `會一起送出：目前在「${form.dataset.feature}」`;
     dlg.querySelector('#issueReportMsg').textContent = '';

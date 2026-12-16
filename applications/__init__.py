@@ -20,6 +20,7 @@ import calendar
 import hashlib
 import json
 import os
+import re
 import uuid
 from datetime import datetime
 from types import SimpleNamespace
@@ -193,6 +194,10 @@ DEMO_APPLICATIONS = [
 
 
 def init_app(app, app_deps):
+    import interaction
+    import secure_docs
+    secure_docs.register_context("application", lambda app_id: _viewer_for(app_id), lambda app_id: _reviewer_for(app_id))
+    interaction.register_thread("application", _thread_info, _reviewer_for)
     deps.__dict__.update(app_deps.__dict__)
     if not getattr(deps, "upload_dir", None):
         deps.upload_dir = os.path.join(ROOT, "data", "application_uploads")
@@ -361,10 +366,18 @@ def describe(app, student=None):
     finished_at, keep_until = retention(app)
     files = [{"name": f["name"], "size": f["size"], "url": f"/api/applications/{app['id']}/files/{i}",
               # 改版前上傳的檔案沒有 slot，標成「檔案」
-              "slot": f.get("slot"), "label": f.get("label") or UPLOAD_SLOTS.get(f.get("slot"), {}).get("label", "檔案")}
+              "slot": f.get("slot"), "label": f.get("label") or UPLOAD_SLOTS.get(f.get("slot"), {}).get("label", "檔案"),
+              **_secure_flags(f)}
              for i, f in enumerate(app["fields"].get("_files") or [])]
+    tpl_for_labels = FORMS.get(app.get("form_code") or "") or {}
+    field_labels = {f["key"]: f["label"] for f in COMMON_FIELDS}
+    for f in tpl_for_labels.get("fields") or []:
+        field_labels[f["key"]] = f["label"]
+    field_labels.setdefault("title", "申請表名稱")
+    field_labels.setdefault("reason", "申請事項說明")
     return {
         **app, "fields": {k: v for k, v in app["fields"].items() if not k.startswith("_")}, "files": files,
+        "field_labels": field_labels,
         "is_upload": app.get("form_code") == UPLOAD_FORM_CODE,
         "route_keys": [s.get("key") for s in stages[1:-1]],
         "steps": steps, "summary": summary, "stamp_count": len(stamps),
@@ -376,7 +389,13 @@ def describe(app, student=None):
         "can_review": can_review(app, (student or {}).get("class_name")),
         "finished_at": finished_at, "keep_until": keep_until.isoformat() if keep_until else None,
         "keep_days_left": (keep_until - datetime.now().date()).days if keep_until else None,
+        "thread": _thread_flags(app["id"]),
     }
+
+
+def _thread_flags(app_id):
+    import interaction
+    return interaction.thread_flags("application", app_id)
 
 
 # ---------- 保存期限：完成 (或退回、撤回) 後保留三個月 ----------
@@ -594,7 +613,56 @@ def insert_application(student_id, item_id, code, business_name, fields, stages)
                                   "current_stage": 1, "status": STATUS_RUNNING, "history": history,
                                   "submitted_at": now, "updated_at": now})
     deps.write_audit_log("online_applications", app_id, "新增", after={"item_id": item_id, "form_code": code, "status": STATUS_RUNNING})
+    _notify_submitted(app_id)
     return app_id
+
+
+# ---------- ①互動服務：留言串、通知 (interaction 套件) ----------
+
+def stage_targets(app, stage_index, class_name=None):
+    """這一關由誰審 → 通知對象：導師／任課老師關卡通知該班導師，處室關卡通知行政人員"""
+    if not 0 < stage_index < len(app["stages"]) - 1:
+        return []
+    role = app["stages"][stage_index].get("role")
+    if role == "老師":
+        if class_name is None:
+            class_name = (deps.load_student(app["student_id"]) or {}).get("class_name")
+        return [{"role": "老師", "class": class_name}] if class_name else []
+    return [{"role": "行政人員"}] if role in ("行政人員", "教職員") else []
+
+
+def _office_of(app):
+    tpl = FORMS.get(app.get("form_code") or "") or {}
+    offices = [st["name"] for st in app["stages"][1:-1] if st.get("role") in ("行政人員", "教職員")]
+    return tpl.get("office") if tpl.get("office") and tpl.get("office") != "各承辦單位" else (offices[0] if offices else "導師／科辦")
+
+
+def _thread_info(app_id):
+    app = get_application(app_id)
+    if not app:
+        return None
+    student = deps.load_student(app["student_id"]) or {}
+    reviewers = []
+    for i in range(1, len(app["stages"]) - 1):
+        for t in stage_targets(app, i, student.get("class_name")):
+            if t not in reviewers:
+                reviewers.append(t)
+    return {"student_id": app["student_id"], "title": app["business_name"], "status": app["status"],
+            "finished": app["status"] in (STATUS_DONE, STATUS_REJECTED), "reviewers": reviewers,
+            "link": {"tab": "tab-checklist", "scrollTo": f"online-app-{app['id']}"}, "type": app["business_name"],
+            "office": _office_of(app), "class": student.get("class_name") or ""}
+
+
+def _notify_submitted(app_id):
+    import interaction
+    app = get_application(app_id)
+    if not app:
+        return
+    link = {"tab": "tab-checklist", "scrollTo": f"online-app-{app_id}"}
+    interaction.push([interaction.student_target(app["student_id"])], "application", f"已送出：{app['business_name']}",
+                     f"下一關：{app['stages'][1]['name']}", link, f"application:{app_id}", actor="system")
+    interaction.push(stage_targets(app, 1), "application", f"新申請待審：{app['business_name']}",
+                     f"申請編號 #{app_id}", {"tab": "tab-checklist"}, f"application:{app_id}")
 
 
 # ---------- 學生：上傳自己的申請表，選申請種類，關卡由系統排好 ----------
@@ -696,14 +764,39 @@ def submit_upload():
         # 舊版頁面 (瀏覽器快取) 只有一格 files：第一個當申請表，其餘當附件，一樣要過申請表只收 PDF 的檢查
         legacy = files.getlist("files")
         form_files, attachment_files = legacy[:1], legacy[1:] + attachment_files
-    message, checked = check_upload_files(form_files, files.getlist("photo"), attachment_files,
-                                          kind.get("photos", []))
+    # 證件照、附件可以先在預覽畫面確認過遮蔽範圍 (secure_docs)，這裡只帶文件編號
+    photo_docs, attach_docs, message = _secure_docs_from_form(form.get("secure_docs"))
     if message:
         return _error(message)
+    photos_needed = kind.get("photos", [])
+    if len(photo_docs) > len(photos_needed):
+        return _error(f"照片只要 {len(photos_needed)} 張（{'、'.join(photos_needed)}）" if photos_needed
+                      else "這項申請不用附證件照，其他文件請放在「其他附件」")
+    message, checked = check_upload_files(form_files, files.getlist("photo"), attachment_files,
+                                          photos_needed[len(photo_docs):])
+    if message:
+        return _error(message)
+    if sum(1 for c in checked if c[0] == "attachment") + len(attach_docs) > UPLOAD_MAX_FILES:
+        return _error(f"其他附件最多 {UPLOAD_MAX_FILES} 個")
+    if sum(len(c[-1]) for c in checked) + sum(d["size"] for d in photo_docs + attach_docs) > UPLOAD_MAX_TOTAL_MB * 1024 * 1024:
+        return _error(f"檔案合計超過 {UPLOAD_MAX_TOTAL_MB} MB，請壓縮後再上傳")
 
     os.makedirs(deps.upload_dir, exist_ok=True)
-    saved = []
+    import secure_docs
+    saved = [{"name": d["name"], "size": d["size"], "sha256": d["sha256"], "slot": "photo", "label": label, "secure_doc": d["id"]}
+             for label, d in zip(photos_needed, photo_docs)] + \
+            [{"name": d["name"], "size": d["size"], "sha256": d["sha256"], "slot": "attachment", "label": "附件", "secure_doc": d["id"]}
+             for d in attach_docs]
     for slot, label, name, ext, data in checked:
+        if slot != "form":
+            # 證件照、附件：原件加密，自動遮蔽個資 (沒經過預覽的舊頁面也一樣保護)
+            try:
+                doc = secure_docs.create_doc(session.get("username", ""), student_id, name, data, "application", confirm=True)
+            except secure_docs.DocError as e:
+                return _error(str(e))
+            saved.append({"name": doc["name"], "size": doc["size"], "sha256": doc["sha256"], "slot": slot, "label": label,
+                          "secure_doc": doc["id"]})
+            continue
         stored = f"app_{secure_filename(student_id)}_{datetime.now():%Y%m%d%H%M%S}_{uuid.uuid4().hex[:8]}.{ext}"
         with open(os.path.join(deps.upload_dir, stored), "wb") as fh:
             fh.write(data)
@@ -712,9 +805,344 @@ def submit_upload():
     fields = {"title": title, "type": kind["key"], "reason": reason, "phone": phone, "_files": saved}
     stages = [{"name": "線上送出", "icon": "📤", "role": "學生"}] + \
              [dict(ROUTE_BY_KEY[k]) for k in route] + [{"name": "完成", "icon": "✅", "role": None}]
+    # 申請表排第一個 (蓋章、下載都靠它的位置)，證件照、附件接在後面
+    saved.sort(key=lambda f: {"form": 0, "photo": 1}.get(f["slot"], 2))
+    fields["_files"] = saved
     app_id = insert_application(student_id, UPLOAD_ITEM_ID, UPLOAD_FORM_CODE, title, fields, stages)
+    for f in saved:
+        if f.get("secure_doc"):
+            secure_docs.attach(f["secure_doc"], session.get("username", ""), "application", app_id)
     return jsonify({"status": "success", "message": f"已上傳並送出，下一關：{stages[1]['name']}",
                     "data": describe(get_application(app_id), deps.load_student(student_id))}), 201
+
+
+def _secure_docs_from_form(raw):
+    """form 欄位 secure_docs = JSON {"photo": [文件編號], "attachment": [文件編號]} → (證件照文件, 附件文件, 錯誤訊息)"""
+    if not raw:
+        return [], [], None
+    import secure_docs
+    try:
+        data = json.loads(raw)
+        ids = {k: [str(x) for x in (data.get(k) or [])][:UPLOAD_MAX_FILES + 2] for k in ("photo", "attachment")}
+    except (ValueError, TypeError, AttributeError):
+        return [], [], "附件資料格式錯誤，請重新選擇檔案"
+    docs = {}
+    for k, values in ids.items():
+        docs[k] = []
+        for doc_id in values:
+            doc = secure_docs.usable_for(doc_id, session.get("username"))
+            if not doc:
+                return [], [], "有附件還沒確認遮蔽範圍，或已經用在別的申請，請重新選擇檔案"
+            docs[k].append(doc)
+    if len({d["id"] for d in docs["photo"] + docs["attachment"]}) != len(docs["photo"]) + len(docs["attachment"]):
+        return [], [], "同一份文件不能重複附上"
+    return docs["photo"], docs["attachment"], None
+
+
+def _secure_flags(f):
+    if not f.get("secure_doc"):
+        return {}
+    import secure_docs
+    doc = secure_docs.get_doc(f["secure_doc"])
+    return secure_docs.summary(doc) if doc else {}
+
+
+def _reviewer_for(app_id):
+    """負責審核這張申請的人：流程裡有導師／老師關卡 → 導師班老師；有處室關卡 → 行政人員"""
+    app = get_application(app_id)
+    if not app:
+        return False
+    roles = {st.get("role") for st in app["stages"][1:-1]}
+    role = session.get("role")
+    if role == "行政人員":
+        return "行政人員" in roles or "教職員" in roles
+    if role == "老師" and "老師" in roles:
+        student = deps.load_student(app["student_id"]) or {}
+        return bool(student.get("class_name")) and student.get("class_name") == session.get("advised_class")
+    return False
+
+
+def _viewer_for(app_id):
+    app = get_application(app_id)
+    if not app:
+        return False
+    return can_view(app, (deps.load_student(app["student_id"]) or {}).get("class_name"))
+
+
+LOW_INCOME_FORM_CODE = "low_income_waiver_form"
+LOW_INCOME_ITEM_ID = 6
+
+
+def _low_income_item_id():
+    for c in deps.load_checklists():
+        if form_code_from_url(c.get("form_download_url")) == LOW_INCOME_FORM_CODE:
+            return int(c["item_id"])
+    return LOW_INCOME_ITEM_ID
+
+
+@bp.route("/api/applications/low-income/config", methods=["GET"])
+def low_income_config():
+    tpl = FORMS[LOW_INCOME_FORM_CODE]
+    item_id = _low_income_item_id()
+    role = session.get("role")
+    student_id = session.get("student_id")
+    student = deps.load_student(student_id) if (role in ("學生", "家長") and student_id) else None
+    mine = []
+    if role in ("學生", "家長") and student_id:
+        mine = [describe(a, student) for a in load_applications([student_id])
+                if a.get("form_code") == LOW_INCOME_FORM_CODE or a.get("item_id") == item_id]
+    return jsonify({
+        "status": "success",
+        "item_id": item_id,
+        "form_code": LOW_INCOME_FORM_CODE,
+        "title": tpl["title"],
+        "office": tpl["office"],
+        "intro": tpl["intro"],
+        "stages": stages_for(tpl),
+        "attachments": tpl["attachments"],
+        "notes": tpl["notes"],
+        "official_url": "https://www.ukn.edu.tw/?Lang=zh-tw",
+        "printable_form_url": f"/forms/{LOW_INCOME_FORM_CODE}",
+        "student": {
+            "student_id": (student or {}).get("student_id", ""),
+            "full_name": (student or {}).get("full_name", ""),
+            "class_name": (student or {}).get("class_name", ""),
+            "dept_name": (student or {}).get("dept_name", ""),
+        } if student else None,
+        "can_apply": role == "學生" and bool(student_id),
+        "requires_login": "username" not in session or role not in ("學生", "家長"),
+        "applications": mine,
+    }), 200
+
+
+@bp.route("/api/applications/low-income", methods=["POST"])
+def submit_low_income_application():
+    """低收入戶學雜費減免暨免住宿線上申請：結構化表單欄位＋佐證證明上傳，寫入 student_applications 與老師/行政後台即時連動"""
+    if "username" not in session:
+        return _error("請先登入學生帳號", 401)
+    if session.get("role") != "學生" or not session.get("student_id"):
+        return _error("低收入戶線上申請僅限學生本人送出", 403)
+    student_id = session["student_id"]
+    item_id = _low_income_item_id()
+    tpl = FORMS[LOW_INCOME_FORM_CODE]
+
+    if any((a.get("form_code") == LOW_INCOME_FORM_CODE or a.get("item_id") == item_id) and a["status"] == STATUS_RUNNING
+           for a in load_applications([student_id])):
+        return _error("你已有一張審核中的低收入戶減免申請，請等待審核結果或先撤回後再重送", 409)
+
+    raw = request.form if request.form else (request.get_json(silent=True) or {})
+    fields, missing = {}, []
+    for f in [c for c in COMMON_FIELDS if not c.get("auto")] + tpl["fields"]:
+        value = str(raw.get(f["key"]) or "").strip()
+        if len(value) > FIELD_MAX:
+            return _error(f"「{f['label']}」最多 {FIELD_MAX} 字")
+        if not value and not f.get("optional"):
+            missing.append(f["label"])
+        if value:
+            fields[f["key"]] = value
+    if missing:
+        return _error(f"請先填寫必填欄位：{'、'.join(missing)}")
+
+    # 佐證文件上傳（低收入戶證明書、三個月內戶籍謄本／戶口名簿為必附；免住宿切結書／其他附件選附）
+    cert_files = [f for f in request.files.getlist("low_income_cert") if f and f.filename]
+    household_files = [f for f in request.files.getlist("household_doc") if f and f.filename]
+    dorm_files = [f for f in request.files.getlist("dorm_waiver_doc") if f and f.filename]
+    extra_files = [f for f in request.files.getlist("extra_files") if f and f.filename]
+    if not cert_files:
+        return _error("請上傳有效期限內之「低收入戶證明書」（PDF 或照片）")
+    if not household_files:
+        return _error("請上傳三個月內之「新式戶口名簿或全戶戶籍謄本」（PDF 或照片）")
+
+    jobs = (
+        [("attachment", "低收入戶證明書", f) for f in cert_files[:2]] +
+        [("attachment", "戶口名簿／戶籍謄本", f) for f in household_files[:2]] +
+        [("attachment", "免住宿切結書", f) for f in dorm_files[:2]] +
+        [("attachment", "補充佐證", f) for f in extra_files[:3]]
+    )
+    checked = []
+    for slot, label, f in jobs:
+        msg, item = _check_one_file(f, slot)
+        if msg:
+            return _error(msg)
+        checked.append((slot, label, *item))
+    if sum(len(c[-1]) for c in checked) > UPLOAD_MAX_TOTAL_MB * 1024 * 1024:
+        return _error(f"上傳檔案合計超過 {UPLOAD_MAX_TOTAL_MB} MB，請壓縮後再上傳")
+
+    # 證明書、戶籍謄本都有個資：原件加密，自動遮蔽 (審核流程一律看遮蔽版，要看原件得填原因＋驗證碼)
+    msg, saved = _save_secure(checked, student_id)
+    if msg:
+        return _error(msg)
+    fields["_files"] = saved
+
+    stages = stages_for(tpl)
+    business_name = f"低收入戶學雜費減免申請（{fields.get('semester', '')}）".strip()
+    app_id = insert_application(student_id, item_id, LOW_INCOME_FORM_CODE, business_name, fields, stages)
+    _attach_secure(saved, app_id)
+    _drop_draft(student_id, item_id)
+    app = get_application(app_id)
+    return jsonify({
+        "status": "success",
+        "message": f"低收入戶線上申請已送出（編號 #{app_id}），下一關：{stages[1]['name']}",
+        "data": describe(app, deps.load_student(student_id)),
+    }), 201
+
+
+def _save_secure(checked, student_id):
+    """[(格, 標籤, 檔名, 副檔名, 內容)] → secure_docs 文件 (原件加密＋自動遮蔽)；任一份失敗就全部刪掉。回傳 (錯誤訊息, 檔案清單)"""
+    import secure_docs
+    saved = []
+    for slot, label, name, ext, data in checked:
+        try:
+            doc = secure_docs.create_doc(session.get("username", ""), student_id, name, data, "application", confirm=True)
+        except secure_docs.DocError as e:
+            for f in saved:
+                secure_docs.delete_doc(f["secure_doc"])
+            return str(e), None
+        saved.append({"name": doc["name"], "size": doc["size"], "sha256": doc["sha256"], "slot": slot, "label": label,
+                      "secure_doc": doc["id"]})
+    return None, saved
+
+
+def _attach_secure(saved, app_id):
+    import secure_docs
+    for f in saved:
+        secure_docs.attach(f["secure_doc"], session.get("username", ""), "application", app_id)
+
+
+# ---------- 就學貸款申請 (對保單、撥款通知書線上繳交；比照低收入戶線上申請) ----------
+
+STUDENT_LOAN_FORM_CODE = "student_loan_form"
+STUDENT_LOAN_ITEM_ID = 9002  # 申辦清單沒有這一項時用的編號 (online_applications.item_id 沒有外鍵；用表單代碼分辨)
+LOAN_SEMESTERS = ("115 學年度第 1 學期", "115 學年度第 2 學期", "116 學年度第 1 學期")
+LOAN_BANKS = ("臺灣銀行", "高雄銀行", "臺北富邦銀行")
+LOAN_ITEMS = ("學雜費", "住宿費", "書籍費", "生活費", "實習費", "電腦及網路使用費", "學生團體保險費", "海外研修費")
+LOAN_INCOME_LEVELS = ("120 萬元以下（全額補貼利息）", "120～148 萬元（半額補貼利息）", "超過 148 萬元，家中 2 位以上子女就讀高中以上（不補貼利息）")
+LOAN_RELATIONS = ("父親", "母親", "監護人", "配偶", "其他法定代理人")
+LOAN_AMOUNT_MIN, LOAN_AMOUNT_MAX = 1000, 300000
+PHONE_RE = re.compile(r"0\d{1,3}-?\d{3,4}-?\d{3,4}")
+
+
+def _student_loan_item_id():
+    for c in deps.load_checklists():
+        if form_code_from_url(c.get("form_download_url")) == STUDENT_LOAN_FORM_CODE:
+            return int(c["item_id"])
+    return STUDENT_LOAN_ITEM_ID
+
+
+@bp.route("/api/applications/student-loan/config", methods=["GET"])
+def student_loan_config():
+    tpl = FORMS[STUDENT_LOAN_FORM_CODE]
+    role = session.get("role")
+    student_id = session.get("student_id")
+    student = deps.load_student(student_id) if (role in ("學生", "家長") and student_id) else None
+    mine = [describe(a, student) for a in load_applications([student_id]) if a.get("form_code") == STUDENT_LOAN_FORM_CODE] \
+        if role in ("學生", "家長") and student_id else []
+    return jsonify({
+        "status": "success", "form_code": STUDENT_LOAN_FORM_CODE, "title": tpl["title"], "office": tpl["office"],
+        "intro": tpl["intro"], "stages": stages_for(tpl), "attachments": tpl["attachments"], "notes": tpl["notes"],
+        "official_url": "https://ukn05.ukn.edu.tw/p/412-1003-858.php?Lang=zh-tw",
+        "printable_form_url": f"/forms/{STUDENT_LOAN_FORM_CODE}",
+        "options": {"semesters": LOAN_SEMESTERS, "banks": LOAN_BANKS, "items": LOAN_ITEMS, "income_levels": LOAN_INCOME_LEVELS,
+                    "relations": LOAN_RELATIONS, "amount_min": LOAN_AMOUNT_MIN, "amount_max": LOAN_AMOUNT_MAX},
+        "student": {k: (student or {}).get(k, "") for k in ("student_id", "full_name", "class_name", "dept_name")} if student else None,
+        "can_apply": role == "學生" and bool(student_id),
+        "requires_login": "username" not in session or role not in ("學生", "家長"),
+        "applications": mine,
+    }), 200
+
+
+def _loan_fields(raw):
+    """就學貸款表單欄位防呆：選項要在清單裡、金額是整數且在範圍內、電話格式。回傳 (錯誤訊息, 欄位)"""
+    def val(k):
+        v = raw.get(k)
+        return re.sub(r"\s+", " ", str(v)).strip() if v is not None else ""
+    f = {k: val(k) for k in ("semester", "loan_bank", "income_level", "guardian_name", "guardian_relation", "phone",
+                             "guardian_phone", "note")}
+    if f["semester"] not in LOAN_SEMESTERS:
+        return "請選擇申請學年度 / 學期", None
+    if f["loan_bank"] not in LOAN_BANKS:
+        return "請選擇承貸銀行（臺灣銀行、高雄銀行、臺北富邦銀行）", None
+    amount = val("loan_amount").replace(",", "").replace("，", "")
+    if not amount.isdigit():
+        return "貸款金額請填整數數字，例如 45000", None
+    if not LOAN_AMOUNT_MIN <= int(amount) <= LOAN_AMOUNT_MAX:
+        return f"貸款金額要在 {LOAN_AMOUNT_MIN:,}～{LOAN_AMOUNT_MAX:,} 元之間，請和對保單核對", None
+    f["loan_amount"] = str(int(amount))
+    items = raw.getlist("loan_items") if hasattr(raw, "getlist") else raw.get("loan_items") or []
+    items = [items] if isinstance(items, str) else items
+    items = [str(i).strip() for i in items if str(i).strip()]
+    if not items:
+        return "請至少勾選一個貸款項目", None
+    if any(i not in LOAN_ITEMS for i in items) or len(set(items)) != len(items):
+        return "貸款項目有不在清單裡的選項", None
+    f["loan_items"] = "、".join(items)
+    if f["income_level"] not in LOAN_INCOME_LEVELS:
+        return "請選擇家庭年所得級距", None
+    if not 2 <= len(f["guardian_name"]) <= 30:
+        return "請填連帶保證人 / 家長姓名（2～30 字）", None
+    if f["guardian_relation"] not in LOAN_RELATIONS:
+        return "請選擇與申請人關係", None
+    for key, label in (("phone", "學生聯絡電話"), ("guardian_phone", "家長聯絡電話")):
+        if not PHONE_RE.fullmatch(f[key]):
+            return f"{label}格式不對，例如 0912-345-678", None
+    if len(f["note"]) > FIELD_MAX:
+        return f"補充說明最多 {FIELD_MAX} 字", None
+    if not f["note"]:
+        f.pop("note")
+    if str(raw.get("data_confirm") or "") not in ("1", "on", "true", "已確認"):
+        return "請勾選「對保單金額、項目與本表相同」切結", None
+    f["data_confirm"] = "已確認對保單金額、項目與本表相同"
+    return None, f
+
+
+@bp.route("/api/applications/student-loan", methods=["POST"])
+def submit_student_loan_application():
+    """就學貸款申請：表單欄位＋對保單、撥款通知書上傳 (走證件遮蔽)，寫入 online_applications，跟其他線上申請一樣逐關審核"""
+    if "username" not in session:
+        return _error("請先登入學生帳號", 401)
+    if session.get("role") != "學生" or not session.get("student_id"):
+        return _error("就學貸款申請僅限學生本人送出", 403)
+    student_id = session["student_id"]
+    if any(a.get("form_code") == STUDENT_LOAN_FORM_CODE and a["status"] == STATUS_RUNNING for a in load_applications([student_id])):
+        return _error("你已有一張審核中的就學貸款申請，請等審核結果，或先撤回再重送", 409)
+    msg, fields = _loan_fields(request.form)
+    if msg:
+        return _error(msg)
+    contract = [f for f in request.files.getlist("loan_contract") if f and f.filename]
+    notice = [f for f in request.files.getlist("disbursement_notice") if f and f.filename]
+    extra = [f for f in request.files.getlist("extra_files") if f and f.filename]
+    if not contract:
+        return _error("請上傳「就學貸款對保單（學校存執聯）」（PDF 或照片）")
+    if not notice:
+        return _error("請上傳「撥款通知書」（PDF 或照片）")
+    if len(contract) > 2 or len(notice) > 2 or len(extra) > 2:
+        return _error("每一格最多上傳 2 個檔案")
+    jobs = ([("attachment", "就學貸款對保單", f) for f in contract] + [("attachment", "撥款通知書", f) for f in notice]
+            + [("attachment", "補充佐證", f) for f in extra])
+    checked = []
+    for slot, label, f in jobs:
+        err, item = _check_one_file(f, slot)
+        if err:
+            return _error(err)
+        checked.append((slot, label, *item))
+    if sum(len(c[-1]) for c in checked) > UPLOAD_MAX_TOTAL_MB * 1024 * 1024:
+        return _error(f"上傳檔案合計超過 {UPLOAD_MAX_TOTAL_MB} MB，請壓縮後再上傳")
+    # 對保單、撥款通知書有身分證字號、地址、帳號：原件加密＋自動遮蔽，審核看遮蔽版，看原件要填原因＋驗證碼＋浮水印
+    err, saved = _save_secure(checked, student_id)
+    if err:
+        return _error(err)
+    fields["_files"] = saved
+    tpl = FORMS[STUDENT_LOAN_FORM_CODE]
+    stages = stages_for(tpl)
+    item_id = _student_loan_item_id()
+    app_id = insert_application(student_id, item_id, STUDENT_LOAN_FORM_CODE, f"就學貸款申請（{fields['semester']}）", fields, stages)
+    _attach_secure(saved, app_id)
+    app = get_application(app_id)
+    return jsonify({
+        "status": "success",
+        "message": f"就學貸款申請已送出（編號 #{app_id}），下一關：{stages[1]['name']}",
+        "data": describe(app, deps.load_student(student_id)),
+    }), 201
 
 
 @bp.route("/api/applications/<int:app_id>/files/<int:index>", methods=["GET"])
@@ -732,6 +1160,9 @@ def download_upload(app_id, index):
     if is_past_retention(app):
         return _retention_error()
     f = files[index]
+    if f.get("secure_doc"):  # 證件照、附件一律給遮蔽版；要看原件走「查看原件」(授權 + 驗證碼)
+        import secure_docs
+        return secure_docs.redacted_response(f["secure_doc"], f["name"])
     if not os.path.isfile(os.path.join(deps.upload_dir, f["stored"])):
         return _error("檔案已不存在，請洽承辦單位", 404)
     return send_from_directory(deps.upload_dir, f["stored"], download_name=f["name"])
@@ -797,6 +1228,8 @@ def review_application(app_id):
         return _error("action 須為 approve 或 reject")
     if action == "reject" and not note:
         return _error("退回請寫原因，讓學生知道要怎麼補件")
+    import interaction
+    tag = interaction.classify_reason(note, data.get("tag")) if action == "reject" else None
 
     current = app["current_stage"]
     last_signer = len(app["stages"]) - 2
@@ -806,6 +1239,8 @@ def review_application(app_id):
         stage, status = current, STATUS_REJECTED
     signer, at = session.get("full_name", "") or session.get("username", ""), _now()
     entry = {"stage": current, "action": "核准" if action == "approve" else "退回", "by": signer, "note": note, "at": at}
+    if tag:
+        entry["tag"] = tag  # 退件原因分類 (②統計前 5 名)
     if action == "approve":
         entry["stamp"] = make_stamp(app, current, signer, at)  # 核准才蓋章，退回不蓋
     history = app["history"] + [entry]
@@ -816,6 +1251,7 @@ def review_application(app_id):
     notified = False
     if status in (STATUS_DONE, STATUS_REJECTED):
         notified = deps.notify_student(app["student_id"], f"【康寧大學】線上申辦「{app['business_name']}」{status}")
+    _notify_reviewed(app, action, stage, status, note, tag, student)
     if status == STATUS_DONE:
         message = f"已蓋章（驗證碼 {entry['stamp']['code']}），各關都蓋完，整張申請完成"
     elif status == STATUS_REJECTED:
@@ -826,6 +1262,24 @@ def review_application(app_id):
     if notified:
         message += "，已通知學生"
     return jsonify({"status": "success", "message": message, "data": describe(get_application(app_id), student)}), 200
+
+
+def _notify_reviewed(app, action, stage, status, note, tag, student):
+    import interaction
+    info = _thread_info(app["id"])
+    link = info["link"]
+    me = interaction.student_target(app["student_id"])
+    if action == "reject":
+        interaction.record_rejection("application", app["id"], info, note, tag)
+        interaction.push([me], "application", f"被退件：{app['business_name']}", f"原因：{note}", link, f"application:{app['id']}")
+    elif status == STATUS_DONE:
+        interaction.push([me], "application", f"已核准：{app['business_name']}", "各關都蓋好章了，歡迎給這次申請一個評分", link,
+                         f"application:{app['id']}")
+    else:
+        interaction.push([me], "application", f"{app['stages'][stage - 1]['name']}已核准：{app['business_name']}",
+                         f"送交下一關「{app['stages'][stage]['name']}」", link, f"application:{app['id']}")
+        interaction.push(stage_targets(app, stage, (student or {}).get("class_name")), "application",
+                         f"新申請待審：{app['business_name']}", f"申請編號 #{app['id']}", {"tab": "tab-checklist"}, f"application:{app['id']}")
 
 
 # ---------- 蓋好章的申請表與查驗 ----------

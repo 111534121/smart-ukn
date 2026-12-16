@@ -49,7 +49,7 @@ def test_save_and_reload_plan(client, login):
     res = save(client, ["CS102-A", "CS302-A", "EN102-A"])
     assert res.status_code == 200, res.get_json()
     body = res.get_json()
-    assert "選填成功" in body["message"] and body["offering_ids"] == ["CS102-A", "CS302-A", "EN102-A"]
+    assert "已儲存" in body["message"] and body["offering_ids"] == ["CS102-A", "CS302-A", "EN102-A"]
     mine = client.get("/api/campus/course-plan/mine").get_json()
     assert mine["offering_ids"] == ["CS102-A", "CS302-A", "EN102-A"] and mine["saved_at"]
 

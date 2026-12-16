@@ -312,7 +312,7 @@ CREATE TABLE `attendance_records` (
   `student_id` varchar(20) NOT NULL,
   `date` date NOT NULL,
   `course_name` varchar(100) NOT NULL,
-  `type` enum('曠課','遲到','病假','事假','公假','重大傷病假','產假') NOT NULL,
+  `type` enum('曠課','遲到','病假','事假','公假','生理假','心理假','重大傷病假','產假') NOT NULL,
   `notified` tinyint(1) NOT NULL DEFAULT 0,
   `hours` decimal(7,2) DEFAULT NULL,
   `exam_policy` varchar(20) NOT NULL DEFAULT 'ordinary'

@@ -3,6 +3,45 @@
 // 由 index.html 的 loadDashboard 呼叫 loadWeekSchedule()。
 
 const WEEK_NAMES = ['一', '二', '三', '四', '五', '六', '日'];
+// 手機版 (寬度 < 640px) 不畫整週表格 (390px 塞 5 天，課名會斷成 3、4 行)，改成「選星期 → 當天課程清單」
+let weekMobileDay = null;
+let weekMobileData = null;
+
+function renderWeekMobile() {
+    const box = document.getElementById('dashWeekMobile');
+    if (!box || !weekMobileData) return;
+    const { rows, periods, lastDay, today } = weekMobileData;
+    const day = weekMobileDay;
+    const list = rows.filter(r => r.weekday === day).sort((a, b) => a.period_start - b.period_start);
+    const time = r => {
+        const s = (periods[r.period_start] || [])[0] || '';
+        const e = (periods[r.period_end] || [])[1] || '';
+        return s && e ? `${s}–${e}` : s;
+    };
+    box.innerHTML = `
+        <div class="grid gap-1" style="grid-template-columns: repeat(${lastDay}, minmax(0, 1fr))" role="tablist" aria-label="選星期">
+            ${WEEK_NAMES.slice(0, lastDay).map((n, i) => {
+                const d = i + 1, on = d === day, cnt = rows.filter(r => r.weekday === d).length;
+                return `<button type="button" role="tab" aria-selected="${on}" onclick="weekMobileDay=${d}; renderWeekMobile()"
+                    class="min-h-11 rounded border text-sm font-semibold leading-tight ${on ? 'bg-ukn-800 border-ukn-800 text-white' : 'bg-white border-slate-200 text-slate-700'}">
+                    ${n}${d === today ? `<span class="block text-[10px] font-normal ${on ? 'text-white/80' : 'text-accent-500'}">今天</span>` : `<span class="block text-[10px] font-normal ${on ? 'text-white/80' : 'text-slate-500'}">${cnt ? `${cnt} 堂` : '—'}</span>`}
+                </button>`;
+            }).join('')}
+        </div>
+        ${list.length ? `<ol class="mt-2.5 space-y-2">${list.map((r, i) => `
+            <li class="flex gap-3 rounded border ${day === today ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white'} px-3 py-2.5">
+                <div class="w-14 shrink-0 text-center">
+                    <div class="text-sm font-bold text-ukn-900">${r.period_start}${r.period_end > r.period_start ? `–${r.period_end}` : ''}</div>
+                    <div class="text-[11px] text-slate-500">節</div>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="font-semibold text-slate-900 break-words">${escapeHtml(r.course_name || '')}</div>
+                    <div class="text-xs text-slate-600 break-words">${escapeHtml(time(r))}${r.classroom ? ` · ${escapeHtml(r.classroom)}` : ''}${r.teacher ? ` · ${escapeHtml(r.teacher)}` : ''}</div>
+                    ${list.some((o, j) => j !== i && o.period_start <= r.period_end && r.period_start <= o.period_end) ? '<div class="text-[11px] text-rose-700 mt-0.5">時段重疊，請核對課表</div>' : ''}
+                </div>
+            </li>`).join('')}</ol>`
+        : `<p class="mt-3 text-sm text-slate-600 text-center py-3">週${WEEK_NAMES[day - 1]}沒有課</p>`}`;
+}
 
 function weekScheduleCollapsed() {
     try { return localStorage.getItem('weekScheduleCollapsed') === '1'; } catch (e) { return false; }
@@ -100,6 +139,9 @@ async function loadWeekSchedule() {
         html += '</tr>';
     }
     const weekend = today > lastDay ? `<p class="text-xs text-slate-600 mb-2">今天週${today === 6 ? '六' : '日'}，沒有課。</p>` : '';
-    body.innerHTML = `${weekend}<div class="overflow-x-auto">${html}</tbody></table></div>`;
+    weekMobileData = { rows, periods: res.periods || {}, lastDay, today };
+    if (!weekMobileDay || weekMobileDay > lastDay) weekMobileDay = today <= lastDay ? today : 1;
+    body.innerHTML = `${weekend}<div id="dashWeekMobile" class="sm:hidden"></div><div class="hidden sm:block overflow-x-auto">${html}</tbody></table></div>`;
+    renderWeekMobile();
     applyWeekScheduleCollapsed();
 }

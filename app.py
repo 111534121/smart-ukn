@@ -31,6 +31,7 @@ from attendance.sources import MemoryAttendanceSource, MySQLAttendanceSource, VA
 from attendance.policy import summarize_attendance
 from attendance.notify import send_pending_notifications, get_mailer, campus_email, NOTIFY_SUBJECT
 from dashboard.sources import MemoryDashboardSource, MySQLDashboardSource, PersonalScheduleSnapshotSource
+from dashboard.official_schedule_snapshot import has_snapshot as has_schedule_snapshot
 from dashboard.summary import build_dashboard
 from dashboard import demo_data as dashboard_demo
 from scholarship_demo import DEMO_SCHOLARSHIPS, DEMO_SCHOLARSHIP_PROFILES
@@ -676,6 +677,28 @@ DEMO_CHECKLISTS = [
         "deadline_week_info": "每學期第 1-5 週",
         "related_kb_id": 5,
         "audience": "學生"
+    },
+    {
+        "item_id": 6,
+        "category_id": 2,
+        "category_name": "課外活動組",
+        "business_name": "低收入戶學雜費減免暨免住宿申請",
+        "steps_json": [
+            "線上填寫低收入戶學雜費減免申請書暨切結書",
+            "上傳有效期限內低收入戶證明書（含學生姓名與身分證字號）",
+            "上傳三個月內新式戶口名簿（含詳細記事）或全戶戶籍謄本",
+            "送出後依序由導師初審、學務處課外活動組審查及出納組換單",
+            "核准完成後下載蓋章申請表並更換減免後學雜費繳費單"
+        ],
+        "required_docs": "有效期限內低收入戶證明書、三個月內新式戶口名簿或全戶戶籍謄本、家長簽名切結書（有住宿需求者加附免住宿切結書）",
+        "office_hours": "週一至週五 08:30 - 17:00",
+        "office_location": "行政大樓 1 樓 學務處課外活動組",
+        "contact_phone": "02-2632-1181",
+        "form_download_url": "/forms/low_income_waiver_form",
+        "system_url": "https://www.ukn.edu.tw/?Lang=zh-tw",
+        "deadline_week_info": "每學期註冊繳費前（開學第一週補申請）",
+        "related_kb_id": None,
+        "audience": "學生"
     }
 ]
 
@@ -740,6 +763,8 @@ DEMO_GRADUATION_REQUIREMENTS = {
 # semester_week 以 115-1 開學日 9/14 為第 1 週推算
 _CLASS_SYSTEM_URL = "http://talk.ukn.edu.tw/class_redi/class.php"
 _ACADEMIC_SYSTEM_URL = "http://203.71.63.13/academic/"
+# 學務處就學貸款專區 (db_migrations/0013 也把資料庫那筆期限補上這個連結)
+STUDENT_LOAN_URL = "https://ukn05.ukn.edu.tw/p/412-1003-858.php?Lang=zh-tw"
 DEMO_DEADLINES = [
     {"deadline_id": 1, "title": "115-1 受理棄選（停修）", "category": "教務處課程與教學組", "semester_week": 10,
      "start_date": "2026-11-16", "end_date": "2026-12-04", "applies_to_role": "學生", "applies_to_dept": None,
@@ -779,7 +804,7 @@ DEMO_DEADLINES = [
      "description": "下學期開學週辦理；先修科目不及格需重修者請在這週選課。"},
     {"deadline_id": 10, "title": "就學貸款申請、學雜費減免收件截止", "category": "學生事務處", "semester_week": 1,
      "start_date": "2027-02-01", "end_date": "2027-02-23", "applies_to_role": "學生", "applies_to_dept": None,
-     "related_system_url": "", "status_badge": "依 115 學年度行事曆",
+     "related_system_url": STUDENT_LOAN_URL, "status_badge": "依 115 學年度行事曆",
      "description": "115-2 就學貸款與學雜費減免都在 2/23 截止。"},
     {"deadline_id": 11, "title": "大學部申請本學期提前畢業", "category": "教務處註冊組", "semester_week": 1,
      "start_date": "2027-02-22", "end_date": "2027-03-05", "applies_to_role": "學生", "applies_to_dept": None,
@@ -1046,6 +1071,87 @@ def _clear_login_failures(ip):
     with _login_rate_lock:
         _login_failures.pop(ip, None)
 
+def login_blocked_reason(user_record):
+    """帳號停用或系統維護中不能登入：回傳 (訊息, 狀態碼)；可以登入回傳 None。密碼登入與 Google 登入共用"""
+    if user_record.get("is_active") is not None and int(user_record["is_active"]) == 0:
+        return "此帳號已停用，請洽系統管理員", 403
+    role_for_check = "行政人員" if user_record.get("role") == "教職員" else user_record.get("role")
+    if role_for_check not in ADMIN_ROLES:
+        from campus.common import is_maintenance_mode, maintenance_message
+        if is_maintenance_mode():
+            return maintenance_message(), 503
+    return None
+
+
+def start_login_session(user_record, remember=True):
+    """驗證通過後寫入登入狀態，回傳給前端的使用者資料 (含登入後要去的 workbench_url)。密碼登入與 Google 登入共用"""
+    user_record = dict(user_record)
+    session.clear()
+    session.permanent = bool(remember)
+    session["user_id"] = user_record["user_id"]
+    session["username"] = user_record["username"]
+    if user_record.get("role") == "教職員":  # 舊帳號：教職員已併入行政人員
+        user_record["role"] = "行政人員"
+    session["role"] = user_record["role"]
+    session["is_active"] = user_record.get("is_active", 1)
+    session["permissions"] = user_record.get("permissions")
+    session["office"] = user_record.get("office", "")
+    session["full_name"] = user_record["full_name"]
+    session["student_id"] = user_record.get("student_id")
+    session["dept_id"] = user_record.get("dept_id", "CS")
+    session["dept_name"] = user_record.get("dept_name", "資訊管理科（五專）")
+    session["class_name"] = user_record.get("class_name", "")
+    session["advised_class"] = user_record.get("advised_class")
+    session["can_manage_dorm"] = bool(user_record.get("can_manage_dorm")) or user_record["role"] in ('系統管理員', '管理員')
+    return {
+        "user_id": user_record["user_id"],
+        "username": user_record["username"],
+        "role": user_record["role"],
+        "permissions": user_record.get("permissions"),
+        "office": user_record.get("office", ""),
+        "can_manage_dorm": bool(session.get("can_manage_dorm")),
+        "workbench_url": (
+            "/admin" if user_record["role"] in ('系統管理員', '管理員')
+            else ("/staff-admin" if (user_record["role"] in DIRECT_STAFF_BACKEND_ROLES and not session.get("can_manage_dorm"))
+                  else "/")
+        ),
+        "full_name": user_record["full_name"],
+        "student_id": user_record.get("student_id"),
+        "dept_name": user_record.get("dept_name", "資訊管理科（五專）"),
+        "class_name": user_record.get("class_name", ""),
+        "advised_class": user_record.get("advised_class"),
+    }
+
+
+def load_login_user(username):
+    """依帳號 (不分大小寫) 取整筆帳號資料 (含科系、班級)，不檢查密碼：給 Google 登入用 (綁定時已確認是本人)。
+    跟密碼登入一樣 MySQL → SQLite 備援 → 示範帳號"""
+    key = str(username or "").strip().lower()
+    if not key:
+        return None
+    rows = fetch_db_rows(
+        "SELECT u.*, s.dept_id, s.class_name, d.dept_name FROM users u "
+        "LEFT JOIN students s ON u.student_id = s.student_id LEFT JOIN departments d ON s.dept_id = d.dept_id "
+        "WHERE LOWER(u.username) = %s LIMIT 1", (key,))
+    if rows:
+        return dict(rows[0])
+    candidates = []
+    if rows is not None and not app.config.get("TESTING"):
+        try:
+            import admin_db
+            candidates = admin_db.query_db("SELECT * FROM users WHERE LOWER(username) = %s LIMIT 1", (key,)) or []
+        except Exception as e:
+            app.logger.error("Google 登入時查詢 SQLite 備援帳號失敗：%s", e)
+    record = dict(candidates[0]) if candidates else next((dict(u) for u in DEMO_USERS if u["username"].lower() == key), None)
+    if record and record.get("student_id"):
+        stu = next((st for st in DEMO_STUDENTS if st["student_id"] == record["student_id"]), None)
+        if stu:
+            record.setdefault("dept_id", stu["dept_id"])
+            record.setdefault("class_name", stu["class_name"])
+            record.setdefault("dept_name", stu.get("dept_name", "資訊管理科（五專）"))
+    return record
+
+
 @app.route("/api/auth/login", methods=["POST"])
 def auth_login():
     data = request.get_json(silent=True) or {}
@@ -1143,54 +1249,12 @@ def auth_login():
                 break
 
     if user_record:
-        if user_record.get("is_active") is not None and int(user_record["is_active"]) == 0:
-            return jsonify({"status": "error", "message": "此帳號已停用，請洽系統管理員"}), 403
-        role_for_check = "行政人員" if user_record.get("role") == "教職員" else user_record.get("role")
-        if role_for_check not in ADMIN_ROLES:
-            from campus.common import is_maintenance_mode, maintenance_message
-            if is_maintenance_mode():
-                return jsonify({"status": "error", "message": maintenance_message()}), 503
+        blocked = login_blocked_reason(user_record)
+        if blocked:
+            return jsonify({"status": "error", "message": blocked[0]}), blocked[1]
         _clear_login_failures(ip)
-        session.clear()
-        session.permanent = data.get("remember", True) is not False
-        session["user_id"] = user_record["user_id"]
-        session["username"] = user_record["username"]
-        if user_record.get("role") == "教職員":  # 舊帳號：教職員已併入行政人員
-            user_record["role"] = "行政人員"
-        session["role"] = user_record["role"]
-        session["is_active"] = user_record.get("is_active", 1)
-        session["permissions"] = user_record.get("permissions")
-        session["office"] = user_record.get("office", "")
-        session["full_name"] = user_record["full_name"]
-        session["student_id"] = user_record.get("student_id")
-        session["dept_id"] = user_record.get("dept_id", "CS")
-        session["dept_name"] = user_record.get("dept_name", "資訊管理科（五專）")
-        session["class_name"] = user_record.get("class_name", "")
-        session["advised_class"] = user_record.get("advised_class")
-        session["can_manage_dorm"] = bool(user_record.get("can_manage_dorm")) or user_record["role"] in ('系統管理員', '管理員')
-
-        return jsonify({
-            "status": "success",
-            "message": f"歡迎登入！{user_record['full_name']} ({user_record['role']})",
-            "user": {
-                "user_id": user_record["user_id"],
-                "username": user_record["username"],
-                "role": user_record["role"],
-                "permissions": user_record.get("permissions"),
-                "office": user_record.get("office", ""),
-                "can_manage_dorm": bool(session.get("can_manage_dorm")),
-                "workbench_url": (
-                    "/admin" if user_record["role"] in ('系統管理員', '管理員')
-                    else ("/staff-admin" if (user_record["role"] in DIRECT_STAFF_BACKEND_ROLES and not session.get("can_manage_dorm"))
-                          else "/")
-                ),
-                "full_name": user_record["full_name"],
-                "student_id": user_record.get("student_id"),
-                "dept_name": user_record.get("dept_name", "資訊管理科（五專）"),
-                "class_name": user_record.get("class_name", ""),
-                "advised_class": user_record.get("advised_class")
-            }
-        }), 200
+        user = start_login_session(user_record, data.get("remember", True) is not False)
+        return jsonify({"status": "success", "message": f"歡迎登入！{user['full_name']} ({user['role']})", "user": user}), 200
 
     _record_login_failure(ip)
     return jsonify({"status": "error", "message": "帳號或密碼錯誤，請重新確認！"}), 401
@@ -2436,11 +2500,19 @@ def graduation_audit():
         return jsonify({"status": "error", "message": err[0]}), err[1]
     if role == "老師" and not teacher_can_view_student(student_id):
         return jsonify({"status": "error", "message": "老師僅能查詢自己班級學生的資料"}), 403
+    result = graduation_audit_for(student_id)
+    if not result:
+        return jsonify({"status": "success", "available": False}), 200
+    return jsonify({"status": "success", "available": True, **result}), 200
+
+
+def graduation_audit_for(student_id):
+    """畢業缺課檢核結果 (沒有該屆修業科目表時回傳 None)；畢業門檻頁與③學習指標共用"""
     rows = fetch_db_rows("SELECT dept_id, admission_year, class_name FROM students WHERE student_id = %s", (student_id,))
     stu = rows[0] if rows else next((s for s in DEMO_STUDENTS if s["student_id"] == student_id), None)
     curriculum = load_curriculum(stu["dept_id"], stu["admission_year"]) if stu else None
     if not curriculum:
-        return jsonify({"status": "success", "available": False}), 200
+        return None
 
     course_by_id = {c["course_id"]: c for c in load_course_map()}
     credit_history = load_student_credits(student_id)
@@ -2457,8 +2529,7 @@ def graduation_audit():
               for r in credit_history if r["is_passed"] and r["course_id"] in course_by_id]
     current = [c["course_name"] for c in get_dashboard_source().list_schedule(stu["class_name"], student_id)]
     term = current_academic_term(datetime.now().date())
-    result = audit_curriculum(curriculum, passed, current, f"{term['academic_year']}-{term['semester']}")
-    return jsonify({"status": "success", "available": True, **result}), 200
+    return audit_curriculum(curriculum, passed, current, f"{term['academic_year']}-{term['semester']}")
 
 @app.route("/api/courses/what-if", methods=["POST"])
 def what_if_course_failed():
@@ -4703,7 +4774,7 @@ def get_dashboard_source():
     source = MySQLDashboardSource(get_db_connection)
     source = source if source.is_available() else DEMO_DASHBOARD_SOURCE
     # 校方目前未提供正式串接；僅本人顯示已人工核對的 1151 學期快照。
-    if session.get("role") == "學生" and session.get("student_id") == "111534117":
+    if session.get("role") == "學生" and has_schedule_snapshot(session.get("student_id")):
         return PersonalScheduleSnapshotSource(source)
     return source
 
@@ -4889,6 +4960,48 @@ def notify_leave_result(student_id):
         return False
 
 LEAVE_ATTACHMENT_EXTENSIONS = {"pdf", "png", "jpg", "jpeg", "webp"}
+
+
+def _leave_secure_doc(file_obj, ext):
+    """請假附件存成 secure_docs 文件 (自動遮蔽)；WEBP 先轉 PNG (遮蔽模組只收 PDF／JPG／PNG)。回傳 (doc, 錯誤訊息)"""
+    import io
+    import secure_docs
+    data = file_obj.read()
+    name = os.path.basename(file_obj.filename)
+    if ext == "webp":
+        try:
+            from PIL import Image
+            buf = io.BytesIO()
+            Image.open(io.BytesIO(data)).convert("RGB").save(buf, format="PNG")
+            data, name = buf.getvalue(), name.rsplit(".", 1)[0] + ".png"
+        except Exception:
+            return None, "附加證明圖片讀不出來，請改存成 JPG 或 PDF 再上傳"
+    try:
+        return secure_docs.create_doc(session["username"], session["student_id"], name, data, "leave", confirm=True), None
+    except secure_docs.DocError as e:
+        return None, str(e)
+
+
+def _leave_attachment_visible(leave_id, original=False):
+    """請假附件 (遮蔽版／申請看原件) 誰能看：有權審這張假單的老師 (導師班) 或行政人員；遮蔽版另外開給家長看自己孩子的"""
+    from campus import admin_cases
+    try:
+        record = get_dashboard_source().get_leave_request(int(leave_id))
+    except (TypeError, ValueError):
+        return False
+    if not record:
+        return False
+    role = session.get("role")
+    if role in LEAVE_REVIEW_ROLES and not admin_cases.is_dorm_staff():
+        allowed = reviewable_student_ids()
+        return allowed is None or record["student_id"] in allowed
+    return not original and role == "家長" and current_student_id() == record["student_id"]
+
+
+import secure_docs  # noqa: E402 (下面註冊「請假附件」的看檔權限)
+
+secure_docs.register_context("leave", lambda ref: _leave_attachment_visible(ref),
+                             lambda ref: _leave_attachment_visible(ref, original=True))
 LEAVE_MAX_DAYS_AHEAD = 90  # 防呆：擋「請 3 年後的假」這種打錯的日期
 
 @app.route("/api/student/week-schedule", methods=["GET"])
@@ -5002,21 +5115,30 @@ def submit_leave_request():
         if start <= r_end and r_start <= end:
             return jsonify({"status": "error", "message": f"{r_start.isoformat()}～{r_end.isoformat()} 已經有一張「{r['status']}」的{r['leave_type']}假單，不能重複請同樣的日期"}), 400
     attachment_url = attachment_name = None
+    leave_doc = None
     file_obj = request.files.get("attachment")
     if file_obj and file_obj.filename:
         ext = file_obj.filename.rsplit(".", 1)[-1].lower() if "." in file_obj.filename else ""
         if ext not in LEAVE_ATTACHMENT_EXTENSIONS:
             return jsonify({"status": "error", "message": "附加證明僅限 PDF、JPG、PNG、WEBP 格式"}), 400
-        attachment_url, attachment_name, _ = save_uploaded_file(file_obj, prefix=f"leave_{session['student_id']}")
-        if not attachment_url:
+        if not file_signature_ok(file_obj, ext):
             return jsonify({"status": "error", "message": "附加證明內容不是真的 PDF／JPG／PNG／WEBP 檔（只改副檔名不算），請重新存檔後再上傳"}), 400
+        # 診斷證明、喪葬證明上面有身分證字號、病歷號、地址：走證件遮蔽 (原件加密、審核看遮蔽版、看原件要驗證碼＋浮水印)
+        leave_doc, err = _leave_secure_doc(file_obj, ext)
+        if err:
+            return jsonify({"status": "error", "message": err}), 400
+        attachment_url, attachment_name = f"/api/secure-docs/{leave_doc['id']}/file", leave_doc["name"]
 
     try:
         record = get_dashboard_source().add_leave_request(
             session["student_id"], leave_type, start_date, end_date, periods, reason[:255],
             attachment_url=attachment_url, attachment_name=attachment_name)
     except Exception as e:
+        if leave_doc:
+            secure_docs.delete_doc(leave_doc["id"])
         return jsonify({"status": "error", "message": f"送出失敗：{e}"}), 500
+    if leave_doc:
+        secure_docs.attach(leave_doc["id"], session["username"], "leave", record["id"])
     stages = leave_approval_stages((end - start).days + 1)
     ladder_note = f"，共需 {' → '.join(s[0] for s in stages)} {len(stages)} 關核准" if len(stages) > 1 else ""
     return jsonify({"status": "success", "message": f"假單已送出，等待導師審核{ladder_note}", "data": record}), 201
@@ -5272,6 +5394,7 @@ campus.init_app(app, SimpleNamespace(
     past_date_error=past_date_error,
     write_audit_log=write_audit_log,
     graduation_threshold=GRADUATION_CREDIT_THRESHOLD,
+    graduation_audit=graduation_audit_for,  # 一鍵選課：畢業還缺學分的類別優先
     students=DEMO_STUDENTS,
     checklists=DEMO_CHECKLISTS,
     deadlines=DEMO_DEADLINES,
@@ -5300,6 +5423,28 @@ faculty.init_app(app, SimpleNamespace(
     write_audit_log=write_audit_log,
 ))
 
+# 上傳證件自動遮蔽個資 + 授權／雙重驗證才看得到原件 (secure_docs 套件)；要比獎學金、線上申請先註冊
+import secure_docs
+secure_docs.init_app(app, SimpleNamespace(write_audit_log=write_audit_log))
+
+# 用 Google 帳號登入 (google_login 套件)：先用學號登入綁定，之後可直接用 Google 登入
+import google_login
+def _find_student_user(student_id):
+    """學號 → 學生帳號資料 (學校 Google 信箱直接登入用)；資料庫沒有就找示範帳號"""
+    rows = fetch_db_rows("SELECT username FROM users WHERE student_id = %s AND role = '學生' LIMIT 1", (student_id,))
+    username = rows[0]["username"] if rows else next(
+        (u["username"] for u in DEMO_USERS if u.get("role") == "學生" and u.get("student_id") == student_id), None)
+    return load_login_user(username) if username else None
+
+
+google_login.init_app(app, SimpleNamespace(
+    find_student_user=_find_student_user,
+    load_user=load_login_user,
+    login_blocked_reason=login_blocked_reason,
+    start_session=start_login_session,
+    write_audit_log=write_audit_log,
+))
+
 # AI 申辦小幫手 (assistant 套件)：先查資料庫，有設定 Claude 時再由 Claude 整理成口語回答
 import assistant
 
@@ -5323,7 +5468,19 @@ def load_rules_for_assistant():
     rules += [dict(r) for r in OFFICIAL_RULES if r["official_term"] not in terms]
     return rules + assistant_site_features.RULES
 
+def load_dates_for_assistant():
+    """智慧搜尋的「相關期限」：首頁的重要期限 + 全校校曆 (都是資料庫優先，離線用示範資料)"""
+    rows = fetch_db_rows("SELECT * FROM deadlines ORDER BY end_date ASC")
+    rows = DEMO_DEADLINES if rows is None else [normalize_deadline_row(r) for r in rows]
+    items = [{"title": r["title"], "start_date": r.get("start_date"), "end_date": r.get("end_date"),
+              "office": r.get("category") or "", "url": r.get("related_system_url") or ""}
+             for r in rows if _deadline_visible_to_role(r.get("applies_to_role"), session.get("role") or "學生")]
+    items += [{"title": e["event_name"], "start_date": e.get("start_date"), "end_date": e.get("end_date") or e.get("start_date"),
+               "office": "", "url": ""} for e in fetch_calendar_events()]
+    return [i for i in items if i["title"] and i["end_date"]]
+
 assistant.init_app(app, SimpleNamespace(
+    load_dates=load_dates_for_assistant,
     load_checklists=load_checklists,
     load_rules=load_rules_for_assistant,
     load_synonyms=load_synonyms_for_assistant,
@@ -5423,6 +5580,120 @@ def _notify_scholarship_result(student_id, subject):
         return True
     except Exception:
         return False
+
+# ①互動服務：伺服器端通知中心、申請內留言串、滿意度回饋 (interaction 套件)
+import interaction
+import insights
+from campus import issue_reports as _issue_reports
+
+interaction.init_app(app, SimpleNamespace(
+    # 學生的截止提醒：首頁重要期限＋校曆 (跟智慧搜尋的相關期限同一份)
+    load_deadlines=lambda: load_dates_for_assistant() if session.get("role") == "學生" else [],
+))
+
+# ②校務管理：統計儀表板、決策建議、CSV 匯出 (insights 套件)
+insights.init_app(app, SimpleNamespace(
+    load_applications=lambda: applications.load_applications(),
+    load_scholarship_apps=lambda: scholarship_apply.load_applications(),
+    load_issues=lambda: _issue_reports.all_reports(),
+    load_student=_load_student_info,
+))
+
+# 資管科「專題審查申請系統」＋實習志願序、履歷上傳 (im_projects 套件，展示版)
+import im_projects
+
+
+def _teacher_username(name):
+    """指導老師姓名 (例「彭賓鈺」) → 老師帳號，用來發通知；資料庫沒有就找示範帳號"""
+    names = (name, f"{name} 老師", f"{name}老師")
+    rows = fetch_db_rows("SELECT username FROM users WHERE role = '老師' AND full_name IN (%s, %s, %s) LIMIT 1", names)
+    if rows:
+        return rows[0]["username"]
+    return next((u["username"] for u in DEMO_USERS if u.get("role") == "老師" and u.get("full_name") in names), None)
+
+
+im_projects.init_app(app, SimpleNamespace(
+    load_student=_load_student_info,
+    teacher_username=_teacher_username,
+    upload_dir=os.getenv("PROJECT_UPLOAD_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "project_uploads")),
+))
+
+# ③個人學習：學習指標、落點分析、二技升學建議 (learning 套件)；全校班級課表查詢與補課找時間 (timetable 套件)
+import learning
+import timetable
+
+LEARNING_STUDENT_SQL = ("SELECT student_id, full_name, class_name, dept_id, grade_level, admission_year, gpa "
+                        "FROM students WHERE {where} ORDER BY student_id")
+
+
+def _learning_rows(where, params):
+    rows = fetch_db_rows(LEARNING_STUDENT_SQL.format(where=where), params)
+    return [{**r, "gpa": float(r["gpa"]) if r.get("gpa") is not None else None} for r in rows] if rows is not None else None
+
+
+def _learning_student(student_id):
+    rows = _learning_rows("student_id = %s", (student_id,))
+    if rows:
+        return rows[0]
+    return next(({**s, "gpa": s.get("gpa")} for s in DEMO_STUDENTS if s["student_id"] == student_id), None)
+
+
+def _learning_peers(class_name=None, dept_id=None, grade_level=None):
+    """同班或同科同年級的學生 (排名用，只取學號與 GPA，不會回傳給前端)"""
+    if class_name:
+        rows = _learning_rows("class_name = %s", (class_name,))
+        demo = [s for s in DEMO_STUDENTS if s.get("class_name") == class_name]
+    else:
+        rows = _learning_rows("dept_id = %s AND grade_level = %s", (dept_id, grade_level))
+        demo = [s for s in DEMO_STUDENTS if s.get("dept_id") == dept_id and s.get("grade_level") == grade_level]
+    return rows if rows is not None else [{**s, "gpa": s.get("gpa")} for s in demo]
+
+
+def _credits_many(student_ids):
+    ids = [str(x) for x in student_ids if x]
+    if not ids:
+        return {}
+    rows = fetch_db_rows(f"SELECT student_id, course_id, semester, score, is_passed FROM student_credits "
+                         f"WHERE student_id IN ({','.join(['%s'] * len(ids))}) ORDER BY semester ASC", tuple(ids))
+    if rows is None:
+        rows = [c for c in DEMO_STUDENT_CREDITS if c["student_id"] in ids]
+    out = {}
+    for r in rows:
+        out.setdefault(r["student_id"], []).append({**r, "score": float(r["score"]) if r.get("score") is not None else None})
+    return out
+
+
+def _learning_attendance(student_id):
+    records = get_attendance_source().list_records(student_id)
+    return summarize_attendance(records, course_weekly_hours(), course_semester_hours(), current_attendance_semester())
+
+
+def _learning_certs(student_id):
+    from campus.certificates import submissions
+    return [c for c in submissions() if c["student_id"] == student_id]
+
+
+def _learning_records(student_id):
+    from campus.records import load_records
+    return load_records(student_id)
+
+
+learning.init_app(app, SimpleNamespace(
+    load_student=_learning_student,
+    load_peers=_learning_peers,
+    load_student_credits=load_student_credits,
+    load_credits_many=_credits_many,
+    load_course_map=load_course_map,
+    graduation_audit=graduation_audit_for,
+    graduation_threshold=GRADUATION_CREDIT_THRESHOLD,
+    early_warning=compute_early_warning,
+    attendance=_learning_attendance,
+    load_certs=_learning_certs,
+    load_records=_learning_records,
+    team_for=im_projects.team_for_student,
+))
+interaction.register_deadline_source(learning.twotech_deadlines)
+timetable.init_app(app)
 
 # 功能對照表 /admin/feature-map (devmap 套件)：學生功能 → API → 程式碼行號 → XAMPP 資料表
 import devmap

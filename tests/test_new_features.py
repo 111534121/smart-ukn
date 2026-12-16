@@ -488,3 +488,33 @@ def test_smart_search_failed_course_goes_to_retake():
     top = lambda q: L.retrieve(q, flows, [], {})["flows"][0][1]["business_name"]
     assert top("被當怎麼辦") == "重補修單"
     assert top("操行不及格") == "學生操行不及格自述書"
+
+
+def test_smart_search_lists_upcoming_dates():
+    """12/14 (1210 指導老師：查完要能採取行動)：問到的事有還沒過的期限，回答要寫出日期與狀態，過期的不列"""
+    from datetime import date
+    L = assistant_logic
+    today = date(2026, 12, 14)
+    items = [
+        {"title": "就學貸款申請、學雜費減免收件截止", "start_date": "2027-02-01", "end_date": "2027-02-23"},
+        {"title": "就學貸款申請、學雜費減免收件", "start_date": "2026-09-14", "end_date": "2026-09-15"},  # 已過
+        {"title": "申請下學期轉系(科)、輔系及雙主修", "start_date": "2026-11-09", "end_date": "2027-01-08"},
+        {"title": "期末考試", "start_date": "2027-01-09", "end_date": "2027-01-15"},
+    ]
+    for q in ("就學貸款", "就貸", "學貸怎麼申請"):
+        terms = L.retrieve(q, [], [], {})["terms"]
+        dates = L.match_dates(q, terms, items, today)
+        assert [d["title"] for d in dates] == ["就學貸款申請、學雜費減免收件截止"], q
+        assert L.date_sentence(dates, today) == "📅 近期相關期限：「就學貸款申請、學雜費減免收件截止」2/1～2/23（尚未開放，49 天後開始）。"
+    transfer = L.match_dates("轉系", ["轉系"], items, today)
+    assert L.date_sentence(transfer, today).endswith("11/9～1/8（進行中，剩 25 天）。")
+    # 只有「申請」這種通用詞不會把所有期限都配出來
+    assert L.match_dates("申請", [], items, today) == []
+
+
+def test_smart_search_api_returns_dates_with_action_link(client):
+    res = client.post("/api/assistant/ask", json={"question": "就學貸款"}).get_json()
+    assert res["matched"]
+    loan = [d for d in res["dates"] if "就學貸款" in d["title"]]
+    assert loan and loan[0]["url"].startswith("http") and loan[0]["status"]
+    assert "近期相關期限" in res["answer"]

@@ -16,7 +16,9 @@ async function loadScholarshipMatch() {
     const body = document.getElementById('scholarshipMatchBody');
     if (!isLoggedIn() || !['學生', '家長'].includes(currentUser.role)) { section.classList.add('hidden'); return; }
     try {
-        const r = await api('/api/scholarships/match');
+        const [r, drafts] = await Promise.all([api('/api/scholarships/match'),
+            currentUser.role === '學生' ? api('/api/scholarships/drafts').then(x => x.data || []).catch(() => []) : []]);
+        schDrafts = Object.fromEntries(drafts.map(d => [d.scholarship_id, d]));
         section.classList.remove('hidden');
         document.getElementById('scholarshipMatchParentNote').classList.toggle('hidden', currentUser.role !== '家長');
 
@@ -57,38 +59,136 @@ const SCH_MAX_MB = 5, SCH_MAX_FILES = 5, SCH_MAX_TOTAL_MB = 15;
 const SCH_STATUS_TONE = { '審核中': 'blue', '已核准': 'green', '已退回': 'red', '已撤回': 'gray' };
 const schSize = b => b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
 
+// 自動暫存：選好檔案就上傳存進帳號、備註打完就存；下次 (換台電腦也可以) 打開還在，送出後清掉
+let schDrafts = {};
+const schNoteTimers = {};
+
+function schDraftFilesHtml(schId) {
+    const d = schDrafts[schId];
+    if (!d || !d.files.length) return '';
+    return `<div class="rounded bg-white border border-slate-200 p-2 space-y-1">
+        <div class="font-bold text-slate-700">已暫存的文件（還沒送出）</div>
+        ${d.files.map((f, i) => `<div class="flex items-center justify-between gap-2 min-w-0">
+            ${f.secure_doc ? SecureDocs.fileChip(f) : `<a href="${esc(f.url)}" target="_blank" rel="noopener" class="text-ukn-700 hover:underline truncate">📄 ${esc(f.name)} <span class="text-slate-400">${schSize(f.size)}</span></a>`}
+            <button type="button" onclick="removeScholarshipDraftFile(${Number(schId)}, ${i})" class="shrink-0 text-rose-700 hover:underline">移除</button>
+        </div>`).join('')}
+    </div>`;
+}
+
+function schDraftStatus(schId) {
+    const d = schDrafts[schId];
+    return d && d.saved_at ? `💾 已自動暫存（${esc(d.saved_at.slice(5, 16))}），下次打開會接著填` : '選好檔案、打完備註都會自動暫存，文件還沒備齊可以先離開';
+}
+
+function schRefreshDraft(schId) {
+    const form = document.querySelector(`form[data-sch-form="${Number(schId)}"]`);
+    if (!form) return;
+    form.querySelector('[data-sch-draft-files]').innerHTML = schDraftFilesHtml(schId);
+    form.querySelector('[data-sch-draft-status]').textContent = schDraftStatus(schId);
+    const tag = form.closest('details').querySelector('[data-sch-draft-tag]');
+    const d = schDrafts[schId];
+    tag.textContent = d ? `（已暫存${d.files.length ? ` ${d.files.length} 個文件` : ''}）` : '';
+}
+
 function schApplyForm(s) {
+    const id = Number(s.id), d = schDrafts[id];
     return `
-        <details class="rounded border border-ukn-200 bg-ukn-50/40">
-            <summary class="cursor-pointer select-none px-3 py-1.5 text-xs font-bold text-ukn-800">📎 在系統線上申請（上傳證明文件）</summary>
-            <form onsubmit="submitScholarshipApply(event, ${Number(s.id)})" class="p-3 space-y-2 text-xs">
+        <details class="rounded border border-ukn-200 bg-ukn-50/40" ${d ? 'open' : ''}>
+            <summary class="cursor-pointer select-none px-3 py-1.5 text-xs font-bold text-ukn-800">📎 在系統線上申請（上傳證明文件）<span data-sch-draft-tag class="text-amber-700">${d ? `（已暫存${d.files.length ? ` ${d.files.length} 個文件` : ''}）` : ''}</span></summary>
+            <form data-sch-form="${id}" onsubmit="submitScholarshipApply(event, ${id})" class="p-3 space-y-2 text-xs">
                 <div class="text-slate-600">需要檢附：${(s.required_docs || []).map(esc).join('、')}</div>
-                <input type="file" name="files" multiple required accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" class="block w-full text-xs">
-                <div class="text-[11px] text-slate-500">PDF、JPG、PNG，每個檔案 ${SCH_MAX_MB} MB 以內，最多 ${SCH_MAX_FILES} 個，合計 ${SCH_MAX_TOTAL_MB} MB 以內</div>
-                <input name="note" maxlength="300" placeholder="備註（選填）" class="w-full border border-slate-300 rounded px-2 py-1.5">
-                <button class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-3 py-1.5">送出申請</button>
+                <div data-sch-draft-files>${schDraftFilesHtml(id)}</div>
+                <input type="file" name="files" multiple onchange="uploadScholarshipDraftFiles(this, ${id})" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" class="block w-full text-xs">
+                <div class="text-[11px] text-slate-500">PDF、JPG、PNG，每個檔案 ${SCH_MAX_MB} MB 以內，最多 ${SCH_MAX_FILES} 個；上傳後自動遮蔽個資</div>
+                ${SecureDocs.demoLinks()}
+                <input name="note" maxlength="300" placeholder="備註（選填）" value="${esc(d ? d.note : '')}" oninput="queueScholarshipDraftNote(this, ${id})" class="w-full border border-slate-300 rounded px-2 py-1.5">
+                <div data-sch-draft-status class="text-[11px] text-emerald-700">${schDraftStatus(id)}</div>
+                <div class="flex flex-wrap gap-2">
+                    <button class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-3 py-1.5">送出申請</button>
+                    ${d ? `<button type="button" onclick="discardScholarshipDraft(${id})" class="border border-slate-300 hover:bg-slate-50 rounded px-3 py-1.5">清除暫存</button>` : ''}
+                </div>
             </form>
         </details>`;
+}
+
+function schLocalCheck(files, kept) {
+    if (files.length + kept.length > SCH_MAX_FILES) return `最多上傳 ${SCH_MAX_FILES} 個檔案${kept.length ? `（暫存裡已經有 ${kept.length} 個）` : ''}`;
+    const big = files.find(f => f.size > SCH_MAX_MB * 1048576);
+    if (big) return `「${big.name}」超過 ${SCH_MAX_MB} MB（目前 ${schSize(big.size)}），請壓縮後再上傳`;
+    const total = files.reduce((n, f) => n + f.size, 0) + kept.reduce((n, f) => n + f.size, 0);
+    if (total > SCH_MAX_TOTAL_MB * 1048576) return `檔案合計超過 ${SCH_MAX_TOTAL_MB} MB（目前 ${schSize(total)}），請壓縮或分開送件`;
+    return '';
+}
+
+// 證明文件：每個檔案先上傳到 secure_docs 自動遮蔽個資 → 學生確認遮蔽範圍 → 加進暫存 (存的是遮蔽版 + 加密原件)
+async function uploadScholarshipDraftFiles(input, schId) {
+    const files = [...input.files];
+    input.value = '';
+    if (!files.length) return;
+    // 先在瀏覽器擋一次，免得等上傳完才知道太大；後端還會再檢查
+    const bad = schLocalCheck(files, (schDrafts[schId] || { files: [] }).files);
+    if (bad) return toast(bad, 'error');
+    for (const file of files) {
+        const doc = await SecureDocs.edit(file, 'scholarship');
+        if (!doc) continue;
+        try {
+            const r = await api(`/api/scholarships/${schId}/draft/secure-docs`, { json: { doc_id: doc.id } });
+            schDrafts[schId] = r.data;
+            toast(r.message);
+        } catch (err) { toast(err.message, 'error'); }
+        schRefreshDraft(schId);
+    }
+}
+
+function queueScholarshipDraftNote(input, schId) {
+    clearTimeout(schNoteTimers[schId]);
+    input.form.querySelector('[data-sch-draft-status]').textContent = '輸入中…';
+    schNoteTimers[schId] = setTimeout(async () => {
+        try {
+            const r = await api(`/api/scholarships/${schId}/draft`, { method: 'PUT', json: { note: input.value } });
+            if (r.data.files.length || r.data.note) schDrafts[schId] = r.data; else delete schDrafts[schId];
+        } catch (err) { toast(err.message, 'error'); }
+        schRefreshDraft(schId);
+    }, 800);
+}
+
+async function removeScholarshipDraftFile(schId, index) {
+    try {
+        const r = await api(`/api/scholarships/${schId}/draft/files/${index}`, { method: 'DELETE' });
+        if (r.data.files.length || r.data.note) schDrafts[schId] = r.data; else delete schDrafts[schId];
+        toast(r.message);
+    } catch (err) { toast(err.message, 'error'); }
+    schRefreshDraft(schId);
+}
+
+async function discardScholarshipDraft(schId) {
+    if (!confirm('要清除這份暫存嗎？已上傳的文件也會一起刪掉。')) return;
+    try {
+        toast((await api(`/api/scholarships/${schId}/draft`, { method: 'DELETE' })).message);
+        delete schDrafts[schId];
+        loadScholarshipMatch();
+    } catch (err) { toast(err.message, 'error'); }
 }
 
 async function submitScholarshipApply(e, schId) {
     e.preventDefault();
     const form = e.target;
+    clearTimeout(schNoteTimers[schId]);
+    const kept = (schDrafts[schId] || { files: [] }).files;
     const files = [...form.files.files];
-    // 先在瀏覽器擋一次，免得等上傳完才知道太大；後端還會再檢查
-    if (files.length > SCH_MAX_FILES) return toast(`最多上傳 ${SCH_MAX_FILES} 個檔案`, 'error');
-    const big = files.find(f => f.size > SCH_MAX_MB * 1048576);
-    if (big) return toast(`「${big.name}」超過 ${SCH_MAX_MB} MB（目前 ${schSize(big.size)}），請壓縮後再上傳`, 'error');
-    const total = files.reduce((n, f) => n + f.size, 0);
-    if (total > SCH_MAX_TOTAL_MB * 1048576) return toast(`檔案合計超過 ${SCH_MAX_TOTAL_MB} MB（目前 ${schSize(total)}），請壓縮或分開送件`, 'error');
-    const btn = form.querySelector('button');
+    if (!kept.length && !files.length) return toast('請至少上傳 1 個證明文件', 'error');
+    const bad = schLocalCheck(files, kept);
+    if (bad) return toast(bad, 'error');
+    const btn = form.querySelector('button:not([type="button"])');
     btn.disabled = true;
-    btn.textContent = '上傳中…';
+    btn.textContent = '送出中…';
     try {
         const r = await api(`/api/scholarships/${schId}/apply`, { method: 'POST', body: new FormData(form) });
         toast(r.message);
+        delete schDrafts[schId];
         form.closest('details').open = false;
         form.reset();
+        schRefreshDraft(schId);
         loadScholarshipApps();
     } catch (err) { toast(err.message, 'error'); }
     btn.disabled = false;
@@ -96,7 +196,8 @@ async function submitScholarshipApply(e, schId) {
 }
 
 function schAppCard(a, staff) {
-    const files = a.files.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener" class="block text-ukn-700 hover:underline">📄 ${esc(f.name)} <span class="text-slate-400">${schSize(f.size)}</span></a>`).join('');
+    const files = a.files.map(f => f.secure_doc ? `<div>${SecureDocs.fileChip(f)}</div>`
+        : `<a href="${esc(f.url)}" target="_blank" rel="noopener" class="block text-ukn-700 hover:underline">📄 ${esc(f.name)} <span class="text-slate-400">${schSize(f.size)}</span></a>`).join('');
     const stamp = a.stamp ? `<div class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded px-2.5 py-1.5">🔴 已蓋電子章：${esc(a.stamp.no)} · 驗證碼 <span class="font-mono">${esc(a.stamp.code)}</span></div>` : '';
     const actions = staff && a.status === '審核中' ? `
         <div class="flex flex-wrap gap-2 pt-1">
@@ -117,7 +218,9 @@ function schAppCard(a, staff) {
             ${a.note ? `<div class="text-xs text-slate-600">學生備註：${esc(a.note)}</div>` : ''}
             ${a.review_note ? `<div class="text-xs ${a.status === '已退回' ? 'text-rose-700' : 'text-slate-600'}">審核意見：${esc(a.review_note)}（${esc(a.reviewer)}）</div>` : ''}
             ${stamp}
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                ${a.thread && typeof Interaction !== 'undefined' && (staff || currentUser.role === '學生') ? Interaction.threadButton('scholarship', a.id, a.thread, a.scholarship_name) : ''}
+                ${a.thread && typeof Interaction !== 'undefined' && !staff && currentUser.role === '學生' && ['已核准', '已退回'].includes(a.status) ? Interaction.rateButton('scholarship', a.id, a.thread, a.scholarship_name) : ''}
                 ${a.certificate_url ? `<a href="${esc(a.certificate_url)}" target="_blank" rel="noopener" class="text-xs bg-ukn-800 hover:bg-ukn-900 text-white rounded px-3 py-1.5">下載核定通知（電子章）</a>` : ''}
                 ${!staff && a.status === '審核中' && currentUser.role === '學生' ? `<button onclick="withdrawScholarshipApp(${a.id})" class="text-xs border border-slate-300 hover:bg-slate-50 rounded px-3 py-1.5">撤回</button>` : ''}
             </div>
@@ -132,6 +235,7 @@ async function loadScholarshipApps() {
     const staff = isStaff();
     if (!isLoggedIn() || !(staff || ['學生', '家長'].includes(currentUser.role))) { section.classList.add('hidden'); return; }
     section.classList.remove('hidden');
+    section.querySelector('[data-secure-log]')?.classList.toggle('hidden', currentUser.role !== '學生');
     if (staff) {
         document.getElementById('scholarshipAppsTitle').textContent = '📎 獎助學金送件審核';
         document.getElementById('scholarshipAppsHint').textContent = '確認文件無誤後按「核准並蓋章」，系統會產生核定字號與電子章驗證碼並通知學生；退回請寫原因。';
@@ -144,9 +248,15 @@ async function loadScholarshipApps() {
 }
 
 async function reviewScholarshipApp(id, action) {
-    const note = document.getElementById(`schReviewNote${id}`)?.value || '';
+    let note = document.getElementById(`schReviewNote${id}`)?.value || '';
+    let tag = null;
     if (action === 'approve' && !confirm('確定核准並蓋上電子章？核准後無法撤銷。')) return;
-    try { toast((await api(`/api/admin/scholarship-applications/${id}/review`, { json: { action, note } })).message); loadScholarshipApps(); }
+    if (action === 'reject') {
+        const picked = await Interaction.askReject(`獎助學金申請 #${id}`, note.trim());
+        if (!picked) return;
+        ({ note, tag } = picked);
+    }
+    try { toast((await api(`/api/admin/scholarship-applications/${id}/review`, { json: { action, note, tag } })).message); loadScholarshipApps(); }
     catch (e) { toast(e.message, 'error'); }
 }
 
@@ -175,16 +285,17 @@ function renderScholarships() {
     const body = document.getElementById('scholarshipBody');
     const cats = [...new Set(scholarshipData.map(s => s.category).filter(Boolean))];
     const shown = scholarshipCategory ? scholarshipData.filter(s => s.category === scholarshipCategory) : scholarshipData;
-    const catBar = cats.length ? `<div class="md:col-span-2 flex flex-wrap items-center gap-1.5 mb-1">
-        <button type="button" onclick="filterScholarshipCategory('')" class="text-xs font-bold px-3 py-1.5 rounded-full ${!scholarshipCategory ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">全部</button>
-        ${cats.map(c => `<button type="button" onclick="filterScholarshipCategory('${esc(c)}')" class="text-xs font-bold px-3 py-1.5 rounded-full ${scholarshipCategory === c ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${esc(c)}</button>`).join('')}
+    // 手機：分類一排橫向捲動 (不會只剩一個掉到第二行)，按鈕加高好點
+    const catBar = cats.length ? `<div class="md:col-span-2 flex items-center gap-1.5 mb-1 overflow-x-auto -mx-1 px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        <button type="button" onclick="filterScholarshipCategory('')" class="shrink-0 text-xs font-bold px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-full ${!scholarshipCategory ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">全部</button>
+        ${cats.map(c => `<button type="button" onclick="filterScholarshipCategory('${esc(c)}')" class="shrink-0 text-xs font-bold px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-full ${scholarshipCategory === c ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${esc(c)}</button>`).join('')}
         </div>` : '';
     body.innerHTML = catBar + (scholarshipAuto?.avg != null ? `<div class="md:col-span-2 text-xs text-slate-600 bg-ukn-50 border border-ukn-100 rounded px-3 py-2">已依你的成績自動判斷部分條件（上學期平均 ${scholarshipAuto.avg} 分），其他請自己勾選。</div>` : '') +
         shown.map(s => `
-        <div class="rounded border ${s.expired ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-slate-200 bg-white'} p-4 space-y-3" data-sch="${s.id}" id="sch-card-${esc(s.id)}">
-            <div class="flex items-start justify-between gap-2">
-                <div><div class="font-bold text-slate-900">${esc(s.name)}${s.category ? ` <span class="text-[10px] font-normal text-ukn-700 border border-ukn-200 rounded-full px-2 py-0.5 ml-1">${esc(s.category)}</span>` : ''}</div><div class="text-xs text-slate-500">${esc(s.office)} · ${esc(s.amount)}</div></div>
-                <div class="flex flex-col items-end gap-1.5 shrink-0">
+        <div class="rounded border ${s.expired ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-slate-200 bg-white'} p-3.5 sm:p-4 space-y-3" data-sch="${s.id}" id="sch-card-${esc(s.id)}">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                <div class="min-w-0"><div class="font-bold text-slate-900">${esc(s.name)}${s.category ? ` <span class="inline-block whitespace-nowrap text-[10px] font-normal text-ukn-700 border border-ukn-200 rounded-full px-2 py-0.5 ml-1 align-middle">${esc(s.category)}</span>` : ''}</div><div class="text-xs text-slate-500">${esc(s.office)} · ${esc(s.amount)}</div></div>
+                <div class="flex flex-row-reverse sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-1.5 shrink-0">
                     ${s.expired ? statusBadge('已截止', 'gray') : statusBadge(`${mmdd(s.deadline)} 截止`, 'amber')}
                     <span data-sch-fav>${scholarshipFavButton(s)}</span>
                 </div>

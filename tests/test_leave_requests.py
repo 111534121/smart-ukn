@@ -243,8 +243,12 @@ def test_higher_rank_can_override_and_finalize_immediately(client, login):
     """行政人員層級比老師高，1 天的假 (本來只要老師過) 行政人員也能直接核准定案
     核准後無法撤回，是永久紀錄；用專屬日期避免跟其他測試的假單日期重疊"""
     login("student1")
-    own_date = (date.today() + timedelta(days=50)).isoformat()
-    leave_id = submit(client, start_date=own_date, end_date=own_date).get_json()["data"]["id"]
+    for offset in range(50, 80):  # 今天 +50 天可能剛好是寒暑假、春節 (行事曆沒課會被擋)，往後找第一個有課的日子
+        own_date = (date.today() + timedelta(days=offset)).isoformat()
+        res = submit(client, start_date=own_date, end_date=own_date)
+        if res.status_code == 200 or "沒有課" not in (res.get_json() or {}).get("message", ""):
+            break
+    leave_id = res.get_json()["data"]["id"]
     login("staff1")
     res = client.post(f"/api/leave-requests/{leave_id}/review", json={"status": "已核准", "review_note": "ok"})
     assert res.status_code == 200
@@ -262,3 +266,46 @@ def test_multiday_leave_rejected_at_any_stage_finalizes(client, login):
     res = client.post(f"/api/leave-requests/{leave_id}/review", json={"status": "已退回", "review_note": "請補證明"})
     assert res.status_code == 200
     assert res.get_json()["data"]["status"] == "已退回"
+
+
+def test_leave_attachment_goes_through_secure_docs(client, login):
+    """診斷證明有身分證字號、病歷號：附件走證件遮蔽，審核看遮蔽版、看原件要驗證碼；別班導師、別的學生看不到"""
+    import io
+
+    import secure_docs
+    from doc_samples import make_pdf, make_png
+    login("student1")
+    bad = client.post("/api/student/leave-requests", data={**LEAVE, "attachment": (io.BytesIO(b"not pdf"), "x.pdf")},
+                      content_type="multipart/form-data")
+    assert bad.status_code == 400
+    res = client.post("/api/student/leave-requests", data={**LEAVE, "attachment": (io.BytesIO(make_pdf()), "診斷證明.pdf")},
+                      content_type="multipart/form-data")
+    assert res.status_code == 201, res.get_json()
+    rec = res.get_json()["data"]
+    assert rec["attachment_url"].startswith("/api/secure-docs/") and rec["attachment_url"].endswith("/file")
+    doc_id = rec["attachment_url"].split("/")[3]
+    doc = secure_docs.get_doc(doc_id)
+    assert doc["status"] == secure_docs.ATTACHED and doc["context"] == {"kind": "leave", "id": rec["id"]}
+    assert client.get(rec["attachment_url"]).status_code == 200  # 本人
+
+    login("teacher1")  # 導師 (資管五忠)：看得到遮蔽版、可以申請看原件
+    assert client.get(rec["attachment_url"]).status_code == 200
+    assert client.post(f"/api/secure-docs/{doc_id}/original/request", json={"reason": "審核假單"}).status_code == 200
+    login("parent1")  # 家長：看得到自己孩子的遮蔽版，不能看原件
+    assert client.get(rec["attachment_url"]).status_code == 200
+    assert client.post(f"/api/secure-docs/{doc_id}/original/request", json={"reason": "想看"}).status_code in (403, 404)
+    for user in ("student2", "parent2"):
+        login(user)
+        assert client.get(rec["attachment_url"]).status_code == 404
+
+    # WEBP 先轉 PNG 再遮蔽
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.open(io.BytesIO(make_png())).save(buf, "WEBP")
+    login("student1")
+    later = (date.today() + timedelta(days=3)).isoformat()
+    res = client.post("/api/student/leave-requests", data={**LEAVE, "start_date": later, "end_date": later,
+                                                         "attachment": (io.BytesIO(buf.getvalue()), "證明.webp")},
+                      content_type="multipart/form-data")
+    assert res.status_code == 201, res.get_json()
+    assert res.get_json()["data"]["attachment_name"].endswith(".png")

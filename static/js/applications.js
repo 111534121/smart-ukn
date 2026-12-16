@@ -42,10 +42,31 @@ function appStepper(app, { compact = false } = {}) {
         </ol>`;
 }
 
+// 手機版 (< 640px)：橫的關卡列 5、6 關會被切掉，改成由上往下的時間軸
+function appStepperVertical(app) {
+    const stateText = { done: '完成', current: '等待中', rejected: '退回', withdrawn: '已撤回', pending: '還沒到' };
+    return `
+        <ol class="relative space-y-2.5" aria-label="申請進度">
+            ${app.steps.map((s, i) => {
+                const st = APP_STATE_STYLE[s.state];
+                const last = i === app.steps.length - 1;
+                return `
+                <li class="relative flex items-start gap-3">
+                    ${last ? '' : `<span class="absolute left-[17px] top-9 -bottom-3 w-0.5 ${s.state === 'done' ? 'bg-emerald-500' : 'bg-slate-200'}" aria-hidden="true"></span>`}
+                    <span class="relative z-10 shrink-0 w-9 h-9 rounded-full border-2 flex items-center justify-center text-base ${st.circle}" aria-hidden="true">${s.icon}</span>
+                    <div class="min-w-0 pt-1 leading-tight">
+                        <div class="text-sm font-semibold ${st.label}">${escapeHtml(s.name)}</div>
+                        <div class="text-[11px] ${s.state === 'current' ? 'text-ukn-700 font-semibold' : s.state === 'rejected' ? 'text-rose-700 font-semibold' : 'text-slate-500'}">${stateText[s.state] || ''}${s.at ? ` · ${escapeHtml(s.at.slice(5))}` : ''}</div>
+                    </div>
+                </li>`;
+            }).join('')}
+        </ol>`;
+}
+
 function appCard(app, { compact = false, review = false } = {}) {
     const fields = Object.entries(app.fields || {}).filter(([, v]) => v);
     return `
-        <article class="bg-white rounded border ${app.status === '已退回' ? 'border-rose-300' : 'border-slate-200'} p-4 space-y-3" id="online-app-${Number(app.id)}">
+        <article class="bg-white rounded border ${app.status === '已退回' ? 'border-rose-300' : 'border-slate-200'} p-3.5 sm:p-4 space-y-3" id="online-app-${Number(app.id)}">
             <div class="flex flex-wrap items-start justify-between gap-2">
                 <div>
                     <div class="font-bold text-slate-900 text-sm">${escapeHtml(app.business_name)}</div>
@@ -53,7 +74,8 @@ function appCard(app, { compact = false, review = false } = {}) {
                 </div>
                 <span class="text-[11px] border rounded px-2 py-0.5 font-semibold ${APP_STATUS_BADGE[app.status] || ''}">${escapeHtml(app.status)} · ${app.progress_percent}%</span>
             </div>
-            <div class="overflow-x-auto pb-1">${appStepper(app, { compact })}</div>
+            ${compact ? `<div class="overflow-x-auto pb-1">${appStepper(app, { compact })}</div>`
+                : `<div class="sm:hidden">${appStepperVertical(app)}</div><div class="hidden sm:block overflow-x-auto pb-1">${appStepper(app, { compact })}</div>`}
             <p class="text-xs ${app.status === '已退回' ? 'text-rose-700 font-semibold' : 'text-slate-600'}">${escapeHtml(app.summary)}</p>
             ${app.keep_until ? `<p class="text-[11px] ${app.keep_days_left <= 14 ? 'text-amber-700 font-semibold' : 'text-slate-500'}">📦 保存到 ${escapeHtml(app.keep_until)}（還有 ${Number(app.keep_days_left)} 天）${app.keep_days_left <= 14 ? '，快到期了，記得先列印或存成 PDF' : ''}</p>` : ''}
             ${compact ? '' : `
@@ -66,10 +88,13 @@ function appCard(app, { compact = false, review = false } = {}) {
                     ${app.history.map(h => `<li><span class="text-slate-400">${escapeHtml(h.at)}</span> ${escapeHtml(app.stages[h.stage]?.name || '')} · <b>${escapeHtml(h.action)}</b> · ${escapeHtml(h.by)}${h.note ? `：${escapeHtml(h.note)}` : ''}${h.stamp ? ` <span class="text-rose-700">🔴 已蓋章 <span class="font-mono">${escapeHtml(h.stamp.code)}</span></span>` : ''}</li>`).join('')}
                 </ol>
             </details>`}
-            ${(app.files || []).length ? `<div class="flex flex-wrap gap-2 text-xs">${app.files.map(f => `<a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" class="border border-slate-300 rounded px-2 py-1 hover:border-ukn-500">📎 <span class="text-slate-500">${escapeHtml(f.label || '檔案')}：</span>${escapeHtml(f.name)}</a>`).join('')}</div>` : ''}
-            <div class="flex flex-wrap gap-2">
+            ${(app.files || []).length ? `<div class="flex flex-wrap gap-2 text-xs min-w-0">${app.files.map(f => f.secure_doc ? SecureDocs.fileChip(f, f.label || '檔案')
+                : `<a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" class="border border-slate-300 rounded px-2 py-1 hover:border-ukn-500 max-w-full truncate">📎 <span class="text-slate-500">${escapeHtml(f.label || '檔案')}：</span>${escapeHtml(f.name)}</a>`).join('')}</div>` : ''}
+            <div class="flex flex-wrap items-center gap-2">
+                ${app.thread && typeof Interaction !== 'undefined' && (review || currentUser.role === '學生') ? Interaction.threadButton('application', app.id, app.thread, app.business_name) : ''}
+                ${app.thread && typeof Interaction !== 'undefined' && !review && currentUser.role === '學生' && ['已完成', '已退回'].includes(app.status) ? Interaction.rateButton('application', app.id, app.thread, app.business_name) : ''}
                 ${app.can_withdraw && !review ? `<button type="button" onclick="withdrawOnlineApp(${Number(app.id)})" class="text-xs border border-slate-300 rounded px-2.5 py-1 hover:border-rose-400 text-slate-600">撤回申請</button>` : ''}
-                ${app.status === '已退回' && currentUser.role === '學生' && !review ? `<button type="button" onclick="${app.is_upload ? `openUploadModal(${Number(app.id)})` : `openApplyModal(${Number(app.item_id)}, ${Number(app.id)})`}"class="text-xs bg-ukn-800 text-white rounded px-2.5 py-1">修改後重新送出</button>` : ''}
+                ${app.status === '已退回' && currentUser.role === '學生' && !review ? `<button type="button" onclick="${app.form_code === 'low_income_waiver_form' ? `prefillLowIncomeFromApp(${Number(app.id)})` : app.form_code === 'student_loan_form' ? `prefillStudentLoanFromApp(${Number(app.id)})` : (app.is_upload ? `openUploadModal(${Number(app.id)})` : `openApplyModal(${Number(app.item_id)}, ${Number(app.id)})`)}" class="text-xs bg-ukn-800 text-white rounded px-2.5 py-1">修改後重新送出</button>` : ''}
                 ${compact ? '' : `<a href="${escapeHtml(app.signed_url)}" target="_blank" rel="noopener" class="text-xs border border-rose-300 text-rose-800 rounded px-2.5 py-1 hover:bg-rose-50">📄 蓋章申請表${app.stamp_count ? `（已蓋 ${Number(app.stamp_count)} 個章）` : ''}</a>`}
                 ${app.form_code && !review ? `<a href="/forms/${encodeURIComponent(app.form_code)}" target="_blank" class="text-xs border border-slate-300 rounded px-2.5 py-1 hover:border-ukn-500">紙本表單</a>` : ''}
             </div>
@@ -86,7 +111,10 @@ function appCard(app, { compact = false, review = false } = {}) {
 
 const appFieldLabels = {};
 function appFieldLabel(app, key) {
-    return appFieldLabels[`${app.item_id}:${key}`] || { phone: '聯絡電話', title: '申請表名稱', reason: '申請事項說明' }[key] || key;
+    return (app.field_labels && app.field_labels[key])
+        || appFieldLabels[`${app.item_id}:${key}`]
+        || { phone: '聯絡電話', title: '申請表名稱', reason: '申請事項說明' }[key]
+        || key;
 }
 function rememberFieldLabels(itemId, fields) {
     fields.forEach(f => { appFieldLabels[`${itemId}:${f.key}`] = f.label; });
@@ -100,6 +128,7 @@ async function loadOnlineApps() {
     let data;
     try { data = await api('/api/applications/mine'); } catch (e) { box.innerHTML = `<p class="text-xs text-rose-700">${escapeHtml(e.message)}</p>`; return; }
     onlineAppsCache = data.data;
+    document.querySelector('[data-secure-log="apps"]')?.classList.toggle('hidden', !isLoggedIn() || currentUser.role !== '學生');
     loadApplyDrafts();
     // 通知中心 (index.html 的 buildNotifications)：申請全部蓋完章或被退回時提醒
     if (typeof notifSources !== 'undefined') {
@@ -254,6 +283,9 @@ async function withdrawOnlineApp(id) {
     if (!confirm('確定要撤回這張申請嗎？撤回後要重新送出。')) return;
     try { toast((await api(`/api/applications/${id}/withdraw`, { method: 'POST' })).message); } catch (e) { toast(e.message, 'error'); }
     loadOnlineApps();
+    if (typeof loadLowIncomePage === 'function' && document.getElementById('tab-lowincome') && !document.getElementById('tab-lowincome').classList.contains('hidden')) {
+        loadLowIncomePage();
+    }
 }
 
 // ---------- 老師 / 處室：審核 ----------
@@ -275,12 +307,19 @@ async function loadAppReview() {
 }
 
 async function reviewOnlineApp(id, action, nextStage = '') {
-    const note = document.getElementById(`appNote-${id}`).value.trim();
+    let note = document.getElementById(`appNote-${id}`).value.trim();
+    let tag = null;
     if (action === 'approve' && !confirm(nextStage && nextStage !== '完成'
         ? `確定用你的印章蓋章，並送交下一關「${nextStage}」？蓋章後無法撤銷。`
         : '確定用你的印章蓋章？這是最後一關，蓋完整張申請就完成了，無法撤銷。')) return;
+    if (action === 'reject') {
+        // 退件：選原因分類＋寫原因 (必填)，原因會自動成為留言串的一則留言
+        const picked = await Interaction.askReject(`申請 #${id}`, note);
+        if (!picked) return;
+        ({ note, tag } = picked);
+    }
     try {
-        const res = await api(`/api/applications/${id}/review`, { json: { action, note } });
+        const res = await api(`/api/applications/${id}/review`, { json: { action, note, tag } });
         toast(res.message);
         loadAppReview();
     } catch (e) { toast(e.message, 'error'); }
@@ -330,13 +369,21 @@ async function openUploadModal(retryOf = null) {
             <p id="uploadError" class="hidden text-xs text-rose-700"></p>
             <button type="submit" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-4 py-2 text-sm">📤 上傳並送出</button>
         </form>`);
+    uploadSecureDocs = { photo: [], attachment: [] };
     refreshUploadRoute();
     const form = document.getElementById('uploadForm');
     form.addEventListener('submit', async e => {
         e.preventDefault();
         const err = document.getElementById('uploadError');
         try {
-            const res = await api('/api/applications/upload', { method: 'POST', body: new FormData(form) });
+            const missing = uploadPhotoLabels.find((label, i) => !uploadSecureDocs.photo[i]);
+            if (missing) throw new Error(`請上傳「${missing}」`);
+            const fd = new FormData(form);
+            fd.delete('photo');
+            fd.delete('attachments');
+            fd.append('secure_docs', JSON.stringify({ photo: uploadSecureDocs.photo.filter(Boolean).map(d => d.id),
+                                                      attachment: uploadSecureDocs.attachment.map(d => d.id) }));
+            const res = await api('/api/applications/upload', { method: 'POST', body: fd });
             closeModal();
             toast(res.message);
             await loadOnlineApps();
@@ -375,16 +422,65 @@ function renderUploadExtraSlots(kind) {
     const slots = uploadOptions.limits.slots;
     const photos = kind?.photos || [];
     const docs = kind?.attachments || [];
-    box.innerHTML = photos.map(label => `
+    uploadPhotoLabels = photos;
+    // 換了申請種類：照片張數可能不一樣，多出來的照片不要
+    uploadSecureDocs.photo = uploadSecureDocs.photo.slice(0, photos.length);
+    box.innerHTML = photos.map((label, i) => `
         <label class="block space-y-1">
             <span class="text-xs font-semibold text-slate-700">${escapeHtml(label)} <span class="text-rose-600">*</span> <span class="font-normal text-slate-400">(只收 ${escapeHtml(slots.photo.types)} 照片)</span></span>
-            <input type="file" name="photo" required accept="${escapeHtml(slots.photo.accept)}" data-slot="photo" onchange="checkUploadSlot(this)" class="block w-full text-xs">
+            <div data-secure-list="photo-${i}"></div>
+            <input type="file" name="photo" accept="${escapeHtml(slots.photo.accept)}" data-slot="photo" data-photo-index="${i}" onchange="checkUploadSlot(this)" class="block w-full text-xs">
         </label>`).join('') + `
         <label class="block space-y-1">
             <span class="text-xs font-semibold text-slate-700">其他附件 <span class="font-normal text-slate-400">(選填，${escapeHtml(slots.attachment.types)}，最多 ${Number(uploadOptions.limits.max_files)} 個)</span></span>
+            <div data-secure-list="attachment"></div>
             <input type="file" name="attachments" multiple accept="${escapeHtml(slots.attachment.accept)}" data-slot="attachment" onchange="checkUploadSlot(this)" class="block w-full text-xs">
             ${docs.length ? `<span class="block text-[11px] text-slate-500">📎 這項申請通常要附：${docs.map(escapeHtml).join('、')}</span>` : ''}
-        </label>`;
+        </label>
+        ${SecureDocs.demoLinks()}`;
+    paintUploadSecureDocs();
+}
+
+// ---------- 證件照、附件：先自動遮蔽個資、學生確認後才加進申請 (secure_docs) ----------
+let uploadSecureDocs = { photo: [], attachment: [] };
+let uploadPhotoLabels = [];
+
+function paintUploadSecureDocs() {
+    const chip = (doc, slot, i) => `<span class="inline-flex items-center gap-1 max-w-full">${SecureDocs.fileChip({ secure_doc: doc.id, name: doc.name, masked_count: doc.masked_count })}
+        <button type="button" onclick="removeUploadSecureDoc('${slot}', ${i})" class="text-rose-700 hover:underline text-xs shrink-0">移除</button></span>`;
+    uploadPhotoLabels.forEach((_, i) => {
+        const el = document.querySelector(`[data-secure-list="photo-${i}"]`);
+        const doc = uploadSecureDocs.photo[i];
+        if (el) el.innerHTML = doc ? chip(doc, 'photo', i) : '';
+        const input = document.querySelector(`[data-photo-index="${i}"]`);
+        if (input) input.classList.toggle('hidden', !!doc);
+    });
+    const list = document.querySelector('[data-secure-list="attachment"]');
+    if (list) list.innerHTML = `<div class="flex flex-wrap gap-2">${uploadSecureDocs.attachment.map((d, i) => chip(d, 'attachment', i)).join('')}</div>`;
+}
+
+function removeUploadSecureDoc(slot, i) {
+    const doc = uploadSecureDocs[slot][i];
+    if (slot === 'photo') uploadSecureDocs.photo[i] = undefined; else uploadSecureDocs.attachment.splice(i, 1);
+    // 還沒送出的文件直接刪掉 (原件不留在伺服器)
+    if (doc) api(`/api/secure-docs/${doc.id}`, { method: 'DELETE' }).catch(() => {});
+    paintUploadSecureDocs();
+}
+
+async function pickUploadSecureDocs(input) {
+    const files = [...input.files];
+    input.value = '';
+    for (const file of files) {
+        if (input.dataset.slot === 'attachment' && uploadSecureDocs.attachment.length >= uploadOptions.limits.max_files) {
+            toast(`其他附件最多 ${uploadOptions.limits.max_files} 個`, 'error');
+            break;
+        }
+        const doc = await SecureDocs.edit(file, 'application');
+        if (!doc) continue;
+        if (input.dataset.slot === 'photo') uploadSecureDocs.photo[Number(input.dataset.photoIndex)] = doc;
+        else uploadSecureDocs.attachment.push(doc);
+    }
+    paintUploadSecureDocs();
 }
 
 // 選完檔案馬上檢查格式，不用等按送出才被後端擋 (後端一樣會再檢查)
@@ -401,13 +497,14 @@ function checkUploadSlot(input) {
         input.value = '';
         return;
     }
-    if (input.dataset.slot === 'attachment' && input.files.length > uploadOptions.limits.max_files) {
+    if (input.dataset.slot === 'attachment' && input.files.length + uploadSecureDocs.attachment.length > uploadOptions.limits.max_files) {
         err.textContent = `其他附件最多 ${uploadOptions.limits.max_files} 個。`;
         err.classList.remove('hidden');
         input.value = '';
         return;
     }
     err.classList.add('hidden');
+    if (input.dataset.slot !== 'form') pickUploadSecureDocs(input);
 }
 
 // ---------- 老師 / 行政人員：我的印章 ----------
@@ -485,4 +582,209 @@ async function openPhoneSignModal() {
 
 async function resetMySeal() {
     try { toast((await api('/api/seals/mine', { method: 'DELETE' })).message); openSealModal(); } catch (e) { toast(e.message, 'error'); }
+}
+
+// ---------- 低收入戶學雜費減免暨免住宿線上申請 (tab-lowincome) ----------
+
+let lowIncomeConfigCache = null;
+
+async function loadLowIncomePage() {
+    const formWrap = document.getElementById('lowIncomeFormWrap');
+    const appsList = document.getElementById('lowIncomeAppsList');
+    if (!formWrap || !appsList) return;
+    let cfg;
+    try {
+        cfg = await api('/api/applications/low-income/config');
+    } catch (e) {
+        formWrap.innerHTML = `<p class="text-xs text-rose-700">載入低收入戶申請設定失敗：${escapeHtml(e.message)}</p>`;
+        return;
+    }
+    lowIncomeConfigCache = cfg;
+
+    const stageEl = document.getElementById('lowIncomeStagePreview');
+    if (stageEl) {
+        stageEl.innerHTML = (cfg.stages || []).map((s, i) =>
+            `${i > 0 ? '<span class="text-slate-400">→</span>' : ''}<span class="px-2 py-0.5 rounded bg-white border border-ukn-200 font-semibold">${s.icon || ''} ${escapeHtml(s.name)}</span>`
+        ).join('');
+    }
+    const infoEl = document.getElementById('lowIncomeChecklistInfo');
+    if (infoEl) {
+        infoEl.innerHTML = [...(cfg.attachments || []), ...(cfg.notes || [])]
+            .map(line => `<li>${escapeHtml(line)}</li>`).join('');
+    }
+
+    const apps = cfg.applications || [];
+    if (cfg.requires_login) {
+        formWrap.innerHTML = loginPrompt('請先登入學生帳號，即可線上填寫低收入戶學雜費減免申請並上傳證明文件。');
+        appsList.innerHTML = '<div class="p-4 text-center text-xs text-slate-500 bg-slate-50 rounded border border-slate-200">登入學生或家長帳號後可檢視申請進度與蓋章結果。</div>';
+        return;
+    }
+
+    const hasRunning = apps.some(a => a.status === '審核中');
+    if (!cfg.can_apply) {
+        formWrap.innerHTML = '<div class="rounded border border-ukn-200 bg-ukn-50 p-4 text-xs text-ukn-900">目前登入身分為家長（唯讀），以下可即時追蹤孩子送出的低收入戶學雜費減免申請進度與審核結果。</div>';
+    } else if (hasRunning) {
+        formWrap.innerHTML = '<div class="rounded border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">✅ 你目前已有一筆「審核中」的低收入戶學雜費減免申請，可在下方即時追蹤簽核進度；若資料需修改，請先撤回申請再重新送出。</div>';
+    } else {
+        const s = cfg.student || {};
+        formWrap.innerHTML = `
+            <form id="lowIncomeApplyForm" onsubmit="submitLowIncomeForm(event)" class="space-y-4 border-t border-slate-100 pt-4 text-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded p-3 text-xs">
+                    <div><span class="text-slate-500">學號：</span><strong class="font-mono text-slate-900">${escapeHtml(s.student_id || '')}</strong></div>
+                    <div><span class="text-slate-500">姓名：</span><strong class="text-slate-900">${escapeHtml(s.full_name || '')}</strong></div>
+                    <div><span class="text-slate-500">班級：</span><strong class="text-slate-900">${escapeHtml(s.class_name || '')}</strong></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <label class="block space-y-1">
+                        <span class="text-xs font-semibold text-slate-700">申請學年度 / 學期 <span class="text-rose-600">*</span></span>
+                        <select name="semester" required class="w-full border border-slate-300 rounded px-2.5 py-2 text-sm bg-white">
+                            <option value="115 學年度第 1 學期">115 學年度第 1 學期</option>
+                            <option value="115 學年度第 2 學期">115 學年度第 2 學期</option>
+                            <option value="116 學年度第 1 學期">116 學年度第 1 學期</option>
+                        </select>
+                    </label>
+                    <label class="block space-y-1">
+                        <span class="text-xs font-semibold text-slate-700">減免身分別 <span class="text-rose-600">*</span></span>
+                        <select name="waiver_category" required class="w-full border border-slate-300 rounded px-2.5 py-2 text-sm bg-white">
+                            <option value="低收入戶學生（全額減免學雜費）">低收入戶學生（全額減免學雜費）</option>
+                            <option value="低收入戶學生（學雜費減免＋校內免住宿費）">低收入戶學生（學雜費減免＋校內免住宿費）</option>
+                        </select>
+                    </label>
+                    <label class="block space-y-1">
+                        <span class="text-xs font-semibold text-slate-700">學生聯絡電話 <span class="text-rose-600">*</span></span>
+                        <input name="phone" required maxlength="30" placeholder="例：0912-345-678"
+                            class="w-full border border-slate-300 rounded px-2.5 py-2 text-sm">
+                    </label>
+                    <label class="block space-y-1">
+                        <span class="text-xs font-semibold text-slate-700">低收入戶證明核發機關 <span class="text-rose-600">*</span></span>
+                        <input name="cert_issuer" required maxlength="100" placeholder="例：臺北市內湖區公所"
+                            class="w-full border border-slate-300 rounded px-2.5 py-2 text-sm">
+                    </label>
+                    <label class="block space-y-1">
+                        <span class="text-xs font-semibold text-slate-700">證明書字號 <span class="text-rose-600">*</span></span>
+                        <input name="cert_no" required maxlength="100" placeholder="例：北市內社字第 1150012345 號"
+                            class="w-full border border-slate-300 rounded px-2.5 py-2 text-sm">
+                    </label>
+                    <label class="block space-y-1">
+                        <span class="text-xs font-semibold text-slate-700">證明書有效期限 <span class="text-rose-600">*</span></span>
+                        <input name="cert_valid_until" type="date" required
+                            class="w-full border border-slate-300 rounded px-2.5 py-2 text-sm">
+                    </label>
+                    <label class="block space-y-1">
+                        <span class="text-xs font-semibold text-slate-700">法定代理人 / 家長姓名 <span class="text-rose-600">*</span></span>
+                        <input name="guardian_name" required maxlength="50" placeholder="例：王大明"
+                            class="w-full border border-slate-300 rounded px-2.5 py-2 text-sm">
+                    </label>
+                    <label class="block space-y-1">
+                        <span class="text-xs font-semibold text-slate-700">與申請人關係 <span class="text-rose-600">*</span></span>
+                        <select name="guardian_relation" required class="w-full border border-slate-300 rounded px-2.5 py-2 text-sm bg-white">
+                            <option value="父親">父親</option>
+                            <option value="母親">母親</option>
+                            <option value="監護人">監護人</option>
+                            <option value="其他法定代理人">其他法定代理人</option>
+                        </select>
+                    </label>
+                    <label class="block space-y-1">
+                        <span class="text-xs font-semibold text-slate-700">家長聯絡電話 <span class="text-rose-600">*</span></span>
+                        <input name="guardian_phone" required maxlength="30" placeholder="例：0911-222-333"
+                            class="w-full border border-slate-300 rounded px-2.5 py-2 text-sm">
+                    </label>
+                    <label class="block space-y-1 sm:col-span-2 lg:col-span-3">
+                        <span class="text-xs font-semibold text-slate-700">是否同時申請校內免住宿費 <span class="text-rose-600">*</span></span>
+                        <select name="dorm_waiver" required class="w-full border border-slate-300 rounded px-2.5 py-2 text-sm bg-white">
+                            <option value="否（僅申請學雜費減免）">否（僅申請學雜費減免）</option>
+                            <option value="是（同時申請校內免住宿費）">是（同時申請校內免住宿費）</option>
+                        </select>
+                    </label>
+                </div>
+
+                <!-- 證明文件上傳區 -->
+                <div class="rounded border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                    <div class="text-xs font-bold text-slate-800">📎 上傳證明文件（支援 PDF、JPG、PNG、WEBP，單檔 10 MB 以內）</div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                        <label class="block space-y-1 bg-white border border-slate-200 rounded p-3">
+                            <span class="font-semibold text-slate-800">1. 低收入戶證明書 <span class="text-rose-600">*</span></span>
+                            <span class="block text-[11px] text-slate-500">須在有效期限內且載明學生姓名與身分證字號</span>
+                            <input type="file" name="low_income_cert" accept=".pdf,.jpg,.jpeg,.png,.webp" required class="block w-full text-xs mt-1">
+                        </label>
+                        <label class="block space-y-1 bg-white border border-slate-200 rounded p-3">
+                            <span class="font-semibold text-slate-800">2. 戶口名簿 / 全戶戶籍謄本 <span class="text-rose-600">*</span></span>
+                            <span class="block text-[11px] text-slate-500">三個月內含詳細記事，須含學生與家長資料</span>
+                            <input type="file" name="household_doc" accept=".pdf,.jpg,.jpeg,.png,.webp" required class="block w-full text-xs mt-1">
+                        </label>
+                        <label class="block space-y-1 bg-white border border-slate-200 rounded p-3">
+                            <span class="font-semibold text-slate-800">3. 免住宿切結書 / 補充文件 <span class="text-slate-400">(選填)</span></span>
+                            <span class="block text-[11px] text-slate-500">申請校內免住宿費或補件時一併上傳</span>
+                            <input type="file" name="dorm_waiver_doc" accept=".pdf,.jpg,.jpeg,.png,.webp" class="block w-full text-xs mt-1">
+                        </label>
+                    </div>
+                </div>
+
+                <label class="block space-y-1">
+                    <span class="text-xs font-semibold text-slate-700">補充說明 <span class="font-normal text-slate-400">(選填)</span></span>
+                    <textarea name="note" rows="2" maxlength="300" placeholder="如有校內住宿床位需求、補件說明或家庭狀況可在此補充"
+                        class="w-full border border-slate-300 rounded px-2.5 py-2 text-sm"></textarea>
+                </label>
+
+                <label class="flex items-start gap-2 rounded border border-ukn-200 bg-ukn-50/50 p-3 text-xs text-slate-800 cursor-pointer">
+                    <input type="checkbox" name="no_duplicate_aid_check" required class="mt-0.5 shrink-0">
+                    <span><strong>切結聲明：</strong>本人與法定代理人確認本學期<strong>未重複請領</strong>行政院減免學雜費方案、弱勢學生助學計畫或其他政府公費補助，且所填資料與上傳證明皆屬實，如有不實願負相關責任並繳回減免款項。</span>
+                </label>
+
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                    <button type="submit" id="lowIncomeSubmitBtn"
+                        class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-6 py-2.5 text-sm transition cursor-pointer">
+                        📤 送出低收入戶線上申請
+                    </button>
+                </div>
+            </form>`;
+    }
+
+    appsList.innerHTML = apps.length
+        ? apps.map(a => appCard(a)).join('')
+        : '<div class="p-4 text-center text-xs text-slate-500 bg-slate-50 rounded border border-slate-200">目前尚無低收入戶減免申請紀錄，填寫上方表單並上傳證明文件即可線上送出。</div>';
+}
+
+async function submitLowIncomeForm(event) {
+    event.preventDefault();
+    const form = event.target;
+    const btn = document.getElementById('lowIncomeSubmitBtn');
+    const fd = new FormData(form);
+    if (!form.querySelector('input[name="no_duplicate_aid_check"]')?.checked) {
+        toast('請先勾選未重複請領切結聲明', 'error');
+        return;
+    }
+    fd.set('no_duplicate_aid', '已確認未重複請領行政院學雜費減免或其他政府公費補助');
+    if (btn) { btn.disabled = true; btn.textContent = '送出中…'; }
+    try {
+        const res = await api('/api/applications/low-income', { method: 'POST', body: fd });
+        toast(res.message || '低收入戶線上申請已送出');
+        await Promise.all([loadLowIncomePage(), loadOnlineApps()]);
+    } catch (e) {
+        toast(e.message, 'error');
+        if (btn) { btn.disabled = false; btn.textContent = '📤 送出低收入戶線上申請'; }
+    }
+}
+
+async function prefillLowIncomeFromApp(appId) {
+    if (typeof switchTab === 'function' && currentTabId !== 'tab-lowincome') {
+        switchTab('tab-lowincome');
+    }
+    await loadLowIncomePage();
+    const prev = (lowIncomeConfigCache?.applications || []).find(a => a.id === appId)
+        || (onlineAppsCache || []).find(a => a.id === appId);
+    const form = document.getElementById('lowIncomeApplyForm');
+    if (prev && prev.fields && form) {
+        Object.entries(prev.fields).forEach(([k, v]) => {
+            const el = form.elements[k];
+            if (el && el.type !== 'file' && el.type !== 'checkbox') el.value = v;
+        });
+        toast('已帶入先前填寫的資料，請重新檢附證明文件後送出');
+        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+if (typeof tabLoaders !== 'undefined') {
+    tabLoaders['tab-lowincome'] = loadLowIncomePage;
 }

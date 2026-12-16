@@ -408,3 +408,63 @@ GET,/api/applications/drafts,/api/applications/drafts,,我的申請暫存清單,
 GET,/api/applications/drafts/<int:item_id>,/api/applications/drafts/1,,讀取申請暫存,403,403,OK,403,403,403,403,僅學生本人
 PUT,/api/applications/drafts/<int:item_id>,/api/applications/drafts/1,,儲存申請暫存,403,403,OK,403,403,403,403,僅學生本人
 DELETE,/api/applications/drafts/<int:item_id>,/api/applications/drafts/1,,刪除申請暫存,403,403,OK,403,403,403,403,僅學生本人
+GET,/api/scholarships/drafts,/api/scholarships/drafts,,我的獎助學金申請暫存,OK,OK,OK,OK,OK,OK,OK,非學生回空清單
+PUT,/api/scholarships/<int:sch_id>/draft,/api/scholarships/10/draft,{},自動暫存獎助學金申請備註,401,403,OK,403,403,403,403,僅學生本人
+DELETE,/api/scholarships/<int:sch_id>/draft,/api/scholarships/10/draft,,清除獎助學金申請暫存,401,403,OK,403,403,403,403,僅學生本人
+POST,/api/scholarships/<int:sch_id>/draft/files,/api/scholarships/10/draft/files,{},暫存獎助學金證明文件,401,403,OK,403,403,403,403,僅學生本人
+GET,/api/scholarships/<int:sch_id>/draft/files/<int:index>,/api/scholarships/10/draft/files/0,,下載暫存的證明文件,401,403,OK,403,403,403,403,僅學生本人
+DELETE,/api/scholarships/<int:sch_id>/draft/files/<int:index>,/api/scholarships/10/draft/files/0,,移除暫存的證明文件,401,403,OK,403,403,403,403,僅學生本人
+GET,/api/auth/google/status,/api/auth/google/status,,Google 登入是否開放與我的綁定,OK,OK,OK,OK,OK,OK,OK,未登入只回是否開放
+GET,/auth/google/start,/auth/google/start,,前往 Google 登入或綁定,OK,OK,OK,OK,OK,OK,OK,綁定 (mode=link) 未登入會導回登入頁
+GET,/auth/google/callback,/auth/google/callback,,Google 登入回呼,OK,OK,OK,OK,OK,OK,OK,state 不符或未綁定一律導回登入頁
+POST,/api/auth/google/unlink,/api/auth/google/unlink,{},解除 Google 帳號綁定,401,OK,OK,OK,OK,OK,OK,只能解除自己的
+GET,/api/secure-docs/status,/api/secure-docs/status,,證件遮蔽：自動辨識與驗證碼模式,OK,OK,OK,OK,OK,OK,OK,只回是否能 OCR、是否展示模式
+POST,/api/secure-docs,/api/secure-docs,{},上傳證件 (自動遮蔽個資),401,403,OK,403,403,403,403,只有學生上傳自己的證件
+GET,/api/secure-docs/<doc_id>,/api/secure-docs/nope,,證件資訊 (遮蔽版),401,OK,OK,OK,OK,OK,OK,上傳者本人或該申請的檢視者，其他人 404
+DELETE,/api/secure-docs/<doc_id>,/api/secure-docs/nope,,刪除還沒送出的證件,401,OK,OK,OK,OK,OK,OK,只有上傳者、未送出的才可刪
+GET,/api/secure-docs/<doc_id>/draft-page/<int:page>,/api/secure-docs/nope/draft-page/0,,預覽調整遮蔽框用的原圖,401,OK,OK,OK,OK,OK,OK,只有上傳者、確認前
+PUT,/api/secure-docs/<doc_id>/boxes,/api/secure-docs/nope/boxes,{},調整並確認遮蔽範圍,401,OK,OK,OK,OK,OK,OK,只有上傳者、確認前
+GET,/api/secure-docs/<doc_id>/redacted/<int:page>,/api/secure-docs/nope/redacted/0,,遮蔽版圖片,401,OK,OK,OK,OK,OK,OK,上傳者或該申請的檢視者
+GET,/api/secure-docs/<doc_id>/file,/api/secure-docs/nope/file,,下載遮蔽版,401,OK,OK,OK,OK,OK,OK,上傳者或該申請的檢視者；永遠不給原檔
+POST,/api/secure-docs/<doc_id>/original/request,/api/secure-docs/nope/original/request,{},申請查看原件 (寄驗證碼),401,OK,OK,OK,OK,OK,OK,只有上傳者、負責審核的老師或行政人員；其他人 403/404 並記錄
+POST,/api/secure-docs/<doc_id>/original/verify,/api/secure-docs/nope/original/verify,{},輸入驗證碼查看原件,401,OK,OK,OK,OK,OK,OK,6 位數、5 分鐘有效、錯 5 次鎖 15 分鐘
+GET,/api/secure-docs/<doc_id>/original/<int:page>,/api/secure-docs/nope/original/0,,原件 (浮水印圖片),401,OK,OK,OK,OK,OK,OK,驗證通過後 10 分鐘內，伺服器加浮水印
+GET,/api/secure-docs/access-log/mine,/api/secure-docs/access-log/mine,,誰看過我的原件,401,OK,OK,OK,OK,OK,OK,只列自己上傳的文件
+GET,/api/admin/secure-docs/access-log,/api/admin/secure-docs/access-log,,原件查看紀錄 (全部),401,403,403,403,403,403,OK,行政人員、管理員
+POST,/api/scholarships/<int:sch_id>/draft/secure-docs,/api/scholarships/10/draft/secure-docs,{},把遮蔽好的證件放進獎學金暫存,401,403,OK,403,403,403,403,只有學生本人
+GET,/api/applications/low-income/config,/api/applications/low-income/config,,低收入戶減免申請設定與我的申請,OK,OK,OK,OK,OK,OK,OK,未登入只回表單設定；學生、家長才附自己的申請
+POST,/api/applications/low-income,/api/applications/low-income,{},送出低收入戶減免申請,401,403,OK,403,403,403,403,只有學生本人；證明文件自動遮蔽、原件加密
+GET,/api/notifications,/api/notifications,,通知中心清單與未讀數,401,OK,OK,OK,OK,OK,OK,只回自己的通知 (依身分、班級、帳號比對)
+POST,/api/notifications/read,/api/notifications/read,{},通知標為已讀,401,OK,OK,OK,OK,OK,OK,只記錄在自己帳號
+GET,/api/notifications/prefs,/api/notifications/prefs,,通知類型偏好,401,OK,OK,OK,OK,OK,OK,只讀自己的設定
+PUT,/api/notifications/prefs,/api/notifications/prefs,{},修改通知類型偏好,401,OK,OK,OK,OK,OK,OK,只改自己的設定；未知類型 400
+GET,/api/threads/<kind>/<int:ref_id>,/api/threads/application/1,,申請留言串,401,OK,OK,OK,OK,OK,OK,只有申請人與負責審核者看得到，其他人一律 404 (不透露申請存在)
+POST,/api/threads/<kind>/<int:ref_id>/comments,/api/threads/application/1/comments,{},申請留言,401,OK,OK,OK,OK,OK,OK,只有申請人與負責審核者能留言，其他人 404；空白、超過 500 字 400
+POST,/api/threads/<kind>/<int:ref_id>/rating,/api/threads/application/1/rating,{},申請完成後滿意度評分,401,OK,OK,OK,403,OK,OK,只有申請人本人、申請結束後、每張一次；審核者 403、其他人 404
+GET,/api/insights/summary,/api/insights/summary,,校務統計與決策建議,401,403,403,403,OK,OK,OK,老師只看導師班、行政人員只看自己單位、系統管理員看全校
+GET,/api/insights/export.csv,/api/insights/export.csv,,校務統計匯出 CSV,401,403,403,403,OK,OK,OK,範圍同統計頁；UTF-8 含 BOM
+GET,/api/projects/mine,/api/projects/mine,,資管科專題：我的組別,401,403,OK,403,403,403,403,只有學生本人；非資管科學生 eligible=false
+POST,/api/projects/teams,/api/projects/teams,{},資管科專題：送分組名單,401,403,OK,403,403,403,403,只有資管科學生；2～5 人、組員須為資管科、一人只能在一組、組名 2～30 字、指導老師須在清單
+PUT,/api/projects/teams/<int:team_id>/advisor,/api/projects/teams/1/advisor,{},資管科專題：改選指導老師,401,OK,OK,OK,OK,OK,OK,只有組員、老師未確認或婉拒時；其他人一律 404 (不透露組別存在)
+POST,/api/projects/teams/<int:team_id>/advisor-decision,/api/projects/teams/1/advisor-decision,{},資管科專題：指導老師同意／婉拒,401,OK,OK,OK,OK,OK,OK,只有被邀請的指導老師；其他人 404；婉拒必填原因
+POST,/api/projects/teams/<int:team_id>/stages/<stage>/submit,/api/projects/teams/1/stages/proposal/submit,{},資管科專題：上傳送審檔案,401,OK,OK,OK,OK,OK,OK,只有組員、依序送審；檔案檢查副檔名＋檔頭、20 MB；其他人 404
+POST,/api/projects/teams/<int:team_id>/stages/<stage>/review,/api/projects/teams/1/stages/proposal/review,{},資管科專題：老師審查 (通過／退回),401,OK,OK,OK,OK,OK,OK,只有該組指導老師；退回必填原因並寫進留言串；評語 500 字內；其他人 404
+GET,/api/projects/advising,/api/projects/advising,,資管科專題：老師看指導組別,401,403,403,403,OK,OK,OK,老師只看自己指導的；行政人員看全部 (唯讀)
+GET,/api/projects/files/<file_id>,/api/projects/files/0123456789abcdef,,資管科專題：下載送審檔案,401,OK,OK,OK,OK,OK,OK,只有組員、該組指導老師、行政人員；其他人 404；不快取
+GET,/api/projects/results,/api/projects/results,,資管科專題：各階段完成率與公告,401,403,OK,403,OK,OK,OK,學生、老師、行政人員
+POST,/api/projects/results/announce,/api/projects/results/announce,{},資管科專題：公告階段結果,401,403,403,403,OK,OK,OK,老師、行政人員；通知全部組員
+GET,/api/internship/mine,/api/internship/mine,,實習：我的志願序與履歷,401,403,OK,403,403,403,403,只有學生本人
+PUT,/api/internship/choices,/api/internship/choices,{},實習：儲存志願序,401,403,OK,403,403,403,403,只有資管科學生；1～5 個、不重複、須在清單
+POST,/api/internship/resume,/api/internship/resume,{},實習：上傳履歷,401,403,OK,403,403,403,403,只有資管科學生本人；走證件遮蔽 (自動遮蔽＋看原件要驗證碼＋浮水印)
+DELETE,/api/internship/resume,/api/internship/resume,,實習：刪除履歷,401,403,OK,403,403,403,403,只有學生本人
+GET,/api/internship/overview,/api/internship/overview,,實習：老師看志願與履歷,401,403,403,403,OK,OK,OK,老師看資管科／導師班學生；行政人員看全部；履歷只給遮蔽版
+GET,/api/applications/student-loan/config,/api/applications/student-loan/config,,就學貸款線上申請：表單設定與我的申請,OK,OK,OK,OK,OK,OK,OK,表單說明公開；申請紀錄只回學生本人／綁定家長自己的
+POST,/api/applications/student-loan,/api/applications/student-loan,{},就學貸款線上申請：送出 (對保單、撥款通知書走證件遮蔽),401,403,OK,403,403,403,403,"只有學生本人；學期／銀行／金額 1,000～300,000／項目／所得級距／電話格式／切結都檢查；審核中不能重送 409"
+POST,/api/campus/course-plan/recommend,/api/campus/course-plan/recommend,{},一鍵選課：推薦結果 (不存檔，按確定才走儲存),401,403,OK,403,403,403,403,只有學生本人；依自己的成績與年級學分上限推薦
+GET,/api/learning/indicators,/api/learning/indicators,,③學習指標：畢業進度、成績趨勢、預警,401,403,OK,OK,403,403,403,學生看自己、家長看綁定的孩子；不接受網址指定學號
+GET,/api/learning/placement,/api/learning/placement,,③落點分析：班上／科內 PR 區間與各科落點,401,403,OK,OK,403,403,403,只給自己的 PR 與區間；少於 5 人顯示人數不足
+GET,/api/learning/placement/class,/api/learning/placement/class,,③落點分析：導師班成績分布,401,403,403,403,OK,403,403,只有導師看自己導師班；只給人數與區間，不給個人排名
+GET,/api/learning/twotech,/api/learning/twotech,,③二技升學建議,401,403,OK,OK,403,403,403,學生看自己、家長看綁定的孩子
+GET,/api/timetable/options,/api/timetable/options,,課表查詢：班級／老師／教室清單,OK,OK,OK,OK,OK,OK,OK,官網公開課表
+GET,/api/timetable/query,/api/timetable/query?type=class&q=資管五忠,,課表查詢：任一班級、老師、教室課表,OK,OK,OK,OK,OK,OK,OK,官網公開課表；查詢文字限 40 字
+POST,/api/timetable/makeup-slots,/api/timetable/makeup-slots,{},補課找時間：多班級共同空堂,401,403,403,403,OK,OK,403,老師用自己的課表；行政人員可指定老師；最多 12 班

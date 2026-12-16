@@ -3,6 +3,12 @@ flask-cors>=6.0,<7
 mysql-connector-python>=9.0,<10
 Werkzeug>=3.1,<4
 python-dotenv>=1.0,<2
+# 上傳證件自動遮蔽個資：圖片處理、原件加密、PDF 轉圖片與文字層、OCR (tesseract 程式要另外裝，沒裝會退回只讀 PDF 文字層)
+Pillow>=11,<14
+cryptography>=44,<52
+pypdfium2>=4.30,<6
+pytesseract>=0.3.10,<0.4
+
 # 選用：AI 申辦小幫手用 Claude 整理回答 (未安裝時改用資料庫比對回答)
 # anthropic>=1.0
 

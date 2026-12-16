@@ -1,29 +1,36 @@
 // Smart UKN Service Worker：讓網站可加到手機桌面，並在斷線時仍能開啟首頁外殼
 // 更新頁面或靜態檔後請遞增版本號，舊快取會在 activate 時清除
-const CACHE_VERSION = 'smart-ukn-v142';
+const CACHE_VERSION = 'smart-ukn-v159';
 const APP_SHELL = [
     '/',
     '/login',
     '/manifest.json',
     '/vendor/tailwindcss-3.4.17.js',
     '/js/campus-access.js?v=53',
-    '/css/campus-access.css?v=48',
+    '/css/campus-access.css?v=49',
     '/img/ukn-logo.png',
     '/img/icon-192.png',
     '/img/icon-512.png',
     '/img/hero/campus-gate-2017.jpg',
-    '/js/campus-shell.js?v=20261214-allname',
+    '/js/campus-shell.js?v=20261216-fix',
     '/js/home-portal.js?v=55',
     '/css/home-portal.css?v=50',
-    '/js/campus-features.js?v=20261213-night4',
-    '/js/campus-life.js?v=20261213-floors',
+    '/js/campus-features.js?v=20261216-plan',
+    '/js/learning.js?v=20261216-fix',
+    '/js/timetable.js?v=20261216-fix',
+    '/js/secure-docs.js?v=20261214-3',
+    '/js/campus-life.js?v=20261214-m',
     '/js/anniversary.js',
     '/js/faculty.js',
-    '/js/applications.js?v=20261212-drafts',
+    '/js/applications.js?v=20261214-sl',
+    '/js/student-loan.js?v=20261214-sl',
     '/js/conduct.js',
     '/js/retake.js',
-    '/js/assistant.js?v=20261214-home',
-    '/js/tour.js?v=20261214-allname'
+    '/js/assistant.js?v=20261214-sl',
+    '/js/tour.js?v=20261214-modules',
+    '/js/interaction.js?v=20261214-m',
+    '/js/insights.js?v=20261214-p',
+    '/js/projects.js?v=20261214-p'
 ];
 
 // 點系統通知 (班級通知)：切到已開啟的分頁，沒有就開新視窗

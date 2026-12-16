@@ -31,3 +31,6 @@ tools/weekly_log_draft.json
 tools/import_logs/
 # db_migrations/data 是資料庫更新檔要用的資料，一定要上傳 (上面的 data/ 規則會誤擋)
 !db_migrations/data/
+# 12/16：課表資料、二技升學設定檔是程式要讀的設定，一定要上傳
+!learning/data/
+!timetable/data/
