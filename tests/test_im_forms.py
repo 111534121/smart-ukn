@@ -104,3 +104,20 @@ def test_checklist_steps_must_go_in_order(client, login, monkeypatch):
     assert post(2, True).get_json()["progress"] == [0, 1, 2]
     # 取消步驟 1 → 步驟 2、3 一起取消
     assert post(0, False).get_json()["progress"] == []
+
+
+def test_checklists_not_empty_when_no_im_rows(monkeypatch):
+    """沒接資料庫的示範資料沒有資管科：前台申辦清單改列全部，不能是空的 (全站功能檢測靠這個)"""
+    monkeypatch.setattr(forms_module, "FORM_SCOPE_DEPT", "資訊管理科")
+    rows = [r for r in app_module.DEMO_CHECKLISTS if "資訊管理" not in str(r.get("category_name") or "")]
+    from campus import calendar_ext
+    monkeypatch.setattr(calendar_ext.deps, "checklists", rows)
+    monkeypatch.setattr(app_module, "get_db_connection", lambda: None)
+    data = app_module.app.test_client().get("/api/checklists").get_json()["data"]
+    assert len(data) == len([r for r in rows])
+
+
+def test_checklists_only_im_when_im_rows_exist(im_scope, monkeypatch):
+    monkeypatch.setattr(app_module, "get_db_connection", lambda: None)
+    data = app_module.app.test_client().get("/api/checklists").get_json()["data"]
+    assert data and all("資訊管理" in d["category_name"] or str(d["item_id"]) == "0" for d in data)
