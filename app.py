@@ -4020,11 +4020,40 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
         "description": sch.get("description"),
         # 線上申請要上傳的文件 (scholarship_apply 套件依身分、成績條件產生)
         "required_docs": scholarship_apply.required_docs(sch),
+        "apply": scholarship_apply_info(sch, scholarship_apply.required_docs(sch)),
         "status": status,
         "checks": [{k: c[k] for k in ("item", "passed", "reason")} for c in checks],
         # 不符合的條件；家長看不到個人條件的原因時以「XX：不符合」表示
         "missing": [c["reason"] or f"{c['item']}：不符合" for c in failed]
     }
+
+# 12/17 老師意見：比對出來能申請的獎學金，點下去要連到學校申請處；紙本申請就列辦理程序
+SCHOLARSHIP_ONLINE_SYSTEMS = {  # 學校線上申請系統網址 → 顯示名稱
+    "ec2.ukn.edu.tw/WebRemit": "學雜費減免暨弱勢助學金申請系統",
+}
+SCHOLARSHIP_OFFICE = {"office": "學務處生活輔導組", "location": "行政大樓 1 樓 學務處", "phone": "02-2632-1181 分機 464, 412",
+                      "hours": "週一至週五 08:00 - 17:30"}
+SCHOLARSHIP_IM_OFFICE = {"office": "資訊管理科辦公室", "location": "第一教學大樓 2 樓 C2100", "phone": "02-2632-1181 分機 280, 283",
+                         "hours": "週一至週五 08:30 - 17:00"}
+
+
+def scholarship_apply_info(sch, required_docs=()):
+    """申請管道：有學校線上系統網址的 → 線上 (連到學校系統)；沒有的 → 紙本，列辦理程序 (哪裡拿表、準備什麼、送到哪、截止日)"""
+    url = sch.get("apply_url") or ""
+    office = SCHOLARSHIP_IM_OFFICE if _split_list(sch.get("departments")) == ["CS"] else SCHOLARSHIP_OFFICE
+    deadline = sch.get("deadline") or ""
+    if url:
+        label = next((v for k, v in SCHOLARSHIP_ONLINE_SYSTEMS.items() if k in url), "學校線上申請系統")
+        return {"mode": "線上", "url": url, "label": label, **office,
+                "steps": [f"按「到{label}」登入學校系統", "照系統畫面填寫資料、上傳證明文件",
+                          f"{deadline} 前送出，結果由{office['office']}通知"]}
+    docs = "、".join(required_docs) if required_docs else "申請表"
+    return {"mode": "紙本", "url": sch.get("announcement_url") or "", "label": "學務處獎助學金公告", **office,
+            "steps": ["下載申請表 (下方「下載申請表範本」，或學務處獎助學金公告)",
+                      f"準備文件：{docs}",
+                      f"{deadline} 前送到{office['office']}（{office['location']}，{office['hours']}）",
+                      f"{office['office']}審核後公告結果，有問題可打 {office['phone']}"]}
+
 
 # 【功能：獎助學金資格比對】讀取學生資料後，對每一項獎學金呼叫 evaluate_scholarship，依符合程度與截止日排序
 @app.route("/api/scholarships/match", methods=["GET"])

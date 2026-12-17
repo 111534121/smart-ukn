@@ -1,0 +1,67 @@
+"""12/17 老師意見：獎學金依登入者篩選 —— 用基本資料和成績列出他能申請的；
+點下去連到學校申請處 (線上系統)，紙本申請就列辦理程序 (哪裡拿表、準備什麼、送到哪、截止日)"""
+import copy
+
+import pytest
+
+import app as app_module
+from app import scholarship_apply_info
+
+
+@pytest.fixture(autouse=True)
+def profiles(monkeypatch):
+    p = copy.deepcopy(app_module.DEMO_SCHOLARSHIP_PROFILES)
+    monkeypatch.setattr(app_module, "DEMO_SCHOLARSHIP_PROFILES", p)
+    return p
+
+
+def test_online_scholarship_links_to_school_system():
+    a = scholarship_apply_info({"apply_url": "https://ec2.ukn.edu.tw/WebRemit/login.aspx", "deadline": "2027-03-08"})
+    assert a["mode"] == "線上" and a["url"].startswith("https://ec2.ukn.edu.tw")
+    assert a["label"] == "學雜費減免暨弱勢助學金申請系統"
+    assert any("2027-03-08" in s for s in a["steps"])
+
+
+def test_paper_scholarship_lists_procedure_and_office():
+    a = scholarship_apply_info({"apply_url": None, "announcement_url": "https://sa.ukn.edu.tw/x", "deadline": "2027-03-25"},
+                               ["成績單", "申請表"])
+    assert a["mode"] == "紙本"
+    text = " ".join(a["steps"])
+    assert "下載申請表" in text and "成績單、申請表" in text and "2027-03-25" in text and "學務處生活輔導組" in text
+    assert a["location"] and a["phone"]
+    # 資管科限定的獎學金送到資管科辦公室
+    im = scholarship_apply_info({"departments": "CS", "deadline": "2027-03-15"})
+    assert im["office"] == "資訊管理科辦公室" and "C2100" in im["location"]
+
+
+def test_match_lists_only_what_student_can_apply_with_channel(client, login):
+    login("student1")
+    d = client.get("/api/scholarships/match?date=2026-10-01").get_json()
+    shown = d["eligible"] + d["partial"]
+    assert all(r["status"] in ("符合", "部分符合") for r in shown)
+    assert all(r["status"] == "不符合" and r["missing"] for r in d["ineligible"])  # 不符合的另外列，看得到原因
+    for r in d["eligible"] + d["partial"] + d["ineligible"]:
+        assert r["apply"]["mode"] in ("線上", "紙本")
+        if r["apply"]["mode"] == "線上":
+            assert r["apply"]["url"].startswith("https://")
+        else:
+            assert len(r["apply"]["steps"]) >= 3
+
+
+def test_filter_follows_student_data(client, login, profiles):
+    """同一位學生：身分別變了，能申請的清單就跟著變 (清寒助學金限低收／中低收)"""
+    login("student1")
+    profiles["S112001"]["identity_type"] = ""
+    before = {r["id"] for r in client.get("/api/scholarships/match?date=2026-10-01").get_json()["eligible"]}
+    profiles["S112001"]["identity_type"] = "低收入戶"
+    profiles["S112001"]["conduct_score"] = 90
+    after = {r["id"] for r in client.get("/api/scholarships/match?date=2026-10-01").get_json()["eligible"]}
+    assert 2 not in before and 2 in after
+
+
+def test_other_students_data_not_visible(client, login):
+    login("student1")
+    assert client.get("/api/scholarships/match?date=2026-10-01").get_json()["student"]["student_id"] == "S112001"
+    login("teacher1")
+    assert client.get("/api/scholarships/match").status_code == 403
+    assert client.get("/api/scholarships/match?date=bad").status_code in (400, 403)

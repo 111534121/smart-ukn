@@ -30,7 +30,7 @@ async function loadScholarshipMatch() {
                 </div>
                 <div class="text-xs text-slate-500">${esc(s.provider || '')} ${s.amount ? '· ' + esc(s.amount) : ''}</div>
                 ${s.missing && s.missing.length ? `<div class="text-xs text-slate-600">${s.missing.map(esc).join('、')}</div>` : ''}
-                ${r.can_apply && s.apply_url ? `<a href="${esc(s.apply_url)}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs bg-ukn-800 hover:bg-ukn-900 text-white rounded px-3 py-1.5">前往申請 ↗</a>` : ''}
+                ${schApplyChannel(s, r.can_apply)}
                 ${s.status !== '不符合' ? `<div class="flex flex-wrap gap-x-3 text-xs">
                     <a href="/scholarship/${Number(s.id)}/form-template" target="_blank" rel="noopener" class="text-ukn-700 hover:underline">📄 下載申請表範本</a>
                     <a href="/scholarship/${Number(s.id)}/form-template?mode=sample" target="_blank" rel="noopener" class="text-ukn-700 hover:underline">看填寫範例（含示範印章）</a>
@@ -45,12 +45,35 @@ async function loadScholarshipMatch() {
                     : `<div class="text-xs text-slate-400">${esc(emptyText)}</div>`}
             </div>`;
 
-        body.innerHTML = section_html('✅ 符合資格', r.eligible, '目前沒有符合資格的項目') +
-            section_html('🟡 差一點就符合', r.partial, '沒有部分符合的項目');
+        // 12/17：依登入者的基本資料與成績篩選，先列能申請的；不符合的收起來 (看得到原因)
+        const no = r.ineligible || [];
+        body.innerHTML = section_html('✅ 你可以申請', r.eligible, '目前沒有符合資格的項目') +
+            section_html('🟡 差一點就符合', r.partial, '沒有部分符合的項目') +
+            (no.length ? `<details class="rounded border border-slate-200 bg-slate-50 p-3"><summary class="cursor-pointer text-xs font-bold text-slate-600">依你的資料目前不符合（${no.length}）</summary>
+                <ul class="mt-2 space-y-1.5">${no.map(x => `<li class="text-xs text-slate-600 break-words"><b class="text-slate-800">${esc(x.name)}</b>：${(x.missing || []).map(esc).join('、')}</li>`).join('')}</ul></details>` : '');
     } catch (e) {
         section.classList.add('hidden');
         console.error(e);
     }
+}
+
+// 申請管道 (12/17)：線上 → 連到學校申請系統；紙本 → 列辦理程序 (哪裡拿表、準備什麼、送到哪、截止日)
+function schApplyChannel(s, canApply) {
+    const a = s.apply;
+    if (!a || s.status === '不符合') return '';
+    const steps = `<ol class="list-decimal pl-5 space-y-0.5 text-slate-700">${a.steps.map(t => `<li class="break-words">${esc(t)}</li>`).join('')}</ol>`;
+    if (a.mode === '線上') {
+        return `<div class="space-y-1.5 text-xs">
+            <div><span class="inline-block border border-emerald-300 bg-emerald-50 text-emerald-800 rounded px-1.5 py-0.5 font-semibold">線上申請</span> <span class="text-slate-600">${esc(a.label)}</span></div>
+            ${canApply ? `<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer" class="inline-block bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-3 py-1.5">到${esc(a.label)} ↗</a>` : ''}
+            <details><summary class="cursor-pointer text-ukn-700">怎麼申請</summary><div class="mt-1">${steps}</div></details></div>`;
+    }
+    return `<details class="rounded border border-amber-200 bg-amber-50/50 p-2 text-xs" ${s.status === '符合' ? 'open' : ''}>
+        <summary class="cursor-pointer font-semibold text-amber-900"><span class="inline-block border border-amber-300 bg-white rounded px-1.5 py-0.5 mr-1">紙本申請</span>辦理程序</summary>
+        <div class="mt-1.5 space-y-1.5">${steps}
+            <div class="text-slate-600 break-words">送件地點：${esc(a.office)}・${esc(a.location)}・${esc(a.phone)}</div>
+            ${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer" class="inline-block border border-slate-300 bg-white hover:border-ukn-500 rounded px-2.5 py-1">${esc(a.label)} ↗</a>` : ''}
+        </div></details>`;
 }
 
 // ---------- 線上申請：上傳文件 → 審核 → 電子章核定通知 (scholarship_apply 套件) ----------
@@ -94,7 +117,7 @@ function schApplyForm(s) {
     const id = Number(s.id), d = schDrafts[id];
     return `
         <details class="rounded border border-ukn-200 bg-ukn-50/40" ${d ? 'open' : ''}>
-            <summary class="cursor-pointer select-none px-3 py-1.5 text-xs font-bold text-ukn-800">📎 在系統線上申請（上傳證明文件）<span data-sch-draft-tag class="text-amber-700">${d ? `（已暫存${d.files.length ? ` ${d.files.length} 個文件` : ''}）` : ''}</span></summary>
+            <summary class="cursor-pointer select-none px-3 py-1.5 text-xs font-bold text-ukn-800">📎 也可以在本系統線上送件（上傳證明文件）<span data-sch-draft-tag class="text-amber-700">${d ? `（已暫存${d.files.length ? ` ${d.files.length} 個文件` : ''}）` : ''}</span></summary>
             <form data-sch-form="${id}" onsubmit="submitScholarshipApply(event, ${id})" class="p-3 space-y-2 text-xs">
                 <div class="text-slate-600">需要檢附：${(s.required_docs || []).map(esc).join('、')}</div>
                 <div data-sch-draft-files>${schDraftFilesHtml(id)}</div>
@@ -284,7 +307,11 @@ function filterScholarshipCategory(cat) {
 function renderScholarships() {
     const body = document.getElementById('scholarshipBody');
     const cats = [...new Set(scholarshipData.map(s => s.category).filter(Boolean))];
-    const shown = scholarshipCategory ? scholarshipData.filter(s => s.category === scholarshipCategory) : scholarshipData;
+    const inCat = scholarshipCategory ? scholarshipData.filter(s => s.category === scholarshipCategory) : scholarshipData;
+    // 12/17：登入學生依成績、證照自動判斷，系統判斷不符合的先收起來，只列可能可以申請的
+    const autoNo = s => s.criteria.some(c => c.auto_value === false);
+    const shown = scholarshipAuto ? inCat.filter(s => !autoNo(s)) : inCat;
+    const hidden = scholarshipAuto ? inCat.filter(autoNo) : [];
     // 手機：分類一排橫向捲動 (不會只剩一個掉到第二行)，按鈕加高好點
     const catBar = cats.length ? `<div class="md:col-span-2 flex items-center gap-1.5 mb-1 overflow-x-auto -mx-1 px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
         <button type="button" onclick="filterScholarshipCategory('')" class="shrink-0 text-xs font-bold px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-full ${!scholarshipCategory ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">全部</button>
@@ -310,6 +337,8 @@ function renderScholarships() {
             ${(s.prepare || []).length ? `<div class="text-xs text-slate-600"><span class="font-semibold text-slate-700">📋 要準備：</span>${s.prepare.map(esc).join('、')}</div>` : ''}
             ${!s.expired && (s.apply_url || s.internal_id) ? `<div class="text-[11px] text-slate-500">申請管道：${s.internal_id ? '本系統線上申請（上傳證明文件）' : esc(s.apply_label || '官方申請頁')}</div>` : ''}
         </div>`).join('') +
+        (hidden.length ? `<details class="md:col-span-2 rounded border border-slate-200 bg-slate-50 p-3"><summary class="cursor-pointer text-xs font-bold text-slate-600">依你的成績目前不符合（${hidden.length}）</summary>
+            <ul class="mt-2 space-y-1">${hidden.map(s => `<li class="text-xs text-slate-600 break-words"><b class="text-slate-800">${esc(s.name)}</b>：${s.criteria.filter(c => c.auto_value === false).map(c => esc(c.text)).join('、')}</li>`).join('')}</ul></details>` : '') +
         '<p class="md:col-span-2 text-[11px] text-slate-400">獎助學金項目為示範資料，實際條件與金額以生輔組或各主辦機關最新公告為準。</p>';
     shown.forEach(s => updateScholarship(s.id));
 }
