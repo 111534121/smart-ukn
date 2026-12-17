@@ -38,6 +38,8 @@ deps = SimpleNamespace()
 STATUS_RUNNING, STATUS_DONE, STATUS_REJECTED, STATUS_WITHDRAWN = "審核中", "已完成", "已退回", "已撤回"
 OFFICE_ADMIN_ROLES = ("教職員", "行政人員", "內容管理人員", "處室承辦", "科助", "管理員", "系統管理員")
 REVIEW_ROLES = ("老師",) + OFFICE_ADMIN_ROLES
+# 家長只簽「自己孩子的申請、而且這一關寫明 role=家長」(例如資管科實習家長同意書)；不給印章、不看別人的申請
+SIGN_ROLES = REVIEW_ROLES + ("家長",)
 FIELD_MAX = 300
 RETAIN_MONTHS = 3  # 完成 / 退回 / 撤回後保留幾個月 (蓋章申請表、上傳的檔案都看得到)
 ROOT =os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -280,7 +282,7 @@ def save_transition(app, stage, status, history, expect_stage):
 
 def reviewer_label(stage):
     """這一關由誰審 (給「送交下一關」與「等待誰」的提示用)"""
-    return {"老師": "導師班老師", "教職員": "處室承辦人", "行政人員": "處室承辦人"}.get(stage.get("role"), "承辦人")
+    return {"老師": "導師班老師", "教職員": "處室承辦人", "行政人員": "處室承辦人", "家長": "家長"}.get(stage.get("role"), "承辦人")
 
 
 def stamp_code(app, stage_index, signer, at, seal=None):
@@ -327,9 +329,11 @@ def can_view(app, student_class=None):
 def can_review(app, student_class=None):
     """目前登入者能不能審這張申請目前這一關"""
     role = session.get("role")
-    if app["status"] != STATUS_RUNNING or role not in REVIEW_ROLES:
+    if app["status"] != STATUS_RUNNING or role not in SIGN_ROLES:
         return False
     stage = app["stages"][app["current_stage"]]
+    if role == "家長" or stage.get("role") == "家長":  # 家長關卡只有該生綁定的家長能簽 (處室、老師不能代簽)
+        return role == "家長" and stage.get("role") == "家長" and session.get("student_id") == app["student_id"]
     if role in OFFICE_ADMIN_ROLES:
         return True
     return stage.get("role") == "老師" and student_class is not None and student_class == session.get("advised_class")
@@ -521,7 +525,7 @@ def submit_application():
 
     if missing:
         return _error(f"還沒填：{'、'.join(missing)}")
-    if any(a["item_id"] == item_id and a["status"] == STATUS_RUNNING for a in load_applications([student_id])):
+    if not tpl.get("repeatable") and any(a["item_id"] == item_id and a["status"] == STATUS_RUNNING for a in load_applications([student_id])):
         return _error("這個項目已經有一張審核中的申請，請等結果出來或先撤回", 409)
 
     stages = stages_for(tpl)
@@ -1194,9 +1198,12 @@ def review_list():
     role = session.get("role")
     if "username" not in session:
         return _error("請先登入系統", 401)
-    if role not in REVIEW_ROLES:
+    if role not in SIGN_ROLES:
         return _error("權限不足，僅限老師與處室人員", 403)
-    student_ids = deps.class_student_ids(session.get("advised_class") or "") if role == "老師" else None
+    if role == "家長":
+        student_ids = [session.get("student_id")] if session.get("student_id") else []
+    else:
+        student_ids = deps.class_student_ids(session.get("advised_class") or "") if role == "老師" else None
     students = {}
     result = []
     for app in load_applications(student_ids):
@@ -1215,7 +1222,7 @@ def review_list():
 def review_application(app_id):
     if "username" not in session:
         return _error("請先登入系統", 401)
-    if session.get("role") not in REVIEW_ROLES:
+    if session.get("role") not in SIGN_ROLES:
         return _error("權限不足，僅限老師與處室人員", 403)
     app = get_application(app_id)
     student = deps.load_student(app["student_id"]) if app else None

@@ -289,8 +289,8 @@ GET,/api/applications/form/<int:item_id>,/api/applications/form/999999,,線上�
 GET,/api/applications/mine,/api/applications/mine,,我的線上申請,OK,OK,OK,OK,OK,OK,OK,未登入與非學生身分回空清單
 POST,/api/applications,/api/applications,,送出線上申請,401,403,OK,403,403,403,403,
 POST,/api/applications/<int:app_id>/withdraw,/api/applications/999999/withdraw,,撤回線上申請,401,403,OK,403,403,403,403,
-GET,/api/applications/review,/api/applications/review,,線上申請待審清單,401,403,403,403,OK,OK,OK,
-POST,/api/applications/<int:app_id>/review,/api/applications/999999/review,,審核線上申請 (核准即蓋電子章並送交下一關),401,403,403,403,OK,OK,OK,
+GET,/api/applications/review,/api/applications/review,,線上申請待審清單,401,403,403,OK,OK,OK,OK,家長只看得到自己孩子、且輪到家長簽的關卡 (資管科實習家長同意書)
+POST,/api/applications/<int:app_id>/review,/api/applications/999999/review,,審核線上申請 (核准即蓋電子章並送交下一關),401,403,403,OK,OK,OK,OK,家長只能簽自己孩子申請裡 role=家長 的關卡
 GET,/applications/<int:app_id>/signed,/applications/999999/signed,,蓋好電子章的線上申請表,401,403,OK,OK,OK,OK,OK,學生/家長只能看自己的，老師只能看導師班的 (其他回 404)
 GET,/api/applications/stamp/<code>,/api/applications/stamp/ABC,,線上申請電子章查驗,OK,OK,OK,OK,OK,OK,OK,公開查驗；只回遮蔽後姓名
 GET,/verify/stamp/<code>,/verify/stamp/ABC,,電子章查驗頁 (申請表上的 QR code),OK,OK,OK,OK,OK,OK,OK,公開查驗頁；只顯示遮蔽後姓名，不顯示學號與申請內容

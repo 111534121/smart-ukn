@@ -2301,6 +2301,8 @@
                 <h2 class="ukn-title text-xl font-bold text-slate-900">資管科專題審查與實習</h2>
                 <p class="text-sm text-slate-600">送分組名單 → 指導老師確認 → 題目初審 → 期中審查 → 期末審查；另外填實習志願序、上傳履歷。<span class="text-amber-800">展示版：組別與實習單位是虛構資料。</span></p>
             </section>
+            <!-- 資管科表單總覽 (im-forms-hub.js)：17 張科網表單＋圖表，放在專題系統上面 -->
+            <div id="imFormsHub" class="space-y-4 min-w-0"></div>
             <div id="projectsBody" class="space-y-4 min-w-0"></div>
         </div>
 
@@ -4368,6 +4370,7 @@
                             required_docs: c.required_docs,
                             office_hours: c.office_hours,
                             system_url: c.system_url,
+                            online: c.online || null,
                             items: (c.steps_json || []).map((step, idx) => ({
                                 item_id: idx,
                                 step_order: idx + 1,
@@ -4394,18 +4397,7 @@
                 div.id = `checklist-card-${item.checklist_id}`;
                 div.className = 'cl-card bg-slate-50 border border-slate-200 rounded p-3.5 sm:p-5 space-y-4';
 
-                let stepsHtml = '';
-                if (item.items && item.items.length > 0) {
-                    stepsHtml = item.items.map(st => `
-                        <label class="flex items-start space-x-3 bg-white p-3 rounded border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
-                            <input type="checkbox" onchange="toggleStepProgress(${item.checklist_id}, ${st.item_id}, this)" ${st.is_completed ? 'checked' : ''} class="mt-0.5 h-4 w-4 text-ukn-800 rounded border-slate-300 focus:ring-ukn-500">
-                            <div class="text-xs">
-                                <span class="font-bold text-slate-800">步驟 ${st.step_order}：${escapeHtml(st.title)}</span>
-                                ${st.description ? `<p class="text-slate-500 mt-0.5">${escapeHtml(st.description)}</p>` : ''}
-                            </div>
-                        </label>
-                    `).join('');
-                }
+                const stepsHtml = (item.items && item.items.length) ? renderStepFlow(item) : '';
 
                 div.innerHTML = `
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
@@ -4413,14 +4405,20 @@
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <span class="font-bold text-base text-slate-900">${escapeHtml(item.title)}</span>
                                 ${item.office_name ? `<span class="text-[11px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded font-semibold">${escapeHtml(item.office_name)}</span>` : ''}
-                                ${applyMethodBadge(info.method)}
+                                ${item.online
+                                    ? `<span class="inline-block text-[11px] font-semibold border rounded px-1.5 py-0.5 ${{ form: 'border-emerald-300 text-emerald-800 bg-emerald-50', projects: 'border-teal-300 text-teal-800 bg-teal-50', reference: 'border-slate-300 text-slate-700 bg-white' }[item.online.mode]}">${{ form: '📝 本站線上辦理', projects: '🧑‍💻 專題實習系統辦理', reference: '📘 參考文件' }[item.online.mode]}</span>`
+                                    : applyMethodBadge(info.method)}
                             </div>
                             <p class="text-xs text-slate-500 mt-0.5">${[item.office_location && `辦公室：${escapeHtml(item.office_location)}`, item.office_phone && `電話：${escapeHtml(item.office_phone)}`, item.deadline_desc && `期限：${escapeHtml(item.deadline_desc)}`].filter(Boolean).join(' · ')}</p>
                         </div>
                         <div class="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2 text-center">
-                            <button type="button" onclick="openApplyModal(${Number(item.checklist_id)})" class="bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-bold px-1.5 sm:px-3 py-2 sm:py-1.5 rounded transition whitespace-nowrap">📤 線上申請</button>
+                            ${item.online && item.online.mode === 'projects'
+                                ? `<button type="button" onclick="switchTab('tab-projects')" title="${escapeHtml(item.online.label)}" class="bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-bold px-1.5 sm:px-3 py-2 sm:py-1.5 rounded transition whitespace-nowrap">🧑‍💻 到專題／實習系統辦</button>`
+                                : item.online && item.online.mode === 'reference'
+                                ? `<span title="${escapeHtml(item.online.label)}" class="bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold px-1.5 sm:px-3 py-2 sm:py-1.5 rounded whitespace-nowrap">📘 參考文件，下載即可</span>`
+                                : `<button type="button" onclick="openApplyModal(${Number(item.checklist_id)})" class="bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-bold px-1.5 sm:px-3 py-2 sm:py-1.5 rounded transition whitespace-nowrap">📤 線上申請</button>`}
                             ${item.form_url ? `
-                                <a href="${escapeHtml(item.form_url)}" target="_blank" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold px-1.5 sm:px-3 py-2 sm:py-1.5 rounded transition whitespace-nowrap">📄 <span class="hidden sm:inline">下載</span>申請表</a>
+                                <a href="${escapeHtml(item.form_url)}" target="_blank" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold px-1.5 sm:px-3 py-2 sm:py-1.5 rounded transition whitespace-nowrap">📄 <span class="hidden sm:inline">下載</span>${item.online ? '官方表單' : '申請表'}</a>
                                 ${/^\/forms\/[a-z_]+$/.test(item.form_url) ? `<a href="${escapeHtml(item.form_url)}?example=1" target="_blank" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold px-1.5 sm:px-3 py-2 sm:py-1.5 rounded transition whitespace-nowrap">👀 <span class="hidden sm:inline">填寫</span>範例</a>` : ''}
                             ` : ''}
                         </div>
@@ -4452,14 +4450,115 @@
                         </div>
                     </div>
                     <div class="space-y-2">
-                        <div class="text-xs font-bold text-slate-700">辦理步驟（打勾後會自動存起來）：</div>
-                        <div class="space-y-2">${stepsHtml}</div>
+                        <div class="text-xs font-bold text-slate-700">辦理步驟 <span class="font-normal text-slate-500">（照順序做完就打勾，會自動存起來）</span></div>
+                        ${stepsHtml}
                     </div>
                     </div>
                 `;
                 container.appendChild(div);
+                div.querySelectorAll('.step-box').forEach(box => refreshStepFlow(box));
             });
             if (typeof applyChecklistDocState === 'function') applyChecklistDocState();
+        }
+
+        // 辦理步驟：上面圖示進度條 (比照線上申辦關卡進度條，打勾就往前跑)、下面打勾清單；全部打勾後提醒「可以申請了」
+        function stepIcon(title) {
+            const t = String(title || '');
+            const rules = [
+                [/到專題|系統辦/, '🧑‍💻'], [/在系統裡|系統/, '💻'], [/線上申請|填寫表單/, '📝'],
+                [/下載/, '📄'], [/上傳/, '📤'], [/照格式|製作/, '✏️'], [/繳交|交回|收件/, '📥'],
+                [/老師|審核|審查|簽核|核准|蓋章/, '🧑‍🏫'], [/通知|簽完|完成|結果/, '🔔'], [/送出/, '📨'],
+            ];
+            const hit = rules.find(([re]) => re.test(t));
+            return hit ? hit[1] : '📌';
+        }
+
+        // 全部打勾後的提醒：依這項的辦法給對應按鈕
+        function stepDoneAction(item) {
+            const btn = 'bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-1.5 rounded whitespace-nowrap';
+            const mode = item.online && item.online.mode;
+            if (mode === 'projects') return { text: '可以到專題／實習系統申請了！', html: `<button type="button" onclick="switchTab('tab-projects')" class="${btn}">🧑‍💻 前往申請</button>` };
+            if (mode === 'reference') return { text: '格式都看過了，可以照著做、準備繳交了！', html: item.form_url ? `<a href="${escapeHtml(item.form_url)}" target="_blank" class="${btn}">📄 下載範本</a>` : '' };
+            return { text: '準備都完成了，可以申請了！', html: `<button type="button" onclick="openApplyModal(${Number(item.checklist_id)})" class="${btn}">📤 立即線上申請</button>` };
+        }
+
+        function renderStepFlow(item) {
+            const steps = item.items;
+            const done = stepDoneAction(item);
+            return `<div class="step-box space-y-2">
+                <ol class="step-flow flex items-start overflow-x-auto pb-1 bg-white rounded border border-slate-200 px-2 py-3" aria-hidden="true">
+                ${steps.map((st, i) => `<li class="relative flex-1 min-w-[6.5rem] flex flex-col items-center text-center" data-step-li>
+                        ${i > 0 ? '<span data-step-line class="absolute top-[22px] right-1/2 w-full h-1 -translate-y-1/2 rounded transition-colors duration-500"></span>' : ''}
+                        <span data-step-circle class="relative z-10 w-11 h-11 text-xl rounded-full border-2 flex items-center justify-center transition-all duration-500">
+                            <span>${stepIcon(st.title)}</span>
+                            <span data-step-mark class="absolute -right-1 -bottom-1 w-4 h-4 rounded-full bg-white text-emerald-700 text-[10px] leading-4 text-center font-bold border border-emerald-300">✓</span>
+                        </span>
+                        <span class="mt-1.5 text-[11px] leading-tight px-1" data-step-label>步驟 ${st.step_order}</span>
+                        <span class="text-[11px] leading-snug px-1 text-slate-700 break-words">${escapeHtml(st.title)}</span>
+                        <span class="text-[10px] leading-tight mt-0.5" data-step-state></span>
+                    </li>`).join('')}
+                </ol>
+                <div data-step-done role="status" class="hidden flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-300 bg-emerald-50 px-3 py-2">
+                    <span class="text-sm font-bold text-emerald-800">🎉 ${done.text}</span>${done.html}
+                </div>
+                <div class="space-y-2">${steps.map(st => `
+                    <label class="flex items-start space-x-3 bg-white p-3 rounded border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+                        <input type="checkbox" data-step-check onchange="toggleStepProgress(${item.checklist_id}, ${st.item_id}, this); refreshStepFlow(this, true)" ${st.is_completed ? 'checked' : ''} class="mt-0.5 h-4 w-4 text-ukn-800 rounded border-slate-300 focus:ring-ukn-500">
+                        <div class="text-xs">
+                            <span class="font-bold text-slate-800">步驟 ${st.step_order}：${escapeHtml(st.title)}</span>
+                            <span data-step-lock class="hidden ml-1 text-[11px] text-slate-500">🔒 先完成前一步</span>
+                            ${st.description ? `<p class="text-slate-500 mt-0.5">${escapeHtml(st.description)}</p>` : ''}
+                        </div>
+                    </label>`).join('')}
+                </div>
+            </div>`;
+        }
+
+        // 依打勾狀態更新進度條；byUser=true 表示是使用者剛打勾，全部完成時跳提醒
+        function refreshStepFlow(el, byUser = false) {
+            const box = el.closest('.step-box');
+            if (!box) return;
+            // 防呆：照順序做，第一個沒勾的之後全部取消並鎖住 (後端也會擋、取消時一起取消後面的)
+            const checks = [...box.querySelectorAll('[data-step-check]')];
+            const firstOpen = checks.findIndex(c => !c.checked);
+            checks.forEach((c, i) => {
+                const locked = firstOpen !== -1 && i > firstOpen;
+                if (locked) c.checked = false;
+                c.disabled = locked;
+                const label = c.closest('label');
+                label.classList.toggle('opacity-50', locked);
+                label.classList.toggle('cursor-not-allowed', locked);
+                label.classList.toggle('cursor-pointer', !locked);
+                label.title = locked ? `請先完成步驟 ${firstOpen + 1}` : '';
+                const hint = label.querySelector('[data-step-lock]');
+                if (hint) hint.classList.toggle('hidden', !locked);
+            });
+            const done = checks.map(c => c.checked);
+            const lis = [...box.querySelectorAll('[data-step-li]')];
+            const next = done.indexOf(false);
+            const STYLE = {
+                done: ['bg-emerald-600', 'border-emerald-600'],
+                current: ['bg-white', 'border-ukn-600', 'ring-4', 'ring-ukn-100'],
+                pending: ['bg-slate-50', 'border-slate-200', 'grayscale', 'opacity-60'],
+            };
+            const ALL = [...new Set(Object.values(STYLE).flat())];
+            lis.forEach((li, i) => {
+                const state = done[i] ? 'done' : (i === next ? 'current' : 'pending');
+                const circle = li.querySelector('[data-step-circle]');
+                circle.classList.remove(...ALL);
+                circle.classList.add(...STYLE[state]);
+                li.querySelector('[data-step-mark]').classList.toggle('hidden', state !== 'done');
+                li.querySelector('[data-step-label]').className = `mt-1.5 text-[11px] leading-tight px-1 ${state === 'done' ? 'text-emerald-800' : state === 'current' ? 'text-ukn-800 font-bold' : 'text-slate-400'}`;
+                li.querySelector('[data-step-state]').innerHTML = state === 'done' ? '<span class="text-emerald-700">完成</span>'
+                    : state === 'current' ? '<span class="text-ukn-700">⏳ 下一步</span>' : '<span class="text-slate-400">還沒到</span>';
+                const line = li.querySelector('[data-step-line]');
+                if (line) line.className = `absolute top-[22px] right-1/2 w-full h-1 -translate-y-1/2 rounded transition-colors duration-500 ${done[i - 1] && state !== 'pending' ? 'bg-emerald-500' : 'bg-slate-200'}`;
+            });
+            const allDone = done.length > 0 && next === -1;
+            const banner = box.querySelector('[data-step-done]');
+            const wasShown = !banner.classList.contains('hidden');
+            banner.classList.toggle('hidden', !allDone);
+            if (allDone && byUser && !wasShown && typeof toast === 'function') toast(banner.querySelector('span').textContent.trim());
         }
 
         async function toggleStepProgress(checklistId, stepIndex, checkbox) {
@@ -4472,12 +4571,14 @@
                 if (!res.ok) {
                     const data = await res.json();
                     checkbox.checked = !checkbox.checked;   // 未保存則還原勾選狀態
+                    refreshStepFlow(checkbox);
                     alert(data.message || '進度儲存失敗');
                     return;
                 }
                 await loadMyApplications();
             } catch (e) {
                 checkbox.checked = !checkbox.checked;
+                refreshStepFlow(checkbox);
                 console.error(e);
             }
         }
@@ -5052,7 +5153,7 @@
         // 分頁切換 switchTab()：見 campus-shell.js (同步網址 #hash、選單反白、分頁第一次打開時才載入資料)
     </script>
     <script src="/js/field-validate.js"></script>
-    <script src="/js/campus-shell.js?v=20261217-nav"></script>
+    <script src="/js/campus-shell.js?v=20261217-m21"></script>
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=53"></script>
     <script src="/js/campus-features.js?v=20261217-plan"></script>
@@ -5063,15 +5164,16 @@
     <script src="/js/insights.js?v=20261214-p"></script>
     <script src="/js/projects.js?v=20261214-p"></script>
     <script src="/js/campus-life.js?v=20261217-hl4"></script>
+    <script src="/js/im-forms-hub.js?v=20261217-a"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
-    <script src="/js/applications.js?v=20261214-sl"></script>
+    <script src="/js/applications.js?v=20261217-im"></script>
     <script src="/js/student-loan.js?v=20261214-sl"></script>
     <script src="/js/conduct.js?v=20261203-rules"></script>
     <script src="/js/retake.js?v=20261109"></script>
     <script src="/js/forms-finder.js?v=20261214-m"></script>
     <script src="/js/meetings.js?v=20261029b"></script>
-    <script src="/js/assistant.js?v=20261217-hl"></script>
+    <script src="/js/assistant.js?v=20261217-m21"></script>
     <script src="/js/tour.js?v=20261214-modules"></script>
     <script src="/js/issue-report.js?v=20261214-url"></script>
     <script src="/js/week-schedule.js?v=20261217-plan"></script>

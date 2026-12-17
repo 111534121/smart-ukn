@@ -98,7 +98,7 @@ function appCard(app, { compact = false, review = false } = {}) {
                 ${compact ? '' : `<a href="${escapeHtml(app.signed_url)}" target="_blank" rel="noopener" class="text-xs border border-rose-300 text-rose-800 rounded px-2.5 py-1 hover:bg-rose-50">📄 蓋章申請表${app.stamp_count ? `（已蓋 ${Number(app.stamp_count)} 個章）` : ''}</a>`}
                 ${app.form_code && !review ? `<a href="/forms/${encodeURIComponent(app.form_code)}" target="_blank" class="text-xs border border-slate-300 rounded px-2.5 py-1 hover:border-ukn-500">紙本表單</a>` : ''}
             </div>
-            ${review && app.can_review ? `
+            ${(review || currentUser.role === '家長') && app.can_review ? `
                 <div class="flex flex-col sm:flex-row gap-2 border-t border-slate-100 pt-3">
                     <input id="appNote-${Number(app.id)}" maxlength="200" placeholder="意見 / 交辦下一關的話 (退回時必填)" class="flex-1 text-xs border border-slate-300 rounded px-2 py-1.5">
                     <div class="flex gap-2">
@@ -322,6 +322,7 @@ async function reviewOnlineApp(id, action, nextStage = '') {
         const res = await api(`/api/applications/${id}/review`, { json: { action, note, tag } });
         toast(res.message);
         loadAppReview();
+        if (currentUser.role === '家長') loadOnlineApps();  // 家長在「我的線上申請」裡簽 (例如實習家長同意書)
     } catch (e) { toast(e.message, 'error'); }
 }
 

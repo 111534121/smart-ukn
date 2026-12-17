@@ -3131,6 +3131,16 @@ def manage_checklist_progress():
     if not 0 <= step_index < len(checklist.get("steps_json") or []):
         return jsonify({"status": "error", "message": "步驟編號超出範圍"}), 400
 
+    # 防呆：步驟要照順序做，前面還沒勾不能勾後面；取消某一步時，後面已勾的一起取消
+    done_steps = set(load_checklist_progress(student_id).get(item_id, []))
+    if done:
+        missing = [i + 1 for i in range(step_index) if i not in done_steps]
+        if missing:
+            return jsonify({"status": "error", "message": f"請先完成步驟 {missing[0]}，才能勾這一步"}), 400
+    else:
+        for later in sorted(s for s in done_steps if s > step_index):
+            save_checklist_step(student_id, item_id, later, False)
+
     save_checklist_step(student_id, item_id, step_index, done)
     return jsonify({
         "status": "success",
@@ -3393,7 +3403,18 @@ def get_categories():
 @write_roles_required("管理員", "行政人員")
 def manage_checklists():
     if request.method == "GET":
-        return jsonify({"status": "success", "data": load_checklists()}), 200
+        # 前台申辦清單只列 FORM_SCOPE_DEPT (目前資訊管理科)；後台管理 (?all=1，限行政人員) 看全部
+        from applications.forms import display_name, in_form_scope, online_mode
+        rows = load_checklists()
+        if request.args.get("all") == "1" and session.get("role") in STAFF_AND_ADMIN_ROLES:
+            # 後台編輯用：保留資料庫原名 (含編號)，存回去才不會把編號弄丟
+            return jsonify({"status": "success", "data": [{**r, "online": online_mode(r)} for r in rows]}), 200
+        # 前台：只列資管科，照科網編號排好後把名稱前面的「01.」拿掉
+        # item_id 照科網順序建的 (實習 01–08 再專題 01–09)；0 號自行上傳放最後
+        rows = sorted((r for r in rows if in_form_scope(r)), key=lambda r: (int(r.get("item_id") or 0) == 0, int(r.get("item_id") or 0)))
+        return jsonify({"status": "success", "data": [
+            {**r, "business_name": display_name(r.get("business_name")), "online": online_mode(r)} for r in rows
+        ]}), 200
 
     if session.get("role") not in STAFF_AND_ADMIN_ROLES:
         return jsonify({"status": "error", "message": "權限不足"}), 403
