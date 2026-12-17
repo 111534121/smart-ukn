@@ -26,30 +26,31 @@ def credit_limits(grade_level):
 
 # 下學期 (115-2) 開課時段 (示範)：同一門課可能有多個班別。
 # 只列資管科修業科目表排在「下學期」的課；時段、老師為示範值，教室代碼依資管五忠真實課表 (class_schedule) 採用的教室
+# 12/17：時段改排在資管五忠課表的空堂／自習時段 (智慧選課會擋跟正式課撞堂的課)；同一時段的選修互為替代
 COURSE_OFFERINGS = [
-    {"offering_id": "CS102-A", "course_id": "CS102", "weekday": 1, "period_start": 6, "period_end": 8, "teacher": "朱錦文", "classroom": "C4070"},
-    {"offering_id": "CS102-B", "course_id": "CS102", "weekday": 4, "period_start": 6, "period_end": 8, "teacher": "朱錦文", "classroom": "C4070"},
-    {"offering_id": "CS301-A", "course_id": "CS301", "weekday": 3, "period_start": 6, "period_end": 8, "teacher": "謝樹明", "classroom": "C4110"},
-    {"offering_id": "CS302-A", "course_id": "CS302", "weekday": 3, "period_start": 3, "period_end": 5, "teacher": "彭賓鈺", "classroom": "C4060"},
-    {"offering_id": "CS303-A", "course_id": "CS303", "weekday": 2, "period_start": 4, "period_end": 6, "teacher": "嚴竹華", "classroom": "C3060 電腦教室"},
-    {"offering_id": "CS304-A", "course_id": "CS304", "weekday": 5, "period_start": 1, "period_end": 3, "teacher": "嚴竹華", "classroom": "C3060 電腦教室"},
-    {"offering_id": "CS401-A", "course_id": "CS401", "weekday": 5, "period_start": 6, "period_end": 7, "teacher": "彭賓鈺", "classroom": "C4100"},
+    {"offering_id": "CS102-A", "course_id": "CS102", "weekday": 1, "period_start": 3, "period_end": 5, "teacher": "朱錦文", "classroom": "C4070"},
+    {"offering_id": "CS102-B", "course_id": "CS102", "weekday": 4, "period_start": 2, "period_end": 4, "teacher": "朱錦文", "classroom": "C4070"},
+    {"offering_id": "CS301-A", "course_id": "CS301", "weekday": 3, "period_start": 1, "period_end": 3, "teacher": "謝樹明", "classroom": "C4110"},
+    {"offering_id": "CS302-A", "course_id": "CS302", "weekday": 4, "period_start": 1, "period_end": 3, "teacher": "彭賓鈺", "classroom": "C4060"},
+    {"offering_id": "CS303-A", "course_id": "CS303", "weekday": 1, "period_start": 8, "period_end": 9, "teacher": "嚴竹華", "classroom": "C3060 電腦教室"},
+    {"offering_id": "CS304-A", "course_id": "CS304", "weekday": 5, "period_start": 8, "period_end": 9, "teacher": "嚴竹華", "classroom": "C3060 電腦教室"},
+    {"offering_id": "CS401-A", "course_id": "CS401", "weekday": 1, "period_start": 1, "period_end": 2, "teacher": "彭賓鈺", "classroom": "C4100"},
     {"offering_id": "EN102-A", "course_id": "EN102", "weekday": 2, "period_start": 1, "period_end": 2, "teacher": "李智偉", "classroom": "C2060"},
     {"offering_id": "EN102-B", "course_id": "EN102", "weekday": 3, "period_start": 3, "period_end": 4, "teacher": "李智偉", "classroom": "C3050"},
     # 12/16：一鍵選課要有選修可以補 → 加上資管科修業科目表的專業選修 (課號、學分照 course_map；時段、老師為示範值)
-    {"offering_id": "CS305-A", "course_id": "CS305", "weekday": 1, "period_start": 2, "period_end": 4, "teacher": "謝樹明", "classroom": "C4110"},
-    {"offering_id": "CS306-A", "course_id": "CS306", "weekday": 4, "period_start": 1, "period_end": 3, "teacher": "嚴竹華", "classroom": "C3060 電腦教室"},
-    {"offering_id": "WEB356-A", "course_id": "5344356H", "weekday": 2, "period_start": 6, "period_end": 8, "teacher": "管育潔", "classroom": "C3050"},
-    {"offering_id": "WEB356-B", "course_id": "5344356H", "weekday": 5, "period_start": 2, "period_end": 4, "teacher": "管育潔", "classroom": "C3050"},
-    {"offering_id": "SEC124-A", "course_id": "5344124H", "weekday": 4, "period_start": 6, "period_end": 8, "teacher": "朱錦文", "classroom": "C3060 電腦教室"},
-    {"offering_id": "WIN353-A", "course_id": "5344353H", "weekday": 3, "period_start": 1, "period_end": 3, "teacher": "朱錦文", "classroom": "C3060 電腦教室"},
-    {"offering_id": "GAI336-A", "course_id": "5341336H", "weekday": 1, "period_start": 6, "period_end": 8, "teacher": "彭賓鈺", "classroom": "C4100"},
-    {"offering_id": "INV211-A", "course_id": "5343211H", "weekday": 2, "period_start": 1, "period_end": 3, "teacher": "顏家棟", "classroom": "C4060"},
-    {"offering_id": "CRM103-A", "course_id": "5344103H", "weekday": 5, "period_start": 5, "period_end": 7, "teacher": "謝樹明", "classroom": "C4110"},
-    {"offering_id": "FIN097-A", "course_id": "5343097H", "weekday": 4, "period_start": 3, "period_end": 5, "teacher": "嚴竹華", "classroom": "C4060"},
-    {"offering_id": "BOT603-A", "course_id": "5345603H", "weekday": 2, "period_start": 7, "period_end": 9, "teacher": "顏家棟", "classroom": "C3050"},
-    {"offering_id": "MMD220-A", "course_id": "5344220H", "weekday": 3, "period_start": 7, "period_end": 9, "teacher": "管育潔", "classroom": "C3060 電腦教室"},
-    {"offering_id": "MMA397-A", "course_id": "5343397H", "weekday": 1, "period_start": 1, "period_end": 3, "teacher": "管育潔", "classroom": "C3050"},
+    {"offering_id": "CS305-A", "course_id": "CS305", "weekday": 1, "period_start": 3, "period_end": 5, "teacher": "謝樹明", "classroom": "C4110"},
+    {"offering_id": "CS306-A", "course_id": "CS306", "weekday": 4, "period_start": 2, "period_end": 4, "teacher": "嚴竹華", "classroom": "C3060 電腦教室"},
+    {"offering_id": "WEB356-A", "course_id": "5344356H", "weekday": 1, "period_start": 8, "period_end": 9, "teacher": "管育潔", "classroom": "C3050"},
+    {"offering_id": "WEB356-B", "course_id": "5344356H", "weekday": 5, "period_start": 8, "period_end": 9, "teacher": "管育潔", "classroom": "C3050"},
+    {"offering_id": "SEC124-A", "course_id": "5344124H", "weekday": 3, "period_start": 3, "period_end": 4, "teacher": "朱錦文", "classroom": "C3060 電腦教室"},
+    {"offering_id": "WIN353-A", "course_id": "5344353H", "weekday": 4, "period_start": 1, "period_end": 3, "teacher": "朱錦文", "classroom": "C3060 電腦教室"},
+    {"offering_id": "GAI336-A", "course_id": "5341336H", "weekday": 1, "period_start": 8, "period_end": 9, "teacher": "彭賓鈺", "classroom": "C4100"},
+    {"offering_id": "INV211-A", "course_id": "5343211H", "weekday": 5, "period_start": 8, "period_end": 9, "teacher": "顏家棟", "classroom": "C4060"},
+    {"offering_id": "CRM103-A", "course_id": "5344103H", "weekday": 2, "period_start": 9, "period_end": 9, "teacher": "謝樹明", "classroom": "C4110"},
+    {"offering_id": "FIN097-A", "course_id": "5343097H", "weekday": 3, "period_start": 9, "period_end": 9, "teacher": "嚴竹華", "classroom": "C4060"},
+    {"offering_id": "BOT603-A", "course_id": "5345603H", "weekday": 2, "period_start": 5, "period_end": 5, "teacher": "顏家棟", "classroom": "C3050"},
+    {"offering_id": "MMD220-A", "course_id": "5344220H", "weekday": 4, "period_start": 4, "period_end": 4, "teacher": "管育潔", "classroom": "C3060 電腦教室"},
+    {"offering_id": "MMA397-A", "course_id": "5343397H", "weekday": 5, "period_start": 1, "period_end": 1, "teacher": "管育潔", "classroom": "C3050"},
 ]
 
 
@@ -127,6 +128,37 @@ def student_passed_ids():
     return None, set(), False
 
 
+SELF_STUDY_WORD = "自習"
+
+
+def fixed_classes():
+    """12/17：登入學生 (家長看子女) 本學期已經排定的課 (不含自習／班週會那格、也不含智慧選課存的課)；
+    智慧選課的課跟這些撞堂就不能選。跟自習同一節可以選 (自習時段可以拿來上課)"""
+    u = current_user()
+    if not (u and u["role"] in ("學生", "家長") and u["student_id"]) or not getattr(deps, "fixed_schedule", None):
+        return []
+    try:
+        rows = deps.fixed_schedule(u["student_id"]) or []
+    except Exception:  # 課表讀不到就不比對，不影響其他檢查
+        return []
+    return [r for r in rows if SELF_STUDY_WORD not in str(r.get("course_name") or "") and not r.get("planned")]
+
+
+def fixed_clash(o, fixed):
+    """這個開課時段跟本學期哪一堂固定的課撞堂；沒撞回傳 None。課表上本來就是同一門課 (課名一樣) 不算撞堂"""
+    for r in fixed or []:
+        if _norm(r.get("course_name")) == _norm(o.get("course_name")):
+            continue
+        if int(r["weekday"]) == o["weekday"] and int(r["period_start"]) <= o["period_end"] and o["period_start"] <= int(r["period_end"]):
+            return r
+    return None
+
+
+def fixed_clash_text(r):
+    p = f"{r['period_start']}" if int(r["period_start"]) == int(r["period_end"]) else f"{r['period_start']}-{r['period_end']}"
+    return f"跟本學期的「{r.get('course_name') or ''}」（週{WEEKDAYS[int(r['weekday'])]} 第 {p} 節）衝堂"
+
+
 def student_grade():
     """登入學生 (家長看子女) 的年級；查不到回傳 None"""
     u = current_user()
@@ -143,7 +175,8 @@ def list_offerings():
     """開課清單；登入學生 / 家長：已經修過 (及格) 的課直接不列出來，其他每門課帶 blocked (擋修原因)，
     前端標紅色並不能勾選。未登入時 blocked 一律 None，由前端依使用者勾的「已通過的課」自己判斷"""
     passed, _, from_record = student_passed_ids()
-    data = [{**o, "blocked": block_reason(o, passed) if from_record else None} for o in offerings_with_course()
+    fixed = fixed_classes() if from_record else []
+    data = [{**o, "blocked": block_reason(o, passed, fixed) if from_record else None} for o in offerings_with_course()
             if not (from_record and o["course_id"] in passed)]
     grade = student_grade()
     lo, hi = credit_limits(grade)
@@ -171,7 +204,7 @@ def save_my_plan():
     if not ids:
         return error("請至少選擇一門課")
     passed, failed, _ = student_passed_ids()
-    result, message = evaluate_plan(ids, passed, failed, credit_limits(student_grade()))
+    result, message = evaluate_plan(ids, passed, failed, credit_limits(student_grade()), fixed_classes())
     if message:
         return error(message)
     errors = [i for i in result["issues"] if i["level"] == "error"]
@@ -199,13 +232,16 @@ def planned_schedule_rows(student_id):
             for oid in ids if (o := by_id.get(oid))]
 
 
-def block_reason(o, passed):
-    """這門課現在能不能選：已及格、先修未過 (擋修) 回傳原因，可以選回傳 None"""
+def block_reason(o, passed, fixed=()):
+    """這門課現在能不能選：已及格、先修未過 (擋修)、跟本學期固定的課撞堂 回傳原因，可以選回傳 None"""
     if o["course_id"] in passed:
         return f"已經及格，不用再修"
     pre = o.get("prerequisite_id")
     if pre and pre not in passed:
         return f"擋修：需先通過「{o.get('prerequisite_name') or pre}」"
+    clash = fixed_clash(o, fixed)
+    if clash:
+        return fixed_clash_text(clash)
     return None
 
 
@@ -221,14 +257,16 @@ def check_plan():
     if passed is None:
         raw_passed = data.get("passed_course_ids")
         passed = Passed({str(x)[:20] for x in raw_passed[:300]} if isinstance(raw_passed, list) else set())
-    result, message = evaluate_plan(chosen_ids, passed, failed, credit_limits(student_grade()))
+    result, message = evaluate_plan(chosen_ids, passed, failed, credit_limits(student_grade()),
+                                    fixed_classes() if from_record else ())
     if message:
         return error(message)
     return ok(from_record=from_record, **result)
 
 
-def evaluate_plan(chosen_ids, passed, failed, limits=None):
-    """回傳 (檢查結果, None) 或 (None, 錯誤訊息)；check 與儲存共用。limits = (下限, 上限)，依年級"""
+def evaluate_plan(chosen_ids, passed, failed, limits=None, fixed=()):
+    """回傳 (檢查結果, None) 或 (None, 錯誤訊息)；check 與儲存共用。limits = (下限, 上限)，依年級；
+    fixed = 本學期已排定的課 (fixed_classes())，撞堂算錯誤"""
     min_credits, max_credits = limits or (SEMESTER_MIN_CREDITS, SEMESTER_MAX_CREDITS)
     if len(chosen_ids) > 60:
         return None, "選課數量不合理"
@@ -245,6 +283,12 @@ def evaluate_plan(chosen_ids, passed, failed, limits=None):
             if a["weekday"] == b["weekday"] and a["period_start"] <= b["period_end"] and b["period_start"] <= a["period_end"]:
                 issues.append({"type": "time_conflict", "level": "error", "offering_ids": [a["offering_id"], b["offering_id"]],
                                "message": f"衝堂：{a['course_name']}（{a['slot']}）與 {b['course_name']}（{b['slot']}）時間重疊"})
+    # 1b. 跟本學期已經排定的課撞堂 (自習那格不算，自習時段可以上課)
+    for o in chosen:
+        clash = fixed_clash(o, fixed)
+        if clash:
+            issues.append({"type": "fixed_conflict", "level": "error", "offering_ids": [o["offering_id"]],
+                           "message": f"衝堂：{o['course_name']}（{o['slot']}）{fixed_clash_text(clash)}"})
     # 2. 同一門課選了兩個班
     seen = {}
     for o in chosen:
@@ -361,7 +405,8 @@ def recommend_plan(offerings, passed, base_ids, cap, short_types=frozenset()):
     chosen = []
     for oid in base_ids:
         o = by_id.get(oid)
-        if o and _is_required(o) and o["course_id"] not in passed and not any(c["course_id"] == o["course_id"] for c in chosen) \
+        if o and _is_required(o) and o["course_id"] not in passed and not o.get("blocked") \
+                and not any(c["course_id"] == o["course_id"] for c in chosen) \
                 and not any(_overlap(o, c) for c in chosen):
             chosen.append(o)
     base = [o["offering_id"] for o in chosen]
@@ -427,7 +472,8 @@ def recommend_my_plan():
         return error("目前選課格式不對")
     base_ids = [str(x)[:20] for x in (raw or [])][:60]
     passed, failed, _ = student_passed_ids()
-    offerings = [{**o, "blocked": block_reason(o, passed)} for o in offerings_with_course()]
+    fixed = fixed_classes()
+    offerings = [{**o, "blocked": block_reason(o, passed, fixed)} for o in offerings_with_course()]
     lo, hi = credit_limits(student_grade())
     # 不能超過畢業學分上限 (evaluate_plan 的 over_graduation_cap)：已修 + 本學期 ≤ 畢業學分
     all_courses = {c["course_id"]: c for c in deps.load_course_map()}
@@ -441,7 +487,7 @@ def recommend_my_plan():
         audit = None
     result = recommend_plan(offerings, passed, base_ids, cap, _shortfall_types(audit))
     ids = result["base"] + result["recommended"]
-    check, message = evaluate_plan(ids, passed, failed, (lo, hi)) if ids else ({"credits": {"remaining": None}}, None)
+    check, message = evaluate_plan(ids, passed, failed, (lo, hi), fixed) if ids else ({"credits": {"remaining": None}}, None)
     if message:
         return error(message)
     by_id = {o["offering_id"]: o for o in offerings}

@@ -64,7 +64,7 @@ def test_cannot_save_plan_with_problems(client, login):
     cases = {
         "擋修": ["CS301-A"],
         "重複選課": ["CS102-A", "CS102-B"],
-        "衝堂": ["CS302-A", "EN102-B"],  # 週三 3-5 節 vs 週三 3-4 節
+        "衝堂": ["CS102-B", "CS302-A"],  # 週四 2-4 節 vs 週四 1-3 節
     }
     for word, ids in cases.items():
         res = save(client, ids)
@@ -124,3 +124,21 @@ def test_saved_plan_shows_on_home_timetable(client, login):
     with store.lock:
         store.section("course_plans", dict).pop("S112001", None)
     assert not [r for r in client.get("/api/student/week-schedule").get_json()["data"] if r["planned"]]
+
+
+def test_clash_with_this_semester_classes_is_blocked_but_self_study_is_ok(client, login, monkeypatch):
+    """12/17：智慧選課跟本學期正式的課撞堂 → 標紅、不能存；跟自習同一節 → 可以選 (自習時段可以上課)"""
+    from campus.common import deps
+    fixed = [{"weekday": 2, "period_start": 1, "period_end": 2, "course_name": "統計學"},
+             {"weekday": 1, "period_start": 1, "period_end": 5, "course_name": "自習/班週會/教師諮詢時間/證照輔導"}]
+    monkeypatch.setattr(deps, "fixed_schedule", lambda sid: fixed)
+    login("student1")
+    off = offerings(client)
+    assert off["EN102-A"]["blocked"] == "跟本學期的「統計學」（週二 第 1-2 節）衝堂"     # 週二 1-2 節撞統計學
+    assert off["CS102-A"]["blocked"] is None                                             # 週一 3-5 節是自習，可以選
+    res = save(client, ["EN102-A"])
+    assert res.status_code == 400 and "跟本學期的「統計學」" in res.get_json()["message"]
+    chk = client.post("/api/campus/course-plan/check", json={"offering_ids": ["EN102-A"]}).get_json()
+    assert any(i["type"] == "fixed_conflict" for i in chk["issues"])
+    rec = client.post("/api/campus/course-plan/recommend", json={"offering_ids": []}).get_json()
+    assert "EN102-A" not in rec["offering_ids"]

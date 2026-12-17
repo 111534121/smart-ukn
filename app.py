@@ -4769,13 +4769,24 @@ DEMO_DASHBOARD_SOURCE = MemoryDashboardSource(
     dashboard_demo.DEMO_LEAVE_REQUESTS
 )
 
-def get_dashboard_source():
-    """資料來源切換點：MySQL 可用且已建表時讀資料庫，否則使用記憶體示範資料"""
+def base_dashboard_source():
+    """課表等資料來源 (不含智慧選課存的課)：MySQL 可用且已建表時讀資料庫，否則使用記憶體示範資料"""
     source = MySQLDashboardSource(get_db_connection)
     source = source if source.is_available() else DEMO_DASHBOARD_SOURCE
     # 校方目前未提供正式串接；僅本人顯示已人工核對的 1151 學期快照。
     if session.get("role") == "學生" and has_schedule_snapshot(session.get("student_id")):
         source = PersonalScheduleSnapshotSource(source)
+    return source
+
+
+def fixed_schedule_for(student_id):
+    """智慧選課比對衝堂用：這位學生本學期已排定的課 (不含智慧選課存的課)"""
+    return base_dashboard_source().list_schedule(student_class_name(student_id), student_id)
+
+
+def get_dashboard_source():
+    """資料來源切換點：MySQL 可用且已建表時讀資料庫，否則使用記憶體示範資料"""
+    source = base_dashboard_source()
     # 智慧選課存好的課一起放進課表 (學生本人、家長看子女)
     if session.get("role") in ("學生", "家長"):
         from campus.courses_ext import planned_schedule_rows
@@ -5400,6 +5411,7 @@ campus.init_app(app, SimpleNamespace(
     write_audit_log=write_audit_log,
     graduation_threshold=GRADUATION_CREDIT_THRESHOLD,
     graduation_audit=graduation_audit_for,  # 一鍵選課：畢業還缺學分的類別優先
+    fixed_schedule=fixed_schedule_for,      # 智慧選課：跟本學期已排定的課撞堂就不能選 (自習那格不算)
     students=DEMO_STUDENTS,
     checklists=DEMO_CHECKLISTS,
     deadlines=DEMO_DEADLINES,
