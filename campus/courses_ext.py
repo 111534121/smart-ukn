@@ -4,7 +4,7 @@
 """
 from flask import Blueprint, request
 
-from .common import deps, error, ok, current_user, require, store, now_str
+from .common import deps, error, ok, current_user, require, store, now_str, find_student
 
 bp = Blueprint("campus_courses", __name__)
 
@@ -59,6 +59,41 @@ def slot_text(o):
     return f"週{WEEKDAYS[o['weekday']]} 第 {p} 節"
 
 
+# 12/17 老師意見：這次智慧選課排的是哪一學期；推薦只放這學期有開的課
+PLAN_TERM = "115-2"
+HALF_TEXT = {1: "上", 2: "下"}
+
+
+def plan_term_half():
+    return 2 if str(PLAN_TERM).endswith("2") else 1
+
+
+def term_half(course_id, course_name, course_ids=()):
+    """這門課固定在上學期 (1) 還是下學期 (2) 開；兩學期都可能開 (一學期的選修) 回傳 None。
+    依據 (12/17 對過 5 位學生的成績紀錄)：
+    - 課名寫 (一)/(三) 是上學期、(二)/(四) 是下學期 (例如 基礎英文(一)/(二))
+    - 學校正式課號：分上下學期的整年課 (一年英文、一年數學、國文、程式設計、會計學…) 下學期課號結尾加 B，
+      上學期是沒有 B 的那個 (同一課號另外有 B 的才算)"""
+    name = _norm(course_name)
+    if name.endswith(("(一)", "(三)")):
+        return 1
+    if name.endswith(("(二)", "(四)")):
+        return 2
+    cid = str(course_id or "")
+    if cid[:-1].isdigit() and cid.endswith("B"):
+        return 2
+    if cid.isdigit() and f"{cid}B" in course_ids:
+        return 1
+    return None
+
+
+def off_term_reason(half):
+    target = plan_term_half()
+    if half and half != target:
+        return f"{HALF_TEXT[half]}學期才開的課，這次排的 {PLAN_TERM} {HALF_TEXT[target]}學期沒開"
+    return None
+
+
 def offerings_with_course():
     courses = {c["course_id"]: c for c in deps.load_course_map()}
     result = []
@@ -66,10 +101,11 @@ def offerings_with_course():
         c = courses.get(o["course_id"])
         if not c:
             continue
+        half = term_half(o["course_id"], c["course_name"], courses)
         result.append({**o, "course_name": c["course_name"], "credits": c["credits"],
                        "course_type": c.get("course_type", ""), "is_required": c.get("is_required", 0),
                        "prerequisite_id": c.get("prerequisite_id"), "prerequisite_name": c.get("prerequisite_name"),
-                       "slot": slot_text(o)})
+                       "slot": slot_text(o), "term_half": half, "off_term": off_term_reason(half)})
     return result
 
 
@@ -120,25 +156,33 @@ class Passed:
         return len(self.ids)
 
 
+def passed_ids_for(student_id):
+    passed, failed, _ = deps.summarize_credits(deps.load_student_credits(student_id))
+    return Passed(passed), failed
+
+
 def student_passed_ids():
     u = current_user()
     if u and u["role"] in ("學生", "家長") and u["student_id"]:
-        passed, failed, _ = deps.summarize_credits(deps.load_student_credits(u["student_id"]))
-        return Passed(passed), failed, True
+        passed, failed = passed_ids_for(u["student_id"])
+        return passed, failed, True
     return None, set(), False
 
 
 SELF_STUDY_WORD = "自習"
 
 
-def fixed_classes():
-    """12/17：登入學生 (家長看子女) 本學期已經排定的課 (不含自習／班週會那格、也不含智慧選課存的課)；
-    智慧選課的課跟這些撞堂就不能選。跟自習同一節可以選 (自習時段可以拿來上課)"""
-    u = current_user()
-    if not (u and u["role"] in ("學生", "家長") and u["student_id"]) or not getattr(deps, "fixed_schedule", None):
+def fixed_classes(student_id=None):
+    """12/17：學生本學期已經排定的課 (不含自習／班週會那格、也不含智慧選課存的課)；
+    智慧選課的課跟這些撞堂就不能選。跟自習同一節可以選 (自習時段可以拿來上課)。
+    沒傳學號就用登入學生 (家長看子女)；老師幫導師班學生排課時傳該生學號"""
+    if student_id is None:
+        u = current_user()
+        student_id = u["student_id"] if u and u["role"] in ("學生", "家長") else None
+    if not student_id or not getattr(deps, "fixed_schedule", None):
         return []
     try:
-        rows = deps.fixed_schedule(u["student_id"]) or []
+        rows = deps.fixed_schedule(student_id) or []
     except Exception:  # 課表讀不到就不比對，不影響其他檢查
         return []
     return [r for r in rows if SELF_STUDY_WORD not in str(r.get("course_name") or "") and not r.get("planned")]
@@ -159,15 +203,47 @@ def fixed_clash_text(r):
     return f"跟本學期的「{r.get('course_name') or ''}」（週{WEEKDAYS[int(r['weekday'])]} 第 {p} 節）衝堂"
 
 
-def student_grade():
-    """登入學生 (家長看子女) 的年級；查不到回傳 None"""
-    u = current_user()
-    if not (u and u["role"] in ("學生", "家長") and u["student_id"]):
-        return None
-    rows = deps.fetch_db_rows("SELECT grade_level FROM students WHERE student_id = %s", (u["student_id"],))
+def student_grade(student_id=None):
+    """學生年級；未傳 student_id 時取登入學生 (家長看子女)，查不到回傳 None"""
+    if student_id is None:
+        u = current_user()
+        if not (u and u["role"] in ("學生", "家長") and u["student_id"]):
+            return None
+        student_id = u["student_id"]
+    rows = deps.fetch_db_rows("SELECT grade_level FROM students WHERE student_id = %s", (student_id,))
     if rows:
         return rows[0].get("grade_level")
-    return next((s.get("grade_level") for s in deps.students if s["student_id"] == u["student_id"]), None)
+    return next((s.get("grade_level") for s in deps.students if s["student_id"] == student_id), None)
+
+
+def resolve_student_plan_ids(student_id, offerings=None, passed=None, fixed=None):
+    """學生端與老師端共用的「目前實際選課清單」解析（單一資料來源，確保雙方課表同步）：
+    若有儲存過選課就以此為基礎，否則為空，再自動補上未排入且不衝堂、不擋修的必修課。"""
+    if offerings is None:
+        offerings = offerings_with_course()
+    if passed is None:
+        passed, _ = passed_ids_for(student_id)
+    if fixed is None:
+        fixed = fixed_classes(student_id)
+    by_id = {o["offering_id"]: o for o in offerings}
+    saved = store.section("course_plans", dict).get(student_id)
+    chosen = []
+    if saved and isinstance(saved.get("offering_ids"), list):
+        for oid in saved["offering_ids"]:
+            o = by_id.get(oid)
+            if o and o["course_id"] not in passed and not any(c["offering_id"] == oid for c in chosen):
+                chosen.append(o)
+    for o in offerings:
+        if not _is_required(o):
+            continue
+        if o["course_id"] in passed or block_reason(o, passed, fixed):
+            continue
+        if any(c["course_id"] == o["course_id"] for c in chosen):
+            continue
+        if any(_overlap(o, c) for c in chosen):
+            continue
+        chosen.append(o)
+    return [o["offering_id"] for o in chosen], saved
 
 
 @bp.route("/api/campus/course-plan/offerings", methods=["GET"])
@@ -176,7 +252,7 @@ def list_offerings():
     前端標紅色並不能勾選。未登入時 blocked 一律 None，由前端依使用者勾的「已通過的課」自己判斷"""
     passed, _, from_record = student_passed_ids()
     fixed = fixed_classes() if from_record else []
-    data = [{**o, "blocked": block_reason(o, passed, fixed) if from_record else None} for o in offerings_with_course()
+    data = [{**o, "blocked": block_reason(o, passed, fixed) if from_record else o.get("off_term")} for o in offerings_with_course()
             if not (from_record and o["course_id"] in passed)]
     grade = student_grade()
     lo, hi = credit_limits(grade)
@@ -190,9 +266,20 @@ def list_offerings():
 @bp.route("/api/campus/course-plan/mine", methods=["GET"])
 @require("學生", "家長")
 def my_plan():
-    """學生自己、家長看子女儲存過的選課；沒存過回傳 offering_ids = None"""
-    saved = store.section("course_plans", dict).get(current_user()["student_id"])
-    return ok(offering_ids=(saved or {}).get("offering_ids"), saved_at=(saved or {}).get("saved_at"))
+    """學生自己、家長看子女儲存過的選課與導師建議；沒存過回傳 offering_ids = None"""
+    sid = current_user()["student_id"]
+    effective_ids, saved = resolve_student_plan_ids(sid)
+    advisory = store.section("course_plan_advisories", dict).get(sid)
+    in_sync = bool(advisory and advisory.get("offering_ids") is not None
+                   and set(effective_ids) == set(advisory["offering_ids"]))
+    return ok(
+        offering_ids=(saved or {}).get("offering_ids"),
+        saved_at=(saved or {}).get("saved_at"),
+        synced_by=(saved or {}).get("synced_by"),
+        effective_offering_ids=effective_ids,
+        advisory=advisory,
+        in_sync=in_sync,
+    )
 
 
 @bp.route("/api/campus/course-plan/mine", methods=["PUT"])
@@ -229,13 +316,15 @@ def planned_schedule_rows(student_id):
     return [{"id": f"plan-{oid}", "class_name": None, "student_id": student_id, "weekday": o["weekday"],
              "period_start": o["period_start"], "period_end": o["period_end"], "course_name": o["course_name"],
              "classroom": o.get("classroom") or "", "teacher": o.get("teacher") or "", "planned": True}
-            for oid in ids if (o := by_id.get(oid))]
+            for oid in ids if (o := by_id.get(oid)) and not o.get("off_term")]  # 這學期沒開的課不排進課表
 
 
 def block_reason(o, passed, fixed=()):
     """這門課現在能不能選：已及格、先修未過 (擋修)、跟本學期固定的課撞堂 回傳原因，可以選回傳 None"""
     if o["course_id"] in passed:
         return f"已經及格，不用再修"
+    if o.get("off_term"):
+        return o["off_term"]
     pre = o.get("prerequisite_id")
     if pre and pre not in passed:
         return f"擋修：需先通過「{o.get('prerequisite_name') or pre}」"
@@ -289,6 +378,11 @@ def evaluate_plan(chosen_ids, passed, failed, limits=None, fixed=()):
         if clash:
             issues.append({"type": "fixed_conflict", "level": "error", "offering_ids": [o["offering_id"]],
                            "message": f"衝堂：{o['course_name']}（{o['slot']}）{fixed_clash_text(clash)}"})
+    # 1c. 這學期沒開的課 (上學期才開的課排到下學期)
+    for o in chosen:
+        if o.get("off_term"):
+            issues.append({"type": "off_term", "level": "error", "offering_ids": [o["offering_id"]],
+                           "message": f"{o['course_name']}：{o['off_term']}"})
     # 2. 同一門課選了兩個班
     seen = {}
     for o in chosen:
@@ -405,7 +499,7 @@ def recommend_plan(offerings, passed, base_ids, cap, short_types=frozenset()):
     chosen = []
     for oid in base_ids:
         o = by_id.get(oid)
-        if o and _is_required(o) and o["course_id"] not in passed and not o.get("blocked") \
+        if o and _is_required(o) and o["course_id"] not in passed and not o.get("blocked") and not o.get("off_term") \
                 and not any(c["course_id"] == o["course_id"] for c in chosen) \
                 and not any(_overlap(o, c) for c in chosen):
             chosen.append(o)
@@ -415,6 +509,8 @@ def recommend_plan(offerings, passed, base_ids, cap, short_types=frozenset()):
     def reason_of(o):
         if o["course_id"] in passed:
             return "已經及格"
+        if o.get("off_term"):
+            return o["off_term"]
         if o.get("blocked"):
             return o["blocked"]
         pre = o.get("prerequisite_id")
@@ -463,18 +559,19 @@ def recommend_plan(offerings, passed, base_ids, cap, short_types=frozenset()):
     return {"base": base, "recommended": recommended, "total": total, "skipped": skipped, "reason": reason, "cap": cap}
 
 
-@bp.route("/api/campus/course-plan/recommend", methods=["POST"])
-@require("學生")
-def recommend_my_plan():
-    """一鍵選課：回傳推薦結果 (不會存檔)；學生看完按「確定」才呼叫 PUT /mine 儲存"""
+def _parse_base_ids():
     raw = (request.get_json(silent=True) or {}).get("offering_ids")
     if raw is not None and not isinstance(raw, list):
-        return error("目前選課格式不對")
-    base_ids = [str(x)[:20] for x in (raw or [])][:60]
-    passed, failed, _ = student_passed_ids()
-    fixed = fixed_classes()
+        return None
+    return [str(x)[:20] for x in (raw or [])][:60]
+
+
+def recommend_for(student_id, base_ids):
+    """推薦選課 (學生自己、導師幫導師班學生共用)：回傳 (結果, None) 或 (None, 錯誤訊息)；不會存檔"""
+    passed, failed = passed_ids_for(student_id)
+    fixed = fixed_classes(student_id)
     offerings = [{**o, "blocked": block_reason(o, passed, fixed)} for o in offerings_with_course()]
-    lo, hi = credit_limits(student_grade())
+    lo, hi = credit_limits(student_grade(student_id))
     # 不能超過畢業學分上限 (evaluate_plan 的 over_graduation_cap)：已修 + 本學期 ≤ 畢業學分
     all_courses = {c["course_id"]: c for c in deps.load_course_map()}
     earned = sum(all_courses[c]["credits"] for c in passed if c in all_courses)
@@ -482,17 +579,310 @@ def recommend_my_plan():
     cap = min(hi, room) if room > 0 else hi
     audit = None
     try:
-        audit = deps.graduation_audit(current_user()["student_id"]) if getattr(deps, "graduation_audit", None) else None
+        audit = deps.graduation_audit(student_id) if getattr(deps, "graduation_audit", None) else None
     except Exception:
         audit = None
     result = recommend_plan(offerings, passed, base_ids, cap, _shortfall_types(audit))
     ids = result["base"] + result["recommended"]
-    check, message = evaluate_plan(ids, passed, failed, (lo, hi), fixed) if ids else ({"credits": {"remaining": None}}, None)
+    check, message = evaluate_plan(ids, passed, failed, (lo, hi), fixed) if ids else ({"credits": {"remaining": None, "progress_score": None, "earned": earned, "projected": earned, "threshold": deps.graduation_threshold}}, None)
     if message:
-        return error(message)
+        return None, message
     by_id = {o["offering_id"]: o for o in offerings}
     rec = [by_id[i] for i in result["recommended"]]
-    return ok(**result, offering_ids=ids, min_credits=lo, max_credits=hi,
-              recommended_credits=sum(o["credits"] for o in rec),
-              graduation_remaining=check["credits"]["remaining"],
-              summary=(f"推薦了 {len(rec)} 門、共 {sum(o['credits'] for o in rec)} 學分" if rec else "沒有可以再推薦的選修"))
+    cr = check["credits"]
+    return dict(**result, offering_ids=ids, min_credits=lo, max_credits=hi, plan_term=PLAN_TERM,
+                recommended_credits=sum(o["credits"] for o in rec),
+                graduation_remaining=cr["remaining"],
+                # 推薦的課都修過後：已修 + 這次排的 (可採計) 學分 / 畢業學分 (畫面上「xx%」的算法)
+                graduation_progress={"earned": cr.get("earned"), "projected": cr.get("projected"),
+                                     "threshold": cr.get("threshold"), "percent": cr.get("progress_score")},
+                summary=(f"推薦了 {len(rec)} 門、共 {sum(o['credits'] for o in rec)} 學分" if rec else "沒有可以再推薦的選修")), None
+
+
+@bp.route("/api/campus/course-plan/recommend", methods=["POST"])
+@require("學生")
+def recommend_my_plan():
+    """推薦選課 (原「一鍵選課」)：回傳推薦結果 (不會存檔)；學生看完按「確定」才呼叫 PUT /mine 儲存"""
+    base_ids = _parse_base_ids()
+    if base_ids is None:
+        return error("目前選課格式不對")
+    result, message = recommend_for(current_user()["student_id"], base_ids)
+    if message:
+        return error(message)
+    return ok(**result)
+
+
+@bp.route("/api/campus/course-plan/student/<student_id>/recommend", methods=["POST"])
+@require("老師", "行政人員", "管理員")
+def teacher_recommend_student_plan(student_id):
+    """導師幫導師班學生跑推薦選課 (只看結果，不會存；要給學生就用下面的「送出建議」)"""
+    stu, err = _check_teacher_student_access(student_id)
+    if err:
+        return error(err[0], err[1])
+    base_ids = _parse_base_ids()
+    if base_ids is None:
+        return error("目前選課格式不對")
+    result, message = recommend_for(stu["student_id"], base_ids)
+    if message:
+        return error(message)
+    return ok(**result)
+
+
+# =====================================================================
+# 老師端選課連動與建議：查看學生應修/重修狀況、同步課表、給建議或推薦選課
+# =====================================================================
+
+def _check_teacher_student_access(student_id):
+    sid = str(student_id or "").strip()
+    if not sid:
+        return None, ("請提供學號 (student_id)", 400)
+    stu = find_student(sid)
+    if not stu:
+        return None, ("查無此學號之學生資料", 404)
+    u = current_user()
+    if u and u["role"] == "老師" and stu.get("class_name") != u.get("advised_class"):
+        return None, ("老師僅能查看自己導師班的學生", 403)
+    return stu, None
+
+
+def _empty_evaluation(passed, limits):
+    lo, hi = limits
+    all_courses = {c["course_id"]: c for c in deps.load_course_map()}
+    earned = sum(all_courses[c]["credits"] for c in passed if c in all_courses)
+    threshold = deps.graduation_threshold
+    remaining = max(0, threshold - earned)
+    return {
+        "chosen": [],
+        "issues": [],
+        "retake": [],
+        "credits": {
+            "threshold": threshold,
+            "earned": earned,
+            "planned": 0,
+            "selected_total": 0,
+            "projected": earned,
+            "remaining": remaining,
+            "progress_score": round(min(100, earned / threshold * 100), 1) if threshold else 0,
+            "enough": earned >= threshold,
+            "min": lo,
+            "max": hi,
+            "semesters_needed": None if remaining else 0,
+        },
+        "verdict": "尚未選課",
+        "timetable": [],
+    }
+
+
+def student_course_status(student_id):
+    """彙整單一學生的選課連動資料（與學生端「選課檢查」及「本週課表」共用同一資料來源）。"""
+    from retake.logic import needs_retake
+    stu = find_student(student_id)
+    grade = student_grade(student_id)
+    limits = credit_limits(grade)
+    passed, failed = passed_ids_for(student_id)
+    all_offerings = offerings_with_course()
+    fixed = fixed_classes(student_id)
+    available_offerings = [
+        {**o, "blocked": block_reason(o, passed, fixed), "is_retake": o["course_id"] in failed}
+        for o in all_offerings if o["course_id"] not in passed
+    ]
+    effective_ids, saved = resolve_student_plan_ids(student_id, all_offerings, passed, fixed)
+    effective_set = set(effective_ids)
+    if effective_ids:
+        evaluation, _ = evaluate_plan(effective_ids, passed, failed, limits, fixed)
+    else:
+        evaluation = _empty_evaluation(passed, limits)
+
+    # 要修的必修科目（下學期開課且尚未通過）
+    required_by_cid = {}
+    for o in available_offerings:
+        if not _is_required(o):
+            continue
+        entry = required_by_cid.setdefault(o["course_id"], {
+            "course_id": o["course_id"],
+            "course_name": o["course_name"],
+            "credits": o["credits"],
+            "course_type": o.get("course_type", ""),
+            "is_retake": o["is_retake"],
+            "blocked": o["blocked"],
+            "in_plan": False,
+            "offerings": [],
+        })
+        if o["offering_id"] in effective_set:
+            entry["in_plan"] = True
+        entry["offerings"].append({
+            "offering_id": o["offering_id"],
+            "slot": o["slot"],
+            "teacher": o["teacher"],
+            "classroom": o["classroom"],
+            "selected": o["offering_id"] in effective_set,
+        })
+
+    # 需要重修的科目（歷年不及格且尚未補過）
+    course_by_id = {c["course_id"]: c for c in deps.load_course_map()}
+    credit_history = deps.load_student_credits(student_id)
+    retake_list = needs_retake(credit_history, course_by_id)
+    for item in retake_list:
+        matched = [
+            {
+                "offering_id": o["offering_id"],
+                "slot": o["slot"],
+                "teacher": o["teacher"],
+                "classroom": o["classroom"],
+                "blocked": o["blocked"],
+                "in_plan": o["offering_id"] in effective_set,
+            }
+            for o in available_offerings
+            if o["course_id"] == item["course_id"] or _norm(o["course_name"]) == _norm(item["course_name"])
+        ]
+        item["offered_next_term"] = matched
+        item["in_plan"] = any(m["in_plan"] for m in matched)
+
+    # 修業科目表缺修摘要（若有對應入學年科目表）
+    audit_summary = None
+    try:
+        audit = deps.graduation_audit(student_id) if getattr(deps, "graduation_audit", None) else None
+        if audit:
+            audit_summary = {
+                "categories": audit.get("categories", []),
+                "elective": audit.get("elective"),
+                "missing_required": [
+                    c.get("course_name") for cat in audit.get("categories", [])
+                    for c in cat.get("missing", [])
+                ],
+            }
+    except Exception:
+        audit_summary = None
+
+    # 本學期既有課表（與 /api/student/week-schedule 完全同一份資料）
+    sched_source = getattr(deps, "student_schedule", None)
+    sched_rows = sorted(
+        sched_source(student_id) if sched_source else deps.get_dashboard_source().list_schedule(stu.get("class_name"), student_id),
+        key=lambda r: (r["weekday"], r["period_start"]),
+    )
+    current_schedule = [
+        {**{k: r.get(k) for k in ("weekday", "period_start", "period_end", "course_name", "classroom", "teacher")},
+         "planned": bool(r.get("planned"))}
+        for r in sched_rows
+    ]
+
+    advisory = store.section("course_plan_advisories", dict).get(student_id)
+    in_sync = bool(
+        advisory and advisory.get("offering_ids") is not None
+        and set(effective_ids) == set(advisory["offering_ids"])
+    )
+
+    return {
+        "student": {
+            "student_id": stu["student_id"],
+            "full_name": stu["full_name"],
+            "class_name": stu.get("class_name", ""),
+            "grade_level": grade,
+        },
+        "offerings": available_offerings,
+        "min_credits": limits[0],
+        "max_credits": limits[1],
+        "courses_to_take": list(required_by_cid.values()),
+        "retake_courses": retake_list,
+        "audit_summary": audit_summary,
+        "plan": {
+            "is_saved": bool(saved),
+            "saved_at": (saved or {}).get("saved_at"),
+            "synced_by": (saved or {}).get("synced_by"),
+            "saved_offering_ids": (saved or {}).get("offering_ids"),
+            "effective_offering_ids": effective_ids,
+            "evaluation": evaluation,
+        },
+        "current_schedule": current_schedule,
+        "advisory": advisory,
+        "in_sync": in_sync,
+    }
+
+
+@bp.route("/api/campus/course-plan/student/<student_id>", methods=["GET"])
+@require("老師", "行政人員", "管理員")
+def teacher_student_course_plan(student_id):
+    """老師／教職員查看學生的選課狀況、要修與重修科目、同步課表與導師建議。"""
+    stu, err = _check_teacher_student_access(student_id)
+    if err:
+        return error(err[0], err[1])
+    return ok(**student_course_status(stu["student_id"]))
+
+
+@bp.route("/api/campus/course-plan/student/<student_id>/check", methods=["POST"])
+@require("老師", "行政人員", "管理員")
+def teacher_check_student_plan(student_id):
+    """老師幫學生試排推薦選課時的即時撞修／學分／課表檢查。"""
+    stu, err = _check_teacher_student_access(student_id)
+    if err:
+        return error(err[0], err[1])
+    data = request.get_json(silent=True) or {}
+    raw = data.get("offering_ids")
+    chosen_ids = [str(x) for x in raw] if isinstance(raw, list) else []
+    passed, failed = passed_ids_for(stu["student_id"])
+    limits = credit_limits(student_grade(stu["student_id"]))
+    if not chosen_ids:
+        return ok(**_empty_evaluation(passed, limits))
+    result, message = evaluate_plan(chosen_ids, passed, failed, limits, fixed_classes(stu["student_id"]))
+    if message:
+        return error(message)
+    return ok(**result)
+
+
+@bp.route("/api/campus/course-plan/student/<student_id>/advisory", methods=["PUT"])
+@require("老師", "行政人員", "管理員")
+def save_teacher_advisory(student_id):
+    """老師送出給學生的選課建議與推薦課程；可選擇直接同步套用到學生的選課課表。"""
+    stu, err = _check_teacher_student_access(student_id)
+    if err:
+        return error(err[0], err[1])
+    sid = stu["student_id"]
+    data = request.get_json(silent=True) or {}
+    raw = data.get("offering_ids")
+    if raw is not None and not isinstance(raw, list):
+        return error("推薦課程格式不對")
+    ids = [str(x) for x in raw] if isinstance(raw, list) else []
+    note = str(data.get("note") or "").strip()[:500]
+    sync_to_student = bool(data.get("sync_to_student"))
+
+    if not ids and not note:
+        return error("請至少選擇推薦課程或填寫選課建議")
+    if sync_to_student and not ids:
+        return error("要直接同步到學生課表，請至少選擇一門推薦課程")
+
+    chosen_ids = []
+    if ids:
+        passed, failed = passed_ids_for(sid)
+        limits = credit_limits(student_grade(sid))
+        result, message = evaluate_plan(ids, passed, failed, limits, fixed_classes(sid))
+        if message:
+            return error(message)
+        errors = [i for i in result["issues"] if i["level"] == "error"]
+        if errors:
+            return error("推薦課表還有問題，請先調整：" + "；".join(i["message"] for i in errors))
+        chosen_ids = [o["offering_id"] for o in result["chosen"]]
+
+    u = current_user()
+    now = now_str()[:16]
+    advisory = {
+        "offering_ids": chosen_ids,
+        "note": note,
+        "teacher_username": u["username"],
+        "teacher_name": u["full_name"] or u["username"],
+        "updated_at": now,
+        "synced_to_student": sync_to_student,
+    }
+    with store.lock:
+        store.section("course_plan_advisories", dict)[sid] = advisory
+        if sync_to_student:
+            store.section("course_plans", dict)[sid] = {
+                "offering_ids": chosen_ids,
+                "saved_at": now,
+                "synced_by": u["full_name"] or u["username"],
+            }
+        store.save()
+
+    status = student_course_status(sid)
+    msg = ("已同步套用到學生選課課表，並送出導師建議" if sync_to_student
+           else "已送出導師選課建議，學生在「選課檢查」會看到並可一鍵套用")
+    return ok(message=msg, **status)

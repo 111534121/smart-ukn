@@ -14,7 +14,8 @@ def save(client, ids):
 
 
 def test_offerings_carry_block_reasons_for_students(client, login):
-    assert all(o["blocked"] is None for o in offerings(client).values())  # 未登入：前端自己判斷
+    # 未登入：擋修／已及格由前端自己判斷，只有「這學期沒開」(上學期才開的課) 後端直接標
+    assert all(o["blocked"] is None or o["blocked"] == o["off_term"] for o in offerings(client).values())
 
     login("student1")
     off = offerings(client)

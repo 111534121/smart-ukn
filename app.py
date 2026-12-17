@@ -4803,8 +4803,22 @@ def base_dashboard_source():
 
 
 def fixed_schedule_for(student_id):
-    """智慧選課比對衝堂用：這位學生本學期已排定的課 (不含智慧選課存的課)"""
-    return base_dashboard_source().list_schedule(student_class_name(student_id), student_id)
+    """智慧選課比對衝堂用：這位學生本學期已排定的課 (不含智慧選課存的課)。
+    只拿來判斷撞堂 (老師幫導師班學生排課也用得到)，不會把個人課表顯示給別人"""
+    source = base_dashboard_source()
+    if has_schedule_snapshot(student_id) and not isinstance(source, PersonalScheduleSnapshotSource):
+        source = PersonalScheduleSnapshotSource(source)
+    return source.list_schedule(student_class_name(student_id), student_id)
+
+
+def student_schedule_for(student_id):
+    """這位學生首頁看到的整週課表 (本學期的課 + 智慧選課存好的課)；導師在「選課輔導」看導師班學生用，
+    跟學生自己的 /api/student/week-schedule 同一份"""
+    from campus.courses_ext import planned_schedule_rows
+    source = base_dashboard_source()
+    if has_schedule_snapshot(student_id) and not isinstance(source, PersonalScheduleSnapshotSource):
+        source = PersonalScheduleSnapshotSource(source)
+    return PlannedCoursesSource(source, planned_schedule_rows).list_schedule(student_class_name(student_id), student_id)
 
 
 def get_dashboard_source():
@@ -5434,7 +5448,8 @@ campus.init_app(app, SimpleNamespace(
     write_audit_log=write_audit_log,
     graduation_threshold=GRADUATION_CREDIT_THRESHOLD,
     graduation_audit=graduation_audit_for,  # 一鍵選課：畢業還缺學分的類別優先
-    fixed_schedule=fixed_schedule_for,      # 智慧選課：跟本學期已排定的課撞堂就不能選 (自習那格不算)
+    fixed_schedule=fixed_schedule_for,
+    student_schedule=student_schedule_for,      # 導師選課輔導：導師班學生首頁那份整週課表      # 智慧選課：跟本學期已排定的課撞堂就不能選 (自習那格不算)
     students=DEMO_STUDENTS,
     checklists=DEMO_CHECKLISTS,
     deadlines=DEMO_DEADLINES,

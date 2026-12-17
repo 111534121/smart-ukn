@@ -85,6 +85,10 @@ GET,/api/campus/calendar/month,/api/campus/calendar/month?year=2026&month=10,,�
 POST,/api/campus/my-events,/api/campus/my-events,,新增我的行程,401,403*,OK,OK,OK,OK,OK,訪客目前可以使用，但前端 isLoggedIn() 把訪客當成未登入；campus/common.py 的 @require() 應排除訪客 (待組內確認)
 DELETE,/api/campus/my-events/<int:event_id>,/api/campus/my-events/999999,,刪除我的行程,401,403*,OK,OK,OK,OK,OK,訪客目前可以使用，但前端 isLoggedIn() 把訪客當成未登入；campus/common.py 的 @require() 應排除訪客 (待組內確認)
 GET,/api/campus/announcements,/api/campus/announcements,,最新公告,OK,OK,OK,OK,OK,OK,OK,
+GET,/api/campus/course-plan/student/<student_id>,/api/campus/course-plan/student/S112001,,老師查看學生選課與重修狀況,401,403,403,403,OK,OK,OK,老師僅能看自己導師班
+POST,/api/campus/course-plan/student/<student_id>/check,/api/campus/course-plan/student/S112001/check,"{""offering_ids"": []}",老師試排學生選課檢查,401,403,403,403,OK,OK,OK,老師僅能看自己導師班
+PUT,/api/campus/course-plan/student/<student_id>/advisory,/api/campus/course-plan/student/S112001/advisory,"{""offering_ids"": [], ""note"": ""建議""}",老師送出選課建議與同步課表,401,403,403,403,OK,OK,OK,老師僅能看自己導師班
+POST,/api/campus/course-plan/student/<student_id>/recommend,/api/campus/course-plan/student/S112001/recommend,"{""offering_ids"": []}",導師幫學生跑推薦選課 (只看不存),401,403,403,403,OK,OK,OK,老師僅能看自己導師班
 GET,/api/campus/course-plan/offerings,/api/campus/course-plan/offerings,,開課清單,OK,OK,OK,OK,OK,OK,OK,
 POST,/api/campus/course-plan/check,/api/campus/course-plan/check,,選課檢查,OK,OK,OK,OK,OK,OK,OK,
 GET,/api/campus/course-plan/mine,/api/campus/course-plan/mine,,我儲存的選課,401,403,OK,OK,403,403,403,家長看子女存的選課
@@ -460,7 +464,7 @@ DELETE,/api/internship/resume,/api/internship/resume,,實習：刪除履歷,401,
 GET,/api/internship/overview,/api/internship/overview,,實習：老師看志願與履歷,401,403,403,403,OK,OK,OK,老師看資管科／導師班學生；行政人員看全部；履歷只給遮蔽版
 GET,/api/applications/student-loan/config,/api/applications/student-loan/config,,就學貸款線上申請：表單設定與我的申請,OK,OK,OK,OK,OK,OK,OK,表單說明公開；申請紀錄只回學生本人／綁定家長自己的
 POST,/api/applications/student-loan,/api/applications/student-loan,{},就學貸款線上申請：送出 (對保單、撥款通知書走證件遮蔽),401,403,OK,403,403,403,403,"只有學生本人；學期／銀行／金額 1,000～300,000／項目／所得級距／電話格式／切結都檢查；審核中不能重送 409"
-POST,/api/campus/course-plan/recommend,/api/campus/course-plan/recommend,{},一鍵選課：推薦結果 (不存檔，按確定才走儲存),401,403,OK,403,403,403,403,只有學生本人；依自己的成績與年級學分上限推薦
+POST,/api/campus/course-plan/recommend,/api/campus/course-plan/recommend,{},推薦選課：推薦結果 (不存檔，按確定才走儲存),401,403,OK,403,403,403,403,只有學生本人；依自己的成績與年級學分上限推薦
 GET,/api/learning/indicators,/api/learning/indicators,,③學習指標：畢業進度、成績趨勢、預警,401,403,OK,OK,403,403,403,學生看自己、家長看綁定的孩子；不接受網址指定學號
 GET,/api/learning/placement,/api/learning/placement,,③落點分析：班上／科內 PR 區間與各科落點,401,403,OK,OK,403,403,403,只給自己的 PR 與區間；少於 5 人顯示人數不足
 GET,/api/learning/placement/class,/api/learning/placement/class,,③落點分析：導師班成績分布,401,403,403,403,OK,403,403,只有導師看自己導師班；只給人數與區間，不給個人排名

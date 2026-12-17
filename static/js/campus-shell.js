@@ -10,8 +10,8 @@ const STUDENT_MOODLE_URL = 'https://moodle.ukn.edu.tw/';
 const FEATURES = [
     { key: 'my-schedule', tab: 'tab-myschedule', name: '我的課表', icon: '🗓️', group: '個人學習', desc: '本週授課、Office Hour 與現在狀態', onlyRoles: ['老師'] },
     { key: 'my-class', tab: 'tab-myclass', name: '我的導師班', icon: '🏫', group: '個人學習', desc: '全班出缺勤、學業預警、關懷紀錄一次看', onlyRoles: ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'] },
-    // 12/16 ③個人學習：選課檢查 (含一鍵選課)、學習指標、落點分析、二技升學建議、專題審查與實習 排在最前面
-    { key: 'course-plan', tab: 'tab-plan', name: '選課檢查', icon: '🧮', group: '個人學習', desc: '一鍵選課、學分夠不夠、有沒有撞修', staff: false },
+    // 12/16 ③個人學習：選課檢查 (含推薦選課)、學習指標、落點分析、二技升學建議、專題審查與實習 排在最前面
+    { key: 'course-plan', tab: 'tab-plan', name: '選課檢查', icon: '🧮', group: '個人學習', desc: '推薦選課、學分夠不夠、有沒有撞修', staff: false },
     { key: 'indicators', tab: 'tab-indicators', name: '學習指標', icon: '📈', group: '個人學習', desc: '畢業進度、成績趨勢、擋修與扣考預警', staff: false },
     { key: 'placement', tab: 'tab-placement', name: '落點分析', icon: '🎯', group: '個人學習', desc: '在班上、科內的 PR 區間與各科落點', staff: { name: '導師班成績分布', desc: '導師班 GPA 分布，不顯示個人排名', roles: ['老師'] } },
     { key: 'twotech', tab: 'tab-twotech', name: '二技升學建議', icon: '🧭', group: '個人學習', desc: '各校看什麼、你有什麼、還缺什麼', staff: false },
@@ -222,7 +222,7 @@ function renderNav() {
     // 全部功能從頁尾「全部功能」、上方「常用功能」選單、手機 ☰ 進去，功能本身都還在
     nav.innerHTML = `<button type="button" class="mega-btn" data-home onclick="switchTab('${HOME_TAB}')">首頁</button>`
         + `<button type="button" class="mega-btn" data-tab="tab-assistant" onclick="switchTab('tab-assistant')">智慧搜尋</button>`
-        // 12/16：智慧選課 (含一鍵選課) 放在智慧搜尋右邊；老師、行政人員沒有選課檢查就不顯示
+        // 12/16：智慧選課 (含推薦選課) 放在智慧搜尋右邊；老師、行政人員沒有選課檢查就不顯示
         + (featureByKey('course-plan') ? `<button type="button" class="mega-btn" data-tab="tab-plan" onclick="switchTab('tab-plan')">智慧選課</button>` : '')
         + `<button type="button" class="mega-btn" data-favs aria-haspopup="true" aria-expanded="false" onclick="toggleFavPanel()" onmouseenter="openFavPanel()">常用功能 ▾</button>`;
     nav.addEventListener('mouseleave', e => {
@@ -436,7 +436,7 @@ function highlightNav(tabId) {
 }
 
 let currentTabId = HOME_TAB;
-// 離開分頁前的提醒 (例如一鍵選課的推薦還沒按「確定」)：guard() 回傳提醒文字就跳確認，回傳 null 不擋
+// 離開分頁前的提醒 (例如推薦選課的結果還沒按「確定」)：guard() 回傳提醒文字就跳確認，回傳 null 不擋
 const tabLeaveGuards = {};
 function registerTabLeaveGuard(tabId, guard) { tabLeaveGuards[tabId] = guard; }
 
