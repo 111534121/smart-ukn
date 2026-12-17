@@ -55,3 +55,19 @@ def test_schedule_snapshot_for_both_students():
     assert len(snap.rows()) == len(a) and not {r["id"] for r in a} & {r["id"] for r in b}
     assert all(r["student_id"] == "111534115" for r in b)
     assert snap.course_at("111534115", 2, 7) == "會計學"
+
+
+def test_self_study_yields_to_chosen_courses():
+    """12/17：自習時段可以上課，課表只顯示選好的課，自習只留沒被佔用的節次，不再出現「時段重疊」"""
+    from dashboard.sources import yield_self_study
+    rows = yield_self_study(snap.rows("111534115"))
+    by_day = lambda d: [(r["period_start"], r["period_end"], r["course_name"]) for r in rows if r["weekday"] == d]
+    assert by_day(1) == [(1, 2, snap.SELF_STUDY), (3, 4, snap.SELF_STUDY), (5, 7, "JAVA程式語言"), (8, 8, snap.SELF_STUDY)]
+    assert by_day(4)[2:] == [(5, 6, "資訊安全與智慧財產保護"), (7, 7, "會計學")]
+    for d in range(1, 7):   # 同一天不會再有節次重疊
+        spans = sorted((a, b) for a, b, _ in by_day(d))
+        assert all(spans[i][1] < spans[i + 1][0] for i in range(len(spans) - 1)), d
+    # 兩門真正的課撞在一起 (不是自習) 還是照樣列出，讓前端標「時段重疊」
+    clash = [{"weekday": 1, "period_start": 1, "period_end": 2, "course_name": "甲"},
+             {"weekday": 1, "period_start": 2, "period_end": 3, "course_name": "乙"}]
+    assert len(yield_self_study(clash)) == 2

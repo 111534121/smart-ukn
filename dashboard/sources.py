@@ -72,7 +72,33 @@ class PersonalScheduleSnapshotSource:
 
     def list_schedule(self, class_name, student_id):
         from .official_schedule_snapshot import has_snapshot, rows
-        return rows(student_id) if has_snapshot(student_id) else self._source.list_schedule(class_name, student_id)
+        return yield_self_study(rows(student_id)) if has_snapshot(student_id) else self._source.list_schedule(class_name, student_id)
+
+
+SELF_STUDY_WORD = "自習"
+
+
+def yield_self_study(rows):
+    """12/17：自習時段可以拿來上課 (補修、選修)。同一節有真正的課跟「自習/班週會/教師諮詢時間/證照輔導」時，
+    那幾節只顯示選好的課，自習只留沒被佔用的節次 (例如自習 5-8、JAVA 5-7 → JAVA 5-7、自習 8)，不再標成時段重疊"""
+    rows = list(rows or [])
+    real = [r for r in rows if SELF_STUDY_WORD not in str(r.get("course_name") or "")]
+    out = []
+    for r in rows:
+        if SELF_STUDY_WORD not in str(r.get("course_name") or ""):
+            out.append(r)
+            continue
+        taken = {p for x in real if x["weekday"] == r["weekday"]
+                 for p in range(int(x["period_start"]), int(x["period_end"]) + 1)}
+        free = [p for p in range(int(r["period_start"]), int(r["period_end"]) + 1) if p not in taken]
+        start = None
+        for i, p in enumerate(free):
+            if start is None:
+                start = p
+            if i + 1 == len(free) or free[i + 1] != p + 1:
+                out.append({**r, "period_start": start, "period_end": p})
+                start = None
+    return sorted(out, key=lambda r: (r["weekday"], r["period_start"]))
 
 
 def merge_coteachers(rows):
@@ -124,7 +150,7 @@ class MemoryDashboardSource(DashboardSource):
 
     def list_schedule(self, class_name, student_id):
         rows = [dict(r) for r in self._schedule if _for_student(r, class_name, student_id)]
-        return sorted(rows, key=lambda r: (r["weekday"], r["period_start"]))
+        return yield_self_study(sorted(rows, key=lambda r: (r["weekday"], r["period_start"])))
 
     def list_announcements(self, class_name, student_id):
         read_ids = {r["announcement_id"] for r in self._reads if r["student_id"] == student_id}
@@ -230,12 +256,12 @@ class MySQLDashboardSource(DashboardSource):
             conn.close()
 
     def list_schedule(self, class_name, student_id):
-        return merge_coteachers(self._query("""
+        return yield_self_study(merge_coteachers(self._query("""
             SELECT id, class_name, student_id, weekday, period_start, period_end, course_name, classroom, teacher
             FROM class_schedule
             WHERE class_name = %s OR student_id = %s
             ORDER BY weekday, period_start
-        """, (class_name, student_id)))
+        """, (class_name, student_id))))
 
     def list_announcements(self, class_name, student_id):
         rows = self._query("""
