@@ -8644,19 +8644,19 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 4684
+          "line": 4707
         },
         {
           "file": "static/index.html",
-          "line": 4712
+          "line": 4735
         },
         {
           "file": "static/index.html",
-          "line": 4886
+          "line": 4909
         },
         {
           "file": "static/index.html",
-          "line": 4982
+          "line": 5005
         }
       ]
     },
@@ -11654,15 +11654,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 4931
+          "line": 4954
         },
         {
           "file": "static/index.html",
-          "line": 4955
+          "line": 4978
         },
         {
           "file": "static/index.html",
-          "line": 4960
+          "line": 4983
         }
       ]
     },
@@ -15801,11 +15801,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 4566
+          "line": 4589
         },
         {
           "file": "static/index.html",
-          "line": 4606
+          "line": 4629
         },
         {
           "file": "static/staff-admin.html",
@@ -17472,7 +17472,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 5078
+          "line": 5101
         },
         {
           "file": "static/staff-admin.html",
@@ -25011,15 +25011,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 5033
+          "line": 5056
         },
         {
           "file": "static/index.html",
-          "line": 5042
+          "line": 5065
         },
         {
           "file": "static/index.html",
-          "line": 5057
+          "line": 5080
         },
         {
           "file": "static/js/campus-shell.js",
@@ -42598,133 +42598,133 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "im_projects/__init__.py",
-          "line": 451,
+          "line": 466,
           "function": "my_project",
           "tables": [],
           "files": [
             {
               "file": "im_projects/__init__.py",
-              "line": 451,
+              "line": 466,
               "function": "my_project"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 244,
+              "line": 259,
               "function": "public_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 157,
+              "line": 172,
               "function": "stage_due"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 153,
+              "line": 168,
               "function": "_semester_start"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 239,
+              "line": 254,
               "function": "_file_public"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 205,
+              "line": 220,
               "function": "_current_stage"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 135,
+              "line": 150,
               "function": "advisors"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 131,
+              "line": 146,
               "function": "_is_im"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 101,
+              "line": 116,
               "function": "_error"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 117,
+              "line": 132,
               "function": "_role"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 105,
+              "line": 120,
               "function": "_ok"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 200,
+              "line": 215,
               "function": "team_for_student"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 184,
+              "line": 199,
               "function": "_member_ids"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 163,
+              "line": 178,
               "function": "_teams"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 88,
+              "line": 103,
               "function": "_store"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 352,
+              "line": 367,
               "function": "ensure_demo"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 97,
+              "line": 112,
               "function": "_ts"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 93,
+              "line": 108,
               "function": "_now"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 337,
+              "line": 352,
               "function": "_demo_files"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 227,
+              "line": 242,
               "function": "_thread_info"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 212,
+              "line": 227,
               "function": "_advisor_target"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 167,
+              "line": 182,
               "function": "get_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 180,
+              "line": 195,
               "function": "_new_stages"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 112,
+              "line": 127,
               "function": "_demo_on"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 126,
+              "line": 141,
               "function": "_student"
             }
           ],
@@ -42736,143 +42736,143 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "im_projects/__init__.py",
-          "line": 464,
+          "line": 479,
           "function": "create_team",
           "tables": [],
           "files": [
             {
               "file": "im_projects/__init__.py",
-              "line": 464,
+              "line": 479,
               "function": "create_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 212,
+              "line": 227,
               "function": "_advisor_target"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 184,
+              "line": 199,
               "function": "_member_ids"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 135,
+              "line": 150,
               "function": "advisors"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 180,
+              "line": 195,
               "function": "_new_stages"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 97,
+              "line": 112,
               "function": "_ts"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 93,
+              "line": 108,
               "function": "_now"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 101,
+              "line": 116,
               "function": "_error"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 131,
+              "line": 146,
               "function": "_is_im"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 244,
+              "line": 259,
               "function": "public_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 157,
+              "line": 172,
               "function": "stage_due"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 153,
+              "line": 168,
               "function": "_semester_start"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 239,
+              "line": 254,
               "function": "_file_public"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 205,
+              "line": 220,
               "function": "_current_stage"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 222,
+              "line": 237,
               "function": "_members_targets"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 117,
+              "line": 132,
               "function": "_role"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 105,
+              "line": 120,
               "function": "_ok"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 217,
+              "line": 232,
               "function": "_push"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 88,
+              "line": 103,
               "function": "_store"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 352,
+              "line": 367,
               "function": "ensure_demo"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 337,
+              "line": 352,
               "function": "_demo_files"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 227,
+              "line": 242,
               "function": "_thread_info"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 167,
+              "line": 182,
               "function": "get_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 163,
+              "line": 178,
               "function": "_teams"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 112,
+              "line": 127,
               "function": "_demo_on"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 141,
+              "line": 156,
               "function": "_text"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 126,
+              "line": 141,
               "function": "_student"
             }
           ],
@@ -42884,133 +42884,133 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "im_projects/__init__.py",
-          "line": 520,
+          "line": 535,
           "function": "change_advisor",
           "tables": [],
           "files": [
             {
               "file": "im_projects/__init__.py",
-              "line": 520,
+              "line": 535,
               "function": "change_advisor"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 212,
+              "line": 227,
               "function": "_advisor_target"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 135,
+              "line": 150,
               "function": "advisors"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 88,
+              "line": 103,
               "function": "_store"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 244,
+              "line": 259,
               "function": "public_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 157,
+              "line": 172,
               "function": "stage_due"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 153,
+              "line": 168,
               "function": "_semester_start"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 239,
+              "line": 254,
               "function": "_file_public"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 205,
+              "line": 220,
               "function": "_current_stage"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 176,
+              "line": 191,
               "function": "_save"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 101,
+              "line": 116,
               "function": "_error"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 188,
+              "line": 203,
               "function": "_is_member"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 184,
+              "line": 199,
               "function": "_member_ids"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 117,
+              "line": 132,
               "function": "_role"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 105,
+              "line": 120,
               "function": "_ok"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 217,
+              "line": 232,
               "function": "_push"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 167,
+              "line": 182,
               "function": "get_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 163,
+              "line": 178,
               "function": "_teams"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 352,
+              "line": 367,
               "function": "ensure_demo"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 97,
+              "line": 112,
               "function": "_ts"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 93,
+              "line": 108,
               "function": "_now"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 337,
+              "line": 352,
               "function": "_demo_files"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 227,
+              "line": 242,
               "function": "_thread_info"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 180,
+              "line": 195,
               "function": "_new_stages"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 112,
+              "line": 127,
               "function": "_demo_on"
             }
           ],
@@ -43022,143 +43022,143 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "im_projects/__init__.py",
-          "line": 541,
+          "line": 556,
           "function": "advisor_decision",
           "tables": [],
           "files": [
             {
               "file": "im_projects/__init__.py",
-              "line": 541,
+              "line": 556,
               "function": "advisor_decision"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 244,
+              "line": 259,
               "function": "public_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 157,
+              "line": 172,
               "function": "stage_due"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 153,
+              "line": 168,
               "function": "_semester_start"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 239,
+              "line": 254,
               "function": "_file_public"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 205,
+              "line": 220,
               "function": "_current_stage"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 222,
+              "line": 237,
               "function": "_members_targets"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 184,
+              "line": 199,
               "function": "_member_ids"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 88,
+              "line": 103,
               "function": "_store"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 105,
+              "line": 120,
               "function": "_ok"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 217,
+              "line": 232,
               "function": "_push"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 176,
+              "line": 191,
               "function": "_save"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 101,
+              "line": 116,
               "function": "_error"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 192,
+              "line": 207,
               "function": "_is_advisor"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 121,
+              "line": 136,
               "function": "_me_name"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 117,
+              "line": 132,
               "function": "_role"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 167,
+              "line": 182,
               "function": "get_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 163,
+              "line": 178,
               "function": "_teams"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 352,
+              "line": 367,
               "function": "ensure_demo"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 97,
+              "line": 112,
               "function": "_ts"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 93,
+              "line": 108,
               "function": "_now"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 337,
+              "line": 352,
               "function": "_demo_files"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 227,
+              "line": 242,
               "function": "_thread_info"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 212,
+              "line": 227,
               "function": "_advisor_target"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 180,
+              "line": 195,
               "function": "_new_stages"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 112,
+              "line": 127,
               "function": "_demo_on"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 135,
+              "line": 150,
               "function": "advisors"
             }
           ],
@@ -43170,153 +43170,153 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "im_projects/__init__.py",
-          "line": 574,
+          "line": 589,
           "function": "submit_stage",
           "tables": [],
           "files": [
             {
               "file": "im_projects/__init__.py",
-              "line": 574,
+              "line": 589,
               "function": "submit_stage"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 212,
+              "line": 227,
               "function": "_advisor_target"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 266,
+              "line": 281,
               "function": "_upload_dir"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 97,
+              "line": 112,
               "function": "_ts"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 93,
+              "line": 108,
               "function": "_now"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 286,
+              "line": 301,
               "function": "_save_file"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 88,
+              "line": 103,
               "function": "_store"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 101,
+              "line": 116,
               "function": "_error"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 244,
+              "line": 259,
               "function": "public_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 157,
+              "line": 172,
               "function": "stage_due"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 153,
+              "line": 168,
               "function": "_semester_start"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 239,
+              "line": 254,
               "function": "_file_public"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 205,
+              "line": 220,
               "function": "_current_stage"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 176,
+              "line": 191,
               "function": "_save"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 271,
+              "line": 286,
               "function": "check_file"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 141,
+              "line": 156,
               "function": "_text"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 188,
+              "line": 203,
               "function": "_is_member"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 184,
+              "line": 199,
               "function": "_member_ids"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 117,
+              "line": 132,
               "function": "_role"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 105,
+              "line": 120,
               "function": "_ok"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 217,
+              "line": 232,
               "function": "_push"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 167,
+              "line": 182,
               "function": "get_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 163,
+              "line": 178,
               "function": "_teams"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 352,
+              "line": 367,
               "function": "ensure_demo"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 337,
+              "line": 352,
               "function": "_demo_files"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 227,
+              "line": 242,
               "function": "_thread_info"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 180,
+              "line": 195,
               "function": "_new_stages"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 112,
+              "line": 127,
               "function": "_demo_on"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 135,
+              "line": 150,
               "function": "advisors"
             }
           ],
@@ -43328,143 +43328,143 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "im_projects/__init__.py",
-          "line": 624,
+          "line": 639,
           "function": "review_stage",
           "tables": [],
           "files": [
             {
               "file": "im_projects/__init__.py",
-              "line": 624,
+              "line": 639,
               "function": "review_stage"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 97,
+              "line": 112,
               "function": "_ts"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 93,
+              "line": 108,
               "function": "_now"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 244,
+              "line": 259,
               "function": "public_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 157,
+              "line": 172,
               "function": "stage_due"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 153,
+              "line": 168,
               "function": "_semester_start"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 239,
+              "line": 254,
               "function": "_file_public"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 205,
+              "line": 220,
               "function": "_current_stage"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 222,
+              "line": 237,
               "function": "_members_targets"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 184,
+              "line": 199,
               "function": "_member_ids"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 88,
+              "line": 103,
               "function": "_store"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 105,
+              "line": 120,
               "function": "_ok"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 217,
+              "line": 232,
               "function": "_push"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 176,
+              "line": 191,
               "function": "_save"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 101,
+              "line": 116,
               "function": "_error"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 192,
+              "line": 207,
               "function": "_is_advisor"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 121,
+              "line": 136,
               "function": "_me_name"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 117,
+              "line": 132,
               "function": "_role"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 227,
+              "line": 242,
               "function": "_thread_info"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 212,
+              "line": 227,
               "function": "_advisor_target"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 167,
+              "line": 182,
               "function": "get_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 163,
+              "line": 178,
               "function": "_teams"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 352,
+              "line": 367,
               "function": "ensure_demo"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 337,
+              "line": 352,
               "function": "_demo_files"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 180,
+              "line": 195,
               "function": "_new_stages"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 112,
+              "line": 127,
               "function": "_demo_on"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 135,
+              "line": 150,
               "function": "advisors"
             }
           ],
@@ -43476,128 +43476,128 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "im_projects/__init__.py",
-          "line": 674,
+          "line": 689,
           "function": "advising",
           "tables": [],
           "files": [
             {
               "file": "im_projects/__init__.py",
-              "line": 674,
+              "line": 689,
               "function": "advising"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 686,
+              "line": 701,
               "function": "_all_teams"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 163,
+              "line": 178,
               "function": "_teams"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 88,
+              "line": 103,
               "function": "_store"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 352,
+              "line": 367,
               "function": "ensure_demo"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 97,
+              "line": 112,
               "function": "_ts"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 93,
+              "line": 108,
               "function": "_now"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 337,
+              "line": 352,
               "function": "_demo_files"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 227,
+              "line": 242,
               "function": "_thread_info"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 184,
+              "line": 199,
               "function": "_member_ids"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 212,
+              "line": 227,
               "function": "_advisor_target"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 205,
+              "line": 220,
               "function": "_current_stage"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 167,
+              "line": 182,
               "function": "get_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 180,
+              "line": 195,
               "function": "_new_stages"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 112,
+              "line": 127,
               "function": "_demo_on"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 135,
+              "line": 150,
               "function": "advisors"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 244,
+              "line": 259,
               "function": "public_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 157,
+              "line": 172,
               "function": "stage_due"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 153,
+              "line": 168,
               "function": "_semester_start"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 239,
+              "line": 254,
               "function": "_file_public"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 105,
+              "line": 120,
               "function": "_ok"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 117,
+              "line": 132,
               "function": "_role"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 121,
+              "line": 136,
               "function": "_me_name"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 101,
+              "line": 116,
               "function": "_error"
             }
           ],
@@ -43609,138 +43609,138 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "im_projects/__init__.py",
-          "line": 692,
+          "line": 707,
           "function": "download_file",
           "tables": [],
           "files": [
             {
               "file": "im_projects/__init__.py",
-              "line": 692,
+              "line": 707,
               "function": "download_file"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 101,
+              "line": 116,
               "function": "_error"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 266,
+              "line": 281,
               "function": "_upload_dir"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 347,
+              "line": 362,
               "function": "_demo_bytes"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 329,
+              "line": 344,
               "function": "_demo_zip"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 317,
+              "line": 332,
               "function": "_demo_pdf"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 196,
+              "line": 211,
               "function": "_can_view"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 117,
+              "line": 132,
               "function": "_role"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 192,
+              "line": 207,
               "function": "_is_advisor"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 121,
+              "line": 136,
               "function": "_me_name"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 188,
+              "line": 203,
               "function": "_is_member"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 184,
+              "line": 199,
               "function": "_member_ids"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 296,
+              "line": 311,
               "function": "_find_file"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 163,
+              "line": 178,
               "function": "_teams"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 88,
+              "line": 103,
               "function": "_store"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 352,
+              "line": 367,
               "function": "ensure_demo"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 97,
+              "line": 112,
               "function": "_ts"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 93,
+              "line": 108,
               "function": "_now"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 337,
+              "line": 352,
               "function": "_demo_files"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 227,
+              "line": 242,
               "function": "_thread_info"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 212,
+              "line": 227,
               "function": "_advisor_target"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 205,
+              "line": 220,
               "function": "_current_stage"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 167,
+              "line": 182,
               "function": "get_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 180,
+              "line": 195,
               "function": "_new_stages"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 112,
+              "line": 127,
               "function": "_demo_on"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 135,
+              "line": 150,
               "function": "advisors"
             }
           ],
@@ -43752,113 +43752,113 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "im_projects/__init__.py",
-          "line": 715,
+          "line": 730,
           "function": "project_results",
           "tables": [],
           "files": [
             {
               "file": "im_projects/__init__.py",
-              "line": 715,
+              "line": 730,
               "function": "project_results"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 117,
+              "line": 132,
               "function": "_role"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 435,
+              "line": 450,
               "function": "results"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 157,
+              "line": 172,
               "function": "stage_due"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 153,
+              "line": 168,
               "function": "_semester_start"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 163,
+              "line": 178,
               "function": "_teams"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 88,
+              "line": 103,
               "function": "_store"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 101,
+              "line": 116,
               "function": "_error"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 105,
+              "line": 120,
               "function": "_ok"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 352,
+              "line": 367,
               "function": "ensure_demo"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 97,
+              "line": 112,
               "function": "_ts"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 93,
+              "line": 108,
               "function": "_now"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 337,
+              "line": 352,
               "function": "_demo_files"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 227,
+              "line": 242,
               "function": "_thread_info"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 184,
+              "line": 199,
               "function": "_member_ids"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 212,
+              "line": 227,
               "function": "_advisor_target"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 205,
+              "line": 220,
               "function": "_current_stage"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 167,
+              "line": 182,
               "function": "get_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 180,
+              "line": 195,
               "function": "_new_stages"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 112,
+              "line": 127,
               "function": "_demo_on"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 135,
+              "line": 150,
               "function": "advisors"
             }
           ],
@@ -43870,113 +43870,113 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "im_projects/__init__.py",
-          "line": 726,
+          "line": 741,
           "function": "announce_results",
           "tables": [],
           "files": [
             {
               "file": "im_projects/__init__.py",
-              "line": 726,
+              "line": 741,
               "function": "announce_results"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 97,
+              "line": 112,
               "function": "_ts"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 93,
+              "line": 108,
               "function": "_now"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 435,
+              "line": 450,
               "function": "results"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 157,
+              "line": 172,
               "function": "stage_due"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 153,
+              "line": 168,
               "function": "_semester_start"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 163,
+              "line": 178,
               "function": "_teams"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 88,
+              "line": 103,
               "function": "_store"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 184,
+              "line": 199,
               "function": "_member_ids"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 101,
+              "line": 116,
               "function": "_error"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 117,
+              "line": 132,
               "function": "_role"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 105,
+              "line": 120,
               "function": "_ok"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 352,
+              "line": 367,
               "function": "ensure_demo"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 337,
+              "line": 352,
               "function": "_demo_files"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 227,
+              "line": 242,
               "function": "_thread_info"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 212,
+              "line": 227,
               "function": "_advisor_target"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 205,
+              "line": 220,
               "function": "_current_stage"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 167,
+              "line": 182,
               "function": "get_team"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 180,
+              "line": 195,
               "function": "_new_stages"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 112,
+              "line": 127,
               "function": "_demo_on"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 135,
+              "line": 150,
               "function": "advisors"
             }
           ],
@@ -43988,54 +43988,69 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "im_projects/__init__.py",
-          "line": 778,
+          "line": 793,
           "function": "internship_mine",
           "tables": [],
           "files": [
             {
               "file": "im_projects/__init__.py",
-              "line": 778,
+              "line": 793,
               "function": "internship_mine"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 126,
-              "function": "_student"
+              "line": 922,
+              "function": "_sites"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 117,
-              "function": "_role"
-            },
-            {
-              "file": "im_projects/__init__.py",
-              "line": 131,
-              "function": "_is_im"
-            },
-            {
-              "file": "im_projects/__init__.py",
-              "line": 101,
-              "function": "_error"
-            },
-            {
-              "file": "im_projects/__init__.py",
-              "line": 105,
-              "function": "_ok"
-            },
-            {
-              "file": "im_projects/__init__.py",
-              "line": 769,
-              "function": "_site_counts"
-            },
-            {
-              "file": "im_projects/__init__.py",
-              "line": 751,
+              "line": 766,
               "function": "_intern"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 88,
+              "line": 103,
               "function": "_store"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 141,
+              "function": "_student"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 132,
+              "function": "_role"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 936,
+              "function": "_flow_public"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 930,
+              "function": "_flow_status"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 146,
+              "function": "_is_im"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 116,
+              "function": "_error"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 120,
+              "function": "_ok"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 784,
+              "function": "_site_counts"
             }
           ],
           "storage": []
@@ -44046,58 +44061,68 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "im_projects/__init__.py",
-          "line": 796,
+          "line": 812,
           "function": "internship_choices",
           "tables": [],
           "files": [
             {
               "file": "im_projects/__init__.py",
-              "line": 796,
+              "line": 812,
               "function": "internship_choices"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 751,
+              "line": 930,
+              "function": "_flow_status"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 766,
               "function": "_intern"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 88,
+              "line": 103,
               "function": "_store"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 97,
+              "line": 922,
+              "function": "_sites"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 112,
               "function": "_ts"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 93,
+              "line": 108,
               "function": "_now"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 126,
-              "function": "_student"
-            },
-            {
-              "file": "im_projects/__init__.py",
-              "line": 117,
-              "function": "_role"
-            },
-            {
-              "file": "im_projects/__init__.py",
-              "line": 101,
+              "line": 116,
               "function": "_error"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 131,
+              "line": 141,
+              "function": "_student"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 132,
+              "function": "_role"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 146,
               "function": "_is_im"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 105,
+              "line": 120,
               "function": "_ok"
             }
           ],
@@ -44110,63 +44135,63 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "im_projects/__init__.py",
-          "line": 822,
+          "line": 843,
           "function": "internship_resume",
           "tables": [],
           "files": [
             {
               "file": "im_projects/__init__.py",
-              "line": 822,
+              "line": 843,
               "function": "internship_resume"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 101,
+              "line": 116,
               "function": "_error"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 88,
+              "line": 103,
               "function": "_store"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 97,
+              "line": 112,
               "function": "_ts"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 93,
+              "line": 108,
               "function": "_now"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 176,
+              "line": 191,
               "function": "_save"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 126,
+              "line": 141,
               "function": "_student"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 117,
+              "line": 132,
               "function": "_role"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 105,
+              "line": 120,
               "function": "_ok"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 131,
+              "line": 146,
               "function": "_is_im"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 751,
+              "line": 766,
               "function": "_intern"
             }
           ],
@@ -44178,48 +44203,651 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "im_projects/__init__.py",
-          "line": 863,
+          "line": 884,
           "function": "internship_overview",
           "tables": [],
           "files": [
             {
               "file": "im_projects/__init__.py",
-              "line": 863,
+              "line": 884,
               "function": "internship_overview"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 758,
-              "function": "_can_view_internship"
+              "line": 922,
+              "function": "_sites"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 117,
-              "function": "_role"
-            },
-            {
-              "file": "im_projects/__init__.py",
-              "line": 101,
-              "function": "_error"
-            },
-            {
-              "file": "im_projects/__init__.py",
-              "line": 105,
-              "function": "_ok"
-            },
-            {
-              "file": "im_projects/__init__.py",
-              "line": 769,
-              "function": "_site_counts"
-            },
-            {
-              "file": "im_projects/__init__.py",
-              "line": 751,
+              "line": 766,
               "function": "_intern"
             },
             {
               "file": "im_projects/__init__.py",
-              "line": 88,
+              "line": 103,
+              "function": "_store"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 773,
+              "function": "_can_view_internship"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 132,
+              "function": "_role"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 116,
+              "function": "_error"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 120,
+              "function": "_ok"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 784,
+              "function": "_site_counts"
+            }
+          ],
+          "storage": []
+        },
+        {
+          "url": "/api/internship/sites",
+          "methods": [
+            "GET"
+          ],
+          "file": "im_projects/__init__.py",
+          "line": 1006,
+          "function": "internship_sites",
+          "tables": [],
+          "files": [
+            {
+              "file": "im_projects/__init__.py",
+              "line": 1006,
+              "function": "internship_sites"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 922,
+              "function": "_sites"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 766,
+              "function": "_intern"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 103,
+              "function": "_store"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 942,
+              "function": "_is_im_staff"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 132,
+              "function": "_role"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 116,
+              "function": "_error"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 120,
+              "function": "_ok"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 784,
+              "function": "_site_counts"
+            }
+          ],
+          "storage": []
+        },
+        {
+          "url": "/api/internship/sites",
+          "methods": [
+            "POST"
+          ],
+          "file": "im_projects/__init__.py",
+          "line": 1017,
+          "function": "internship_site_create",
+          "tables": [],
+          "files": [
+            {
+              "file": "im_projects/__init__.py",
+              "line": 1017,
+              "function": "internship_site_create"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 116,
+              "function": "_error"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 922,
+              "function": "_sites"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 766,
+              "function": "_intern"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 103,
+              "function": "_store"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 942,
+              "function": "_is_im_staff"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 132,
+              "function": "_role"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 120,
+              "function": "_ok"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 969,
+              "function": "_site_input"
+            }
+          ],
+          "storage": []
+        },
+        {
+          "url": "/api/internship/sites/<site_id>",
+          "methods": [
+            "PUT",
+            "DELETE"
+          ],
+          "file": "im_projects/__init__.py",
+          "line": 1038,
+          "function": "internship_site_edit",
+          "tables": [],
+          "files": [
+            {
+              "file": "im_projects/__init__.py",
+              "line": 1038,
+              "function": "internship_site_edit"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 116,
+              "function": "_error"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 120,
+              "function": "_ok"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 1001,
+              "function": "_choosers"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 766,
+              "function": "_intern"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 103,
+              "function": "_store"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 969,
+              "function": "_site_input"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 922,
+              "function": "_sites"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 942,
+              "function": "_is_im_staff"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 132,
+              "function": "_role"
+            }
+          ],
+          "storage": []
+        },
+        {
+          "url": "/api/internship/submit",
+          "methods": [
+            "POST"
+          ],
+          "file": "im_projects/__init__.py",
+          "line": 1067,
+          "function": "internship_submit",
+          "tables": [],
+          "files": [
+            {
+              "file": "im_projects/__init__.py",
+              "line": 1067,
+              "function": "internship_submit"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 766,
+              "function": "_intern"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 103,
+              "function": "_store"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 112,
+              "function": "_ts"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 108,
+              "function": "_now"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 922,
+              "function": "_sites"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 116,
+              "function": "_error"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 936,
+              "function": "_flow_public"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 930,
+              "function": "_flow_status"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 959,
+              "function": "_log"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 146,
+              "function": "_is_im"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 132,
+              "function": "_role"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 120,
+              "function": "_ok"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 964,
+              "function": "_intern_push"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 141,
+              "function": "_student"
+            }
+          ],
+          "storage": []
+        },
+        {
+          "url": "/api/internship/withdraw",
+          "methods": [
+            "POST"
+          ],
+          "file": "im_projects/__init__.py",
+          "line": 1097,
+          "function": "internship_withdraw",
+          "tables": [],
+          "files": [
+            {
+              "file": "im_projects/__init__.py",
+              "line": 1097,
+              "function": "internship_withdraw"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 766,
+              "function": "_intern"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 103,
+              "function": "_store"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 116,
+              "function": "_error"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 930,
+              "function": "_flow_status"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 936,
+              "function": "_flow_public"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 959,
+              "function": "_log"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 112,
+              "function": "_ts"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 108,
+              "function": "_now"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 132,
+              "function": "_role"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 120,
+              "function": "_ok"
+            }
+          ],
+          "storage": []
+        },
+        {
+          "url": "/api/internship/advisees",
+          "methods": [
+            "GET"
+          ],
+          "file": "im_projects/__init__.py",
+          "line": 1115,
+          "function": "internship_advisees",
+          "tables": [],
+          "files": [
+            {
+              "file": "im_projects/__init__.py",
+              "line": 1115,
+              "function": "internship_advisees"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 936,
+              "function": "_flow_public"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 930,
+              "function": "_flow_status"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 922,
+              "function": "_sites"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 766,
+              "function": "_intern"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 103,
+              "function": "_store"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 132,
+              "function": "_role"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 116,
+              "function": "_error"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 120,
+              "function": "_ok"
+            }
+          ],
+          "storage": []
+        },
+        {
+          "url": "/api/internship/review/<student_id>",
+          "methods": [
+            "POST"
+          ],
+          "file": "im_projects/__init__.py",
+          "line": 1142,
+          "function": "internship_review",
+          "tables": [],
+          "files": [
+            {
+              "file": "im_projects/__init__.py",
+              "line": 1142,
+              "function": "internship_review"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 136,
+              "function": "_me_name"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 766,
+              "function": "_intern"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 103,
+              "function": "_store"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 112,
+              "function": "_ts"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 108,
+              "function": "_now"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 936,
+              "function": "_flow_public"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 930,
+              "function": "_flow_status"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 116,
+              "function": "_error"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 120,
+              "function": "_ok"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 964,
+              "function": "_intern_push"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 959,
+              "function": "_log"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 955,
+              "function": "_is_homeroom_of"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 132,
+              "function": "_role"
+            }
+          ],
+          "storage": []
+        },
+        {
+          "url": "/api/internship/summary",
+          "methods": [
+            "GET"
+          ],
+          "file": "im_projects/__init__.py",
+          "line": 1204,
+          "function": "internship_summary",
+          "tables": [],
+          "files": [
+            {
+              "file": "im_projects/__init__.py",
+              "line": 1204,
+              "function": "internship_summary"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 766,
+              "function": "_intern"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 103,
+              "function": "_store"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 930,
+              "function": "_flow_status"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 116,
+              "function": "_error"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 942,
+              "function": "_is_im_staff"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 132,
+              "function": "_role"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 120,
+              "function": "_ok"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 1186,
+              "function": "_summary_rows"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 922,
+              "function": "_sites"
+            }
+          ],
+          "storage": []
+        },
+        {
+          "url": "/api/internship/summary.csv",
+          "methods": [
+            "GET"
+          ],
+          "file": "im_projects/__init__.py",
+          "line": 1220,
+          "function": "internship_summary_csv",
+          "tables": [],
+          "files": [
+            {
+              "file": "im_projects/__init__.py",
+              "line": 1220,
+              "function": "internship_summary_csv"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 116,
+              "function": "_error"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 942,
+              "function": "_is_im_staff"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 132,
+              "function": "_role"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 1186,
+              "function": "_summary_rows"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 930,
+              "function": "_flow_status"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 922,
+              "function": "_sites"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 766,
+              "function": "_intern"
+            },
+            {
+              "file": "im_projects/__init__.py",
+              "line": 103,
               "function": "_store"
             }
           ],
@@ -45966,7 +46594,7 @@ window.FEATURE_GUIDE = {
       "frontend": []
     }
   ],
-  "routeCount": 393,
+  "routeCount": 402,
   "schemaCount": 66,
   "schema": {
     "academic_calendar": [

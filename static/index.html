@@ -4386,10 +4386,33 @@
             }
         }
 
+        // 12/17 老師意見：專題、實習分成兩套清單 (依 online.group)；其他處室的項目放最後
+        const CHECKLIST_GROUPS = [
+            ['實習', '實習', '志願序、實習履歷、成果封面及側標…'],
+            ['專題', '專題', '指導申請單、初審申請單…'],
+            ['', '其他申辦', ''],
+        ];
         function renderChecklists(list) {
             const container = document.getElementById('checklistItemsList');
             container.innerHTML = '';
-            list.forEach(item => {
+            const groupOf = item => (item.online && ['實習', '專題'].includes(item.online.group)) ? item.online.group : '';
+            const multi = new Set(list.map(groupOf)).size > 1;
+            const ordered = [];
+            CHECKLIST_GROUPS.forEach(([key, name, hint]) => {
+                const rows = list.filter(item => groupOf(item) === key);
+                if (!rows.length) return;
+                if (multi || key) ordered.push({ header: name, hint, count: rows.length, key });
+                rows.forEach(r => ordered.push(r));
+            });
+            ordered.forEach(item => {
+                if (item.header) {
+                    const h = document.createElement('div');
+                    h.className = 'cl-group-head flex flex-wrap items-baseline gap-x-2 pt-2 first:pt-0 border-b-2 border-ukn-700 pb-1';
+                    h.dataset.group = item.key || '其他';
+                    h.innerHTML = `<h3 class="text-base font-bold text-ukn-900">${escapeHtml(item.header)}</h3><span class="text-xs text-slate-500">${item.count} 項${item.hint ? `・${escapeHtml(item.hint)}` : ''}</span>`;
+                    container.appendChild(h);
+                    return;
+                }
                 const div = document.createElement('div');
                 // 「申請方式：…」「來源：…」不是要準備的文件，拆出來另外顯示
                 const info = splitApplyInfo(item.required_docs);
@@ -5162,7 +5185,7 @@
     <script src="/js/secure-docs.js?v=20261214-3"></script>
     <script src="/js/interaction.js?v=20261214-m"></script>
     <script src="/js/insights.js?v=20261214-p"></script>
-    <script src="/js/projects.js?v=20261214-p"></script>
+    <script src="/js/projects.js?v=20261217-intern"></script>
     <script src="/js/campus-life.js?v=20261217-hl4"></script>
     <script src="/js/im-forms-hub.js?v=20261217-a"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>

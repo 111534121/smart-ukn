@@ -5670,6 +5670,7 @@ def _teacher_username(name):
 im_projects.init_app(app, SimpleNamespace(
     load_student=_load_student_info,
     teacher_username=_teacher_username,
+    class_student_ids=_get_class_student_ids,  # 實習志願：班導看自己導師班
     upload_dir=os.getenv("PROJECT_UPLOAD_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "project_uploads")),
 ))
 

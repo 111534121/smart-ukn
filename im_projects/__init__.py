@@ -48,16 +48,31 @@ DEPT_WORDS = ("資管", "資訊管理")
 
 # 實習單位 (全部虛構，名稱後面都標「虛構」)
 INTERNSHIP_SITES = [
-    {"id": "S01", "name": "晨曦資訊股份有限公司（虛構）", "city": "臺北市內湖區", "role": "網站前端開發實習生", "slots": 2},
-    {"id": "S02", "name": "藍海雲端科技（虛構）", "city": "臺北市南港區", "role": "雲端維運助理", "slots": 2},
-    {"id": "S03", "name": "青松數位行銷（虛構）", "city": "新北市汐止區", "role": "社群數據分析助理", "slots": 3},
-    {"id": "S04", "name": "橡果軟體工作室（虛構）", "city": "臺北市松山區", "role": "App 測試工程助理", "slots": 2},
-    {"id": "S05", "name": "北辰醫療資訊（虛構）", "city": "臺北市北投區", "role": "醫療系統資料整理", "slots": 1},
-    {"id": "S06", "name": "星河電商平台（虛構）", "city": "臺北市信義區", "role": "電商後台管理實習生", "slots": 3},
-    {"id": "S07", "name": "康寧大學資訊暨圖書中心（校內）", "city": "臺北市內湖區", "role": "校園網路與電腦教室維護", "slots": 2},
-    {"id": "S08", "name": "微光教育科技（虛構）", "city": "線上／臺北市大安區", "role": "教學平台內容維護", "slots": 2},
+    {"id": "S01", "name": "晨曦資訊股份有限公司（虛構）", "city": "臺北市內湖區", "role": "網站前端開發實習生", "slots": 2,
+     "address": "臺北市內湖區瑞光路（虛構地址）", "period": "116/07/01–116/12/31", "hours": "週一至週五 09:00–18:00",
+     "requirements": "修過網頁設計、會 HTML／CSS／JavaScript", "contact": "人資部 實習窗口", "description": "協助公司官網與電商頁面切版、測試"},
+    {"id": "S02", "name": "藍海雲端科技（虛構）", "city": "臺北市南港區", "role": "雲端維運助理", "slots": 2,
+     "address": "臺北市南港區經貿路（虛構地址）", "period": "116/07/01–116/12/31", "hours": "週一至週五 09:00–18:00",
+     "requirements": "修過計算機網路、對 Linux 有興趣", "contact": "維運部 實習窗口", "description": "協助主機監控、備份檢查與工單紀錄"},
+    {"id": "S03", "name": "青松數位行銷（虛構）", "city": "新北市汐止區", "role": "社群數據分析助理", "slots": 3,
+     "address": "新北市汐止區新台五路（虛構地址）", "period": "116/07/01–116/12/31", "hours": "週一至週五 09:30–18:30",
+     "requirements": "會 Excel 樞紐分析，修過行銷管理尤佳", "contact": "數據組 實習窗口", "description": "整理社群成效報表、協助廣告投放分析"},
+    {"id": "S04", "name": "橡果軟體工作室（虛構）", "city": "臺北市松山區", "role": "App 測試工程助理", "slots": 2,
+     "address": "臺北市松山區南京東路（虛構地址）", "period": "116/07/01–116/12/31", "hours": "週一至週五 10:00–19:00",
+     "requirements": "細心、會寫測試紀錄，修過軟體測試尤佳", "contact": "品保組 實習窗口", "description": "手機 App 功能測試、回報與追蹤問題"},
+    {"id": "S05", "name": "北辰醫療資訊（虛構）", "city": "臺北市北投區", "role": "醫療系統資料整理", "slots": 1,
+     "address": "臺北市北投區石牌路（虛構地址）", "period": "116/07/01–116/12/31", "hours": "週一至週五 08:30–17:30",
+     "requirements": "會資料庫查詢 (SQL)，注重個資保密", "contact": "資訊室 實習窗口", "description": "協助醫療系統資料清理與報表"},
+    {"id": "S06", "name": "星河電商平台（虛構）", "city": "臺北市信義區", "role": "電商後台管理實習生", "slots": 3,
+     "address": "臺北市信義區松仁路（虛構地址）", "period": "116/07/01–116/12/31", "hours": "週一至週五 09:00–18:00",
+     "requirements": "修過商務網站經營，會基本影像處理", "contact": "營運部 實習窗口", "description": "商品上架、訂單後台維護與客服資料整理"},
+    {"id": "S07", "name": "康寧大學資訊暨圖書中心（校內）", "city": "臺北市內湖區", "role": "校園網路與電腦教室維護", "slots": 2,
+     "address": "康寧大學臺北校區", "period": "116/07/01–116/12/31", "hours": "週一至週五 08:30–17:30",
+     "requirements": "修過硬體裝修或計算機網路", "contact": "資訊暨圖書中心", "description": "電腦教室維護、校園網路報修處理"},
+    {"id": "S08", "name": "微光教育科技（虛構）", "city": "線上／臺北市大安區", "role": "教學平台內容維護", "slots": 2,
+     "address": "臺北市大安區復興南路（虛構地址）", "period": "116/07/01–116/12/31", "hours": "週一至週五 09:00–18:00，可部分遠端",
+     "requirements": "會基本剪輯與網頁後台操作", "contact": "內容部 實習窗口", "description": "線上課程上架、教材排版與平台維護"},
 ]
-SITE_IDS = {s["id"] for s in INTERNSHIP_SITES}
 CHOICES_MAX = 5
 
 # 檔案內容檢查 (只改副檔名不算)
@@ -767,7 +782,7 @@ def _can_view_internship(student_id):
 
 
 def _site_counts():
-    counts = {s["id"]: 0 for s in INTERNSHIP_SITES}
+    counts = {s["id"]: 0 for s in _sites()}
     for c in _intern()["choices"].values():
         if c.get("choices"):
             counts[c["choices"][0]] = counts.get(c["choices"][0], 0) + 1
@@ -786,9 +801,10 @@ def internship_mine():
     resume = data["resumes"].get(sid)
     doc = secure_docs.get_doc(resume["doc"]) if resume else None
     counts = _site_counts()
-    return _ok({"eligible": _is_im(_student()), "sites": [{**s, "first_choice_count": counts.get(s["id"], 0)} for s in INTERNSHIP_SITES],
+    return _ok({"eligible": _is_im(_student()), "sites": [{**s, "first_choice_count": counts.get(s["id"], 0)} for s in _sites()],
                 "choices": (data["choices"].get(sid) or {}).get("choices", []),
                 "updated_at": (data["choices"].get(sid) or {}).get("updated_at", ""), "max": CHOICES_MAX,
+                **_flow_public(data["choices"].get(sid)),
                 "resume": {**secure_docs.summary(doc), "name": doc["name"], "at": resume["at"]} if doc else None})
 
 
@@ -809,13 +825,18 @@ def internship_choices():
         return _error(f"最多 {CHOICES_MAX} 個志願")
     if len(set(raw)) != len(raw):
         return _error("同一個單位不能重複填")
-    if any(x not in SITE_IDS for x in raw):
+    if any(x not in {x["id"] for x in _sites()} for x in raw):
         return _error("有不在清單裡的實習單位")
     s = _store()
     with s.lock:
-        _intern()["choices"][session["student_id"]] = {"choices": raw, "updated_at": _ts()}
+        rec = _intern()["choices"].get(session["student_id"]) or {}
+        if _flow_status(rec) in LOCKED_STATUS:
+            return _error(f"志願已經{_flow_status(rec)}，不能再改" + ("；要改請先「撤回」" if _flow_status(rec) == "待導師審核" else ""), 409)
+        rec.update({"choices": raw, "updated_at": _ts()})
+        rec.setdefault("status", "草稿")
+        _intern()["choices"][session["student_id"]] = rec
         s.save()
-    return _ok({"choices": raw}, f"已儲存 {len(raw)} 個志願")
+    return _ok({"choices": raw}, f"已儲存 {len(raw)} 個志願 (還沒送出，按「送出給導師」導師才看得到)")
 
 
 @bp.route("/api/internship/resume", methods=["POST", "DELETE"])
@@ -867,7 +888,7 @@ def internship_overview():
         return _error("只有老師和行政人員可以看", 403)
     import secure_docs
     data = _intern()
-    sites = {s["id"]: s for s in INTERNSHIP_SITES}
+    sites = {s["id"]: s for s in _sites()}
     rows = []
     for sid in sorted(set(data["choices"]) | set(data["resumes"])):
         stu = deps.load_student(sid) or {}
@@ -879,4 +900,342 @@ def internship_overview():
                      "choices": [sites[c]["name"] for c in (data["choices"].get(sid) or {}).get("choices", []) if c in sites],
                      "resume": {**secure_docs.summary(doc), "name": doc["name"]} if doc else None})
     counts = _site_counts()
-    return _ok({"students": rows, "sites": [{**s, "first_choice_count": counts.get(s["id"], 0)} for s in INTERNSHIP_SITES]})
+    return _ok({"students": rows, "sites": [{**s, "first_choice_count": counts.get(s["id"], 0)} for s in _sites()]})
+
+
+# =====================================================================
+# 12/17 老師意見：實習流程做完整
+#   實習單位基本資料 (科助維護) → 學生填志願「送出」→ 班導線上看、給意見 (同意／退回)
+#   → 班導同意後自動傳給科助彙整 (彙整表、下載 CSV)。實習媒合這次不做。
+# =====================================================================
+
+FLOW_STATUSES = ("草稿", "待導師審核", "導師退回", "已送科助")
+LOCKED_STATUS = ("待導師審核", "已送科助")
+SITE_FIELDS = {  # 欄位: (最短, 最長, 名稱)；slots 另外檢查
+    "name": (2, 60, "單位名稱"), "city": (2, 40, "地區"), "address": (0, 80, "地址"), "role": (2, 40, "實習職缺"),
+    "period": (0, 40, "實習期間"), "hours": (0, 40, "上班時間"), "requirements": (0, 200, "條件"),
+    "contact": (0, 60, "聯絡窗口"), "description": (0, 300, "工作內容"),
+}
+COMMENT_LIMIT = 500
+
+
+def _sites():
+    """實習單位 (科助可以新增、修改、刪除)；第一次用時從預設清單複製一份到 campus_store"""
+    data = _intern()
+    if "sites" not in data:
+        data["sites"] = [dict(x) for x in INTERNSHIP_SITES]
+    return data["sites"]
+
+
+def _flow_status(rec):
+    if not rec or not rec.get("choices"):
+        return None
+    return rec.get("status") or "草稿"
+
+
+def _flow_public(rec):
+    return {"status": _flow_status(rec), "submitted_at": (rec or {}).get("submitted_at", ""),
+            "advisor_comment": (rec or {}).get("advisor_comment", ""), "advisor_name": (rec or {}).get("advisor_name", ""),
+            "reviewed_at": (rec or {}).get("reviewed_at", ""), "history": (rec or {}).get("history", [])[-10:]}
+
+
+def _is_im_staff():
+    """科助 = 資管科的行政人員；管理員也可以"""
+    role = _role()
+    if role in ("管理員", "系統管理員"):
+        return True
+    if role not in ("行政人員", "教職員"):
+        return False
+    office = str(session.get("office") or "")
+    if office:  # 有寫處室的照處室 (教務處、學務處的行政人員不是科助)
+        return any(w in office for w in DEPT_WORDS)
+    return any(w in str(session.get("dept_name") or "") for w in DEPT_WORDS)
+
+
+def _is_homeroom_of(student):
+    return _role() == "老師" and bool(session.get("advised_class")) and session.get("advised_class") == (student or {}).get("class_name")
+
+
+def _log(rec, action, comment=""):
+    rec.setdefault("history", []).append({"action": action, "by": session.get("full_name", ""), "at": _ts(), "comment": comment})
+    del rec["history"][:-30]
+
+
+def _intern_push(targets, title, body, sid):
+    import interaction
+    interaction.push(targets, "internship", title, body, {"tab": "tab-projects"}, f"internship:{sid}")
+
+
+def _site_input(raw, partial=False):
+    if not isinstance(raw, dict):
+        return None, "資料格式不對"
+    out = {}
+    for key, (lo, hi, label) in SITE_FIELDS.items():
+        if key not in raw:
+            if partial:
+                continue
+            if lo:
+                return None, f"請填{label}"
+            out[key] = ""
+            continue
+        v = raw.get(key)
+        if not isinstance(v, str):
+            return None, f"{label}格式不對"
+        v = re.sub(r"\s+", " ", v).strip()
+        if len(v) < lo:
+            return None, f"請填{label}" if not v else f"{label}至少 {lo} 個字"
+        if len(v) > hi:
+            return None, f"{label}最多 {hi} 個字"
+        out[key] = v
+    if "slots" in raw or not partial:
+        try:
+            slots = int(raw.get("slots"))
+        except (TypeError, ValueError):
+            return None, "名額要是數字"
+        if not 1 <= slots <= 50:
+            return None, "名額要在 1–50 之間"
+        out["slots"] = slots
+    return out, None
+
+
+def _choosers(site_id):
+    return [sid for sid, rec in _intern()["choices"].items() if site_id in (rec.get("choices") or [])]
+
+
+@bp.route("/api/internship/sites", methods=["GET"])
+def internship_sites():
+    """實習單位基本資料：登入的資管科學生、老師、行政人員都看得到"""
+    if "username" not in session:
+        return _error("請先登入", 401)
+    if _role() not in ("學生",) + ANNOUNCE_ROLES:
+        return _error("沒有權限", 403)
+    counts = _site_counts()
+    return _ok({"sites": [{**x, "first_choice_count": counts.get(x["id"], 0)} for x in _sites()], "can_edit": _is_im_staff()})
+
+
+@bp.route("/api/internship/sites", methods=["POST"])
+def internship_site_create():
+    if "username" not in session:
+        return _error("請先登入", 401)
+    if not _is_im_staff():
+        return _error("只有資管科科助可以新增實習單位", 403)
+    data, err = _site_input(request.get_json(silent=True))
+    if err:
+        return _error(err)
+    s = _store()
+    with s.lock:
+        sites = _sites()
+        if any(x["name"] == data["name"] and x["role"] == data["role"] for x in sites):
+            return _error("已經有同一個單位、同一個職缺了", 409)
+        nums = [int(x["id"][1:]) for x in sites if re.fullmatch(r"S\d+", x["id"])]
+        site = {"id": f"S{(max(nums) + 1) if nums else 1:02d}", **data}
+        sites.append(site)
+        s.save()
+    return _ok(site, f"已新增實習單位：{site['name']}", 201)
+
+
+@bp.route("/api/internship/sites/<site_id>", methods=["PUT", "DELETE"])
+def internship_site_edit(site_id):
+    if "username" not in session:
+        return _error("請先登入", 401)
+    if not _is_im_staff():
+        return _error("只有資管科科助可以修改實習單位", 403)
+    s = _store()
+    with s.lock:
+        sites = _sites()
+        site = next((x for x in sites if x["id"] == site_id), None)
+        if not site:
+            return _error("找不到這個實習單位", 404)
+        if request.method == "DELETE":
+            who = _choosers(site_id)
+            if who:
+                return _error(f"已經有 {len(who)} 位學生把它填進志願，不能刪；可以改名額或內容", 409)
+            sites.remove(site)
+            s.save()
+            return _ok(None, f"已刪除實習單位：{site['name']}")
+        data, err = _site_input(request.get_json(silent=True), partial=True)
+        if err:
+            return _error(err)
+        if not data:
+            return _error("沒有要修改的欄位")
+        site.update(data)
+        s.save()
+    return _ok(site, f"已更新實習單位：{site['name']}")
+
+
+@bp.route("/api/internship/submit", methods=["POST"])
+def internship_submit():
+    """學生把志願送給班導 (草稿或被退回後才能送)"""
+    if "username" not in session:
+        return _error("請先登入", 401)
+    if _role() != "學生":
+        return _error("只有學生可以送出實習志願", 403)
+    stu = _student()
+    if not _is_im(stu):
+        return _error("這是資管科的實習志願，只有資管科學生可以送", 403)
+    sid = session["student_id"]
+    s = _store()
+    with s.lock:
+        rec = _intern()["choices"].get(sid)
+        status = _flow_status(rec)
+        if not status:
+            return _error("請先選志願並儲存")
+        if status in LOCKED_STATUS:
+            return _error(f"志願已經{status}，不用再送", 409)
+        valid = {x["id"] for x in _sites()}
+        if any(c not in valid for c in rec["choices"]):
+            return _error("有志願的實習單位已經被科助刪除，請重新選擇後儲存", 409)
+        rec.update({"status": "待導師審核", "submitted_at": _ts()})
+        _log(rec, "送出給導師")
+        s.save()
+    _intern_push([{"role": "老師", "class": stu.get("class_name", "")}], f"{stu.get('full_name', sid)} 送出實習志願",
+                 "請到「專題審查與實習」看志願並給意見", sid)
+    return _ok(_flow_public(rec), "已送出給導師，導師同意後會傳給科助彙整")
+
+
+@bp.route("/api/internship/withdraw", methods=["POST"])
+def internship_withdraw():
+    if "username" not in session:
+        return _error("請先登入", 401)
+    if _role() != "學生":
+        return _error("只有學生本人可以撤回", 403)
+    sid = session["student_id"]
+    s = _store()
+    with s.lock:
+        rec = _intern()["choices"].get(sid)
+        if _flow_status(rec) != "待導師審核":
+            return _error("只有「待導師審核」的志願可以撤回", 409)
+        rec["status"] = "草稿"
+        _log(rec, "撤回")
+        s.save()
+    return _ok(_flow_public(rec), "已撤回，可以修改志願後再送出")
+
+
+@bp.route("/api/internship/advisees", methods=["GET"])
+def internship_advisees():
+    """班導：自己導師班學生的實習志願 (只看得到自己班)"""
+    if "username" not in session:
+        return _error("請先登入", 401)
+    if _role() != "老師" or not session.get("advised_class"):
+        return _error("只有班導可以看導師班的實習志願", 403)
+    import secure_docs
+    cls = session["advised_class"]
+    data = _intern()
+    sites = {x["id"]: x for x in _sites()}
+    rows = []
+    for sid in deps.class_student_ids(cls) or []:
+        stu = deps.load_student(sid) or {}
+        rec = data["choices"].get(sid)
+        res = data["resumes"].get(sid)
+        doc = secure_docs.get_doc(res["doc"]) if res else None
+        rows.append({"student_id": sid, "name": stu.get("full_name", ""), **_flow_public(rec),
+                     "choices": [{"id": c, "name": sites[c]["name"], "role": sites[c]["role"]} if c in sites else {"id": c, "name": "（已刪除的單位）", "role": ""}
+                                 for c in (rec or {}).get("choices", [])],
+                     "resume": {**secure_docs.summary(doc), "name": doc["name"]} if doc else None})
+    order = {"待導師審核": 0, "導師退回": 1, "已送科助": 2, "草稿": 3, None: 4}
+    rows.sort(key=lambda r: (order.get(r["status"], 5), r["student_id"]))
+    return _ok({"class_name": cls, "students": rows,
+                "pending": sum(1 for r in rows if r["status"] == "待導師審核")})
+
+
+@bp.route("/api/internship/review/<student_id>", methods=["POST"])
+def internship_review(student_id):
+    """班導同意 (→ 傳給科助彙整) 或退回 (要寫意見)"""
+    if "username" not in session:
+        return _error("請先登入", 401)
+    if _role() != "老師":
+        return _error("只有班導可以審實習志願", 403)
+    stu = deps.load_student(str(student_id)) if re.fullmatch(r"[A-Za-z0-9]{3,20}", str(student_id)) else None
+    if not stu:
+        return _error("找不到這位學生", 404)
+    if not _is_homeroom_of(stu):
+        return _error("只能審自己導師班學生的志願", 403)
+    body = request.get_json(silent=True) or {}
+    decision = body.get("decision")
+    if decision not in ("approve", "return"):
+        return _error("請選同意或退回")
+    comment = body.get("comment") or ""
+    if not isinstance(comment, str):
+        return _error("意見格式不對")
+    comment = comment.strip()
+    if len(comment) > COMMENT_LIMIT:
+        return _error(f"意見最多 {COMMENT_LIMIT} 字")
+    if decision == "return" and not comment:
+        return _error("退回請寫意見，讓學生知道要改什麼")
+    sid = stu["student_id"]
+    s = _store()
+    with s.lock:
+        rec = _intern()["choices"].get(sid)
+        if _flow_status(rec) != "待導師審核":
+            return _error("這位學生的志願現在不是「待導師審核」", 409)
+        rec.update({"status": "已送科助" if decision == "approve" else "導師退回", "advisor_comment": comment,
+                    "advisor_name": _me_name() or session.get("full_name", ""), "reviewed_at": _ts()})
+        if decision == "approve":
+            rec["forwarded_at"] = rec["reviewed_at"]
+        _log(rec, "導師同意，傳給科助" if decision == "approve" else "導師退回", comment)
+        s.save()
+    import interaction
+    if decision == "approve":
+        _intern_push([interaction.student_target(sid)], "導師同意你的實習志願", comment or "已傳給科助彙整", sid)
+        _intern_push([{"role": "行政人員"}], f"{stu.get('full_name', sid)} 的實習志願已由導師同意", "請到「專題審查與實習」的實習志願彙整查看", sid)
+        return _ok(_flow_public(rec), "已同意，志願已傳給科助彙整")
+    _intern_push([interaction.student_target(sid)], "導師退回你的實習志願", comment, sid)
+    return _ok(_flow_public(rec), "已退回，學生會看到你的意見")
+
+
+def _summary_rows():
+    data = _intern()
+    sites = {x["id"]: x for x in _sites()}
+    rows = []
+    for sid, rec in data["choices"].items():
+        if _flow_status(rec) != "已送科助":
+            continue
+        stu = deps.load_student(sid) or {}
+        rows.append({"student_id": sid, "name": stu.get("full_name", ""), "class": stu.get("class_name", ""),
+                     "choices": [sites[c]["name"] if c in sites else "（已刪除的單位）" for c in rec.get("choices", [])],
+                     "choice_ids": list(rec.get("choices", [])),
+                     "advisor_name": rec.get("advisor_name", ""), "advisor_comment": rec.get("advisor_comment", ""),
+                     "forwarded_at": rec.get("forwarded_at", ""), "has_resume": sid in data["resumes"]})
+    rows.sort(key=lambda r: (r["class"], r["student_id"]))
+    return rows, sites
+
+
+@bp.route("/api/internship/summary", methods=["GET"])
+def internship_summary():
+    """科助彙整：導師已同意的志願；每個單位第 1–5 志願各幾人"""
+    if "username" not in session:
+        return _error("請先登入", 401)
+    if not _is_im_staff():
+        return _error("只有資管科科助可以看實習志願彙整", 403)
+    rows, sites = _summary_rows()
+    by_site = []
+    for x in sites.values():
+        ranks = [sum(1 for r in rows if len(r["choice_ids"]) > i and r["choice_ids"][i] == x["id"]) for i in range(CHOICES_MAX)]
+        by_site.append({"id": x["id"], "name": x["name"], "role": x["role"], "slots": x["slots"], "ranks": ranks})
+    waiting = sum(1 for rec in _intern()["choices"].values() if _flow_status(rec) == "待導師審核")
+    return _ok({"students": rows, "sites": by_site, "waiting_advisor": waiting})
+
+
+@bp.route("/api/internship/summary.csv", methods=["GET"])
+def internship_summary_csv():
+    if "username" not in session:
+        return _error("請先登入", 401)
+    if not _is_im_staff():
+        return _error("只有資管科科助可以下載實習志願彙整", 403)
+    import csv
+    import io as _io
+    from flask import Response
+    rows, _ = _summary_rows()
+    buf = _io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["班級", "學號", "姓名"] + [f"第{i + 1}志願" for i in range(CHOICES_MAX)] + ["導師", "導師意見", "傳給科助時間", "有履歷"])
+
+    def cell(v):  # 防 Excel 公式注入
+        v = str(v or "")
+        return "'" + v if v[:1] in ("=", "+", "-", "@") else v
+    for r in rows:
+        w.writerow([cell(r["class"]), cell(r["student_id"]), cell(r["name"])]
+                   + [cell(c) for c in (r["choices"] + [""] * CHOICES_MAX)[:CHOICES_MAX]]
+                   + [cell(r["advisor_name"]), cell(r["advisor_comment"]), cell(r["forwarded_at"]), "有" if r["has_resume"] else "沒有"])
+    return Response("\ufeff" + buf.getvalue(), mimetype="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": "attachment; filename*=UTF-8''internship_summary.csv"})

@@ -34,9 +34,14 @@
                 state = { mine: mine.data, intern: intern.data, results: results.data };
                 renderStudent();
             } else {
-                const [adv, results, intern] = await Promise.all([api('/api/projects/advising'), api('/api/projects/results'),
-                    api('/api/internship/overview').catch(() => ({ data: null }))]);
-                state = { adv: adv.data, results: results.data, intern: intern.data, filter: state.filter || 'todo' };
+                const isHomeroom = currentUser.role === '老師' && currentUser.advised_class;
+                const [adv, results, intern, advisees, summary, sites] = await Promise.all([api('/api/projects/advising'), api('/api/projects/results'),
+                    api('/api/internship/overview').catch(() => ({ data: null })),
+                    isHomeroom ? api('/api/internship/advisees').catch(() => ({ data: null })) : Promise.resolve({ data: null }),
+                    currentUser.role !== '老師' ? api('/api/internship/summary').catch(() => ({ data: null })) : Promise.resolve({ data: null }),
+                    api('/api/internship/sites').catch(() => ({ data: null }))]);
+                state = { adv: adv.data, results: results.data, intern: intern.data, advisees: advisees.data, summary: summary.data,
+                    sites: sites.data, filter: state.filter || 'todo' };
                 renderStaff();
             }
         } catch (e) {
@@ -140,29 +145,72 @@
         return box('各階段結果與完成率', `${anns}<ul class="grid grid-cols-1 md:grid-cols-3 gap-2">${rows}</ul>`);
     }
 
+    // 實習流程 (12/17)：草稿 → 待導師審核 → 導師同意 (已送科助) / 導師退回
+    const FLOW_TONE = {
+        '草稿': 'border-slate-300 bg-slate-50 text-slate-700',
+        '待導師審核': 'border-amber-300 bg-amber-50 text-amber-900',
+        '導師退回': 'border-rose-300 bg-rose-50 text-rose-800',
+        '已送科助': 'border-emerald-300 bg-emerald-50 text-emerald-800',
+    };
+    const flowBadge = st => st ? `<span class="inline-block text-xs border rounded px-1.5 py-0.5 whitespace-nowrap ${FLOW_TONE[st] || ''}">${esc(st)}</span>` : '<span class="text-xs text-slate-500">還沒填</span>';
+    const FLOW_STEPS = ['填志願', '送出給導師', '導師同意', '科助彙整'];
+    function flowStepper(st) {
+        const at = { null: 0, undefined: 0, '草稿': 1, '導師退回': 1, '待導師審核': 2, '已送科助': 4 }[st] ?? 0;
+        return `<ol class="grid grid-cols-4 gap-1 text-center" aria-label="實習志願進度">${FLOW_STEPS.map((n, i) => `<li class="rounded border px-1 py-1 min-w-0 text-[11px] sm:text-xs ${i < at ? 'border-emerald-300 bg-emerald-50 text-emerald-800 font-semibold' : i === at ? 'border-ukn-400 bg-ukn-50 text-ukn-900 font-bold' : 'border-slate-200 text-slate-500'}">
+            <span class="block truncate">${i + 1}. ${n}</span></li>`).join('')}</ol>`;
+    }
+    function siteDetail(s) {
+        const row = (k, v) => v ? `<div class="flex gap-2"><dt class="shrink-0 w-14 text-slate-500">${k}</dt><dd class="min-w-0 break-words">${esc(v)}</dd></div>` : '';
+        return `<details class="rounded border border-slate-200 p-2.5 text-sm min-w-0">
+            <summary class="cursor-pointer list-none min-w-0"><span class="font-semibold text-slate-900 break-words">${esc(s.name)}</span>
+                <span class="block text-xs text-slate-600 break-words">${esc(s.role)} · ${esc(s.city)} · 名額 ${Number(s.slots)} · ${Number(s.first_choice_count || 0)} 人填第一志願</span></summary>
+            <dl class="mt-2 space-y-1 text-xs text-slate-700">${row('工作內容', s.description)}${row('條件', s.requirements)}${row('期間', s.period)}${row('時間', s.hours)}${row('地址', s.address)}${row('窗口', s.contact)}</dl></details>`;
+    }
+
     function internshipBox(intern) {
-        const n = intern.max;
+        const n = intern.max, st = intern.status, locked = st === '待導師審核' || st === '已送科助';
         const pick = i => `<label class="flex items-center gap-2 text-sm min-w-0"><span class="shrink-0 w-14 font-semibold text-slate-700">第 ${i + 1} 志願</span>
-            <select name="choice" class="${inputCls}"><option value="">${i === 0 ? '請選擇' : '（不填）'}</option>${intern.sites.map(s => `<option value="${esc(s.id)}" ${intern.choices[i] === s.id ? 'selected' : ''}>${esc(s.name)}｜${esc(s.role)}</option>`).join('')}</select></label>`;
+            <select name="choice" ${locked ? 'disabled' : ''} class="${inputCls}"><option value="">${i === 0 ? '請選擇' : '（不填）'}</option>${intern.sites.map(s => `<option value="${esc(s.id)}" ${intern.choices[i] === s.id ? 'selected' : ''}>${esc(s.name)}｜${esc(s.role)}</option>`).join('')}</select></label>`;
         const resume = intern.resume
             ? `<div class="flex flex-wrap items-center gap-2 text-sm">${SecureDocs.fileChip({ ...intern.resume, name: intern.resume.name }, '履歷')}
                 <span class="text-xs text-slate-500">${esc(intern.resume.at)}</span>
                 <button type="button" onclick="Projects.deleteResume()" class="text-xs text-rose-700 hover:underline">刪除</button></div>`
             : '<p class="text-sm text-slate-500">還沒上傳履歷。</p>';
+        const comment = intern.advisor_comment ? `<div class="rounded border ${st === '導師退回' ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'} px-3 py-2 text-sm break-words">
+            <b>${esc(intern.advisor_name || '導師')} 的意見</b>（${esc(intern.reviewed_at)}）：${esc(intern.advisor_comment)}</div>` : '';
+        const actions = st === '草稿' || st === '導師退回'
+            ? `<button type="button" onclick="Projects.submitInternship()" class="${btn} w-full sm:w-auto">送出給導師</button>`
+            : st === '待導師審核' ? `<button type="button" onclick="Projects.withdrawInternship()" class="${btnGhost} w-full sm:w-auto">撤回（要改志願）</button>` : '';
+        const hint = { '草稿': '志願已存好，按「送出給導師」導師才看得到。', '導師退回': '導師退回了，照意見改好、儲存後再送出。',
+            '待導師審核': '已送出，等導師看；要改請先撤回。', '已送科助': '導師已同意，志願已傳給科助彙整。' }[st] || '先看下面的實習單位，選好志願後儲存。';
         return box('② 實習志願序與履歷', `
-            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2">${intern.sites.map(s => `<li class="rounded border border-slate-200 p-2.5 text-sm min-w-0">
-                <div class="font-semibold text-slate-900 break-words">${esc(s.name)}</div>
-                <div class="text-xs text-slate-600 break-words">${esc(s.role)} · ${esc(s.city)} · 名額 ${Number(s.slots)} · 目前 ${Number(s.first_choice_count)} 人填第一志願</div></li>`).join('')}</ul>
+            <div class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm text-slate-700">目前狀態：${flowBadge(st)}</span>
+                ${intern.submitted_at ? `<span class="text-xs text-slate-500">送出 ${esc(intern.submitted_at)}</span>` : ''}</div>
+            ${flowStepper(st)}
+            <p class="text-xs text-slate-600">${esc(hint)}</p>
+            ${comment}
+            <div class="text-sm font-semibold text-slate-700">實習單位基本資料 <span class="font-normal text-xs text-slate-500">（點單位看工作內容、條件、期間）</span></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${intern.sites.map(siteDetail).join('')}</div>
             <form onsubmit="Projects.saveChoices(event)" class="space-y-2">
                 <div class="text-sm font-semibold text-slate-700">志願序（最多 ${n} 個，不能重複）${intern.updated_at ? `<span class="font-normal text-xs text-slate-500"> 上次儲存 ${esc(intern.updated_at)}</span>` : ''}</div>
                 ${Array.from({ length: n }, (_, i) => pick(i)).join('')}
-                <button class="${btn} w-full sm:w-auto">儲存志願序</button></form>
+                <div class="flex flex-col sm:flex-row gap-2">${locked ? '' : `<button class="${btnGhost} w-full sm:w-auto">儲存志願序</button>`}${actions}</div></form>
             <div class="border-t border-slate-200 pt-3 space-y-2">
                 <div class="text-sm font-semibold text-slate-700">履歷（PDF、JPG、PNG）</div>
                 <p class="text-xs text-slate-500">履歷上有電話、地址、生日：上傳後會自動遮蔽，你可以再框選要遮的地方；老師看的是遮蔽版，要看原件須輸入驗證碼並加浮水印。</p>
                 ${resume}
                 <label class="${btnGhost} inline-block cursor-pointer">${intern.resume ? '換一份履歷' : '上傳履歷'}<input type="file" accept=".pdf,.jpg,.jpeg,.png" class="hidden" onchange="Projects.uploadResume(this)"></label>
             </div>`);
+    }
+
+    async function submitInternship() {
+        if (!confirm('送出後導師會收到通知；導師看完之前要改，請先撤回。確定送出？')) return;
+        try { const res = await api('/api/internship/submit', { method: 'POST', json: {} }); toast(res.message); loadProjects(); }
+        catch (e) { toast(e.message, 'error'); }
+    }
+    async function withdrawInternship() {
+        try { const res = await api('/api/internship/withdraw', { method: 'POST', json: {} }); toast(res.message); loadProjects(); }
+        catch (e) { toast(e.message, 'error'); }
     }
 
     async function createTeam(ev) {
@@ -237,6 +285,9 @@
         root().innerHTML = [
             box(esc(adv.scope), `<div class="flex gap-1.5 overflow-x-auto pb-1">${chips}</div>
                 ${teams.length ? `<div class="space-y-3">${teams.map(staffTeam).join('')}</div>` : '<p class="text-sm text-slate-500">沒有符合的組別。</p>'}`),
+            state.advisees ? adviseesBox(state.advisees) : '',
+            state.summary ? summaryBox(state.summary) : '',
+            state.sites && state.sites.can_edit ? sitesAdminBox(state.sites.sites) : '',
             resultsBox(results, results.can_announce),
             intern ? internshipOverview(intern) : '',
         ].join('');
@@ -271,6 +322,82 @@
                 : '<p class="text-sm text-slate-500">還沒有學生填志願或上傳履歷。</p>'}`);
     }
 
+    // ---------- 實習：班導審志願 ----------
+    function adviseesBox(d) {
+        const rows = d.students.filter(r => r.status);
+        const notYet = d.students.length - rows.length;
+        return box(`導師班實習志願（${esc(d.class_name)}）${d.pending ? ` <span class="text-sm font-normal text-amber-800">待你看 ${Number(d.pending)} 位</span>` : ''}`, `
+            <p class="text-xs text-slate-600">學生送出後在這裡看志願、給意見：同意就自動傳給科助彙整；退回要寫意見。${notYet ? `還有 ${notYet} 位沒填。` : ''}</p>
+            ${rows.length ? `<ul class="space-y-2">${rows.map(r => `<li class="rounded border border-slate-200 p-2.5 text-sm min-w-0 space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-semibold text-slate-900 break-words">${esc(r.name)} <span class="font-mono text-xs text-slate-500">${esc(r.student_id)}</span></span>${flowBadge(r.status)}</div>
+                <ol class="list-decimal list-inside text-xs text-slate-700 break-words">${r.choices.map(c => `<li>${esc(c.name)}${c.role ? `｜${esc(c.role)}` : ''}</li>`).join('')}</ol>
+                <div class="text-xs">${r.resume ? SecureDocs.fileChip(r.resume, '履歷') : '<span class="text-slate-400">沒有履歷</span>'}</div>
+                ${r.advisor_comment ? `<div class="text-xs text-slate-600 break-words">你的意見：${esc(r.advisor_comment)}</div>` : ''}
+                ${r.status === '待導師審核' ? `<div class="space-y-2 rounded border border-amber-200 bg-amber-50/50 p-2.5">
+                    <label class="block text-sm font-semibold text-slate-700">給學生的意見（同意可不寫，退回一定要寫，最多 500 字）
+                        <textarea id="internComment-${esc(r.student_id)}" rows="2" maxlength="500" class="${inputCls} mt-1 font-normal"></textarea></label>
+                    <div class="flex flex-wrap gap-2"><button type="button" onclick="Projects.reviewInternship('${esc(r.student_id)}', 'approve')" class="${btn}">同意，傳給科助</button>
+                    <button type="button" onclick="Projects.reviewInternship('${esc(r.student_id)}', 'return')" class="border border-rose-300 text-rose-700 hover:bg-rose-50 text-sm font-bold rounded px-4 py-2">退回</button></div></div>` : ''}
+            </li>`).join('')}</ul>` : '<p class="text-sm text-slate-500">導師班還沒有學生填實習志願。</p>'}`);
+    }
+    async function reviewInternship(sid, decision) {
+        const comment = (document.getElementById(`internComment-${sid}`)?.value || '').trim();
+        if (decision === 'return' && !comment) { toast('退回請寫意見，讓學生知道要改什麼', 'error'); return; }
+        try { const res = await api(`/api/internship/review/${encodeURIComponent(sid)}`, { json: { decision, comment } }); toast(res.message); loadProjects(); }
+        catch (e) { toast(e.message, 'error'); }
+    }
+
+    // ---------- 實習：科助彙整與實習單位管理 ----------
+    function summaryBox(d) {
+        const head = Array.from({ length: 5 }, (_, i) => `<th class="p-1.5 font-semibold whitespace-nowrap">第${i + 1}</th>`).join('');
+        return box('實習志願彙整（導師已同意）', `
+            <div class="flex flex-wrap items-center justify-between gap-2 text-sm"><span class="text-slate-700">已收到 <b>${d.students.length}</b> 位${d.waiting_advisor ? `，另有 ${Number(d.waiting_advisor)} 位還在等導師看` : ''}</span>
+                <a href="/api/internship/summary.csv" class="${btnGhost} text-xs">下載彙整表 (CSV)</a></div>
+            <div class="overflow-x-auto"><table class="w-full min-w-[480px] text-xs border-collapse">
+                <thead><tr class="bg-slate-50 text-slate-600"><th class="p-1.5 text-left">實習單位｜職缺</th><th class="p-1.5">名額</th>${head}</tr></thead>
+                <tbody>${d.sites.map(x => `<tr class="border-t border-slate-100"><td class="p-1.5 break-words">${esc(x.name)}<span class="text-slate-500">｜${esc(x.role)}</span></td>
+                    <td class="p-1.5 text-center tabular-nums">${Number(x.slots)}</td>${x.ranks.map(n => `<td class="p-1.5 text-center tabular-nums ${n ? 'font-bold text-slate-900' : 'text-slate-300'}">${n}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+            ${d.students.length ? `<ul class="space-y-1.5">${d.students.map(r => `<li class="rounded border border-slate-200 px-2.5 py-2 text-xs min-w-0 break-words">
+                <b class="text-slate-900">${esc(r.name)}</b> <span class="font-mono text-slate-500">${esc(r.student_id)}</span> ${esc(r.class)} · ${r.choices.map((c, i) => `${i + 1}.${esc(c)}`).join('　')}
+                <span class="block text-slate-500">導師 ${esc(r.advisor_name)} 同意 ${esc(r.forwarded_at)}${r.advisor_comment ? `：${esc(r.advisor_comment)}` : ''}${r.has_resume ? '' : ' · 還沒上傳履歷'}</span></li>`).join('')}</ul>` : ''}`);
+    }
+
+    const SITE_FORM = [['name', '單位名稱', 60, true], ['role', '實習職缺', 40, true], ['city', '地區', 40, true], ['slots', '名額', 2, true],
+        ['period', '實習期間', 40], ['hours', '上班時間', 40], ['address', '地址', 80], ['contact', '聯絡窗口', 60], ['requirements', '條件', 200], ['description', '工作內容', 300]];
+    function sitesAdminBox(sites) {
+        return box('實習單位管理（科助）', `
+            <p class="text-xs text-slate-600">學生在「實習志願序」看到的就是這份；已經有學生填進志願的單位不能刪。</p>
+            <button type="button" onclick="Projects.editSite('')" class="${btn} w-full sm:w-auto">新增實習單位</button>
+            <ul class="space-y-1.5">${sites.map(x => `<li class="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 px-2.5 py-2 text-sm min-w-0">
+                <span class="min-w-0 break-words"><b>${esc(x.name)}</b> <span class="text-xs text-slate-500">${esc(x.role)} · 名額 ${Number(x.slots)}</span></span>
+                <span class="flex gap-1.5 shrink-0"><button type="button" onclick="Projects.editSite('${esc(x.id)}')" class="${btnGhost} text-xs py-1">修改</button>
+                <button type="button" onclick="Projects.deleteSite('${esc(x.id)}')" class="border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs rounded px-3 py-1">刪除</button></span></li>`).join('')}</ul>`);
+    }
+    function editSite(id) {
+        const x = (state.sites?.sites || []).find(s => s.id === id) || {};
+        openModal(id ? `修改實習單位：${x.name}` : '新增實習單位', `<form id="siteForm" class="space-y-2.5" onsubmit="Projects.saveSite(event, '${esc(id)}')">
+            ${SITE_FORM.map(([k, label, max, req]) => `<label class="block text-sm font-semibold text-slate-700">${label}${req ? ' <span class="text-rose-700">*</span>' : ''}
+                ${k === 'requirements' || k === 'description' ? `<textarea name="${k}" rows="2" maxlength="${max}" class="${inputCls} mt-1 font-normal">${esc(x[k] || '')}</textarea>`
+                : `<input name="${k}" ${k === 'slots' ? 'type="number" min="1" max="50"' : `maxlength="${max}"`} ${req ? 'required' : ''} value="${esc(x[k] ?? '')}" class="${inputCls} mt-1 font-normal">`}</label>`).join('')}
+            <div class="flex justify-end gap-2 pt-1"><button type="button" onclick="closeModal()" class="${btnGhost}">取消</button><button class="${btn}">儲存</button></div></form>`);
+    }
+    async function saveSite(ev, id) {
+        ev.preventDefault();
+        const f = ev.target, body = {};
+        SITE_FORM.forEach(([k]) => { body[k] = k === 'slots' ? Number(f[k].value) : f[k].value.trim(); });
+        if (!Number.isInteger(body.slots) || body.slots < 1 || body.slots > 50) { toast('名額要在 1–50 之間', 'error'); return; }
+        try {
+            const res = await api(id ? `/api/internship/sites/${encodeURIComponent(id)}` : '/api/internship/sites', { method: id ? 'PUT' : 'POST', json: body });
+            toast(res.message); closeModal(); loadProjects();
+        } catch (e) { toast(e.message, 'error'); }
+    }
+    async function deleteSite(id) {
+        const x = (state.sites?.sites || []).find(s => s.id === id);
+        if (!x || !confirm(`確定要刪除「${x.name}」嗎？`)) return;
+        try { const res = await api(`/api/internship/sites/${encodeURIComponent(id)}`, { method: 'DELETE' }); toast(res.message); loadProjects(); }
+        catch (e) { toast(e.message, 'error'); }
+    }
+
     async function decide(id, action) {
         let note = '';
         if (action === 'decline') {
@@ -298,7 +425,8 @@
     }
     function setFilter(k) { state.filter = k; renderStaff(); }
 
-    window.Projects = { load: loadProjects, createTeam, changeAdvisor, submitStage, saveChoices, uploadResume, deleteResume, decide, review, announce, setFilter };
+    window.Projects = { load: loadProjects, createTeam, changeAdvisor, submitStage, saveChoices, uploadResume, deleteResume, decide, review, announce, setFilter,
+        submitInternship, withdrawInternship, reviewInternship, editSite, saveSite, deleteSite };
     tabLoaders['tab-projects'] = loadProjects;
     // 留言、退件後回來重新整理
     const prevChanged = window.onInteractionChanged;

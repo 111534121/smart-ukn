@@ -462,6 +462,16 @@ PUT,/api/internship/choices,/api/internship/choices,{},實習：儲存志願序,
 POST,/api/internship/resume,/api/internship/resume,{},實習：上傳履歷,401,403,OK,403,403,403,403,只有資管科學生本人；走證件遮蔽 (自動遮蔽＋看原件要驗證碼＋浮水印)
 DELETE,/api/internship/resume,/api/internship/resume,,實習：刪除履歷,401,403,OK,403,403,403,403,只有學生本人
 GET,/api/internship/overview,/api/internship/overview,,實習：老師看志願與履歷,401,403,403,403,OK,OK,OK,老師看資管科／導師班學生；行政人員看全部；履歷只給遮蔽版
+GET,/api/internship/sites,/api/internship/sites,,實習：實習單位基本資料,401,403,OK,403,OK,OK,OK,學生、老師、行政人員都看得到
+POST,/api/internship/sites,/api/internship/sites,{},實習：新增實習單位,401,403,403,403,403,OK,OK,只有資管科科助 (行政人員) 與管理員
+PUT,/api/internship/sites/<site_id>,/api/internship/sites/S01,{},實習：修改實習單位,401,403,403,403,403,OK,OK,只有資管科科助與管理員
+DELETE,/api/internship/sites/<site_id>,/api/internship/sites/S99,,實習：刪除實習單位,401,403,403,403,403,OK,OK,只有資管科科助與管理員；有學生填進志願的不能刪
+POST,/api/internship/submit,/api/internship/submit,{},實習：志願送出給導師,401,403,OK,403,403,403,403,只有資管科學生本人
+POST,/api/internship/withdraw,/api/internship/withdraw,{},實習：撤回送出的志願,401,403,OK,403,403,403,403,只有學生本人，導師還沒看之前
+GET,/api/internship/advisees,/api/internship/advisees,,實習：班導看導師班志願,401,403,403,403,OK,403,403,只有班導，只看自己導師班
+POST,/api/internship/review/<student_id>,/api/internship/review/S112001,{},實習：班導同意／退回志願,401,403,403,403,OK,403,403,只有該生的班導；退回要寫意見
+GET,/api/internship/summary,/api/internship/summary,,實習：科助彙整,401,403,403,403,403,OK,OK,只有資管科科助與管理員；只列導師已同意的
+GET,/api/internship/summary.csv,/api/internship/summary.csv,,實習：下載彙整表,401,403,403,403,403,OK,OK,只有資管科科助與管理員；防 Excel 公式注入
 GET,/api/applications/student-loan/config,/api/applications/student-loan/config,,就學貸款線上申請：表單設定與我的申請,OK,OK,OK,OK,OK,OK,OK,表單說明公開；申請紀錄只回學生本人／綁定家長自己的
 POST,/api/applications/student-loan,/api/applications/student-loan,{},就學貸款線上申請：送出 (對保單、撥款通知書走證件遮蔽),401,403,OK,403,403,403,403,"只有學生本人；學期／銀行／金額 1,000～300,000／項目／所得級距／電話格式／切結都檢查；審核中不能重送 409"
 POST,/api/campus/course-plan/recommend,/api/campus/course-plan/recommend,{},推薦選課：推薦結果 (不存檔，按確定才走儲存),401,403,OK,403,403,403,403,只有學生本人；依自己的成績與年級學分上限推薦
