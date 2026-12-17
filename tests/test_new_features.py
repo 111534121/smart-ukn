@@ -532,3 +532,24 @@ def test_smart_search_api_returns_dates_with_action_link(client):
     loan = [d for d in res["dates"] if "就學貸款" in d["title"]]
     assert loan and loan[0]["url"].startswith("http") and loan[0]["status"]
     assert "近期相關期限" in res["answer"]
+
+
+def test_every_teacher_found_by_any_part_of_name(client):
+    """12/17：不是只有謝樹明，每一位老師打名字的任何 1～3 個字 (英文名打幾個字母) 都要找得到"""
+    import re
+    from campus.facilities import load_buildings, published_teachers, search_places
+    with client.application.test_request_context():
+        codes = {x["code"] for x in load_buildings()}
+        teachers = [t for t in published_teachers() if t.get("building") in codes]
+        assert len(teachers) > 50
+        missing = []
+        for t in teachers:
+            parts = set()
+            for tok in re.findall(r"[\u4e00-\u9fff]+|[A-Za-z]+", t["name"]):
+                if tok.isascii():
+                    parts |= {tok, tok.lower(), tok[:3]}
+                else:
+                    parts |= {tok[i:j] for i in range(len(tok)) for j in range(i + 1, min(len(tok), i + 3) + 1)}
+            missing += [(t["name"], p) for p in parts
+                        if not any(x["type"] == "老師" and x["query"] == t["name"] for x in search_places(p))]
+        assert missing == []
