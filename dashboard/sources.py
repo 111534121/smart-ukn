@@ -75,6 +75,27 @@ class PersonalScheduleSnapshotSource:
         return yield_self_study(rows(student_id)) if has_snapshot(student_id) else self._source.list_schedule(class_name, student_id)
 
 
+class PlannedCoursesSource:
+    """12/17：學生在智慧選課「儲存」的課，也一起放進課表 (首頁整週課表、今日課表、請假選節次)；
+    跟自習同一節時由 yield_self_study 讓給選好的課。planned_rows(student_id) 由 app.py 提供"""
+
+    def __init__(self, source, planned_rows):
+        self._source = source
+        self._planned_rows = planned_rows
+        self.name = getattr(source, "name", "")
+
+    def __getattr__(self, name):
+        return getattr(self._source, name)
+
+    def list_schedule(self, class_name, student_id):
+        rows = list(self._source.list_schedule(class_name, student_id) or [])
+        try:
+            planned = self._planned_rows(student_id) if student_id else []
+        except Exception:  # 選課資料讀不到不影響原本的課表
+            planned = []
+        return yield_self_study(rows + planned) if planned else rows
+
+
 SELF_STUDY_WORD = "自習"
 
 

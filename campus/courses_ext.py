@@ -186,6 +186,19 @@ def save_my_plan():
     return ok(message=f"已儲存，共 {len(saved['offering_ids'])} 門 {credits} 學分", **saved)
 
 
+def planned_schedule_rows(student_id):
+    """12/17：智慧選課「儲存」後，選好的課也放進首頁課表 (標 planned，前端顯示「智慧選課」)；沒存過回傳 []"""
+    saved = store.section("course_plans", dict).get(str(student_id or "")) or {}
+    ids = saved.get("offering_ids") or []
+    if not ids:
+        return []
+    by_id = {o["offering_id"]: o for o in offerings_with_course()}
+    return [{"id": f"plan-{oid}", "class_name": None, "student_id": student_id, "weekday": o["weekday"],
+             "period_start": o["period_start"], "period_end": o["period_end"], "course_name": o["course_name"],
+             "classroom": o.get("classroom") or "", "teacher": o.get("teacher") or "", "planned": True}
+            for oid in ids if (o := by_id.get(oid))]
+
+
 def block_reason(o, passed):
     """這門課現在能不能選：已及格、先修未過 (擋修) 回傳原因，可以選回傳 None"""
     if o["course_id"] in passed:

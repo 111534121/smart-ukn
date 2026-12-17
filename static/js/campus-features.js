@@ -445,11 +445,12 @@ async function savePlan() {
     } catch (e) { toast(e.message, 'error'); return; }
     planSaved = { offering_ids: r.offering_ids, saved_at: r.saved_at };
     renderPlanSaveBar();
-    toast(r.message);
+    toast(r.message + '，首頁課表已更新');
+    planRefreshHome();
     const chosen = planOfferings.filter(o => planChosen.has(o.offering_id));
     openModal('✅ 選課已選填成功', `
         <div class="space-y-3 text-sm">
-            <p>${esc(r.message)}（${esc(r.saved_at)} 儲存）。之後回來這一頁會自動帶入，想改可以重新勾選再儲存。</p>
+            <p>${esc(r.message)}（${esc(r.saved_at)} 儲存）。選好的課已排進首頁課表 (標「智慧選課」，跟自習同一節時以選好的課為準)；之後回來這一頁會自動帶入，想改可以重新勾選再儲存。</p>
             <ul class="divide-y divide-slate-100 border border-slate-200 rounded">${chosen.map(o => `
                 <li class="px-3 py-2 flex justify-between gap-2"><span class="font-semibold">${esc(o.course_name)} <span class="text-[11px] font-normal text-slate-500">${esc(o.offering_id)}</span></span><span class="text-xs text-slate-500">${esc(o.slot)} · ${o.credits} 學分</span></li>`).join('')}</ul>
             <div class="text-right"><button type="button" onclick="closeModal()" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-4 py-2 text-sm">好</button></div>
@@ -670,7 +671,14 @@ async function confirmPlanPreview() {
     planSaved = { offering_ids: r.offering_ids, saved_at: r.saved_at };
     planPreview = null;
     renderPlanPreview(); renderPlanSaveBar(); runPlanCheck();
-    toast(r.message);
+    toast(r.message + '，首頁課表已更新');
+    planRefreshHome();
+}
+
+// 12/17：存好選課後，首頁的本週課表、今日課表重新載入，選好的課馬上排進去 (標「智慧選課」)
+function planRefreshHome() {
+    try { if (typeof loadWeekSchedule === 'function') loadWeekSchedule(); } catch (e) { /* 首頁沒開也沒關係 */ }
+    try { if (typeof loadDashboard === 'function') loadDashboard(); } catch (e) { /* 同上 */ }
 }
 
 function cancelPlanPreview() {

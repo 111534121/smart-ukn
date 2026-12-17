@@ -105,3 +105,22 @@ def test_plan_blocked_when_total_credits_would_exceed_graduation_cap(monkeypatch
     assert message is None
     over = next(i for i in result["issues"] if i["type"] == "over_graduation_cap")
     assert over["level"] == "error" and "225" in over["message"] and "220" in over["message"]
+
+
+def test_saved_plan_shows_on_home_timetable(client, login):
+    """12/17：智慧選課存好之後，首頁課表也要排進選好的課 (標 planned)；家長看子女也一樣"""
+    from campus.common import store
+    login("student1")
+    ok_ids = [i for i, o in offerings(client).items() if not o["blocked"]]
+    pick = next(i for i in ("CS102-A", "CS102-B") if i in ok_ids)
+    res = save(client, [pick])
+    assert res.status_code == 200, res.get_json()
+    rows = client.get("/api/student/week-schedule").get_json()["data"]
+    planned = [r for r in rows if r["planned"]]
+    assert planned and planned[0]["course_name"] == offerings(client)[pick]["course_name"]
+    o = offerings(client)[pick]
+    assert (planned[0]["weekday"], planned[0]["period_start"], planned[0]["period_end"]) == (o["weekday"], o["period_start"], o["period_end"])
+    # 沒存過選課的學生課表不會多出 planned
+    with store.lock:
+        store.section("course_plans", dict).pop("S112001", None)
+    assert not [r for r in client.get("/api/student/week-schedule").get_json()["data"] if r["planned"]]

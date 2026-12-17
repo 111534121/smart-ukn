@@ -30,7 +30,7 @@ from datetime import date, datetime, timedelta
 from attendance.sources import MemoryAttendanceSource, MySQLAttendanceSource, VALID_TYPES as ATTENDANCE_TYPES
 from attendance.policy import summarize_attendance
 from attendance.notify import send_pending_notifications, get_mailer, campus_email, NOTIFY_SUBJECT
-from dashboard.sources import MemoryDashboardSource, MySQLDashboardSource, PersonalScheduleSnapshotSource
+from dashboard.sources import MemoryDashboardSource, MySQLDashboardSource, PersonalScheduleSnapshotSource, PlannedCoursesSource
 from dashboard.official_schedule_snapshot import has_snapshot as has_schedule_snapshot
 from dashboard.summary import build_dashboard
 from dashboard import demo_data as dashboard_demo
@@ -4775,7 +4775,11 @@ def get_dashboard_source():
     source = source if source.is_available() else DEMO_DASHBOARD_SOURCE
     # 校方目前未提供正式串接；僅本人顯示已人工核對的 1151 學期快照。
     if session.get("role") == "學生" and has_schedule_snapshot(session.get("student_id")):
-        return PersonalScheduleSnapshotSource(source)
+        source = PersonalScheduleSnapshotSource(source)
+    # 智慧選課存好的課一起放進課表 (學生本人、家長看子女)
+    if session.get("role") in ("學生", "家長"):
+        from campus.courses_ext import planned_schedule_rows
+        source = PlannedCoursesSource(source, planned_schedule_rows)
     return source
 
 # ---------- Moodle 數位學習平台串接 (作業與繳交狀態) ----------
@@ -5014,7 +5018,8 @@ def student_week_schedule():
     class_name = student_class_name(student_id)
     rows = sorted(get_dashboard_source().list_schedule(class_name, student_id),
                   key=lambda r: (r["weekday"], r["period_start"]))
-    data = [{k: r.get(k) for k in ("weekday", "period_start", "period_end", "course_name", "classroom", "teacher")} for r in rows]
+    data = [{**{k: r.get(k) for k in ("weekday", "period_start", "period_end", "course_name", "classroom", "teacher")},
+             "planned": bool(r.get("planned"))} for r in rows]
     periods = {p: list(t) for p, t in dashboard_demo.PERIOD_TIMES.items()}
     return jsonify({"status": "success", "class_name": class_name, "data": data, "periods": periods,
                     "today": date.today().isoweekday()}), 200

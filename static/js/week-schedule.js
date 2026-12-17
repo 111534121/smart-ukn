@@ -1,3 +1,8 @@
+// 12/17：智慧選課存好的課 (planned) 也排進課表，旁邊標「智慧選課」，看得出是自己選的
+function weekPlannedTag(r) {
+    return r && r.planned ? ' <span class="inline-block align-middle text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 rounded px-1 py-px whitespace-nowrap">智慧選課</span>' : '';
+}
+
 // 首頁儀表板的「本週課表」：學生／家長一眼看整週，資料來自 /api/student/week-schedule (跟今日課表同一份)。
 // 可以收合，收合狀態記在 localStorage (weekScheduleCollapsed)，下次打開維持一樣。
 // 由 index.html 的 loadDashboard 呼叫 loadWeekSchedule()。
@@ -35,7 +40,7 @@ function renderWeekMobile() {
                     <div class="text-[11px] text-slate-500">節</div>
                 </div>
                 <div class="min-w-0 flex-1">
-                    <div class="font-semibold text-slate-900 break-words">${escapeHtml(r.course_name || '')}</div>
+                    <div class="font-semibold text-slate-900 break-words">${escapeHtml(r.course_name || '')}${weekPlannedTag(r)}</div>
                     <div class="text-xs text-slate-600 break-words">${escapeHtml(time(r))}${r.classroom ? ` · ${escapeHtml(r.classroom)}` : ''}${r.teacher ? ` · ${escapeHtml(r.teacher)}` : ''}</div>
                     ${list.some((o, j) => j !== i && o.period_start <= r.period_end && r.period_start <= o.period_end) ? '<div class="text-[11px] text-rose-700 mt-0.5">時段重疊，請核對課表</div>' : ''}
                 </div>
@@ -130,7 +135,7 @@ async function loadWeekSchedule() {
             html += `<td rowspan="${span}" class="p-1 align-top ${today === d ? TODAY_CELL : ''}">
                 <div class="h-full rounded border ${today === d ? 'border-amber-300' : 'border-ukn-100'} bg-white px-1.5 py-1 leading-snug space-y-1">
                     ${c.courses.map(x => `<div>
-                        <div class="font-semibold text-slate-900 break-words">${escapeHtml(x.course_name || '')}</div>
+                        <div class="font-semibold text-slate-900 break-words">${escapeHtml(x.course_name || '')}${weekPlannedTag(x)}</div>
                         <div class="text-[11px] text-slate-600">${overlap ? `第 ${x.period_start}${x.period_end > x.period_start ? `-${x.period_end}` : ''} 節 · ` : ''}${escapeHtml(x.classroom || '')}${x.teacher ? ` · ${escapeHtml(x.teacher)}` : ''}</div>
                     </div>`).join('')}
                     ${overlap ? '<div class="text-[11px] text-rose-700">時段重疊，請核對課表</div>' : ''}
