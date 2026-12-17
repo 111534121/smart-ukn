@@ -3160,7 +3160,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 290
+          "line": 292
         }
       ]
     },
@@ -3408,13 +3408,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/courses_ext.py",
-          "line": 142,
+          "line": 177,
           "function": "list_offerings",
           "tables": [
             {
               "name": "students",
               "file": "campus/courses_ext.py",
-              "line": 135,
+              "line": 142,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3445,12 +3445,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/courses_ext.py",
-              "line": 142,
+              "line": 177,
               "function": "list_offerings"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 189,
+              "line": 235,
               "function": "block_reason"
             },
             {
@@ -3485,13 +3485,18 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 130,
+              "line": 135,
               "function": "student_grade"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 122,
+              "line": 127,
               "function": "student_passed_ids"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 122,
+              "function": "passed_ids_for"
             },
             {
               "file": "campus/courses_ext.py",
@@ -3522,17 +3527,104 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/courses_ext.py",
-          "line": 159,
+          "line": 194,
           "function": "my_plan",
-          "tables": [],
+          "tables": [
+            {
+              "name": "student_credits",
+              "file": "app.py",
+              "line": 2292,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2454
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 104
+                }
+              ]
+            }
+          ],
           "files": [
             {
               "file": "campus/courses_ext.py",
-              "line": 159,
+              "line": 194,
               "function": "my_plan"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 148,
+              "function": "resolve_student_plan_ids"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 371,
+              "function": "_overlap"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 235,
+              "function": "block_reason"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 367,
+              "function": "_is_required"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 122,
+              "function": "passed_ids_for"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 92,
+              "function": "Passed"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 75,
+              "function": "_norm"
+            },
+            {
+              "file": "app.py",
+              "line": 2283,
+              "function": "load_course_map"
+            },
+            {
+              "file": "app.py",
+              "line": 1836,
+              "function": "fetch_db_rows"
+            },
+            {
+              "file": "app.py",
+              "line": 251,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "app.py",
+              "line": 2289,
+              "function": "load_student_credits"
+            },
+            {
+              "file": "app.py",
+              "line": 2316,
+              "function": "summarize_credits"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 61,
+              "function": "offerings_with_course"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 56,
+              "function": "slot_text"
             }
           ],
           "storage": [
+            "data/campus_store.json → course_plan_advisories",
             "data/campus_store.json → course_plans"
           ]
         },
@@ -3542,13 +3634,13 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "campus/courses_ext.py",
-          "line": 167,
+          "line": 213,
           "function": "save_my_plan",
           "tables": [
             {
               "name": "students",
               "file": "campus/courses_ext.py",
-              "line": 135,
+              "line": 142,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3579,12 +3671,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/courses_ext.py",
-              "line": 167,
+              "line": 213,
               "function": "save_my_plan"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 130,
+              "line": 135,
               "function": "student_grade"
             },
             {
@@ -3604,7 +3696,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 217,
+              "line": 263,
               "function": "evaluate_plan"
             },
             {
@@ -3624,8 +3716,13 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 122,
+              "line": 127,
               "function": "student_passed_ids"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 122,
+              "function": "passed_ids_for"
             },
             {
               "file": "campus/courses_ext.py",
@@ -3658,13 +3755,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/courses_ext.py",
-          "line": 200,
+          "line": 246,
           "function": "check_plan",
           "tables": [
             {
               "name": "students",
               "file": "campus/courses_ext.py",
-              "line": 135,
+              "line": 142,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -3695,12 +3792,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/courses_ext.py",
-              "line": 200,
+              "line": 246,
               "function": "check_plan"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 130,
+              "line": 135,
               "function": "student_grade"
             },
             {
@@ -3735,7 +3832,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 217,
+              "line": 263,
               "function": "evaluate_plan"
             },
             {
@@ -3750,8 +3847,13 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 122,
+              "line": 127,
               "function": "student_passed_ids"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 122,
+              "function": "passed_ids_for"
             },
             {
               "file": "app.py",
@@ -3772,7 +3874,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/courses_ext.py",
-          "line": 410,
+          "line": 456,
           "function": "recommend_my_plan",
           "tables": [
             {
@@ -4063,7 +4165,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "students",
               "file": "campus/courses_ext.py",
-              "line": 135,
+              "line": 142,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -4079,7 +4181,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/courses_ext.py",
-              "line": 410,
+              "line": 456,
               "function": "recommend_my_plan"
             },
             {
@@ -4204,37 +4306,37 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 189,
+              "line": 235,
               "function": "block_reason"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 217,
+              "line": 263,
               "function": "evaluate_plan"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 329,
+              "line": 375,
               "function": "_shortfall_types"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 130,
+              "line": 135,
               "function": "student_grade"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 342,
+              "line": 388,
               "function": "recommend_plan"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 325,
+              "line": 371,
               "function": "_overlap"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 321,
+              "line": 367,
               "function": "_is_required"
             },
             {
@@ -4244,8 +4346,13 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 122,
+              "line": 127,
               "function": "student_passed_ids"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 122,
+              "function": "passed_ids_for"
             },
             {
               "file": "campus/courses_ext.py",
@@ -4264,32 +4371,1196 @@ window.FEATURE_GUIDE = {
             }
           ],
           "storage": []
+        },
+        {
+          "url": "/api/campus/course-plan/student/<student_id>",
+          "methods": [
+            "GET"
+          ],
+          "file": "campus/courses_ext.py",
+          "line": 658,
+          "function": "teacher_student_course_plan",
+          "tables": [
+            {
+              "name": "announcements",
+              "file": "dashboard/sources.py",
+              "line": 241,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 205
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 522
+                }
+              ]
+            },
+            {
+              "name": "announcement_reads",
+              "file": "dashboard/sources.py",
+              "line": 241,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 234
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 535
+                }
+              ]
+            },
+            {
+              "name": "announcement_reads",
+              "file": "dashboard/sources.py",
+              "line": 255,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 234
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 535
+                }
+              ]
+            },
+            {
+              "name": "assignments",
+              "file": "dashboard/sources.py",
+              "line": 261,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 258
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 546
+                }
+              ]
+            },
+            {
+              "name": "assignment_submissions",
+              "file": "dashboard/sources.py",
+              "line": 261,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 287
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 561
+                }
+              ]
+            },
+            {
+              "name": "class_schedule",
+              "file": "dashboard/sources.py",
+              "line": 209,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1188
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 489
+                }
+              ]
+            },
+            {
+              "name": "leave_requests",
+              "file": "dashboard/sources.py",
+              "line": 210,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1821
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 572
+                }
+              ]
+            },
+            {
+              "name": "class_schedule",
+              "file": "dashboard/sources.py",
+              "line": 233,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1188
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 489
+                }
+              ]
+            },
+            {
+              "name": "announcements",
+              "file": "dashboard/sources.py",
+              "line": 252,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 205
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 522
+                }
+              ]
+            },
+            {
+              "name": "leave_requests",
+              "file": "dashboard/sources.py",
+              "line": 291,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1821
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 572
+                }
+              ]
+            },
+            {
+              "name": "leave_requests",
+              "file": "dashboard/sources.py",
+              "line": 305,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1821
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 572
+                }
+              ]
+            },
+            {
+              "name": "leave_requests",
+              "file": "dashboard/sources.py",
+              "line": 319,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1821
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 572
+                }
+              ]
+            },
+            {
+              "name": "leave_requests",
+              "file": "dashboard/sources.py",
+              "line": 333,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1821
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 572
+                }
+              ]
+            },
+            {
+              "name": "leave_requests",
+              "file": "dashboard/sources.py",
+              "line": 342,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1821
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 572
+                }
+              ]
+            },
+            {
+              "name": "leave_requests",
+              "file": "dashboard/sources.py",
+              "line": 350,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1821
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 572
+                }
+              ]
+            },
+            {
+              "name": "students",
+              "file": "app.py",
+              "line": 2619,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2354
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 51
+                }
+              ]
+            },
+            {
+              "name": "departments",
+              "file": "app.py",
+              "line": 2619,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1530
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 41
+                }
+              ]
+            },
+            {
+              "name": "students",
+              "file": "app.py",
+              "line": 2511,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2354
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 51
+                }
+              ]
+            },
+            {
+              "name": "student_credits",
+              "file": "app.py",
+              "line": 2292,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2454
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 104
+                }
+              ]
+            },
+            {
+              "name": "students",
+              "file": "campus/courses_ext.py",
+              "line": 142,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2354
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 51
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/courses_ext.py",
+              "line": 658,
+              "function": "teacher_student_course_plan"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 533,
+              "function": "student_course_status"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 75,
+              "function": "_norm"
+            },
+            {
+              "file": "app.py",
+              "line": 4772,
+              "function": "get_dashboard_source"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 63,
+              "function": "PersonalScheduleSnapshotSource"
+            },
+            {
+              "file": "dashboard/official_schedule_snapshot.py",
+              "line": 69,
+              "function": "has_snapshot"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 196,
+              "function": "MySQLDashboardSource"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 99,
+              "function": "_fmt"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 78,
+              "function": "merge_coteachers"
+            },
+            {
+              "file": "app.py",
+              "line": 2491,
+              "function": "graduation_audit"
+            },
+            {
+              "file": "app.py",
+              "line": 4180,
+              "function": "teacher_can_view_student"
+            },
+            {
+              "file": "app.py",
+              "line": 2618,
+              "function": "_load_student_info"
+            },
+            {
+              "file": "app.py",
+              "line": 1836,
+              "function": "fetch_db_rows"
+            },
+            {
+              "file": "app.py",
+              "line": 251,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "app.py",
+              "line": 2509,
+              "function": "graduation_audit_for"
+            },
+            {
+              "file": "app.py",
+              "line": 2283,
+              "function": "load_course_map"
+            },
+            {
+              "file": "curriculum/audit.py",
+              "line": 17,
+              "function": "load_curriculum"
+            },
+            {
+              "file": "curriculum/audit.py",
+              "line": 54,
+              "function": "audit"
+            },
+            {
+              "file": "curriculum/audit.py",
+              "line": 25,
+              "function": "normalize"
+            },
+            {
+              "file": "curriculum/audit.py",
+              "line": 38,
+              "function": "_best_requirement"
+            },
+            {
+              "file": "curriculum/audit.py",
+              "line": 48,
+              "function": "_is_complete"
+            },
+            {
+              "file": "curriculum/audit.py",
+              "line": 30,
+              "function": "_match_length"
+            },
+            {
+              "file": "app.py",
+              "line": 1372,
+              "function": "current_academic_term"
+            },
+            {
+              "file": "app.py",
+              "line": 2289,
+              "function": "load_student_credits"
+            },
+            {
+              "file": "app.py",
+              "line": 2604,
+              "function": "_resolve_graduation_target_student"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 367,
+              "function": "_is_required"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 235,
+              "function": "block_reason"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 505,
+              "function": "_empty_evaluation"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 263,
+              "function": "evaluate_plan"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 61,
+              "function": "offerings_with_course"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 56,
+              "function": "slot_text"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 148,
+              "function": "resolve_student_plan_ids"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 371,
+              "function": "_overlap"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 122,
+              "function": "passed_ids_for"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 92,
+              "function": "Passed"
+            },
+            {
+              "file": "app.py",
+              "line": 2316,
+              "function": "summarize_credits"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 20,
+              "function": "credit_limits"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 135,
+              "function": "student_grade"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 492,
+              "function": "_check_teacher_student_access"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → course_plan_advisories",
+            "data/campus_store.json → course_plans"
+          ]
+        },
+        {
+          "url": "/api/campus/course-plan/student/<student_id>/check",
+          "methods": [
+            "POST"
+          ],
+          "file": "campus/courses_ext.py",
+          "line": 668,
+          "function": "teacher_check_student_plan",
+          "tables": [
+            {
+              "name": "students",
+              "file": "campus/courses_ext.py",
+              "line": 142,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2354
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 51
+                }
+              ]
+            },
+            {
+              "name": "student_credits",
+              "file": "app.py",
+              "line": 2292,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2454
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 104
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/courses_ext.py",
+              "line": 668,
+              "function": "teacher_check_student_plan"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 505,
+              "function": "_empty_evaluation"
+            },
+            {
+              "file": "app.py",
+              "line": 2283,
+              "function": "load_course_map"
+            },
+            {
+              "file": "app.py",
+              "line": 1836,
+              "function": "fetch_db_rows"
+            },
+            {
+              "file": "app.py",
+              "line": 251,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 135,
+              "function": "student_grade"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 263,
+              "function": "evaluate_plan"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 61,
+              "function": "offerings_with_course"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 56,
+              "function": "slot_text"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 20,
+              "function": "credit_limits"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 122,
+              "function": "passed_ids_for"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 92,
+              "function": "Passed"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 75,
+              "function": "_norm"
+            },
+            {
+              "file": "app.py",
+              "line": 2289,
+              "function": "load_student_credits"
+            },
+            {
+              "file": "app.py",
+              "line": 2316,
+              "function": "summarize_credits"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 492,
+              "function": "_check_teacher_student_access"
+            }
+          ],
+          "storage": []
+        },
+        {
+          "url": "/api/campus/course-plan/student/<student_id>/advisory",
+          "methods": [
+            "PUT"
+          ],
+          "file": "campus/courses_ext.py",
+          "line": 688,
+          "function": "save_teacher_advisory",
+          "tables": [
+            {
+              "name": "students",
+              "file": "campus/courses_ext.py",
+              "line": 142,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2354
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 51
+                }
+              ]
+            },
+            {
+              "name": "student_credits",
+              "file": "app.py",
+              "line": 2292,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2454
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 104
+                }
+              ]
+            },
+            {
+              "name": "announcements",
+              "file": "dashboard/sources.py",
+              "line": 241,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 205
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 522
+                }
+              ]
+            },
+            {
+              "name": "announcement_reads",
+              "file": "dashboard/sources.py",
+              "line": 241,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 234
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 535
+                }
+              ]
+            },
+            {
+              "name": "announcement_reads",
+              "file": "dashboard/sources.py",
+              "line": 255,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 234
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 535
+                }
+              ]
+            },
+            {
+              "name": "assignments",
+              "file": "dashboard/sources.py",
+              "line": 261,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 258
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 546
+                }
+              ]
+            },
+            {
+              "name": "assignment_submissions",
+              "file": "dashboard/sources.py",
+              "line": 261,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 287
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 561
+                }
+              ]
+            },
+            {
+              "name": "class_schedule",
+              "file": "dashboard/sources.py",
+              "line": 209,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1188
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 489
+                }
+              ]
+            },
+            {
+              "name": "leave_requests",
+              "file": "dashboard/sources.py",
+              "line": 210,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1821
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 572
+                }
+              ]
+            },
+            {
+              "name": "class_schedule",
+              "file": "dashboard/sources.py",
+              "line": 233,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1188
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 489
+                }
+              ]
+            },
+            {
+              "name": "announcements",
+              "file": "dashboard/sources.py",
+              "line": 252,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 205
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 522
+                }
+              ]
+            },
+            {
+              "name": "leave_requests",
+              "file": "dashboard/sources.py",
+              "line": 291,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1821
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 572
+                }
+              ]
+            },
+            {
+              "name": "leave_requests",
+              "file": "dashboard/sources.py",
+              "line": 305,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1821
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 572
+                }
+              ]
+            },
+            {
+              "name": "leave_requests",
+              "file": "dashboard/sources.py",
+              "line": 319,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1821
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 572
+                }
+              ]
+            },
+            {
+              "name": "leave_requests",
+              "file": "dashboard/sources.py",
+              "line": 333,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1821
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 572
+                }
+              ]
+            },
+            {
+              "name": "leave_requests",
+              "file": "dashboard/sources.py",
+              "line": 342,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1821
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 572
+                }
+              ]
+            },
+            {
+              "name": "leave_requests",
+              "file": "dashboard/sources.py",
+              "line": 350,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1821
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 572
+                }
+              ]
+            },
+            {
+              "name": "students",
+              "file": "app.py",
+              "line": 2619,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2354
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 51
+                }
+              ]
+            },
+            {
+              "name": "departments",
+              "file": "app.py",
+              "line": 2619,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 1530
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 41
+                }
+              ]
+            },
+            {
+              "name": "students",
+              "file": "app.py",
+              "line": 2511,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2354
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 51
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/courses_ext.py",
+              "line": 688,
+              "function": "save_teacher_advisory"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 135,
+              "function": "student_grade"
+            },
+            {
+              "file": "app.py",
+              "line": 1836,
+              "function": "fetch_db_rows"
+            },
+            {
+              "file": "app.py",
+              "line": 251,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 263,
+              "function": "evaluate_plan"
+            },
+            {
+              "file": "app.py",
+              "line": 2283,
+              "function": "load_course_map"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 61,
+              "function": "offerings_with_course"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 56,
+              "function": "slot_text"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 20,
+              "function": "credit_limits"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 122,
+              "function": "passed_ids_for"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 92,
+              "function": "Passed"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 75,
+              "function": "_norm"
+            },
+            {
+              "file": "app.py",
+              "line": 2289,
+              "function": "load_student_credits"
+            },
+            {
+              "file": "app.py",
+              "line": 2316,
+              "function": "summarize_credits"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 533,
+              "function": "student_course_status"
+            },
+            {
+              "file": "app.py",
+              "line": 4772,
+              "function": "get_dashboard_source"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 63,
+              "function": "PersonalScheduleSnapshotSource"
+            },
+            {
+              "file": "dashboard/official_schedule_snapshot.py",
+              "line": 69,
+              "function": "has_snapshot"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 196,
+              "function": "MySQLDashboardSource"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 99,
+              "function": "_fmt"
+            },
+            {
+              "file": "dashboard/sources.py",
+              "line": 78,
+              "function": "merge_coteachers"
+            },
+            {
+              "file": "app.py",
+              "line": 2491,
+              "function": "graduation_audit"
+            },
+            {
+              "file": "app.py",
+              "line": 4180,
+              "function": "teacher_can_view_student"
+            },
+            {
+              "file": "app.py",
+              "line": 2618,
+              "function": "_load_student_info"
+            },
+            {
+              "file": "app.py",
+              "line": 2509,
+              "function": "graduation_audit_for"
+            },
+            {
+              "file": "curriculum/audit.py",
+              "line": 17,
+              "function": "load_curriculum"
+            },
+            {
+              "file": "curriculum/audit.py",
+              "line": 54,
+              "function": "audit"
+            },
+            {
+              "file": "curriculum/audit.py",
+              "line": 25,
+              "function": "normalize"
+            },
+            {
+              "file": "curriculum/audit.py",
+              "line": 38,
+              "function": "_best_requirement"
+            },
+            {
+              "file": "curriculum/audit.py",
+              "line": 48,
+              "function": "_is_complete"
+            },
+            {
+              "file": "curriculum/audit.py",
+              "line": 30,
+              "function": "_match_length"
+            },
+            {
+              "file": "app.py",
+              "line": 1372,
+              "function": "current_academic_term"
+            },
+            {
+              "file": "app.py",
+              "line": 2604,
+              "function": "_resolve_graduation_target_student"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 367,
+              "function": "_is_required"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 235,
+              "function": "block_reason"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 505,
+              "function": "_empty_evaluation"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 148,
+              "function": "resolve_student_plan_ids"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 371,
+              "function": "_overlap"
+            },
+            {
+              "file": "campus/courses_ext.py",
+              "line": 492,
+              "function": "_check_teacher_student_access"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → course_plan_advisories",
+            "data/campus_store.json → course_plans"
+          ]
         }
       ],
       "frontend": [
         {
           "file": "static/js/campus-features.js",
-          "line": 290
+          "line": 292
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 291
+          "line": 293
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 444
+          "line": 494
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 473
+          "line": 524
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 589
+          "line": 645
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 668
+          "line": 724
+        },
+        {
+          "file": "static/js/campus-features.js",
+          "line": 1674
+        },
+        {
+          "file": "static/js/campus-features.js",
+          "line": 1799
+        },
+        {
+          "file": "static/js/campus-features.js",
+          "line": 1836
+        },
+        {
+          "file": "static/js/campus-features.js",
+          "line": 1923
         }
       ]
     },
@@ -7524,11 +8795,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1190
+          "line": 1246
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1204
+          "line": 1260
         }
       ]
     },
@@ -8495,23 +9766,23 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/js/campus-features.js",
-          "line": 1470
+          "line": 1526
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1483
+          "line": 1539
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1603
+          "line": 1660
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1614
+          "line": 1673
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1755
+          "line": 1994
         }
       ]
     },
@@ -9184,35 +10455,35 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1306
+          "line": 1362
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1327
+          "line": 1383
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1339
+          "line": 1395
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1447
+          "line": 1503
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1449
+          "line": 1505
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1459
+          "line": 1515
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1465
+          "line": 1521
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1756
+          "line": 1995
         }
       ]
     },
@@ -10876,39 +12147,39 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/js/campus-features.js",
-          "line": 748
+          "line": 804
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 790
+          "line": 846
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 810
+          "line": 866
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 884
+          "line": 940
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 901
+          "line": 957
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1021
+          "line": 1077
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1082
+          "line": 1138
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1108
+          "line": 1164
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1118
+          "line": 1174
         },
         {
           "file": "static/js/campus-shell.js",
@@ -12505,15 +13776,15 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1141
+          "line": 1197
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1147
+          "line": 1203
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1753
+          "line": 1992
         },
         {
           "file": "static/js/campus-life.js",
@@ -22194,43 +23465,43 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/js/campus-features.js",
-          "line": 757
+          "line": 813
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 761
+          "line": 817
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1190
+          "line": 1246
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1296
+          "line": 1352
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1539
+          "line": 1596
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1545
+          "line": 1602
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1581
+          "line": 1638
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1583
+          "line": 1640
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1590
+          "line": 1647
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1757
+          "line": 1996
         },
         {
           "file": "static/js/campus-life.js",
@@ -23800,7 +25071,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 902
+          "line": 958
         },
         {
           "file": "static/js/campus-life.js",
@@ -33732,7 +35003,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1754
+          "line": 1993
         },
         {
           "file": "static/js/campus-life.js",
@@ -43609,7 +44880,7 @@ window.FEATURE_GUIDE = {
       "frontend": []
     }
   ],
-  "routeCount": 389,
+  "routeCount": 392,
   "schemaCount": 66,
   "schema": {
     "academic_calendar": [
