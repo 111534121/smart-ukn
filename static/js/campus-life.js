@@ -857,6 +857,16 @@ const floorLabel = f => (f < 0 ? `B${-f}` : `${f}F`);
 const UNKNOWN_FLOOR = 'x';  // 「樓層待確認」那一格
 
 let mapFloor = null;  // 目前展開的是哪一層 (null = 還沒點樓層)
+// 螢光筆 (12/17)：{term: 使用者打的字, target: 搜到的老師名字／教室代碼／處室名稱}；地圖右邊的清單把 term 標黃、target 整列標出來
+let mapMark = null;
+function mapMarkHtml(text) {
+    const safe = esc(text);
+    const term = String(mapMark?.term || '').trim();
+    if (!term || !safe) return safe;
+    const re = new RegExp(esc(term).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    return safe.replace(re, m => `<mark class="search-hit">${m}</mark>`);
+}
+const mapIsTarget = (...names) => !!mapMark?.target && names.some(n => n && String(n) === String(mapMark.target));
 
 // 點建築物：旁邊展開「樓層剖面圖」，每一層顯示有幾間教室 / 處室 / 老師，點某一層再列出那一層的內容
 function selectBuilding(code, floor = null) {
@@ -920,32 +930,44 @@ function selectBuilding(code, floor = null) {
         <div class="rounded border border-accent-500/40 bg-accent-50 p-3"><div class="font-bold text-slate-900">${buildingLabel}</div><div class="text-xs text-slate-600 mt-1">${esc(x.desc)}</div></div>
         ${floorStack}
         ${scope}${nothing}
-        ${offices.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">處室</div>${offices.map(o => `<div class="text-sm">${esc(o.name)}<span class="text-xs text-slate-500"> · ${esc(o.location)}${o.phone ? ` · ${esc(o.phone)}` : ''}</span></div>`).join('')}</div>` : ''}
-        ${rooms.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">教室（${rooms.length}）</div>${rooms.map(r => `<div class="text-sm">${esc(r.name)}<span class="text-xs text-slate-500"> · ${floorLabel(r.floor)} · ${r.capacity || 0}人${r.desc ? ` · ${esc(r.desc)}` : ''}</span></div>`).join('')}</div>` : ''}
+        ${offices.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">處室</div>${offices.map(o => `<div class="text-sm ${mapIsTarget(o.name) ? 'map-target bg-yellow-100 ring-1 ring-yellow-300 rounded px-1' : ''}">${mapMarkHtml(o.name)}<span class="text-xs text-slate-500"> · ${esc(o.location)}${o.phone ? ` · ${esc(o.phone)}` : ''}</span></div>`).join('')}</div>` : ''}
+        ${rooms.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">教室（${rooms.length}）</div>${rooms.map(r => `<div class="text-sm ${mapIsTarget(r.room_id, r.name) ? 'map-target bg-yellow-100 ring-1 ring-yellow-300 rounded px-1' : ''}">${mapMarkHtml(r.name)}<span class="text-xs text-slate-500"> · ${floorLabel(r.floor)} · ${r.capacity || 0}人${r.desc ? ` · ${esc(r.desc)}` : ''}</span></div>`).join('')}</div>` : ''}
         ${teachers.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">老師研究室（${teachers.length}）</div><div class="space-y-1.5 max-h-64 overflow-y-auto pr-1">${teachers.map(t => {
             const safeName = JSON.stringify(t.name).replace(/"/g, '&quot;');
             const roomInfo = (t.classrooms && t.classrooms.length) ? `<span class="text-[11px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">教室：${esc(t.classrooms.join('、'))}</span>` : '';
-            return `<div class="text-sm border-b border-slate-100 pb-1 last:border-0">
+            return `<div class="text-sm border-b border-slate-100 pb-1 last:border-0 ${mapIsTarget(t.name) ? 'map-target bg-yellow-100 ring-1 ring-yellow-300 rounded px-1' : ''}">
                 <div class="flex items-center justify-between gap-2">
-                    <div><span class="font-semibold text-slate-900">${esc(t.name)} 老師</span><span class="text-xs text-slate-500"> · ${esc(t.office)}${t.ext ? ` · ${esc(t.ext)}` : ''}</span></div>
+                    <div><span class="font-semibold text-slate-900">${mapMarkHtml(t.name)} 老師</span><span class="text-xs text-slate-500"> · ${esc(t.office)}${t.ext ? ` · ${esc(t.ext)}` : ''}</span></div>
                     <button type="button" onclick="showTeacherTimetable(${safeName})" class="text-[11px] text-ukn-700 hover:underline shrink-0">課表</button>
                 </div>
                 ${roomInfo ? `<div class="flex flex-wrap gap-1 mt-0.5">${roomInfo}</div>` : ''}
             </div>`;
         }).join('')}</div></div>` : ''}`);
+    // 搜到的那一位老師在可捲動的清單裡：捲到看得到
+    document.querySelector('#mapBody .map-target')?.scrollIntoView({ block: 'nearest' });
 }
 
-async function findOnMap(text) {
+// opts (智慧搜尋帶過來)：term = 使用者打的字、target = 搜到的那一筆、auto = 只有一筆時直接打開那棟那一層
+async function findOnMap(text, opts = {}) {
     const q = (text ?? document.getElementById('mapSearch').value).trim();
     if (!q) return;
     if (!mapData) await loadMap();
+    mapMark = { term: opts.term || q, target: opts.target || null };
     try {
         const results = (await api(`/api/campus/map/find?q=${encodeURIComponent(q)}`)).data;
         if (!results.length) { renderMap(`<div class="text-sm text-slate-500">找不到「${esc(q)}」，試試教室代碼（例如 C402）或處室名稱。</div>`); mapHighlight = null; return; }
         mapHighlight = results[0].building;
+        if (opts.auto && results.length === 1) {
+            mapFloor = null;
+            // 直接打開那一層：位置文字沒寫樓層時 (老師研究室常這樣) 用老師資料裡的樓層
+            const who = mapData.teachers.find(t => t.name === opts.target && t.building === results[0].building);
+            const fl = floorFromText(results[0].where) ?? (Number.isFinite(Number(who?.floor)) && who?.floor !== null && who?.floor !== '' ? Number(who.floor) : null);
+            selectBuilding(results[0].building, fl);
+            return;
+        }
         renderMap(`<div class="text-xs font-bold text-slate-600">搜尋「${esc(q)}」</div>` + results.map(r => `
             <button type="button" onclick="mapFloor = null; selectBuilding('${esc(r.building)}', ${floorFromText(r.where) ?? 'null'})" class="w-full text-left rounded border border-slate-200 px-3 py-2 hover:border-ukn-400">
-                <div class="text-sm font-semibold text-slate-900">${esc(r.name)} <span class="text-[10px] text-slate-500 border border-slate-200 rounded px-1">${esc(r.type)}</span></div>
+                <div class="text-sm font-semibold text-slate-900">${mapMarkHtml(r.name)} <span class="text-[10px] text-slate-500 border border-slate-200 rounded px-1">${esc(r.type)}</span></div>
                 <div class="text-xs text-slate-600">📍 ${esc(r.where)}</div></button>`).join(''));
     } catch (e) { toast(e.message, 'error'); }
 }

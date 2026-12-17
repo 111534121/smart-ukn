@@ -10940,7 +10940,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/facilities.py",
-          "line": 505,
+          "line": 508,
           "function": "teachers",
           "tables": [
             {
@@ -10962,7 +10962,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 505,
+              "line": 508,
               "function": "teachers"
             },
             {
@@ -10972,7 +10972,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 478,
+              "line": 481,
               "function": "teacher_status"
             },
             {
@@ -11933,7 +11933,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 478,
+              "line": 481,
               "function": "teacher_status"
             },
             {
@@ -12517,11 +12517,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 972
+          "line": 994
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 977
+          "line": 999
         },
         {
           "file": "static/js/faculty.js",
@@ -17775,7 +17775,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/facilities.py",
-          "line": 534,
+          "line": 537,
           "function": "rooms_availability",
           "tables": [
             {
@@ -17797,7 +17797,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 534,
+              "line": 537,
               "function": "rooms_availability"
             },
             {
@@ -17807,7 +17807,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 529,
+              "line": 532,
               "function": "bookings"
             },
             {
@@ -17857,7 +17857,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/facilities.py",
-          "line": 563,
+          "line": 566,
           "function": "book_room",
           "tables": [
             {
@@ -17879,7 +17879,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 563,
+              "line": 566,
               "function": "book_room"
             },
             {
@@ -17909,7 +17909,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 529,
+              "line": 532,
               "function": "bookings"
             },
             {
@@ -17939,18 +17939,18 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/facilities.py",
-          "line": 613,
+          "line": 616,
           "function": "my_bookings",
           "tables": [],
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 613,
+              "line": 616,
               "function": "my_bookings"
             },
             {
               "file": "campus/facilities.py",
-              "line": 529,
+              "line": 532,
               "function": "bookings"
             }
           ],
@@ -17962,7 +17962,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/facilities.py",
-          "line": 627,
+          "line": 630,
           "function": "update_booking",
           "tables": [
             {
@@ -18007,12 +18007,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 627,
+              "line": 630,
               "function": "update_booking"
             },
             {
               "file": "campus/facilities.py",
-              "line": 529,
+              "line": 532,
               "function": "bookings"
             },
             {
@@ -18039,23 +18039,23 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/facilities.py",
-          "line": 670,
+          "line": 673,
           "function": "list_lockers",
           "tables": [],
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 670,
+              "line": 673,
               "function": "list_lockers"
             },
             {
               "file": "campus/facilities.py",
-              "line": 657,
+              "line": 660,
               "function": "expire_holds"
             },
             {
               "file": "campus/facilities.py",
-              "line": 653,
+              "line": 656,
               "function": "lockers"
             }
           ],
@@ -18067,23 +18067,23 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/facilities.py",
-          "line": 690,
+          "line": 693,
           "function": "reserve_locker",
           "tables": [],
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 690,
+              "line": 693,
               "function": "reserve_locker"
             },
             {
               "file": "campus/facilities.py",
-              "line": 657,
+              "line": 660,
               "function": "expire_holds"
             },
             {
               "file": "campus/facilities.py",
-              "line": 653,
+              "line": 656,
               "function": "lockers"
             }
           ],
@@ -18095,18 +18095,18 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/facilities.py",
-          "line": 708,
+          "line": 711,
           "function": "cancel_locker",
           "tables": [],
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 708,
+              "line": 711,
               "function": "cancel_locker"
             },
             {
               "file": "campus/facilities.py",
-              "line": 653,
+              "line": 656,
               "function": "lockers"
             }
           ],
@@ -18118,23 +18118,23 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/facilities.py",
-          "line": 722,
+          "line": 725,
           "function": "lockers_admin",
           "tables": [],
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 722,
+              "line": 725,
               "function": "lockers_admin"
             },
             {
               "file": "campus/facilities.py",
-              "line": 657,
+              "line": 660,
               "function": "expire_holds"
             },
             {
               "file": "campus/facilities.py",
-              "line": 653,
+              "line": 656,
               "function": "lockers"
             }
           ],
@@ -18146,7 +18146,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/facilities.py",
-          "line": 741,
+          "line": 744,
           "function": "locker_paid",
           "tables": [
             {
@@ -18191,12 +18191,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 741,
+              "line": 744,
               "function": "locker_paid"
             },
             {
               "file": "campus/facilities.py",
-              "line": 653,
+              "line": 656,
               "function": "lockers"
             },
             {
@@ -18507,13 +18507,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/facilities.py",
-          "line": 775,
+          "line": 778,
           "function": "admin_get_campus_map",
           "tables": [],
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 775,
+              "line": 778,
               "function": "admin_get_campus_map"
             },
             {
@@ -18553,7 +18553,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 754,
+              "line": 757,
               "function": "_deny_dorm_only_map"
             }
           ],
@@ -18567,7 +18567,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/facilities.py",
-          "line": 784,
+          "line": 787,
           "function": "admin_create_building",
           "tables": [
             {
@@ -18612,7 +18612,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 784,
+              "line": 787,
               "function": "admin_create_building"
             },
             {
@@ -18652,12 +18652,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 761,
+              "line": 764,
               "function": "_parse_int"
             },
             {
               "file": "campus/facilities.py",
-              "line": 754,
+              "line": 757,
               "function": "_deny_dorm_only_map"
             }
           ],
@@ -18671,7 +18671,7 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "campus/facilities.py",
-          "line": 824,
+          "line": 827,
           "function": "admin_update_building",
           "tables": [
             {
@@ -18716,12 +18716,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 824,
+              "line": 827,
               "function": "admin_update_building"
             },
             {
               "file": "campus/facilities.py",
-              "line": 761,
+              "line": 764,
               "function": "_parse_int"
             },
             {
@@ -18761,7 +18761,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 754,
+              "line": 757,
               "function": "_deny_dorm_only_map"
             }
           ],
@@ -18775,7 +18775,7 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "campus/facilities.py",
-          "line": 864,
+          "line": 867,
           "function": "admin_delete_building",
           "tables": [
             {
@@ -18820,7 +18820,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 864,
+              "line": 867,
               "function": "admin_delete_building"
             },
             {
@@ -18870,7 +18870,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 754,
+              "line": 757,
               "function": "_deny_dorm_only_map"
             }
           ],
@@ -18884,7 +18884,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/facilities.py",
-          "line": 923,
+          "line": 926,
           "function": "admin_create_room",
           "tables": [
             {
@@ -18929,7 +18929,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 923,
+              "line": 926,
               "function": "admin_create_room"
             },
             {
@@ -18959,12 +18959,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 885,
+              "line": 888,
               "function": "_parse_room_payload"
             },
             {
               "file": "campus/facilities.py",
-              "line": 761,
+              "line": 764,
               "function": "_parse_int"
             },
             {
@@ -18984,7 +18984,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 754,
+              "line": 757,
               "function": "_deny_dorm_only_map"
             }
           ],
@@ -18998,7 +18998,7 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "campus/facilities.py",
-          "line": 944,
+          "line": 947,
           "function": "admin_update_room",
           "tables": [
             {
@@ -19043,7 +19043,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 944,
+              "line": 947,
               "function": "admin_update_room"
             },
             {
@@ -19068,12 +19068,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 885,
+              "line": 888,
               "function": "_parse_room_payload"
             },
             {
               "file": "campus/facilities.py",
-              "line": 761,
+              "line": 764,
               "function": "_parse_int"
             },
             {
@@ -19098,7 +19098,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 754,
+              "line": 757,
               "function": "_deny_dorm_only_map"
             }
           ],
@@ -19112,7 +19112,7 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "campus/facilities.py",
-          "line": 972,
+          "line": 975,
           "function": "admin_delete_room",
           "tables": [
             {
@@ -19157,7 +19157,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 972,
+              "line": 975,
               "function": "admin_delete_room"
             },
             {
@@ -19197,7 +19197,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 754,
+              "line": 757,
               "function": "_deny_dorm_only_map"
             }
           ],
@@ -19211,7 +19211,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/facilities.py",
-          "line": 991,
+          "line": 994,
           "function": "admin_create_office",
           "tables": [
             {
@@ -19256,7 +19256,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 991,
+              "line": 994,
               "function": "admin_create_office"
             },
             {
@@ -19301,7 +19301,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 754,
+              "line": 757,
               "function": "_deny_dorm_only_map"
             }
           ],
@@ -19315,7 +19315,7 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "campus/facilities.py",
-          "line": 1019,
+          "line": 1022,
           "function": "admin_update_office",
           "tables": [
             {
@@ -19360,7 +19360,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 1019,
+              "line": 1022,
               "function": "admin_update_office"
             },
             {
@@ -19405,7 +19405,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 754,
+              "line": 757,
               "function": "_deny_dorm_only_map"
             }
           ],
@@ -19419,7 +19419,7 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "campus/facilities.py",
-          "line": 1048,
+          "line": 1051,
           "function": "admin_delete_office",
           "tables": [
             {
@@ -19464,7 +19464,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/facilities.py",
-              "line": 1048,
+              "line": 1051,
               "function": "admin_delete_office"
             },
             {
@@ -19504,7 +19504,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/facilities.py",
-              "line": 754,
+              "line": 757,
               "function": "_deny_dorm_only_map"
             }
           ],
@@ -19586,11 +19586,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 943
+          "line": 957
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1017
+          "line": 1039
         },
         {
           "file": "static/js/campus-shell.js",
@@ -22234,47 +22234,47 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1082
+          "line": 1104
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1083
+          "line": 1105
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1112
+          "line": 1134
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1113
+          "line": 1135
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1211
+          "line": 1233
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1220
+          "line": 1242
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1244
+          "line": 1266
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1305
+          "line": 1327
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1882
+          "line": 1904
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1930
+          "line": 1952
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1938
+          "line": 1960
         },
         {
           "file": "static/js/campus-shell.js",
@@ -27119,19 +27119,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1082
+          "line": 1104
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1112
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 1233
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 1249
+          "line": 1134
         },
         {
           "file": "static/js/campus-life.js",
@@ -27139,23 +27131,31 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1305
+          "line": 1271
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1870
+          "line": 1277
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1891
+          "line": 1327
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1897
+          "line": 1892
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1902
+          "line": 1913
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 1919
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 1924
         },
         {
           "file": "static/js/campus-shell.js",
@@ -27438,7 +27438,7 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/js/campus-life.js",
-          "line": 1042
+          "line": 1064
         },
         {
           "file": "static/js/campus-shell.js",

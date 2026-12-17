@@ -333,6 +333,20 @@ def test_smart_search_finds_places_on_map(client):
     assert places("宿舍")[0]["building"] == "CIH"                              # 宿舍在慈暉樓
 
 
+def test_smart_search_teacher_by_part_of_name(client):
+    """12/17：智慧搜尋只打老師名字的一部分 (謝、樹、明、謝樹、樹明) 也要找到謝樹明，不能回「找不到」"""
+    for q in ("謝", "樹", "明", "謝樹", "樹明", "謝樹明"):
+        r = client.post("/api/assistant/ask", json={"question": q}).get_json()
+        assert r["matched"], q
+        hit = next(x for x in r["places"] if x["name"] == "謝樹明 老師")
+        assert hit["type"] == "老師" and hit["query"] == "謝樹明"
+        assert "找不到" not in r["answer"]
+    names = [x["name"] for x in client.post("/api/assistant/ask", json={"question": "謝"}).get_json()["places"]]
+    assert all(n.endswith("老師") and "謝" in n for n in names)
+    # 長句、一般關鍵字不會亂配到老師
+    assert not [x for x in client.post("/api/assistant/ask", json={"question": "獎學金"}).get_json()["places"] if x["type"] == "老師"]
+
+
 def test_smart_search_lists_all_possibilities_for_short_query(client):
     data = client.post("/api/assistant/ask", json={"question": "申請獎"}).get_json()
     titles = {r["title"] for r in data["rules"]} | {f["business_name"] for f in data["flows"]}

@@ -444,8 +444,11 @@ def search_places(text, cue_required=True):
         elif code[0] in b and 1 <= int(code[1]) <= b[code[0]]["floors"]:
             add("教室", room_id, f"{b[code[0]]['name']} {code[1]} 樓 (依教室代碼推算)", code[0], room_id)
     teachers = [t for t in published_teachers() if t.get("building") in b]
+    # 12/17：只打名字的一部分也要找得到老師 (「謝」「樹」「明」「謝樹」→ 謝樹明)；只看 1～3 個中文字的短查詢，長句照舊要整個名字
+    name_part = re.sub(r"老師|教授", "", core)
+    partial = name_part if re.fullmatch(r"[\u4e00-\u9fff]{1,3}", name_part or "") else ""
     for t in teachers:
-        if t["name"] in q:
+        if t["name"] in q or (partial and partial in t["name"]):
             add("老師", f"{t['name']} 老師", _where(b[t["building"]]["name"], t.get("floor"), t.get("office") or ""), t["building"], t["name"])
     for x in buildings:
         if named(re.sub(r"[（(].*", "", x["name"])) or named(x["name"]):

@@ -179,7 +179,8 @@ function assistantHighlightTerms(a) {
     const core = String(a.question || '').replace(HL_FILLER, '');
     const terms = [core, ...(a.understood_as || [])]
         .map(t => String(t || '').trim())
-        .filter(t => t.length >= 2 && t.length <= 6 && !/^(amp|lt|gt|quot)$/i.test(t));
+        // 只打一個中文字 (例如找老師打「謝」) 也標；其他關鍵詞要 2 個字以上，避免整段都是黃的
+        .filter((t, i) => (t.length >= 2 || (i === 0 && /^[\u4e00-\u9fff]$/.test(t))) && t.length <= 6 && !/^(amp|lt|gt|quot)$/i.test(t));
     // 長的先比，「學生獎勵」不會先被「獎勵」切開
     return [...new Set(terms)].sort((x, y) => y.length - x.length);
 }
@@ -323,8 +324,10 @@ async function assistantShowPlace(place) {
     if (typeof mapData === 'undefined' || !mapData) await loadMap();
     const input = document.getElementById('mapSearch');
     if (input) input.value = place.query || place.name;
-    if (place.type === '建築物') selectBuilding(place.building);
-    else await findOnMap(place.query || place.name);
+    // 螢光筆：地圖上把「使用者打的字」標黃，搜到的那一位老師／教室／處室整列標出來 (12/17)
+    const term = assistantHlTerms.find(t => String(place.name || '').includes(t)) || place.query || place.name;
+    if (place.type === '建築物') { mapMark = { term, target: null }; selectBuilding(place.building); }
+    else await findOnMap(place.query || place.name, { term, target: place.query || place.name, auto: true });
     // 捲到地圖最上面 (扣掉固定在上方的頁首)，讓標出的建築物和右邊的說明都看得到
     const body = document.getElementById('mapBody');
     if (body) window.scrollTo({ top: body.getBoundingClientRect().top + window.scrollY - 180, behavior: 'smooth' });
