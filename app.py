@@ -3409,6 +3409,18 @@ def manage_checklists():
         if request.args.get("all") == "1" and session.get("role") in STAFF_AND_ADMIN_ROLES:
             # 後台編輯用：保留資料庫原名 (含編號)，存回去才不會把編號弄丟
             return jsonify({"status": "success", "data": [{**r, "online": online_mode(r)} for r in rows]}), 200
+        # ?item=<id>：智慧搜尋找到的單一項目 (其他處室的也可以，清單裡沒列但要打得開)
+        if request.args.get("item") is not None:
+            raw = str(request.args.get("item") or "").strip()
+            if not raw.isdigit() or len(raw) > 9:
+                return jsonify({"status": "error", "message": "項目編號格式錯誤"}), 400
+            hit = [r for r in rows if str(r.get("item_id")) == str(int(raw))]
+            if not hit:
+                return jsonify({"status": "error", "message": "找不到這個申辦項目"}), 404
+            return jsonify({"status": "success", "data": [
+                {**r, "business_name": display_name(r.get("business_name")), "online": online_mode(r),
+                 "other_office": not in_form_scope(r)} for r in hit
+            ]}), 200
         # 前台：只列資管科，照科網編號排好後把名稱前面的「01.」拿掉
         # item_id 照科網順序建的 (實習 01–08 再專題 01–09)；0 號自行上傳放最後
         # 沒有資管科資料 (例如沒接資料庫的示範模式) 就列全部，不要給空清單

@@ -4350,6 +4350,32 @@
         }
 
         // 8. 申辦清單與持久化保存
+        // /api/checklists 的欄位 (item_id, business_name, steps_json...) 轉為卡片渲染所需格式
+        function toChecklistCard(c, progress) {
+            // /api/checklist/progress 回傳 {item_id: [已完成的步驟編號]}
+            const done = Array.isArray((progress || {})[c.item_id]) ? progress[c.item_id] : [];
+            return {
+                checklist_id: c.item_id,
+                title: c.business_name,
+                office_name: c.category_name,
+                office_location: c.office_location,
+                office_phone: c.contact_phone,
+                deadline_desc: c.deadline_week_info,
+                form_url: c.form_download_url,
+                required_docs: c.required_docs,
+                office_hours: c.office_hours,
+                system_url: c.system_url,
+                online: c.online || null,
+                other_office: !!c.other_office,
+                items: (c.steps_json || []).map((step, idx) => ({
+                    item_id: idx,
+                    step_order: idx + 1,
+                    title: step,
+                    is_completed: done.includes(idx)
+                }))
+            };
+        }
+
         async function loadChecklists() {
             try {
                 const [res, progRes] = await Promise.all([fetch('/api/checklists'), fetch('/api/checklist/progress')]);
@@ -4357,29 +4383,7 @@
                 const progress = (await progRes.json()).progress || {};
                 if (data.status === 'success') {
                     // 將 /api/checklists 的欄位 (item_id, business_name, steps_json...) 轉為卡片渲染所需格式
-                    checklistsCache = (data.data || []).map(c => {
-                        // /api/checklist/progress 回傳 {item_id: [已完成的步驟編號]}
-                        const done = Array.isArray(progress[c.item_id]) ? progress[c.item_id] : [];
-                        return {
-                            checklist_id: c.item_id,
-                            title: c.business_name,
-                            office_name: c.category_name,
-                            office_location: c.office_location,
-                            office_phone: c.contact_phone,
-                            deadline_desc: c.deadline_week_info,
-                            form_url: c.form_download_url,
-                            required_docs: c.required_docs,
-                            office_hours: c.office_hours,
-                            system_url: c.system_url,
-                            online: c.online || null,
-                            items: (c.steps_json || []).map((step, idx) => ({
-                                item_id: idx,
-                                step_order: idx + 1,
-                                title: step,
-                                is_completed: done.includes(idx)
-                            }))
-                        };
-                    });
+                    checklistsCache = (data.data || []).map(c => toChecklistCard(c, progress));
                     renderChecklists(checklistsCache);
                 }
             } catch (e) {
@@ -4392,11 +4396,12 @@
             ['實習', '實習', '志願序、實習履歷、成果封面及側標…'],
             ['專題', '專題', '指導申請單、初審申請單…'],
             ['', '其他申辦', ''],
+            ['搜尋', '從智慧搜尋開啟', '其他處室的項目，平常不在本科清單'],
         ];
         function renderChecklists(list) {
             const container = document.getElementById('checklistItemsList');
             container.innerHTML = '';
-            const groupOf = item => (item.online && ['實習', '專題'].includes(item.online.group)) ? item.online.group : '';
+            const groupOf = item => item.other_office ? '搜尋' : (item.online && ['實習', '專題'].includes(item.online.group)) ? item.online.group : '';
             const multi = new Set(list.map(groupOf)).size > 1;
             const ordered = [];
             CHECKLIST_GROUPS.forEach(([key, name, hint]) => {
@@ -4662,8 +4667,21 @@
             }
         }
 
-        function jumpToChecklist(id) {
+        // 12/17：其他處室的項目不在清單裡，從智慧搜尋點進來時另外抓那一筆補在最後
+        async function jumpToChecklist(id) {
+            id = Number(id);
             switchTab('tab-checklist');
+            if (!Number.isInteger(id) || id < 0) return;
+            if (!checklistsCache.some(c => Number(c.checklist_id) === id)) {
+                try {
+                    const [res, progRes] = await Promise.all([fetch(`/api/checklists?item=${id}`), fetch('/api/checklist/progress')]);
+                    const data = await res.json();
+                    const progress = (await progRes.json()).progress || {};
+                    if (data.status !== 'success' || !(data.data || []).length) { (window.toast ? toast(data.message || '找不到這個申辦項目', 'error') : alert(data.message || '找不到這個申辦項目')); return; }
+                    if (!checklistsCache.some(c => Number(c.checklist_id) === id)) checklistsCache.push(toChecklistCard({ ...data.data[0], other_office: true }, progress));
+                    renderChecklists(checklistsCache);
+                } catch (e) { console.error(e); return; }
+            }
             setTimeout(() => {
                 const el = document.getElementById(`checklist-card-${id}`);
                 toggleChecklistCard(el, true);
@@ -5195,7 +5213,7 @@
     <script src="/js/student-loan.js?v=20261214-sl"></script>
     <script src="/js/conduct.js?v=20261203-rules"></script>
     <script src="/js/retake.js?v=20261109"></script>
-    <script src="/js/forms-finder.js?v=20261214-m"></script>
+    <script src="/js/forms-finder.js?v=20261217-hid"></script>
     <script src="/js/meetings.js?v=20261029b"></script>
     <script src="/js/assistant.js?v=20261217-only"></script>
     <script src="/js/tour.js?v=20261214-modules"></script>

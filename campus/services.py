@@ -129,15 +129,18 @@ FORM_KEYWORDS = {
 }
 
 
-def _all_forms():
-    """申辦流程有附表單的都列出來 (本站範本可線上填寫、下載 Word、看填寫範例)"""
+def _all_forms(include_hidden=False):
+    """申辦流程有附表單的都列出來 (本站範本可線上填寫、下載 Word、看填寫範例)
+
+    include_hidden=True：連其他處室 (不在申請與表單清單裡) 的也列，標 other_office，給搜尋用"""
     from applications.forms import FORMS, display_name, form_code_from_url, in_form_scope
     from .calendar_ext import load_checklists
     forms = []
     # 照 item_id (= 科網編號順序：實習 01–08 再專題 01–09)，0 號自行上傳放最後
     for c in sorted(load_checklists(), key=lambda c: (int(c.get("item_id") or 0) == 0, int(c.get("item_id") or 0))):
         url = c.get("form_download_url") or ""
-        if not url or not in_form_scope(c):
+        in_scope = in_form_scope(c)
+        if not url or (not in_scope and not include_hidden):
             continue
         code = form_code_from_url(url) or url
         tpl = FORMS.get(code)
@@ -153,6 +156,7 @@ def _all_forms():
             "url": url,
             "word_url": f"{url}?download=doc" if tpl else "",
             "example_url": f"{url}?example=1" if tpl else "",
+            "other_office": not in_scope,
         })
     return forms
 
@@ -182,9 +186,11 @@ def forms_list():
     q = request.args.get("q", "").strip()[:30]
     u = current_user()
     favorites = _favorite_forms(u)
-    items = [{**f, "is_favorite": f["code"] in favorites} for f in _all_forms() if not q or _form_matches(f, q)]
+    items = [{**f, "is_favorite": f["code"] in favorites} for f in _all_forms(include_hidden=True)
+             if (_form_matches(f, q) if q else (not f["other_office"] or f["code"] in favorites))]
+    # 12/17：其他處室的表單平常不列 (收藏過的除外)，搜尋時才找得到，排在本科之後
     # 非常用的照原本編號順序 (_all_forms 已依科網編號排好)，不依去掉編號後的名稱重排
-    items.sort(key=lambda f: (not f["is_favorite"], favorites.index(f["code"]) if f["is_favorite"] else 0))
+    items.sort(key=lambda f: (not f["is_favorite"], favorites.index(f["code"]) if f["is_favorite"] else 0, f["other_office"]))
     return ok(data=items, favorites=favorites, logged_in=bool(u))
 
 
@@ -194,7 +200,7 @@ def forms_favorites():
     """body：{"code": 表單代碼, "favorite": true/false}"""
     data = request.get_json(silent=True) or {}
     code = str(data.get("code") or "")
-    if code not in {f["code"] for f in _all_forms()}:
+    if code not in {f["code"] for f in _all_forms(include_hidden=True)}:
         return error("找不到這張表單")
     u = current_user()
     favorites = [c for c in _favorite_forms(u) if c != code]

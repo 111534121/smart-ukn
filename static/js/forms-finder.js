@@ -50,7 +50,7 @@ function renderFormsList(r, prefix) {
                     class="text-lg leading-none ${f.is_favorite ? 'text-amber-500' : 'text-slate-300 hover:text-amber-500'}"
                     aria-pressed="${f.is_favorite}" aria-label="${f.is_favorite ? '從常用表單移除' : '加入常用表單'}：${esc(f.title)}" title="${f.is_favorite ? '從常用移除' : '加入常用'}">${f.is_favorite ? '★' : '☆'}</button>` : ''}
                 <div class="flex-1 min-w-0">
-                    <div class="text-sm font-semibold text-slate-900">${esc(f.title)}</div>
+                    <div class="text-sm font-semibold text-slate-900">${esc(f.title)}${f.other_office ? ' <span class="inline-block align-middle text-[11px] font-normal border border-amber-300 bg-amber-50 text-amber-900 rounded px-1.5" title="不在本科申請與表單清單，搜尋才會出現">其他處室</span>' : ''}</div>
                     <div class="text-[11px] text-slate-500">${esc(f.business_name)}${f.office ? ` · ${esc(f.office)}` : ''}${f.deadline ? ` · ${esc(f.deadline)}` : ''}</div>
                     <div class="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2 mt-2 text-xs text-center">
                         <a href="${esc(f.url)}" target="_blank" rel="noopener" class="bg-ukn-800 hover:bg-ukn-900 text-white font-semibold rounded px-1.5 sm:px-2.5 py-2 sm:py-1 whitespace-nowrap">開啟<span class="hidden sm:inline"> / 列印</span></a>
