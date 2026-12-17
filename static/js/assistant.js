@@ -225,8 +225,13 @@ function assistantDigestHtml(d) {
                 ${d.note ? `<p class="mt-1 text-sm sm:text-base text-slate-700 leading-relaxed break-words">${escapeHtml(d.note)}</p>` : ''}
             </div>
             ${d.groups.map(g => `
-                <div class="space-y-2">
-                    <h3 class="text-base sm:text-lg font-bold text-ukn-900 break-words">${escapeHtml(g.name)}</h3>
+                <details class="digest-group group rounded border border-slate-200 bg-slate-50/60">
+                    <summary class="cursor-pointer list-none flex items-center justify-between gap-3 px-3.5 py-3 hover:bg-ukn-50 rounded">
+                        <h3 class="text-base sm:text-lg font-bold text-ukn-900 break-words">${escapeHtml(g.name)}
+                            <span class="text-xs font-normal text-slate-500">${g.items.length} 項</span></h3>
+                        <span class="shrink-0 w-7 h-7 rounded-full border border-slate-300 bg-white flex items-center justify-center text-slate-600 transition-transform group-open:rotate-180" aria-hidden="true">▾</span>
+                    </summary>
+                    <div class="space-y-2 px-3.5 pb-3.5">
                     ${g.desc ? `<p class="text-sm text-slate-600 break-words">${escapeHtml(g.desc)}</p>` : ''}
                     <ul class="grid grid-cols-1 md:grid-cols-2 gap-2">${g.items.map(it => {
                         const url = safeUrl(it.url);
@@ -240,7 +245,8 @@ function assistantDigestHtml(d) {
                             <span class="shrink-0 text-[11px] font-semibold border rounded px-1.5 py-0.5 ${DIGEST_KIND_TONE[it.kind] || DIGEST_KIND_TONE['官網']}">${escapeHtml(it.kind)}</span>
                         </a></li>`;
                     }).join('')}</ul>
-                </div>`).join('')}
+                    </div>
+                </details>`).join('')}
             ${(d.related || []).length ? `<div class="flex flex-wrap items-center gap-2 text-sm">
                 <span class="text-slate-600">也可能要找：</span>
                 ${d.related.map(r => `<button type="button" data-q="${escapeHtml(r.q)}" onclick="askAssistant(this.dataset.q)"

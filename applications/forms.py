@@ -181,6 +181,141 @@ FORMS = {
             "對保單、撥款通知書上傳後自動遮蔽身分證字號、地址、帳號；承辦人要看原件須填原因並輸入驗證碼，畫面加浮水印。",
         ],
     },
+    # ---------- 資訊管理科 (欄位依科網官方表單：im.ukn.edu.tw 實習專區 c1193、專題專區 c1194) ----------
+    # 簽核關卡的「老師」在本系統是導師班老師；科內的指導老師 / 專題召集人先由導師班老師代表 (展示用)，
+    # 「行政人員」= 資管科辦公室 (科助、科主任)。
+    "im_intern_parent_consent": {
+        "title": "資訊管理科 學生校外實習家長同意書",
+        "office": "資訊管理科",
+        "intro": "校外實習前須取得家長同意。學生填好實習單位與期間送出後，家長登入家長帳號在「待我簽核」按同意即完成簽章，不用再把紙本帶回家簽名。",
+        "fields": [
+            {"key": "company", "label": "實習單位", "example": "百珈國際有限公司"},
+            {"key": "period", "label": "實習期間", "example": "116 年 2 月 22 日至 116 年 6 月 25 日"},
+            {"key": "guardian_name", "label": "家長姓名", "example": "王大明"},
+            {"key": "guardian_phone", "label": "家長聯絡電話", "example": "0911-222-333"},
+            {"key": "agree", "label": "實習說明確認", "example": "已了解：與資訊管理相關之專業實務工作、無給薪實習課程、實習期間學校統一投保意外險",
+             "tip": "依官方同意書內容，學生與家長都要確認這三點"},
+        ],
+        "signers": [
+            {"name": "家長同意簽章", "icon": "👪", "role": "家長"},
+            {"name": "資管科辦公室收件", "icon": "🏢", "role": "行政人員"},
+        ],
+        "attachments": [],
+        "notes": ["實習期間須配合學校實習規定，服從學校指導老師及實習單位指導人員之教導。",
+                  "家長帳號要先綁定學生；家長按「退回」時請寫原因，學生可修改後重送。"],
+    },
+    "im_intern_weekly": {
+        "title": "資訊管理科 實習週記",
+        "repeatable": True,  # 每週一張，可以同時有好幾張在審
+        "office": "資訊管理科",
+        "intro": "每週填一次，送出後由康寧指導老師線上回饋；學期末印出併入實習成果報告「柒、實習週記」。",
+        "fields": [
+            {"key": "company", "label": "實習機構", "example": "百珈國際有限公司"},
+            {"key": "week", "label": "第幾週", "example": "3"},
+            {"key": "dates", "label": "日期", "example": "116-03-08 ~ 116-03-12"},
+            {"key": "work", "label": "本週實習工作內容", "example": "協助維護公司官網商品頁，新增 20 筆商品資料並修正手機版排版。", "long": True},
+            {"key": "reflection", "label": "本週實習工作省思", "example": "學到商品資料要先跟業務確認規格，下週會先整理確認清單再上架。",
+             "long": True, "tip": "寫對本週實習工作的省思、判斷或建議"},
+        ],
+        "signers": [
+            {"name": "康寧指導老師回饋", "icon": "🧑‍🏫", "role": "老師"},
+        ],
+        "attachments": [],
+        "notes": ["指導老師核准時寫的意見就是「康寧指導老師回饋」。"],
+    },
+    "im_intern_leave": {
+        "title": "資訊管理科 學生實習請假單",
+        "office": "資訊管理科",
+        "intro": "實習期間請假用 (表單在科網「04.實習手冊」頁)。紙本為三聯單 (實習單位、學生、指導老師各一聯)；線上送出後先請實習機構主管或實習老師核批，再由康寧實習指導老師核准。",
+        "fields": [
+            {"key": "company", "label": "實習機構", "example": "百珈國際有限公司"},
+            {"key": "leave_type", "label": "假別", "example": "病假"},
+            {"key": "reason", "label": "事由", "example": "發燒就醫，醫囑休息一天。", "long": True},
+            {"key": "proof", "label": "證件", "example": "診所就醫證明 1 張", "optional": True},
+            {"key": "leave_time", "label": "請假時間", "example": "116-03-10 09 時起至 116-03-10 18 時止，共 1 日 0 時"},
+            {"key": "makeup_time", "label": "補實習時間", "example": "116-03-14 09 時起至 116-03-14 18 時止，共 1 日 0 時"},
+            {"key": "supervisor", "label": "實習機構主管或實習老師 (已口頭／書面核批)", "example": "陳經理"},
+        ],
+        "signers": [
+            {"name": "康寧實習指導老師核准", "icon": "🧑‍🏫", "role": "老師"},
+            {"name": "資管科辦公室存查", "icon": "🏢", "role": "行政人員"},
+        ],
+        "attachments": ["證明文件 (病假附就醫證明)"],
+        "notes": ["依實習紀錄本評分：事假每小時扣 0.2 分、一般病假 0.1 分、住院病假 0.03 分、遲到早退每次 0.2 分；曠職實習成績一律不及格。"],
+    },
+    "im_project_review_reply": {
+        "title": "資訊管理科 專題審查意見回覆表",
+        "office": "資訊管理科",
+        "intro": "專題審查後，針對評審意見逐條說明修改內容，經指導老師與專題召集人確認。",
+        "fields": [
+            {"key": "project", "label": "專題名稱", "example": "校園失物招領 LINE Bot"},
+            {"key": "group", "label": "組別", "example": "資訊軟體開發組", "tip": "資訊軟體開發組或商務網站經營組"},
+            {"key": "members", "label": "小組成員 (班級、學號、姓名)", "example": "資管五忠 111534121 陳奕臻；資管五忠 111534130 ○○○", "long": True},
+            {"key": "advisor", "label": "指導老師", "example": "彭賓鈺 老師"},
+            {"key": "comments", "label": "評審意見", "example": "1. 系統架構圖不清楚。2. 缺少測試結果。", "long": True},
+            {"key": "changes", "label": "修改說明 (不得少於 300 字)", "example": "1. 已重畫系統架構圖，補上資料流向……", "long": True},
+        ],
+        "signers": [
+            {"name": "指導老師確認", "icon": "🧑‍🏫", "role": "老師"},
+            {"name": "專題召集人評審結果", "icon": "🏫", "role": "行政人員"},
+        ],
+        "attachments": ["修改說明附件 (如修正後的圖表)"],
+        "notes": ["修改說明官方規定不得少於 300 字。"],
+    },
+    "im_project_license": {
+        "title": "資訊管理科 專題成果報告利用授權書",
+        "office": "資訊管理科",
+        "intro": "授權資管科為教學、評鑑、學術研究等目的收錄與公開專題成果；所有作者與指導老師都要簽名。",
+        "fields": [
+            {"key": "project", "label": "專題名稱", "example": "校園失物招領 LINE Bot"},
+            {"key": "authors", "label": "作者 (全部組員)", "example": "陳奕臻、王小明、林小華"},
+            {"key": "advisor", "label": "指導老師", "example": "彭賓鈺 老師"},
+            {"key": "consent", "label": "授權選擇", "example": "同意",
+             "tip": "同意或不同意將專題成果報告、問卷、資料檔、程式等收錄於資管科網路公開傳播"},
+        ],
+        "signers": [
+            {"name": "指導老師簽名", "icon": "🧑‍🏫", "role": "老師"},
+            {"name": "資管科辦公室收件", "icon": "🏢", "role": "行政人員"},
+        ],
+        "attachments": [],
+        "notes": ["依本授權之發行權為非專屬性，收錄、重製、發行及學術研究利用均為無償。"],
+    },
+    "im_project_change": {
+        "title": "資訊管理科 專題更換申請單",
+        "office": "資訊管理科",
+        "intro": "官方表單分四種：指導老師變更、專題題目變更、組員異動 (新增)、組員異動 (退組)，填一種即可；送出後由指導老師與資管科主任簽核。",
+        "fields": [
+            {"key": "change_type", "label": "變更類別", "example": "專題題目變更", "tip": "指導老師變更／專題題目變更／組員新增／組員退組 擇一"},
+            {"key": "project", "label": "專題題目 (原)", "example": "校園失物招領 LINE Bot"},
+            {"key": "new_value", "label": "變更後內容", "example": "新題目：校園失物招領與認領 LINE Bot",
+             "tip": "換老師寫新指導老師；換題目寫新題目；新增或退組寫組員學號姓名"},
+            {"key": "members", "label": "組員", "example": "陳奕臻、王小明、林小華"},
+            {"key": "reason", "label": "變更原因", "example": "原題目與學長姐專題重複，經指導老師建議調整範圍。", "long": True},
+        ],
+        "signers": [
+            {"name": "指導老師簽名", "icon": "🧑‍🏫", "role": "老師"},
+            {"name": "資管科主任核定", "icon": "🏫", "role": "行政人員"},
+        ],
+        "attachments": [],
+        "notes": ["指導老師變更時，紙本需原、新指導老師都簽名；線上版由指導老師關卡確認後再送科主任。"],
+    },
+    "im_project_borrow": {
+        "title": "資訊管理科 專題借閱申請單",
+        "office": "資訊管理科",
+        "intro": "借閱歷屆專題成果報告參考。經指導老師簽名後到科辦借書。",
+        "fields": [
+            {"key": "books", "label": "借閱專題 (學年度、類別、題目、指導老師)", "example": "113 學年度 資訊軟體開發組 智慧停車場管理系統 謝樹明 老師", "long": True,
+             "tip": "每組最多 2 冊，寫兩行"},
+            {"key": "borrow_date", "label": "借用日期", "example": "2026-12-20"},
+            {"key": "members", "label": "全組組員 (學號、姓名)", "example": "111534121 陳奕臻；111534130 ○○○", "long": True},
+        ],
+        "signers": [
+            {"name": "指導老師簽名", "icon": "🧑‍🏫", "role": "老師"},
+            {"name": "資管科辦公室借出登記", "icon": "🏢", "role": "行政人員"},
+        ],
+        "attachments": [],
+        "notes": ["每組限借至多 2 冊；借期 14 天 (含假日)。", "遺失者依重大校規處理；逾期者取消本學期借閱資格。"],
+    },
     "upload": {
         "title": "自行上傳申請表",
         "office": "各承辦單位",
@@ -213,6 +348,71 @@ def form_code_from_url(url):
     return name if name in FORMS else None
 
 
+# ---------- 申辦清單只顯示哪個單位 ----------
+# 12/16 起申請與表單以資訊管理科為主：前台申辦清單、表單下載只列這個單位 (其他處室的資料仍在資料庫，智慧搜尋照常找得到)。
+# 設成空字串 (環境變數 FORM_SCOPE_DEPT=) 就恢復顯示全部處室。
+import os as _os
+import re
+
+FORM_SCOPE_DEPT = _os.getenv("FORM_SCOPE_DEPT", "資訊管理科")
+
+
+def in_form_scope(item):
+    """這筆申辦項目要不要出現在前台清單 (0 號「自行上傳申請表」一律保留)"""
+    if not FORM_SCOPE_DEPT or str(item.get("item_id", "")) == "0":
+        return True
+    return FORM_SCOPE_DEPT in str(item.get("category_name") or "")
+
+
+# 資管科科網 17 張表單 (名稱去掉前面的 01. 02.) → 線上怎麼辦
+#   form       用本檔的線上表單逐關簽核
+#   projects   已經做在「專題審查與實習」(im_projects)：分組、初審、期中、期末、志願序、履歷
+#   reference  格式範本或說明文件，下載照著做，不用送審
+IM_ONLINE = {
+    "學生實習志願序": ("projects", "實習志願序 (最多 5 個)"),
+    "學生實習履歷": ("projects", "履歷上傳 (個資自動遮蔽)"),
+    "實習成果封面及側標": ("reference", "實習成果報告封面、書背格式"),
+    "實習手冊": ("form", "im_intern_leave"),
+    "實習申請表填寫說明": ("reference", "實習申請表、履歷、自傳的填寫說明"),
+    "實習家長同意書": ("form", "im_intern_parent_consent"),
+    "實習記錄本": ("reference", "實習單位評分用，實習結束交回"),
+    "實習週記": ("form", "im_intern_weekly"),
+    "專題指導申請單": ("projects", "送分組名單、選指導老師"),
+    "專題初審申請單": ("projects", "題目初審"),
+    "期中進度審查申請表": ("projects", "期中審查 (PPT＋Word)"),
+    "專題審查申請單": ("projects", "期末審查 (報告、簡報、海報、程式、授權書)"),
+    "專題審查意見回覆表": ("form", "im_project_review_reply"),
+    "專題成果報告封面及書背格式": ("reference", "專題成果報告封面、書背格式"),
+    "專題著作授權書": ("form", "im_project_license"),
+    "專題更換申請單": ("form", "im_project_change"),
+    "專題借閱申請書": ("form", "im_project_borrow"),
+}
+
+
+def _im_key(name):
+    return str(name or "").split(".", 1)[-1].strip() if str(name or "")[:2].isdigit() else str(name or "").strip()
+
+
+def display_name(name):
+    """畫面上顯示的名稱：拿掉科網編號「01.」(資料庫保留原名，排序照編號)"""
+    return re.sub(r"^\s*\d+\s*[.．、]\s*", "", str(name or ""))
+
+
+def online_mode(item):
+    """前台按鈕用：{"mode": "form"/"projects"/"reference", "label": …}；不是資管科這 17 張回傳 None (照舊用通用線上申請)"""
+    if "資訊管理" not in str(item.get("category_name") or ""):
+        return None
+    hit = IM_ONLINE.get(_im_key(item.get("business_name")))
+    if not hit:
+        return None
+    mode, value = hit
+    # 科網分「實習」「專題」兩組 (期中進度審查申請表名稱裡沒有「專題」，所以用「實習」判斷)
+    group = "實習" if "實習" in _im_key(item.get("business_name")) else "專題"
+    if mode == "form":
+        return {"mode": "form", "code": value, "label": FORMS[value]["title"], "group": group}
+    return {"mode": mode, "label": value, "group": group}
+
+
 def template_for_item(item):
     """申辦項目 (checklist_items 一列) 對應的表單範本；沒有對應範本時以處室名稱產生通用版"""
     if str(item.get("item_id", "")) == "0" or item.get("form_download_url") == "#upload":
@@ -220,6 +420,9 @@ def template_for_item(item):
     code = form_code_from_url(item.get("form_download_url"))
     if code:
         return code, FORMS[code]
+    im = online_mode(item)
+    if im and im["mode"] == "form":
+        return im["code"], FORMS[im["code"]]
     office = item.get("category_name") or "承辦單位"
     return None, {
         "title": item.get("business_name") or "申請表",

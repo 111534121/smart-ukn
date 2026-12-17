@@ -83,11 +83,18 @@ const FEATURE_SUBGROUPS = {
     assistant: '找資料、辦申請', checklist: '找資料、辦申請', scholarship: '找資料、辦申請', 'low-income': '找資料、辦申請', 'student-loan': '找資料、辦申請', services: '找資料、辦申請',
     calendar: '日程與文件', reports: '日程與文件',
     'my-schedule': '課表與導師班', 'my-class': '課表與導師班', 'class-attendance': '導師班', 'counseling': '導師班',
-    'course-plan': '選課與升學', indicators: '選課與升學', placement: '選課與升學', twotech: '選課與升學', projects: '選課與升學', makeup: '教學',
-    course: '修課與畢業', graduation: '修課與畢業', retake: '修課與畢業', warning: '修課與畢業',
-    certs: '成果與操行', conduct: '成果與操行',
+    // 個人學習 (12/17 重新分組：同一件事放一起)
+    'course-plan': '選課與修業', course: '選課與修業', retake: '選課與修業', graduation: '選課與修業',
+    indicators: '成績與預警', warning: '成績與預警', conduct: '成績與預警',
+    placement: '升學規劃', twotech: '升學規劃',
+    projects: '專題與成果', certs: '專題與成果',
+    makeup: '教學',
     timetable: '空間與地圖', rent: '空間與地圖', map: '空間與地圖', events: '活動與生活', traffic: '活動與生活', links: '活動與生活',
 };
+// 小標題與功能的顯示順序 (沒列到的照 FEATURES 原本順序排在後面)
+const FEATURE_SUBGROUP_ORDER = ['選課與修業', '成績與預警', '升學規劃', '專題與成果'];
+const FEATURE_KEY_ORDER = ['course-plan', 'course', 'retake', 'graduation', 'indicators', 'warning', 'conduct', 'placement', 'twotech', 'projects', 'certs'];
+const orderIndex = (list, v) => { const i = list.indexOf(v); return i === -1 ? list.length : i; };
 // 每個模組的一句話 (全部功能頁標題下方)
 const FEATURE_GROUP_DESC = { '互動服務': '通知、溝通、回饋', '申辦服務': '找資料、線上申請、期限與文件', '個人學習': '修課、成績與學習進度', '校園生活': '空間、活動與交通', '校務管理': '統計、分析與決策' };
 
@@ -379,9 +386,11 @@ function renderAllServices() {
         </div>`;
     };
     const cards = groups.map(g => {
-        const items = FEATURES.filter(f => f.group === g);
+        const items = FEATURES.filter(f => f.group === g)
+            .map((f, i) => [f, i]).sort((a, b) => (orderIndex(FEATURE_KEY_ORDER, a[0].key) - orderIndex(FEATURE_KEY_ORDER, b[0].key)) || (a[1] - b[1])).map(([f]) => f);
         if (!items.length) return '';
-        const subs = [...new Set(items.map(f => FEATURE_SUBGROUPS[f.key] || '其他'))];
+        const subs = [...new Set(items.map(f => FEATURE_SUBGROUPS[f.key] || '其他'))]
+            .map((sub, i) => [sub, i]).sort((a, b) => (orderIndex(FEATURE_SUBGROUP_ORDER, a[0]) - orderIndex(FEATURE_SUBGROUP_ORDER, b[0])) || (a[1] - b[1])).map(([sub]) => sub);
         return `
             <section class="bg-white rounded border border-slate-200 p-4 space-y-3">
                 <h3 class="font-bold text-ukn-900 border-b border-slate-200 pb-2 flex flex-wrap items-baseline gap-x-2">${escapeHtml(g)}${FEATURE_GROUP_DESC[g] ? `<span class="text-xs font-normal text-slate-500">${escapeHtml(FEATURE_GROUP_DESC[g])}</span>` : ''}</h3>

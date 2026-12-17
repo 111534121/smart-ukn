@@ -2834,7 +2834,7 @@
 
         async function loadChecklists() {
             try {
-                const res = await fetch('/api/checklists');
+                const res = await fetch('/api/checklists?all=1');
                 const data = await res.json();
                 checklistsCache = data.data || [];
                 document.getElementById('statChecklists').textContent = checklistsCache.length;

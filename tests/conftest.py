@@ -106,6 +106,14 @@ def login(client):
 
 
 @pytest.fixture(autouse=True)
+def all_form_departments(monkeypatch):
+    """網站預設申辦清單只列資訊管理科 (applications.forms.FORM_SCOPE_DEPT)；
+    舊測試用的示範申辦項目分屬各處室，這裡關掉篩選，資管科的行為由 test_im_forms.py 另外測"""
+    import applications.forms as forms_module
+    monkeypatch.setattr(forms_module, "FORM_SCOPE_DEPT", "")
+
+
+@pytest.fixture(autouse=True)
 def open_demo_scholarships(monkeypatch):
     """測試要用「品德楷模獎學金」(id 10) 當作還能申請的獎學金，但它的示範截止日是真實日期 (2026-11-30)，
     過了那天測試就會壞掉。這裡只在測試時把截止日改到很久以後，網站上的示範資料不受影響。"""

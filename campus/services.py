@@ -131,19 +131,20 @@ FORM_KEYWORDS = {
 
 def _all_forms():
     """申辦流程有附表單的都列出來 (本站範本可線上填寫、下載 Word、看填寫範例)"""
-    from applications.forms import FORMS, form_code_from_url
+    from applications.forms import FORMS, display_name, form_code_from_url, in_form_scope
     from .calendar_ext import load_checklists
     forms = []
-    for c in load_checklists():
+    # 照 item_id (= 科網編號順序：實習 01–08 再專題 01–09)，0 號自行上傳放最後
+    for c in sorted(load_checklists(), key=lambda c: (int(c.get("item_id") or 0) == 0, int(c.get("item_id") or 0))):
         url = c.get("form_download_url") or ""
-        if not url:
+        if not url or not in_form_scope(c):
             continue
         code = form_code_from_url(url) or url
         tpl = FORMS.get(code)
         forms.append({
             "code": code,
-            "title": tpl["title"] if tpl else c["business_name"],
-            "business_name": c["business_name"],
+            "title": display_name(tpl["title"] if tpl else c["business_name"]),
+            "business_name": display_name(c["business_name"]),
             "office": c.get("category_name") or "",
             "office_location": c.get("office_location") or "",
             "deadline": c.get("deadline_week_info") or "",
@@ -182,7 +183,8 @@ def forms_list():
     u = current_user()
     favorites = _favorite_forms(u)
     items = [{**f, "is_favorite": f["code"] in favorites} for f in _all_forms() if not q or _form_matches(f, q)]
-    items.sort(key=lambda f: (not f["is_favorite"], favorites.index(f["code"]) if f["is_favorite"] else 0, f["title"]))
+    # 非常用的照原本編號順序 (_all_forms 已依科網編號排好)，不依去掉編號後的名稱重排
+    items.sort(key=lambda f: (not f["is_favorite"], favorites.index(f["code"]) if f["is_favorite"] else 0))
     return ok(data=items, favorites=favorites, logged_in=bool(u))
 
 
