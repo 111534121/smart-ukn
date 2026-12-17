@@ -532,6 +532,52 @@ function renderPlanTimetable(items) {
         </table>`;
 }
 
+// ---------- 下載選課單 (12/17)：選的課 + 學分 + 週課表，存成 CSV (Excel 直接開)，拿去學校網路選課系統對照 ----------
+function planCsvCell(v) {
+    const t = String(v ?? '');
+    return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+}
+
+function planCsvText() {
+    const chosen = planOfferings.filter(o => planChosen.has(o.offering_id))
+        .sort((a, b) => a.weekday - b.weekday || a.period_start - b.period_start);
+    const c = planLastCheck?.credits;
+    const who = currentUser ? `${currentUser.full_name || ''}${currentUser.student_id ? `（${currentUser.student_id}）` : ''}` : '未登入';
+    const status = currentUser?.role !== '學生' ? '試排（未儲存）'
+        : planPreview ? '一鍵選課推薦（還沒按確定）' : planIsDirty() ? '有修改還沒儲存' : `已儲存 ${planSaved?.saved_at || ''}`;
+    const rows = [
+        ['智慧選課 選課單'],
+        ['學生', who],
+        ['狀態', status],
+        ['下載時間', new Date().toLocaleString('zh-TW', { hour12: false })],
+        ['選課學分', `${chosen.reduce((n, o) => n + Number(o.credits || 0), 0)} 學分，共 ${chosen.length} 門`],
+    ];
+    if (c) rows.push(['畢業學分', `已修及格 ${c.earned}，修完本學期後還差 ${c.remaining}（以 ${c.threshold} 學分計）`]);
+    const issues = (planLastCheck?.issues || []).filter(i => i.level === 'error');
+    if (issues.length) rows.push(['尚未解決', issues.map(i => i.message).join('；')]);
+    rows.push([], ['課號', '課名', '類別', '學分', '上課時間', '教室', '老師']);
+    chosen.forEach(o => rows.push([o.offering_id, o.course_name, o.course_type || '', o.credits, o.slot, o.classroom, o.teacher]));
+    rows.push([], ['週課表'], ['節次', ...[1, 2, 3, 4, 5].map(d => `週${WEEKDAY_TEXT[d]}`)]);
+    for (let p = 1; p <= 9; p++) {
+        rows.push([p, ...[1, 2, 3, 4, 5].map(d => chosen.filter(o => o.weekday === d && o.period_start <= p && o.period_end >= p)
+            .map(o => o.course_name).join(' / '))]);
+    }
+    rows.push([], ['正式選課請到學校網路選課系統：http://talk.ukn.edu.tw/class_redi/class.php']);
+    return rows.map(r => r.map(planCsvCell).join(',')).join('\r\n');
+}
+
+function downloadPlan() {
+    if (!planChosen.size) { toast('還沒有選課，先勾選想修的課再下載', 'error'); return; }
+    const blob = new Blob(['\ufeff' + planCsvText()], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `智慧選課_${currentUser?.student_id || '試排'}_${new Date().toLocaleDateString('sv-SE')}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('已下載選課單 (可用 Excel 開啟)');
+}
+
 // ---------- 一鍵選課 (12/16)：推薦 → 課表預覽 → 調整 → 「確定」才儲存；「取消」回到按之前 ----------
 let planPreview = null;  // {prev: Set (按之前的課), recommended: Set, reason, graduationRemaining}
 

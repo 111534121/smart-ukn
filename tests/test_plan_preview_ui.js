@@ -69,5 +69,15 @@ const run = code => JSON.parse(JSON.stringify(vm.runInContext(code, ctx)));
     assert.deepEqual(JSON.parse(JSON.stringify(put[2].offering_ids)), ['R1', 'E1']);
     assert.ok(run('planPreview === null'));
     assert.ok(calls.some(c => c[0] === 'toast' && /已儲存，共 2 門 6 學分/.test(c[1])));
+    // 12/17 下載選課單：選的課、學分、週課表、學校選課系統網址都在 CSV 裡
+    const csv = run('planCsvText()');
+    assert.match(csv, /智慧選課 選課單/);
+    assert.match(csv, /E1,選修一,專業選修,3,週二 第 1-3 節/);
+    assert.match(csv, /選課學分,6 學分，共 2 門/);
+    assert.match(csv, /\n1,必修課,選修一,,,/);
+    assert.match(csv, /talk\.ukn\.edu\.tw\/class_redi\/class\.php/);
+    run('planChosen = new Set()');
+    ctx.downloadPlan();
+    assert.ok(calls.some(c => c[0] === 'toast' && /還沒有選課/.test(c[1]) && c[2] === 'error'));
     console.log('plan preview ui ok');
 })().catch(e => { console.error(e); process.exit(1); });
