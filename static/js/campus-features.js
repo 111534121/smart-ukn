@@ -277,7 +277,8 @@ async function toggleDocCheck(el) {
 // =====================================================================
 
 let planOfferings = [], planChosen = new Set(), planManualPassed = new Set(), planCourses = [], planTimer = null;
-let planSaved = null;          // 學生存過的選課 {offering_ids, saved_at}；沒存過為 null
+let planSaved = null;          // 學生存過的選課 {offering_ids, saved_at, synced_by}；沒存過為 null
+let planAdvisory = null;       // 導師選課建議 {offering_ids, note, teacher_name, updated_at}
 let planLastCheck = null;      // 最近一次 /check 的結果 (儲存按鈕要知道有沒有錯誤)
 const PLAN_AUTO_TYPE = '專業必修';
 const PLAN_PASSED = '已經及格，不用再修';  // 跟後端 campus/courses_ext.py 的 block_reason() 同一句  // 這類課一進來自動排進課表；共同必修 (英文等) 由行政人員安排，不自動加
@@ -286,27 +287,35 @@ async function loadPlan() {
     const body = document.getElementById('planBody');
     planPreview = null;
     document.getElementById('planConfirmBar')?.remove();
+    let mine = null;
     try {
-        const [off, courses, mine] = await Promise.all([api('/api/campus/course-plan/offerings'), api('/api/courses'),
+        const [off, courses, mineRes] = await Promise.all([api('/api/campus/course-plan/offerings'), api('/api/courses'),
             isStudentLoggedIn() ? api('/api/campus/course-plan/mine').catch(() => null) : Promise.resolve(null)]);
         planOfferings = off.data;
         planCourses = courses.data;
-        planSaved = mine && mine.offering_ids ? { offering_ids: mine.offering_ids, saved_at: mine.saved_at } : null;
+        mine = mineRes;
+        planSaved = mine && mine.offering_ids ? { offering_ids: mine.offering_ids, saved_at: mine.saved_at, synced_by: mine.synced_by } : null;
+        planAdvisory = mine && mine.advisory ? mine.advisory : null;
     } catch (e) { body.innerHTML = `<div class="text-rose-700 text-sm">${esc(e.message)}</div>`; return; }
-    // 存過就照存的；沒存過就把專業必修自動排進去 (同一門課有兩班時挑第一個能選、不衝堂的班)
-    planChosen = new Set(planSaved ? planSaved.offering_ids.filter(id => planOfferings.some(o => o.offering_id === id)) : []);
-    // 必修 (專業必修、共同必修) 一律推薦排進去：每門課挑一個能選、不衝堂的班；存過的選課少了必修也會補上
-    planOfferings.filter(o => planIsRequired(o)).forEach(o => {
-        const has = [...planChosen].some(id => planOfferings.find(x => x.offering_id === id)?.course_id === o.course_id);
-        if (!has && !planBlockReason(o)) planChosen.add(o.offering_id);
-    });
+    // 使用與老師端同一份後端解析出的 effective_offering_ids（確保課表 100% 同步）
+    const initIds = mine && Array.isArray(mine.effective_offering_ids)
+        ? mine.effective_offering_ids
+        : (planSaved ? planSaved.offering_ids : []);
+    planChosen = new Set(initIds.filter(id => planOfferings.some(o => o.offering_id === id)));
+    if (!mine || !Array.isArray(mine.effective_offering_ids)) {
+        planOfferings.filter(o => planIsRequired(o)).forEach(o => {
+            const has = [...planChosen].some(id => planOfferings.find(x => x.offering_id === id)?.course_id === o.course_id);
+            if (!has && !planBlockReason(o)) planChosen.add(o.offering_id);
+        });
+    }
     const groups = {};
     planOfferings.forEach(o => { (groups[o.course_type || '其他'] = groups[o.course_type || '其他'] || []).push(o); });
     body.innerHTML = `
         <div class="lg:col-span-3 space-y-4">
-            ${isStudentLoggedIn() ? `<div class="text-xs text-slate-600 bg-ukn-50 border border-ukn-100 rounded px-3 py-2">已自動帶入 ${esc(currentUser.full_name)} 的歷年成績：已及格、擋修、衝堂的課會標紅色不能選。${planSaved ? `已帶入你 ${esc(planSaved.saved_at)} 儲存的選課。` : '必修課已自動排進課表（標「必修・推薦」，不能取消），選好後按右邊的「儲存選課」。'}</div>`
+            ${isStudentLoggedIn() ? `<div class="text-xs text-slate-600 bg-ukn-50 border border-ukn-100 rounded px-3 py-2">已自動帶入 ${esc(currentUser.full_name)} 的歷年成績：已及格、擋修、衝堂的課會標紅色不能選。${planSaved ? `已帶入${planSaved.synced_by ? ` ${esc(planSaved.synced_by)} 於 ${esc(planSaved.saved_at)} 協助同步的` : `你 ${esc(planSaved.saved_at)} 儲存的`}選課。` : '必修課已自動排進課表（標「必修・推薦」，不能取消），選好後按右邊的「儲存選課」。'}</div>`
                 : `<details class="rounded border border-slate-200 bg-slate-50 p-3"><summary class="cursor-pointer text-xs font-semibold text-slate-700">未登入：先勾選你已經通過的課（登入學生帳號會自動帶入）</summary>
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mt-2">${planCourses.map(c => `<label class="text-xs flex items-center gap-1.5"><input type="checkbox" onchange="togglePlanPassed('${esc(c.course_id)}', this.checked)"> ${esc(c.course_name)}</label>`).join('')}</div></details>`}
+            <div id="planAdvisoryBanner"></div>
             ${!planOfferings.length ? '<div class="rounded border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">下學期開的課你都已經修過了 👍</div>' : ''}
             ${Object.entries(groups).map(([type, list]) => `
                 <div data-plan-group>
@@ -331,8 +340,48 @@ async function loadPlan() {
         <div class="lg:col-span-2"><div class="lg:sticky lg:top-40 space-y-4"><div id="planSaveBar"></div><div id="planResult" class="space-y-4">${planEmptyResult()}</div></div></div>`;
     renderPlanTimetable([]);
     refreshPlanBlocks();
+    renderPlanAdvisoryBanner();
     renderPlanSaveBar();
     if (planChosen.size) runPlanCheck();
+}
+
+function renderPlanAdvisoryBanner() {
+    const box = document.getElementById('planAdvisoryBanner');
+    if (!box) return;
+    if (!planAdvisory) { box.innerHTML = ''; return; }
+    const recIds = planAdvisory.offering_ids || [];
+    const recCourses = recIds.map(id => planOfferings.find(o => o.offering_id === id)).filter(Boolean);
+    const inSync = recIds.length > 0 && recIds.length === planChosen.size && recIds.every(id => planChosen.has(id)) && !planIsDirty();
+    const matchesChosen = recIds.length > 0 && recIds.length === planChosen.size && recIds.every(id => planChosen.has(id));
+    box.innerHTML = `
+        <div class="rounded border border-amber-300 bg-amber-50 p-3 space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold text-amber-950 text-sm">👩‍🏫 ${esc(planAdvisory.teacher_name || '導師')} 的選課建議（${esc(planAdvisory.updated_at)}）</span>
+                ${recIds.length ? (inSync
+                    ? '<span class="rounded bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5">✓ 已與老師推薦課表同步</span>'
+                    : '<span class="rounded bg-white border border-amber-300 text-amber-900 font-semibold px-2 py-0.5">尚未與老師推薦同步</span>') : ''}
+            </div>
+            ${planAdvisory.note ? `<div class="text-slate-800 bg-white/80 rounded border border-amber-200 px-2.5 py-1.5 whitespace-pre-line">${esc(planAdvisory.note)}</div>` : ''}
+            ${recCourses.length ? `<div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-semibold text-amber-900">推薦課程：</span>
+                ${recCourses.map(o => `<span class="rounded bg-white border border-amber-200 px-2 py-0.5 text-slate-800">${esc(o.course_name)} (${esc(o.slot)})</span>`).join('')}
+            </div>` : ''}
+            ${recIds.length && currentUser?.role === '學生' && !inSync ? `<div class="flex flex-wrap gap-2 pt-1">
+                ${!matchesChosen ? `<button type="button" onclick="applyAdvisorPlan(false)" class="rounded border border-amber-400 bg-white hover:bg-amber-100 text-amber-950 font-bold px-3 py-1">先帶入預覽</button>` : ''}
+                <button type="button" onclick="applyAdvisorPlan(true)" class="rounded bg-ukn-800 hover:bg-ukn-900 text-white font-bold px-3 py-1">🔄 套用老師推薦並儲存同步</button>
+            </div>` : ''}
+        </div>`;
+}
+
+async function applyAdvisorPlan(andSave) {
+    if (!planAdvisory?.offering_ids?.length) return;
+    planPreview = null;
+    planChosen = new Set(planAdvisory.offering_ids.filter(id => planOfferings.some(o => o.offering_id === id)));
+    refreshPlanBlocks();
+    renderPlanSaveBar();
+    await runPlanCheck();
+    renderPlanAdvisoryBanner();
+    if (andSave) await savePlan();
 }
 
 function planEmptyResult() {
@@ -400,6 +449,7 @@ function togglePlanOffering(id, on) {
     }
     on ? planChosen.add(id) : planChosen.delete(id);
     refreshPlanBlocks();
+    renderPlanAdvisoryBanner();
     renderPlanSaveBar();
     schedulePlanCheck();
 }
@@ -444,6 +494,7 @@ async function savePlan() {
         r = await api('/api/campus/course-plan/mine', { method: 'PUT', json: { offering_ids: [...planChosen] } });
     } catch (e) { toast(e.message, 'error'); return; }
     planSaved = { offering_ids: r.offering_ids, saved_at: r.saved_at };
+    renderPlanAdvisoryBanner();
     renderPlanSaveBar();
     toast(r.message);
     const chosen = planOfferings.filter(o => planChosen.has(o.offering_id));
@@ -514,9 +565,9 @@ async function runPlanCheck() {
     if (planPreview) renderPlanPreview();
 }
 
-function renderPlanTimetable(items) {
+function buildPlanTimetableHtml(items, recommendedSet = null) {
     const periods = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-    const rec = planPreview ? planPreview.recommended : new Set();
+    const rec = recommendedSet || new Set();
     const cell = (wd, p) => {
         const hits = items.filter(t => t.weekday === wd && t.period_start <= p && t.period_end >= p);
         if (!hits.length) return '<td class="border border-slate-100 h-8"></td>';
@@ -525,11 +576,16 @@ function renderPlanTimetable(items) {
         const tone = conflict ? 'bg-rose-100 text-rose-800 font-bold' : isRec ? 'bg-amber-100 text-amber-900 ring-1 ring-inset ring-amber-400' : 'bg-ukn-100 text-ukn-900';
         return `<td class="border border-slate-100 h-8 px-1 text-[10px] leading-tight ${tone}">${isRec && hits[0].period_start === p ? '<span class="block text-[9px] font-bold text-amber-700">推薦</span>' : ''}${hits.map(h => esc(h.course_name)).join(' / ')}</td>`;
     };
-    document.getElementById('planTimetable').innerHTML = `
+    return `
         <table class="w-full min-w-[520px] table-fixed text-center border-collapse text-xs">
             <thead><tr class="text-slate-500"><th class="w-10"></th>${[1, 2, 3, 4, 5].map(d => `<th class="font-semibold py-1">週${WEEKDAY_TEXT[d]}</th>`).join('')}</tr></thead>
             <tbody>${periods.map(p => `<tr><td class="text-slate-400 text-[10px]">${p}</td>${[1, 2, 3, 4, 5].map(d => cell(d, p)).join('')}</tr>`).join('')}</tbody>
         </table>`;
+}
+
+function renderPlanTimetable(items) {
+    const el = document.getElementById('planTimetable');
+    if (el) el.innerHTML = buildPlanTimetableHtml(items, planPreview ? planPreview.recommended : null);
 }
 
 // ---------- 下載選課單 (12/17)：選的課 + 學分 + 週課表，存成 CSV (Excel 直接開)，拿去學校網路選課系統對照 ----------
@@ -1532,6 +1588,7 @@ function renderClassOverview() {
                     ${x.counseling.pending ? `<div class="text-xs font-bold text-rose-700">待追蹤 ${x.counseling.pending}</div>` : ''}</td>
                 <td class="p-2 border border-slate-200 text-right whitespace-nowrap">
                     <button type="button" onclick="openStudentCard('${esc(x.student_id)}')" class="text-sm font-bold border border-ukn-300 text-ukn-800 hover:bg-ukn-50 rounded px-2.5 py-1">查看</button>
+                    <button type="button" onclick="openStudentCourseAdvisor('${esc(x.student_id)}')" class="text-sm font-bold border border-amber-300 text-amber-900 hover:bg-amber-50 rounded px-2.5 py-1 ml-1">🧮 選課輔導</button>
                     <button type="button" onclick="counselFor('${esc(x.student_id)}', '${x.attendance.level !== 'ok' ? '出缺勤' : ['warning', 'critical'].includes(x.study.level) ? '學業' : ''}')" class="text-sm font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 rounded px-2.5 py-1 ml-1">📝 新增關懷紀錄</button></td>
             </tr>`).join('')}</tbody></table></div>` : '<div class="text-sm text-slate-500 rounded border border-dashed border-slate-300 p-6 text-center">沒有符合的學生</div>'}`;
 }
@@ -1610,8 +1667,13 @@ async function openStudentCard(studentId) {
     const known = classOverviewData?.students.find(s => s.student_id === studentId)
         || classAttendData?.students.find(s => s.student_id === studentId);
     openModal(known ? `${known.full_name}（${studentId}）` : studentId, '<div class="text-sm text-slate-500">讀取中…</div>', true);
-    let d;
-    try { d = await api(`/api/teacher/student-profile?student_id=${encodeURIComponent(studentId)}`); }
+    let d, cp = null;
+    try {
+        [d, cp] = await Promise.all([
+            api(`/api/teacher/student-profile?student_id=${encodeURIComponent(studentId)}`),
+            api(`/api/campus/course-plan/student/${encodeURIComponent(studentId)}`).catch(() => null),
+        ]);
+    }
     catch (e) { document.getElementById('uiModalBody').innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`; return; }
     const st = d.student, a = d.attendance, w = d.study, g = d.graduation, lv = d.leaves, ce = d.certificates, c = d.counseling, rec = d.records;
     profileStudent = { id: st.student_id, className: st.class_name };
@@ -1675,9 +1737,44 @@ async function openStudentCard(studentId) {
             <div class="text-slate-700 whitespace-pre-line">${esc(r.content)}</div></div>`).join('')
         : '<div class="text-sm text-amber-800">這學期還沒談過</div>';
 
+    const coursePlanHtml = cp ? (() => {
+        const pl = cp.plan, ev = pl.evaluation, cr = ev.credits;
+        const syncBadge = pl.is_saved
+            ? `<span class="text-xs font-bold rounded px-2 py-0.5 bg-emerald-100 text-emerald-800">已儲存選課${pl.synced_by ? `（${esc(pl.synced_by)}同步）` : ''} · ${esc(pl.saved_at)}</span>`
+            : `<span class="text-xs font-bold rounded px-2 py-0.5 bg-amber-100 text-amber-900">尚未儲存（同步學生預排必修）</span>`;
+        const retakeHtml = cp.retake_courses.length
+            ? cp.retake_courses.map(r => `<div class="text-xs flex flex-wrap items-center gap-1.5 py-0.5">
+                <span class="font-semibold text-rose-800">${esc(r.course_name)}</span>
+                <span class="text-slate-500">(${esc(r.failed_semester || '')}${r.score != null ? ` ${r.score}分` : ''})</span>
+                ${r.in_plan ? '<span class="text-emerald-700 font-bold">✓ 已排入重修</span>'
+                    : r.offered_next_term.length ? '<span class="text-amber-800 font-semibold">下學期有開課可重修</span>'
+                    : '<span class="text-slate-500">下學期未開課</span>'}
+            </div>`).join('')
+            : '<div class="text-xs text-emerald-700">目前沒有需要重修的科目 👍</div>';
+        const reqHtml = cp.courses_to_take.length
+            ? cp.courses_to_take.map(r => `<span class="inline-flex items-center gap-1 text-xs rounded border px-2 py-0.5 ${r.in_plan ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : r.blocked ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-slate-200 bg-slate-50 text-slate-700'}">${esc(r.course_name)}${r.in_plan ? ' ✓' : r.blocked ? ' (擋修)' : ''}</span>`).join(' ')
+            : '<span class="text-xs text-emerald-700">下學期必修皆已修過</span>';
+        return `<div class="space-y-3">
+            <div class="flex flex-wrap items-center gap-2 text-xs">${syncBadge}<span class="text-slate-600">已選 ${ev.chosen.length} 門 · ${cr.selected_total} 學分（可採計 ${cr.planned} / 上限 ${cr.max}）</span></div>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div class="${box} space-y-1"><div class="text-xs font-bold text-slate-600">需要重修科目（${cp.retake_courses.length}）</div>${retakeHtml}</div>
+                <div class="${box} space-y-1.5"><div class="text-xs font-bold text-slate-600">下學期應修必修</div><div class="flex flex-wrap gap-1">${reqHtml}</div></div>
+            </div>
+            ${cp.advisory ? `<div class="rounded border border-ukn-200 bg-ukn-50 px-3 py-2 text-xs text-ukn-900">
+                <span class="font-bold">導師選課建議（${esc(cp.advisory.updated_at)}）：</span>${esc(cp.advisory.note || '已推薦選課組合')}
+                ${cp.in_sync ? ' <span class="ml-1 text-emerald-700 font-bold">✓ 與學生課表同步</span>' : ' <span class="ml-1 text-amber-800 font-bold">⚠ 學生尚未套用此推薦</span>'}
+            </div>` : ''}
+            <details class="rounded border border-slate-200 bg-white p-2.5" open>
+                <summary class="cursor-pointer text-xs font-bold text-slate-700">同步課表（與學生「選課檢查」完全一致）</summary>
+                <div class="mt-2 overflow-x-auto">${buildPlanTimetableHtml(ev.timetable)}</div>
+            </details>
+        </div>`;
+    })() : empty('無法讀取選課資料');
+
     document.getElementById('uiModalBody').innerHTML = `<div class="space-y-5">
         ${basic}
         ${chips}
+        ${section('🧮 選課與重修狀況（同步學生端）', coursePlanHtml, `<button type="button" onclick="openStudentCourseAdvisor('${esc(st.student_id)}')" class="text-xs font-bold rounded px-3 py-1.5 bg-ukn-800 hover:bg-ukn-900 text-white">✏️ 推薦選課與給建議</button>`)}
         <div class="grid lg:grid-cols-2 gap-5">
             ${section('🕒 出缺勤', attendHtml)}
             ${section('📚 學業預警', studyHtml)}
@@ -1688,8 +1785,150 @@ async function openStudentCard(studentId) {
         ${section('🎖️ 獎懲與幹部', renderRecords(rec))}
         ${section('💬 關懷紀錄', `<div class="space-y-2 max-h-72 overflow-y-auto">${talkHtml}</div>`, c.count ? `<span class="text-xs text-slate-500">共 ${c.count} 次，最近 ${mmdd(c.last_date)}</span>` : '')}
         <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="openStudentCourseAdvisor('${esc(st.student_id)}')" class="border border-ukn-300 text-ukn-800 hover:bg-ukn-50 font-bold rounded px-4 py-2 text-sm">🧮 選課輔導與同步</button>
             <button type="button" onclick="counselFor('${esc(st.student_id)}', '${a.level !== 'ok' ? '出缺勤' : ['warning', 'critical'].includes(w.warning_level) ? '學業' : ''}')" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-4 py-2 text-sm">📝 新增關懷紀錄</button>
         </div></div>`;
+}
+
+// ---------- 老師端：學生選課輔導、推薦選課與同步課表 ----------
+let advisorState = { studentId: '', data: null, chosen: new Set(), evalResult: null };
+
+async function openStudentCourseAdvisor(studentId) {
+    openModal(`選課輔導與推薦：${studentId}`, '<div class="text-sm text-slate-500">讀取中…</div>', true);
+    let d;
+    try { d = await api(`/api/campus/course-plan/student/${encodeURIComponent(studentId)}`); }
+    catch (e) { document.getElementById('uiModalBody').innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`; return; }
+    const initIds = d.advisory?.offering_ids?.length ? d.advisory.offering_ids : d.plan.effective_offering_ids;
+    advisorState = { studentId: d.student.student_id, data: d, chosen: new Set(initIds), evalResult: d.plan.evaluation };
+    document.getElementById('uiModalTitle').textContent = `選課輔導與同步課表：${d.student.full_name}（${d.student.student_id}）`;
+    renderStudentCourseAdvisor();
+    checkAdvisorPlan();
+}
+
+function advisorBlockReason(o) {
+    if (o.blocked) return o.blocked;
+    for (const id of advisorState.chosen) {
+        if (id === o.offering_id) continue;
+        const c = advisorState.data.offerings.find(x => x.offering_id === id);
+        if (!c) continue;
+        if (c.course_id === o.course_id) return `已選了 ${c.offering_id}`;
+        if (c.weekday === o.weekday && c.period_start <= o.period_end && o.period_start <= c.period_end) return `與「${c.course_name}」衝堂`;
+    }
+    return null;
+}
+
+function toggleAdvisorOffering(id, on) {
+    const o = advisorState.data.offerings.find(x => x.offering_id === id);
+    if (on && o && advisorBlockReason(o)) { toast(advisorBlockReason(o), 'error'); renderStudentCourseAdvisor(); return; }
+    on ? advisorState.chosen.add(id) : advisorState.chosen.delete(id);
+    renderStudentCourseAdvisor();
+    checkAdvisorPlan();
+}
+
+function advisorLoadStudentCurrent() {
+    advisorState.chosen = new Set(advisorState.data.plan.effective_offering_ids);
+    renderStudentCourseAdvisor();
+    checkAdvisorPlan();
+}
+
+async function checkAdvisorPlan() {
+    try {
+        advisorState.evalResult = await api(`/api/campus/course-plan/student/${encodeURIComponent(advisorState.studentId)}/check`, {
+            json: { offering_ids: [...advisorState.chosen] },
+        });
+    } catch (e) { toast(e.message, 'error'); return; }
+    const box = document.getElementById('advisorEvalBox');
+    const tt = document.getElementById('advisorTimetableBox');
+    if (!box || !tt) return;
+    const r = advisorState.evalResult, cr = r.credits;
+    const errors = r.issues.filter(i => i.level === 'error'), warns = r.issues.filter(i => i.level === 'warn');
+    box.innerHTML = `
+        <div class="rounded border ${errors.length ? 'border-rose-300 bg-rose-50' : 'border-emerald-300 bg-emerald-50'} px-3 py-2 text-xs flex items-center justify-between gap-2">
+            <span class="font-bold ${errors.length ? 'text-rose-800' : 'text-emerald-800'}">${errors.length ? `✕ ${errors.length} 個問題需調整` : '✓ 課表無衝堂/擋修問題'}</span>
+            <span>${r.chosen.length} 門 · ${cr.selected_total} 學分（上限 ${cr.max}）</span>
+        </div>
+        ${errors.map(i => `<div class="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded px-2.5 py-1">✕ ${esc(i.message)}</div>`).join('')}
+        ${warns.map(i => `<div class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded px-2.5 py-1">! ${esc(i.message)}</div>`).join('')}`;
+    tt.innerHTML = buildPlanTimetableHtml(r.timetable);
+}
+
+function renderStudentCourseAdvisor() {
+    const d = advisorState.data, pl = d.plan;
+    const noteEl = document.getElementById('advisorNoteInput');
+    const draftNote = noteEl ? noteEl.value : (d.advisory?.note || '');
+    const groups = {};
+    d.offerings.forEach(o => { (groups[o.course_type || '其他'] = groups[o.course_type || '其他'] || []).push(o); });
+    document.getElementById('uiModalBody').innerHTML = `<div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+            <span>${esc(d.student.class_name)}${d.student.grade_level ? ` · ${d.student.grade_level} 年級` : ''} · 學生目前狀態：${pl.is_saved ? `<strong class="text-emerald-800">已儲存選課 (${esc(pl.saved_at)})</strong>` : '<strong class="text-amber-800">尚未儲存（系統預排必修）</strong>'}</span>
+            <span class="flex gap-2">
+                <button type="button" onclick="advisorLoadStudentCurrent()" class="rounded border border-slate-300 bg-white hover:bg-slate-100 px-2.5 py-1 font-semibold">↺ 帶入學生目前課表</button>
+                <button type="button" onclick="openStudentCard('${esc(d.student.student_id)}')" class="rounded border border-slate-300 bg-white hover:bg-slate-100 px-2.5 py-1 font-semibold">← 回學生總覽</button>
+            </span>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-3 text-xs">
+            <div class="rounded border border-rose-200 bg-rose-50/40 p-3 space-y-1">
+                <div class="font-bold text-rose-900">需要重修科目（${d.retake_courses.length} 門）</div>
+                ${d.retake_courses.length ? d.retake_courses.map(r => `<div>• <strong>${esc(r.course_name)}</strong> (${esc(r.failed_semester || '')}) ${r.offered_next_term.length ? `→ 下學期可選：${r.offered_next_term.map(m => `${esc(m.offering_id)} ${esc(m.slot)}`).join(' / ')}` : '→ 下學期未開課'}</div>`).join('') : '<div class="text-emerald-700">無需重修科目</div>'}
+            </div>
+            <div class="rounded border border-ukn-200 bg-ukn-50/40 p-3 space-y-1">
+                <div class="font-bold text-ukn-900">下學期應修必修（${d.courses_to_take.length} 門）</div>
+                <div class="flex flex-wrap gap-1">${d.courses_to_take.length ? d.courses_to_take.map(r => `<span class="rounded border px-1.5 py-0.5 bg-white ${r.blocked ? 'border-rose-300 text-rose-800' : 'border-slate-200'}">${esc(r.course_name)}${r.blocked ? ' (擋修)' : ''}</span>`).join('') : '<span class="text-emerald-700">皆已修過</span>'}</div>
+            </div>
+        </div>
+        <div class="grid lg:grid-cols-5 gap-4">
+            <div class="lg:col-span-3 space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                ${Object.entries(groups).map(([type, list]) => `<div>
+                    <div class="text-xs font-bold text-slate-600 mb-1">${esc(type)}</div>
+                    <div class="grid sm:grid-cols-2 gap-1.5">${list.map(o => {
+                        const checked = advisorState.chosen.has(o.offering_id);
+                        const reason = advisorBlockReason(o);
+                        const blocked = !!reason && !checked;
+                        return `<label class="flex items-start gap-2 rounded border px-2.5 py-1.5 text-xs ${reason ? 'border-rose-300 bg-rose-50' : checked ? 'border-ukn-400 bg-ukn-50/40' : 'border-slate-200 bg-white'} ${blocked ? 'cursor-not-allowed' : 'cursor-pointer'}">
+                            <input type="checkbox" class="mt-0.5" ${checked ? 'checked' : ''} ${blocked ? 'disabled' : ''} onchange="toggleAdvisorOffering('${esc(o.offering_id)}', this.checked)">
+                            <span class="min-w-0">
+                                <span class="block font-semibold text-slate-900">${esc(o.course_name)} <span class="text-[11px] font-normal text-slate-500">${esc(o.offering_id)} · ${o.credits}學分</span>${o.is_retake ? ' <span class="text-[10px] font-bold text-rose-700 bg-rose-100 rounded px-1">重修</span>' : ''}</span>
+                                <span class="block text-[11px] text-slate-500">${esc(o.slot)} · ${esc(o.teacher)}</span>
+                                ${reason ? `<span class="block text-[11px] text-rose-700 font-semibold">${esc(reason)}</span>` : ''}
+                            </span></label>`;
+                    }).join('')}</div>
+                </div>`).join('')}
+            </div>
+            <div class="lg:col-span-2 space-y-3">
+                <div id="advisorEvalBox" class="space-y-1.5"></div>
+                <div>
+                    <div class="text-xs font-bold text-slate-600 mb-1">推薦課表預覽（與學生端同步格式）</div>
+                    <div id="advisorTimetableBox" class="overflow-x-auto rounded border border-slate-200 bg-white p-1.5"></div>
+                </div>
+                <div class="space-y-1.5">
+                    <label for="advisorNoteInput" class="block text-xs font-bold text-slate-700">給學生的選課建議</label>
+                    <textarea id="advisorNoteInput" rows="3" maxlength="500" placeholder="例如：建議本學期優先重修基礎科目，再選修專業選修..." class="w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm">${esc(draftNote)}</textarea>
+                </div>
+                <div class="flex flex-col gap-2">
+                    <button type="button" onclick="saveStudentAdvisory(false)" class="w-full rounded border border-ukn-700 text-ukn-800 hover:bg-ukn-50 font-bold py-2 text-xs">💬 送出選課建議與推薦（由學生確認套用）</button>
+                    <button type="button" onclick="saveStudentAdvisory(true)" class="w-full rounded bg-ukn-800 hover:bg-ukn-900 text-white font-bold py-2 text-xs">🔄 直接同步套用到學生課表</button>
+                </div>
+            </div>
+        </div>
+        ${d.current_schedule.length ? `<details class="rounded border border-slate-200 bg-white p-2.5">
+            <summary class="cursor-pointer text-xs font-bold text-slate-600">學生本學期現有課表（與學生首頁「本週課表」同步，共 ${d.current_schedule.length} 節段）</summary>
+            <div class="mt-2 overflow-x-auto">${buildPlanTimetableHtml(d.current_schedule)}</div>
+        </details>` : ''}
+    </div>`;
+}
+
+async function saveStudentAdvisory(syncToStudent) {
+    const note = document.getElementById('advisorNoteInput')?.value?.trim() || '';
+    try {
+        const res = await api(`/api/campus/course-plan/student/${encodeURIComponent(advisorState.studentId)}/advisory`, {
+            method: 'PUT',
+            json: { offering_ids: [...advisorState.chosen], note, sync_to_student: syncToStudent },
+        });
+        advisorState.data = res;
+        toast(res.message);
+        renderStudentCourseAdvisor();
+        checkAdvisorPlan();
+    } catch (e) { toast(e.message, 'error'); }
 }
 
 // =====================================================================
