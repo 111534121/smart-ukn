@@ -1,0 +1,97 @@
+// 行政人員後台 (staff-admin、admin)：資管科科助的「實習志願彙整」與「實習單位管理」
+// 科助登入後直接到後台、進不了前台「專題審查與實習」，所以後台也放一份。API 見 im_projects (/api/internship/summary、/sites)
+// 依賴 admin-core.js 的 escapeHtml、showAdminToast
+(function () {
+    const esc = s => escapeHtml(String(s ?? ''));
+    const toastMsg = (m, t) => (typeof showAdminToast === 'function' ? showAdminToast(m, t) : alert(m));
+    const btn = 'bg-ukn-800 hover:bg-ukn-900 text-white text-sm font-bold rounded px-4 py-2';
+    const ghost = 'border border-slate-300 hover:border-ukn-500 text-slate-700 text-sm rounded px-3 py-1.5';
+    const input = 'w-full border border-slate-300 rounded px-2.5 py-2 text-sm min-w-0';
+    const FIELDS = [['name', '單位名稱', 60, true], ['role', '實習職缺', 40, true], ['city', '地區', 40, true], ['slots', '名額', 2, true],
+        ['period', '實習期間', 40], ['hours', '上班時間', 40], ['address', '地址', 80], ['contact', '聯絡窗口', 60], ['requirements', '條件', 200], ['description', '工作內容', 300]];
+    let sites = [], editing = null;
+
+    async function call(url, opts = {}) {
+        const res = await fetch(url, { method: opts.method || 'GET', headers: opts.body ? { 'Content-Type': 'application/json' } : {},
+            body: opts.body ? JSON.stringify(opts.body) : undefined, credentials: 'same-origin' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || `操作失敗 (${res.status})`);
+        return data;
+    }
+
+    async function load() {
+        const box = document.getElementById('adminInternshipBody');
+        if (!box) return;
+        box.innerHTML = '<p class="text-sm text-slate-500">載入中…</p>';
+        try {
+            const [sum, st] = await Promise.all([call('/api/internship/summary'), call('/api/internship/sites')]);
+            sites = st.data.sites;
+            box.innerHTML = summaryHtml(sum.data) + sitesHtml();
+        } catch (e) {
+            box.innerHTML = `<p class="text-sm text-rose-700">${esc(e.message)}</p>`;
+        }
+    }
+
+    function summaryHtml(d) {
+        const head = Array.from({ length: 5 }, (_, i) => `<th class="p-1.5 font-semibold whitespace-nowrap">第${i + 1}</th>`).join('');
+        return `<section class="bg-white rounded border border-slate-200 p-4 space-y-3 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-bold text-slate-900">實習志願彙整（導師已同意）</h3>
+                <a href="/api/internship/summary.csv" class="${ghost} text-xs">下載彙整表 (CSV)</a></div>
+            <p class="text-sm text-slate-700">已收到 <b>${d.students.length}</b> 位${d.waiting_advisor ? `，另有 ${Number(d.waiting_advisor)} 位還在等導師看` : ''}。流程：學生送出志願 → 班導同意 → 進到這裡。</p>
+            <div class="overflow-x-auto"><table class="w-full min-w-[480px] text-xs border-collapse">
+                <thead><tr class="bg-slate-50 text-slate-600"><th class="p-1.5 text-left">實習單位｜職缺</th><th class="p-1.5">名額</th>${head}</tr></thead>
+                <tbody>${d.sites.map(x => `<tr class="border-t border-slate-100"><td class="p-1.5 break-words">${esc(x.name)}<span class="text-slate-500">｜${esc(x.role)}</span></td>
+                    <td class="p-1.5 text-center tabular-nums">${Number(x.slots)}</td>${x.ranks.map(n => `<td class="p-1.5 text-center tabular-nums ${n ? 'font-bold text-slate-900' : 'text-slate-300'}">${n}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+            ${d.students.length ? `<ul class="space-y-1.5">${d.students.map(r => `<li class="rounded border border-slate-200 px-2.5 py-2 text-xs min-w-0 break-words">
+                <b class="text-slate-900">${esc(r.name)}</b> <span class="font-mono text-slate-500">${esc(r.student_id)}</span> ${esc(r.class)} · ${r.choices.map((c, i) => `${i + 1}.${esc(c)}`).join('　')}
+                <span class="block text-slate-500">導師 ${esc(r.advisor_name)} 同意 ${esc(r.forwarded_at)}${r.advisor_comment ? `：${esc(r.advisor_comment)}` : ''}${r.has_resume ? '' : ' · 還沒上傳履歷'}</span></li>`).join('')}</ul>`
+                : '<p class="text-sm text-slate-500">還沒有導師同意的志願。</p>'}
+        </section>`;
+    }
+
+    function sitesHtml() {
+        const x = editing === null ? null : (sites.find(s => s.id === editing) || {});
+        const form = x === null ? '' : `<form onsubmit="InternshipAdmin.save(event)" class="rounded border border-ukn-200 bg-ukn-50/40 p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="sm:col-span-2 font-semibold text-slate-900">${editing ? `修改：${esc(x.name)}` : '新增實習單位'}</div>
+            ${FIELDS.map(([k, label, max, req]) => `<label class="block text-sm font-semibold text-slate-700 min-w-0 ${k === 'requirements' || k === 'description' ? 'sm:col-span-2' : ''}">${label}${req ? ' <span class="text-rose-700">*</span>' : ''}
+                ${k === 'requirements' || k === 'description' ? `<textarea name="${k}" rows="2" maxlength="${max}" class="${input} mt-1 font-normal">${esc(x[k] || '')}</textarea>`
+                : `<input name="${k}" ${k === 'slots' ? 'type="number" min="1" max="50"' : `maxlength="${max}"`} ${req ? 'required' : ''} value="${esc(x[k] ?? '')}" class="${input} mt-1 font-normal">`}</label>`).join('')}
+            <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" onclick="InternshipAdmin.edit(null)" class="${ghost}">取消</button><button class="${btn}">儲存</button></div></form>`;
+        return `<section class="bg-white rounded border border-slate-200 p-4 space-y-3 min-w-0 mt-4">
+            <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-bold text-slate-900">實習單位管理</h3>
+                <button type="button" onclick="InternshipAdmin.edit('')" class="${btn}">新增實習單位</button></div>
+            <p class="text-xs text-slate-600">學生在「實習志願序」看到的就是這份；已經有學生填進志願的單位不能刪，可以改名額或內容。</p>
+            ${form}
+            <ul class="space-y-1.5">${sites.map(s => `<li class="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 px-2.5 py-2 text-sm min-w-0">
+                <span class="min-w-0 break-words"><b>${esc(s.name)}</b> <span class="text-xs text-slate-500">${esc(s.role)} · ${esc(s.city)} · 名額 ${Number(s.slots)} · ${Number(s.first_choice_count || 0)} 人填第一志願</span></span>
+                <span class="flex gap-1.5 shrink-0"><button type="button" onclick="InternshipAdmin.edit('${esc(s.id)}')" class="${ghost} text-xs">修改</button>
+                <button type="button" onclick="InternshipAdmin.remove('${esc(s.id)}')" class="border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs rounded px-3 py-1.5">刪除</button></span></li>`).join('')}</ul>
+        </section>`;
+    }
+
+    function rerenderSites() {
+        const box = document.getElementById('adminInternshipBody');
+        const old = box && box.querySelectorAll('section')[1];
+        if (old) old.outerHTML = sitesHtml();
+    }
+    function edit(id) { editing = id; rerenderSites(); }
+    async function save(ev) {
+        ev.preventDefault();
+        const f = ev.target, body = {};
+        FIELDS.forEach(([k]) => { body[k] = k === 'slots' ? Number(f[k].value) : f[k].value.trim(); });
+        if (!Number.isInteger(body.slots) || body.slots < 1 || body.slots > 50) { toastMsg('名額要在 1–50 之間', 'error'); return; }
+        try {
+            const r = await call(editing ? `/api/internship/sites/${encodeURIComponent(editing)}` : '/api/internship/sites', { method: editing ? 'PUT' : 'POST', body });
+            toastMsg(r.message); editing = null; load();
+        } catch (e) { toastMsg(e.message, 'error'); }
+    }
+    async function remove(id) {
+        const s = sites.find(x => x.id === id);
+        if (!s || !confirm(`確定要刪除「${s.name}」嗎？`)) return;
+        try { const r = await call(`/api/internship/sites/${encodeURIComponent(id)}`, { method: 'DELETE' }); toastMsg(r.message); load(); }
+        catch (e) { toastMsg(e.message, 'error'); }
+    }
+
+    window.InternshipAdmin = { load, edit, save, remove };
+})();

@@ -332,7 +332,13 @@ async function assistantShowPlace(place) {
     if (input) input.value = place.query || place.name;
     // 螢光筆：地圖上把「使用者打的字」標黃，搜到的那一位老師／教室／處室整列標出來 (12/17)
     const term = assistantHlTerms.find(t => String(place.name || '').includes(t)) || place.query || place.name;
-    if (place.type === '建築物') { mapMark = { term, target: null }; selectBuilding(place.building); }
+    // 查某棟某樓 (例如「第一教學大樓 5 樓」)：直接打開那一層，列出那層全部老師、教室、處室
+    if (place.type === '建築物') {
+        mapMark = { term, target: null };
+        const fl = typeof floorFromText === 'function' ? floorFromText(String(place.query || '')) : null;
+        mapFloor = null;
+        selectBuilding(place.building, fl ?? null);
+    }
     else await findOnMap(place.query || place.name, { term, target: place.query || place.name, auto: true });
     // 捲到地圖最上面 (扣掉固定在上方的頁首)，讓標出的建築物和右邊的說明都看得到
     const body = document.getElementById('mapBody');

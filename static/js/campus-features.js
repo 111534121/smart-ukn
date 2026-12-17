@@ -1762,7 +1762,7 @@ async function openStudentCard(studentId) {
             </div>`).join('')
             : '<div class="text-xs text-emerald-700">目前沒有需要重修的科目 👍</div>';
         const reqHtml = cp.courses_to_take.length
-            ? cp.courses_to_take.map(r => `<span class="inline-flex items-center gap-1 text-xs rounded border px-2 py-0.5 ${r.in_plan ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : r.blocked ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-slate-200 bg-slate-50 text-slate-700'}">${esc(r.course_name)}${r.in_plan ? ' ✓' : r.blocked ? ' (擋修)' : ''}</span>`).join(' ')
+            ? cp.courses_to_take.map(r => `<span class="inline-flex items-center gap-1 text-xs rounded border px-2 py-0.5 ${r.in_plan ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : r.blocked ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-slate-200 bg-slate-50 text-slate-700'}">${esc(r.course_name)}${r.in_plan ? ' ✓' : r.blocked ? ` (${planBlockShort(r.blocked)})` : ''}</span>`).join(' ')
             : '<span class="text-xs text-emerald-700">下學期必修皆已修過</span>';
         return `<div class="space-y-3">
             <div class="flex flex-wrap items-center gap-2 text-xs">${syncBadge}<span class="text-slate-600">已選 ${ev.chosen.length} 門 · ${cr.selected_total} 學分（可採計 ${cr.planned} / 上限 ${cr.max}）</span></div>
@@ -1877,21 +1877,21 @@ function renderStudentCourseAdvisor() {
                 <button type="button" onclick="openStudentCard('${esc(d.student.student_id)}')" class="rounded border border-slate-300 bg-white hover:bg-slate-100 px-2.5 py-1 font-semibold">← 回學生總覽</button>
             </span>
         </div>
-        <div class="grid lg:grid-cols-2 gap-3 text-xs">
-            <div class="rounded border border-rose-200 bg-rose-50/40 p-3 space-y-1">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+            <div class="min-w-0 break-words rounded border border-rose-200 bg-rose-50/40 p-3 space-y-1">
                 <div class="font-bold text-rose-900">需要重修科目（${d.retake_courses.length} 門）</div>
                 ${d.retake_courses.length ? d.retake_courses.map(r => `<div>• <strong>${esc(r.course_name)}</strong> (${esc(r.failed_semester || '')}) ${r.offered_next_term.length ? `→ 下學期可選：${r.offered_next_term.map(m => `${esc(m.offering_id)} ${esc(m.slot)}`).join(' / ')}` : '→ 下學期未開課'}</div>`).join('') : '<div class="text-emerald-700">無需重修科目</div>'}
             </div>
             <div class="rounded border border-ukn-200 bg-ukn-50/40 p-3 space-y-1">
                 <div class="font-bold text-ukn-900">下學期應修必修（${d.courses_to_take.length} 門）</div>
-                <div class="flex flex-wrap gap-1">${d.courses_to_take.length ? d.courses_to_take.map(r => `<span class="rounded border px-1.5 py-0.5 bg-white ${r.blocked ? 'border-rose-300 text-rose-800' : 'border-slate-200'}">${esc(r.course_name)}${r.blocked ? ' (擋修)' : ''}</span>`).join('') : '<span class="text-emerald-700">皆已修過</span>'}</div>
+                <div class="flex flex-wrap gap-1">${d.courses_to_take.length ? d.courses_to_take.map(r => `<span class="rounded border px-1.5 py-0.5 bg-white ${r.blocked ? 'border-rose-300 text-rose-800' : 'border-slate-200'}">${esc(r.course_name)}${r.blocked ? ` (${planBlockShort(r.blocked)})` : ''}</span>`).join('') : '<span class="text-emerald-700">皆已修過</span>'}</div>
             </div>
         </div>
-        <div class="grid lg:grid-cols-5 gap-4">
-            <div class="lg:col-span-3 space-y-3 max-h-[420px] overflow-y-auto pr-1">
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+            <div class="lg:col-span-3 min-w-0 space-y-3 max-h-[420px] overflow-y-auto pr-1">
                 ${Object.entries(groups).map(([type, list]) => `<div>
                     <div class="text-xs font-bold text-slate-600 mb-1">${esc(type)}</div>
-                    <div class="grid sm:grid-cols-2 gap-1.5">${list.map(o => {
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${list.map(o => {
                         const checked = advisorState.chosen.has(o.offering_id);
                         const reason = advisorBlockReason(o);
                         const blocked = !!reason && !checked;
@@ -1905,7 +1905,7 @@ function renderStudentCourseAdvisor() {
                     }).join('')}</div>
                 </div>`).join('')}
             </div>
-            <div class="lg:col-span-2 space-y-3">
+            <div class="lg:col-span-2 min-w-0 space-y-3">
                 ${advisorRecHtml()}
                 <div id="advisorEvalBox" class="space-y-1.5"></div>
                 <div>
@@ -1930,6 +1930,12 @@ function renderStudentCourseAdvisor() {
 }
 
 // 12/17：導師幫學生跑「推薦選課」(跟學生按的是同一套推薦)，看結果；要給學生再按下面「送出選課建議」
+// 不能選的原因縮成兩三個字 (標籤用)
+function planBlockShort(reason) {
+    const t = String(reason || '');
+    return t.startsWith('擋修') ? '擋修' : t.includes('學期才開') ? '這學期沒開' : t.includes('衝堂') ? '衝堂' : t.includes('及格') ? '已及格' : '不能選';
+}
+
 function advisorRecHtml() {
     const r = advisorState.rec;
     if (!r) return '';

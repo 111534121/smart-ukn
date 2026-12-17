@@ -2153,6 +2153,7 @@ const ADMIN_FAV_EMPTY = '還沒有常用功能。到「全部功能」在想要�
 const SYSADMIN_FEATURES = [
     // 系統管理
     { key: 'insights', tab: 'insights', group: '系統管理', icon: '📊', name: '校務統計與決策建議', desc: '全校申請量、審核天數、退件原因與滿意度' },
+    { key: 'internship', tab: 'internship', group: '系統管理', icon: '🏢', name: '實習志願彙整（資管科）', desc: '導師同意後的實習志願彙整、實習單位資料' },
     { key: 'users', tab: 'users', group: '系統管理', icon: '👤', name: '帳號與權限管理', desc: '建立、編輯或停用帳號與權限' },
     { key: 'meetings', tab: 'meetings', group: '系統管理', icon: '📅', name: '全校會議與歷史紀錄', desc: '檢視與管理全校線上會議' },
     { key: 'audit', tab: 'audit', group: '系統管理', icon: '🔍', name: '操作紀錄（稽核日誌）', desc: '查詢各處室與管理員異動紀錄' },
@@ -2199,6 +2200,7 @@ const STAFF_FEATURES = [
     // ② 校務管理：統計、申辦、日程、學務
     { key: 'insights', tab: 'insights', group: '校務管理', icon: '📊', name: '校務統計與決策建議', desc: '申請量、審核天數、退件原因、滿意度與建議' },
     { key: 'reports', tab: 'reports', group: '校務管理', icon: '📄', name: '報表與文件庫', desc: '管理並下載各處室常用報表與文件' },
+    { key: 'internship', tab: 'internship', group: '校務管理', icon: '🏢', name: '實習志願彙整（資管科）', desc: '導師同意後的實習志願彙整、下載，維護實習單位資料' },
     { key: 'checklists', tab: 'checklists', group: '校務管理', icon: '🏢', name: '申辦資訊管理', desc: '維護各處室申辦流程與表單' },
     { key: 'deadlines', tab: 'deadlines', group: '校務管理', icon: '⏳', name: '重要期限管理', desc: '管理各項申請與繳費截止日' },
     { key: 'calendar', tab: 'calendar', group: '校務管理', icon: '📅', name: '行事曆管理', desc: '同步與維護學期重要校曆' },
@@ -2647,7 +2649,7 @@ function switchAdminCoreTab(tabName) {
         'users', 'departments', 'coursemap', 'gradreqs', 'categories', 'synonyms', 'rules',
         'audit', 'searchlogs', 'unmatched', 'visitors', 'credits', 'attendance_audit', 'records',
         'missed', 'checklists', 'deadlines', 'feedback', 'links', 'calendar', 'attendance', 'scholarwarn', 'campus', 'faculty', 'conduct', 'anniversary', 'selfcheck',
-        'meetings', 'issues', 'insights'
+        'meetings', 'issues', 'insights', 'internship'
     ];
 
     const isMegaLayout = !!document.getElementById('megaNav');
@@ -2715,6 +2717,7 @@ function switchAdminCoreTab(tabName) {
         'comms': ['互動服務', '廣播、停調課與家長留言'],
         'reports': ['校務管理', '報表與文件庫'],
         'insights': ['校務管理', '校務統計與決策建議'],
+        'internship': ['校務管理', '實習志願彙整（資管科）'],
         // 一、校規與搜尋
         'rules': ['校規與搜尋', '校規法規條文'],
         'categories': ['校規與搜尋', '知識庫分類'],
@@ -2776,6 +2779,7 @@ function switchAdminCoreTab(tabName) {
     else if (tabName === 'approvals') { if (typeof loadStaffApprovals === 'function') loadStaffApprovals(); }
     else if (tabName === 'comms') { if (typeof loadStaffComms === 'function') loadStaffComms(); }
     else if (tabName === 'insights') { const box = document.getElementById('adminInsightsBody'); if (box && window.Insights) Insights.mount(box); }
+    else if (tabName === 'internship') { if (window.InternshipAdmin) InternshipAdmin.load(); }
     else if (tabName === 'reports') { if (typeof loadStaffReports === 'function') loadStaffReports(); }
     else if (tabName === 'users') { loadUsers(); if (typeof loadForgotPasswordRequests === 'function') loadForgotPasswordRequests(); }
     else if (tabName === 'departments') loadDepartments();

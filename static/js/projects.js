@@ -153,7 +153,7 @@
         '已送科助': 'border-emerald-300 bg-emerald-50 text-emerald-800',
     };
     const flowBadge = st => st ? `<span class="inline-block text-xs border rounded px-1.5 py-0.5 whitespace-nowrap ${FLOW_TONE[st] || ''}">${esc(st)}</span>` : '<span class="text-xs text-slate-500">還沒填</span>';
-    const FLOW_STEPS = ['填志願', '送出給導師', '導師同意', '科助彙整'];
+    const FLOW_STEPS = ['填志願', '送導師', '導師同意', '科助彙整'];
     function flowStepper(st) {
         const at = { null: 0, undefined: 0, '草稿': 1, '導師退回': 1, '待導師審核': 2, '已送科助': 4 }[st] ?? 0;
         return `<ol class="grid grid-cols-4 gap-1 text-center" aria-label="實習志願進度">${FLOW_STEPS.map((n, i) => `<li class="rounded border px-1 py-1 min-w-0 text-[11px] sm:text-xs ${i < at ? 'border-emerald-300 bg-emerald-50 text-emerald-800 font-semibold' : i === at ? 'border-ukn-400 bg-ukn-50 text-ukn-900 font-bold' : 'border-slate-200 text-slate-500'}">
