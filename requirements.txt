@@ -13,7 +13,7 @@ pytesseract>=0.3.10,<0.4
 # anthropic>=1.0
 
 # 測試用 (python -m pytest)
-pytest>=8.0,<9
+pytest>=9.2.0,<10
 
 # Public hosting and locally generated QR Code
 gunicorn>=23,<24; sys_platform != "win32"
