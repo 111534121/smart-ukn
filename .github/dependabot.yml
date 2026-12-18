@@ -1,0 +1,37 @@
+# GitHub Dependabot：每週一自動檢查套件有沒有新版本／安全性修補，有的話開 Pull Request
+# 開出來的 PR 會自動跑「一鍵檢查」(.github/workflows/check.yml)，綠色 ✓ 才合併
+# 安全性警示 (Dependabot alerts) 要在 GitHub 專案 Settings → Code security 另外打開
+version: 2
+updates:
+  # Python 套件 (requirements.txt、requirements-dev.txt)
+  - package-ecosystem: "pip"
+    directory: "/"
+    target-branch: "main"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Taipei"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+    groups:
+      # 小版本、修補版本合成一個 PR，避免一次開一堆
+      python-minor-patch:
+        update-types: ["minor", "patch"]
+
+  # GitHub Actions (actions/checkout、setup-python、setup-node)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "main"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Taipei"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "ci"
+    groups:
+      github-actions:
+        patterns: ["*"]

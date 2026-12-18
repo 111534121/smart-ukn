@@ -4,9 +4,15 @@ from datetime import date, timedelta
 import app as app_module
 
 
+def _is_school_holiday(d):
+    from campus.calendar_ext import load_holidays
+    return bool((load_holidays(d.year).get(d.isoformat()) or {}).get("is_holiday"))
+
+
 def _next_weekday(days_ahead=7):
+    """往後找第一個上課日 (跳過週末和國定假日，例如 12/25 行憲紀念日、1/1 開國紀念日)"""
     d = date.today() + timedelta(days=days_ahead)
-    while d.isoweekday() > 5:
+    while d.isoweekday() > 5 or _is_school_holiday(d):
         d += timedelta(days=1)
     return d.isoformat()
 
