@@ -19,20 +19,24 @@ import base64
 import calendar
 import hashlib
 import json
+import logging
 import os
 import re
+import time
 import uuid
 from datetime import datetime
 from types import SimpleNamespace
 from urllib.parse import quote
 
-from flask import Blueprint, jsonify, make_response, redirect, render_template, request, send_from_directory, session
+from flask import (Blueprint, g, has_request_context, jsonify, make_response, redirect, render_template, request,
+                   send_from_directory, session)
 from werkzeug.utils import safe_join, secure_filename
 
 from .forms import COMMON_FIELDS, FORMS, GENERIC_FIELDS, form_code_from_url, stages_for, template_for_item
 from .seals import SEAL_MAX_KB, SealStore, name_seal_svg, seal_text
 
 bp = Blueprint("applications", __name__, template_folder="templates")
+logger = logging.getLogger(__name__)
 deps = SimpleNamespace()
 
 STATUS_RUNNING, STATUS_DONE, STATUS_REJECTED, STATUS_WITHDRAWN = "審核中", "已完成", "已退回", "已撤回"
@@ -41,6 +45,7 @@ REVIEW_ROLES = ("老師",) + OFFICE_ADMIN_ROLES
 # 家長只簽「自己孩子的申請、而且這一關寫明 role=家長」(例如資管科實習家長同意書)；不給印章、不看別人的申請
 SIGN_ROLES = REVIEW_ROLES + ("家長",)
 FIELD_MAX = 300
+EXTRA_FIELDS_MAX, EXTRA_KEY_MAX = 20, 50  # 表單沒定義的額外欄位：最多幾個、欄位名稱最長幾字
 RETAIN_MONTHS = 3  # 完成 / 退回 / 撤回後保留幾個月 (蓋章申請表、上傳的檔案都看得到)
 ROOT =os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -314,13 +319,101 @@ def stamps_of(app):
     return {h["stage"]: h["stamp"] for h in app["history"] if h.get("stamp")}
 
 
+def _bare_name(name):
+    """「林志明 老師」「林志明老師」→「林志明」，比對老師姓名用"""
+    return re.sub(r"\s*老師\s*$", "", str(name or "")).strip()
+
+
+def _dept_key(name):
+    """「資訊管理科（五專）」「企業管理學系（科）」→「資訊管理科」「企業管理科」，比對科別用"""
+    return re.sub(r"[（(].*$", "", str(name or "")).replace("學系", "科").strip()
+
+
+def _dept_chair(app):
+    """申請學生所屬科的科主任姓名 (教師名錄職稱有「科主任」)；查不到回 None"""
+    cache = g.setdefault("_dept_chairs", {}) if has_request_context() else {}
+    student = deps.load_student(app["student_id"]) or {}
+    dept = _dept_key(student.get("dept_name"))
+    if not dept:
+        return None
+    if dept not in cache:
+        try:
+            import faculty
+            profiles = faculty.load_profiles()
+        except Exception:  # 教師名錄讀不到就當作不知道誰是主任，沿用導師規則
+            logger.warning("讀取教師名錄失敗，科主任關卡改由導師簽", exc_info=True)
+            profiles = []
+        cache[dept] = next((_bare_name(p.get("name")) for p in profiles
+                            if "科主任" in str(p.get("title") or "") and _dept_key(p.get("dept_name")) == dept), None)
+    return cache[dept]
+
+
+def named_signer(app, stage):
+    """這一關有指定由誰簽嗎：任課教師關卡 = 表單填的任課老師；科主任關卡 = 該科主任。沒有指定回 None"""
+    name = str(stage.get("name") or "")
+    if stage.get("role") != "老師":
+        return None
+    if "任課" in name:
+        return _bare_name(app["fields"].get("teacher")) or None
+    if "科主任" in name:
+        return _dept_chair(app)
+    return None
+
+
+def _teacher_may_sign(app, stage, student_class):
+    """老師關卡：指定的老師 (有帳號) 只能本人簽；沒指定或那位老師沒有帳號 → 導師班老師簽"""
+    named = named_signer(app, stage)
+    lookup = getattr(deps, "teacher_username", None)
+    if named and lookup and lookup(named):
+        return _bare_name(session.get("full_name")) == named
+    return student_class is not None and student_class == session.get("advised_class")
+
+
+# 處室關卡 → 哪個處室 (與底下的組) 才能蓋。關卡名稱含關鍵字就比對；沒列到的關卡任何承辦人都能處理
+STAGE_OFFICES = [
+    (("課務",), "教務處", "課務組"),
+    (("註冊",), "教務處", "註冊組"),
+    (("生輔", "生活輔導"), "學生事務處", "生活輔導組"),
+    (("課外活動",), "學生事務處", "課外活動組"),
+    (("出納",), "總務處", "出納組"),
+    (("總務處",), "總務處", ""),
+    (("研發", "研究發展"), "研究發展處", ""),
+    (("通識",), "通識教育中心", ""),
+    (("資管科",), "資訊管理科（五專）", ""),
+]
+OFFICE_ANY_STAGE_ROLES = ("管理員", "系統管理員")  # 管理員可代任何處室處理
+
+
+def office_may_sign(stage):
+    """處室承辦人只能蓋自己處室的關卡；帳號沒設處室 (舊帳號) 或上層處室 (例：教務處) 可蓋底下各組"""
+    office = session.get("office") or ""
+    if session.get("role") in OFFICE_ANY_STAGE_ROLES or not office:
+        return True
+    from campus.office_catalog import canonical
+    office = canonical(office)
+    name = str(stage.get("name") or "")
+    for keys, parent, group in STAGE_OFFICES:
+        if any(k in name for k in keys):
+            if not office.startswith(parent):
+                return False
+            sub = office.split("／", 1)[1] if "／" in office else ""
+            return not sub or not group or group in sub
+    return True
+
+
 def can_view(app, student_class=None):
-    """申請人本人、綁定家長、導師班老師、教職員 / 行政人員 / 管理員"""
+    """申請人本人、綁定家長、導師班老師、被指定要簽 (或簽過) 的老師、教職員 / 行政人員 / 管理員"""
     role = session.get("role")
     if role in OFFICE_ADMIN_ROLES:
         return True
     if role == "老師":
-        return student_class is not None and student_class == session.get("advised_class")
+        if student_class is not None and student_class == session.get("advised_class"):
+            return True
+        me = _bare_name(session.get("full_name"))
+        if not me:
+            return False
+        return (any(named_signer(app, st) == me for st in app["stages"][1:-1])
+                or any(_bare_name(h.get("by")) == me for h in app["history"][1:]))
     return role in ("學生", "家長") and session.get("student_id") == app["student_id"]
 
 
@@ -335,8 +428,9 @@ def can_review(app, student_class=None):
     if role == "家長" or stage.get("role") == "家長":  # 家長關卡只有該生綁定的家長能簽 (處室、老師不能代簽)
         return role == "家長" and stage.get("role") == "家長" and session.get("student_id") == app["student_id"]
     if role in OFFICE_ADMIN_ROLES:
-        return True
-    return stage.get("role") == "老師" and student_class is not None and student_class == session.get("advised_class")
+        # 老師關卡處室可代為處理；處室關卡只能蓋自己處室的
+        return stage.get("role") == "老師" or office_may_sign(stage)
+    return stage.get("role") == "老師" and _teacher_may_sign(app, stage, student_class)
 
 
 def describe(app, student=None):
@@ -432,6 +526,43 @@ def _retention_error():
     return _error(f"這張申請已超過 {RETAIN_MONTHS} 個月保存期限，資料不再提供查看；需要證明請洽承辦單位", 410)
 
 
+PURGE_EVERY_SECONDS = 6 * 3600  # 多久清一次過期的上傳檔
+_last_purge = [0.0]
+
+
+def purge_expired_uploads():
+    """超過保存期限的申請：把學生上傳的檔案 (申請表、證件照、附件) 從硬碟刪掉，個資不再留著。
+    申請紀錄本身保留 (畫面本來就不給看)；回傳刪了幾個檔"""
+    removed = 0
+    for app in load_applications():
+        if not is_past_retention(app):
+            continue
+        for f in app["fields"].get("_files") or []:
+            path = safe_join(deps.upload_dir, str(f.get("stored") or ""))
+            if not path or not os.path.isfile(path):
+                continue
+            try:
+                os.remove(path)
+                removed += 1
+            except OSError:
+                logger.warning("刪除過期上傳檔失敗：%s", path, exc_info=True)
+    return removed
+
+
+def maybe_purge_expired_uploads():
+    """有人打開申請清單時順便清 (每 PURGE_EVERY_SECONDS 最多一次)，不用另外排程"""
+    now = time.time()
+    if now - _last_purge[0] < PURGE_EVERY_SECONDS:
+        return
+    _last_purge[0] = now
+    try:
+        removed = purge_expired_uploads()
+        if removed:
+            logger.info("已刪除 %d 個超過保存期限的申請上傳檔", removed)
+    except Exception:
+        logger.warning("清除過期申請上傳檔失敗", exc_info=True)
+
+
 # ---------- 學生：送出、查看、撤回 ----------
 
 def _find_item(item_id):
@@ -469,6 +600,7 @@ def my_applications():
     """學生本人 (或綁定的家長) 的所有線上申請與每一關進度"""
     if session.get("role") not in ("學生", "家長") or not session.get("student_id"):
         return jsonify({"status": "success", "requires_login": True, "data": []}), 200
+    maybe_purge_expired_uploads()
     student_id = session["student_id"]
     student = deps.load_student(student_id)
     apps = [describe(a, student) for a in load_applications([student_id]) if not is_past_retention(a)]
@@ -519,9 +651,25 @@ def submit_application():
         if value:
             fields[f["key"]] = value
 
+    # 表單沒定義的欄位 (例：附檔網址、檔名) 也收，但有上限：底線開頭是系統內部欄位 (例 _files 上傳檔清單)，學生不能自己帶；
+    # 只收文字 / 數字，個數、名稱長度、內容長度都有限制，避免塞爆資料庫
+    extra = 0
     for k, v in given.items():
-        if k not in fields and isinstance(v, (str, int, float, bool, list, dict)):
-            fields[k] = v
+        k = str(k)
+        if k in fields or k.startswith("_") or not isinstance(v, (str, int, float, bool)):
+            continue
+        if len(k) > EXTRA_KEY_MAX:
+            return _error("欄位名稱太長")
+        if isinstance(v, str):
+            v = v.strip()
+            if len(v) > FIELD_MAX:
+                return _error(f"「{k}」最多 {FIELD_MAX} 字")
+            if not v:
+                continue
+        extra += 1
+        if extra > EXTRA_FIELDS_MAX:
+            return _error(f"額外欄位最多 {EXTRA_FIELDS_MAX} 個")
+        fields[k] = v
 
     if missing:
         return _error(f"還沒填：{'、'.join(missing)}")
@@ -629,6 +777,10 @@ def stage_targets(app, stage_index, class_name=None):
         return []
     role = app["stages"][stage_index].get("role")
     if role == "老師":
+        named = named_signer(app, app["stages"][stage_index])
+        username = named and getattr(deps, "teacher_username", None) and deps.teacher_username(named)
+        if username:  # 任課教師、科主任關卡：通知被指定的那位老師
+            return [{"user": f"user:{username}"}]
         if class_name is None:
             class_name = (deps.load_student(app["student_id"]) or {}).get("class_name")
         return [{"role": "老師", "class": class_name}] if class_name else []
@@ -860,9 +1012,9 @@ def _reviewer_for(app_id):
     role = session.get("role")
     if role == "行政人員":
         return "行政人員" in roles or "教職員" in roles
-    if role == "老師" and "老師" in roles:
+    if role == "老師" and "老師" in roles:  # 導師班老師，或被指定簽任課教師／科主任關卡的老師
         student = deps.load_student(app["student_id"]) or {}
-        return bool(student.get("class_name")) and student.get("class_name") == session.get("advised_class")
+        return can_view(app, student.get("class_name") or None)
     return False
 
 
@@ -1194,16 +1346,15 @@ def withdraw_application(app_id):
 
 @bp.route("/api/applications/review", methods=["GET"])
 def review_list():
-    """status=pending (預設，輪到我審的) 或 all；老師只看得到導師班學生"""
+    """status=pending (預設，輪到我審的) 或 all；老師看得到導師班學生，以及指定要自己簽 (任課教師、科主任) 的申請"""
     role = session.get("role")
     if "username" not in session:
         return _error("請先登入系統", 401)
     if role not in SIGN_ROLES:
         return _error("權限不足，僅限老師與處室人員", 403)
-    if role == "家長":
-        student_ids = [session.get("student_id")] if session.get("student_id") else []
-    else:
-        student_ids = deps.class_student_ids(session.get("advised_class") or "") if role == "老師" else None
+    # 老師要讀全部再用 can_view 篩：任課教師、科主任關卡的學生不一定在自己導師班
+    student_ids = ([session.get("student_id")] if session.get("student_id") else []) if role == "家長" else None
+    maybe_purge_expired_uploads()
     students = {}
     result = []
     for app in load_applications(student_ids):
@@ -1211,6 +1362,8 @@ def review_list():
             continue
         if app["student_id"] not in students:
             students[app["student_id"]] = deps.load_student(app["student_id"]) or {}
+        if role == "老師" and not can_view(app, students[app["student_id"]].get("class_name")):
+            continue
         item = describe(app, students[app["student_id"]])
         if request.args.get("status", "pending") == "pending" and not item["can_review"]:
             continue
@@ -1342,10 +1495,23 @@ def stamp_seal_image(app_id, stage):
     return send_from_directory(deps.seal_dir, os.path.basename(path))
 
 
+STAMP_CODE_RE = re.compile(r"[0-9A-F]{12}")
+
+
+def _apps_with_stamp_code(code):
+    """公開查驗頁不用登入，不能每查一次就把全部申請讀出來：先在資料庫用驗證碼字串篩 (code 已確認只含 0-9A-F，LIKE 安全)"""
+    rows = deps.fetch_db_rows("SELECT * FROM online_applications WHERE history_json LIKE %s", (f"%{code}%",))
+    if rows is None:  # MySQL 離線：示範資料
+        return [_row_to_app(a) for a in DEMO_APPLICATIONS]
+    return [_row_to_app(r) for r in rows]
+
+
 def lookup_stamp(code):
     """查驗電子章；只回傳遮蔽後的姓名，不回傳學號與申請內容"""
     code = (code or "").strip().upper()
-    for app in load_applications():
+    if not STAMP_CODE_RE.fullmatch(code):  # 驗證碼一定是 12 碼 0-9A-F，格式不對不用查資料庫
+        return {"valid": False, "code": code, "message": "查無此驗證碼"}
+    for app in _apps_with_stamp_code(code):
         for stage, stamp in stamps_of(app).items():
             if stamp.get("code") != code:
                 continue
@@ -1412,8 +1578,8 @@ def _sync_user_seal_db(username, stored_filename, original_filename="", file_siz
             "file_size = VALUES(file_size), mime_type = VALUES(mime_type), is_active = 1, updated_at = CURRENT_TIMESTAMP",
             (username, stored_filename, original_filename, int(file_size or 0), mime_type)
         )
-    except Exception:
-        pass
+    except Exception:  # 印章檔已存在硬碟，資料庫沒寫進去不影響蓋章；記下來方便查
+        logger.warning("同步印章到 user_seals 失敗：%s", username, exc_info=True)
 
 
 def _deactivate_user_seal_db(username):
@@ -1426,7 +1592,7 @@ def _deactivate_user_seal_db(username):
             (username,)
         )
     except Exception:
-        pass
+        logger.warning("停用 user_seals 印章紀錄失敗：%s", username, exc_info=True)
 
 
 @bp.route("/api/seals/mine", methods=["POST"])
