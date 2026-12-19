@@ -36,7 +36,8 @@ window.UKN_I18N = {
     '未登入': ['Not logged in', '未ログイン', '로그인 안 됨', 'Chưa đăng nhập', 'Belum masuk'],
     '關閉選單': ['Close menu', 'メニューを閉じる', '메뉴 닫기', 'Đóng menu', 'Tutup menu'],
     '待辦通知': ['To-do notifications', '未処理の通知', '할 일 알림', 'Thông báo việc cần làm', 'Notifikasi tugas'],
-    '教務處 · 學務處 · 總務處 · 電子計算機中心 聯合維護': ['Maintained by Academic, Student, General Affairs & Computer Center', '教務処・学務処・総務処・計算機センター共同管理', '교무처·학생처·총무처·전산센터 공동 관리', 'Do Phòng Đào tạo, CTSV, Hành chính & Trung tâm Máy tính duy trì', 'Dikelola Bagian Akademik, Kemahasiswaan, Umum & Pusat Komputer'],
+    '隱私權政策': ['Privacy Policy', 'プライバシーポリシー', '개인정보 처리방침', 'Chính sách bảo mật', 'Kebijakan Privasi'],
+    '無障礙聲明': ['Accessibility Statement', 'アクセシビリティ声明', '접근성 선언', 'Tuyên bố trợ năng', 'Pernyataan Aksesibilitas'],
 
     // ---- 角色 ----
     '學生': ['Student', '学生', '학생', 'Sinh viên', 'Mahasiswa'],
@@ -161,7 +162,7 @@ window.UKN_I18N = {
     '週日': ['Sun', '日', '일', 'CN', 'Min'],
     '週五 · 今天': ['Fri · Today', '金 · 今日', '금 · 오늘', 'T6 · Hôm nay', 'Jum · Hari ini'],
     '常見': ['Popular', 'よくある質問', '자주 찾는 질문', 'Phổ biến', 'Populer'],
-    '想辦什麼？例如：生病不能來上課怎麼辦、停車證、成績單': ['What do you need? e.g. sick leave, parking permit, transcript', '何をしますか？例：病気で欠席、駐車証、成績証明書', '무엇을 찾으세요? 예: 병결, 주차증, 성적표', 'Bạn cần gì? VD: nghỉ ốm, thẻ gửi xe, bảng điểm', 'Perlu apa? mis. izin sakit, izin parkir, transkrip'],
+    '想辦什麼？例如：獎學金、實習志願、請假': ['What do you need? e.g. scholarship, internship choice, leave', '何をしますか？例：奨学金、実習志望、休暇', '무엇을 찾으세요? 예: 장학금, 실습 지망, 휴가', 'Bạn cần gì? VD: học bổng, nguyện vọng thực tập, xin nghỉ', 'Perlu apa? mis. beasiswa, pilihan magang, izin'],
     '儲存選課': ['Save courses', '履修を保存', '수강 저장', 'Lưu môn đã chọn', 'Simpan mata kuliah'],
     '下載選課單': ['Download course list', '履修表をダウンロード', '수강 목록 다운로드', 'Tải danh sách môn', 'Unduh daftar mata kuliah'],
     '前往學校網路選課系統': ["Go to the school's course system", '学校の履修システムへ', '학교 수강신청 시스템으로', 'Đến hệ thống chọn môn của trường', 'Ke sistem KRS kampus'],

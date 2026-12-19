@@ -285,11 +285,28 @@
         const box = document.createElement('div');
         box.dataset.uknPrefsFloating = '1';
         box.setAttribute('translate', 'no');
-        box.className = 'fixed top-2 right-2 z-[70] flex items-center gap-1 rounded-full border border-slate-200 bg-white/90 px-1.5 py-1 text-xs text-slate-700 shadow-sm';
+        // 頁面有留位置 (data-ukn-prefs-slot) 就嵌進去，不浮在畫面上蓋到 logo 或標題
+        const slot = document.querySelector('[data-ukn-prefs-slot]');
+        box.className = slot
+            ? 'ukn-prefs-float is-inline flex items-center gap-1 rounded-full border border-slate-200 bg-white/90 px-1.5 py-1 text-xs text-slate-700'
+            : 'ukn-prefs-float fixed top-2 right-2 z-[70] flex items-center gap-1 rounded-full border border-slate-200 bg-white/90 px-1.5 py-1 text-xs text-slate-700 shadow-sm';
+        // 沒有 Tailwind 的頁面 (隱私權政策、無障礙聲明等) 也要長得對：自帶最基本的樣式
+        if (!document.getElementById('ukn-prefs-float-style')) {
+            const st = document.createElement('style');
+            st.id = 'ukn-prefs-float-style';
+            st.textContent = '.ukn-prefs-float{position:fixed;top:8px;right:8px;z-index:70;display:flex;align-items:center;gap:4px;border:1px solid #e2e8f0;border-radius:9999px;background:rgba(255,255,255,.92);padding:4px 6px;font-size:12px;line-height:1.2;color:#334155;box-shadow:0 1px 2px rgba(0,0,0,.08)}'
+                + '.ukn-prefs-float button,.ukn-prefs-float label{display:flex;align-items:center;gap:4px;border:0;border-radius:9999px;background:transparent;padding:4px 8px;color:inherit;font:inherit;cursor:pointer}'
+                + '.ukn-prefs-float.is-inline{position:static;box-shadow:none}'
+                + '.ukn-prefs-float svg{width:16px;height:16px;flex-shrink:0}'
+                + '.ukn-prefs-float select{border:0;background:transparent;padding:0;color:inherit;font:inherit;max-width:7rem;cursor:pointer}'
+                + 'html[data-theme="dark"] .ukn-prefs-float{background:rgba(30,41,59,.92);border-color:#334155;color:#e2e8f0}'
+                + 'html[data-theme="dark"] .ukn-prefs-float select{color-scheme:dark}';
+            document.head.appendChild(st);
+        }
         box.innerHTML = `
             <button type="button" data-ukn-theme-btn class="flex items-center gap-1 rounded-full px-2 py-1 hover:bg-slate-100"><span data-icon="w-4 h-4"></span><span data-text></span></button>
             <label class="flex items-center gap-1 rounded-full px-2 py-1 hover:bg-slate-100 cursor-pointer">${svg('globe', 'w-4 h-4')}<select data-ukn-lang-select class="bg-transparent border-0 p-0 text-xs cursor-pointer max-w-[7rem]">${langOptions()}</select></label>`;
-        document.body.appendChild(box);
+        (slot || document.body).appendChild(box);
     }
 
     function mountAll() {

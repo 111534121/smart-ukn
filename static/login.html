@@ -19,8 +19,8 @@
     <script src="/vendor/tailwindcss-3.4.17.js"></script>
     <!-- 黑暗模式、介面語言 (site-prefs.js 要早載入，深色才不會閃白) -->
     <link rel="stylesheet" href="/css/theme-dark.css?v=20261218-b">
-    <script src="/js/site-prefs.js?v=20261218-b"></script>
-    <script src="/js/i18n-dict.js?v=20261218-b" defer></script>
+    <script src="/js/site-prefs.js?v=20261219-b"></script>
+    <script src="/js/i18n-dict.js?v=20261219-a" defer></script>
     <script>
         tailwind.config = {
             theme: {
@@ -72,7 +72,7 @@
 
     <!-- 頁首 (比照康寧大學官網) -->
     <header class="ukn-header relative">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center gap-4">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
             <a href="/" class="flex items-center gap-3 min-w-0">
                 <img src="/img/ukn-logo.png" alt="康寧大學 University of Kang Ning" class="h-9 sm:h-11 w-auto shrink-0">
                 <span class="hidden sm:block border-l border-slate-300 pl-3 leading-tight">
@@ -80,7 +80,9 @@
                     <span class="block text-[11px] text-slate-500 mt-0.5">單一身分登入</span>
                 </span>
             </a>
-            <a href="/" class="text-xs border border-slate-300 text-slate-600 hover:border-ukn-700 hover:text-ukn-800 px-3 py-1.5 rounded transition whitespace-nowrap">不登入，直接逛逛 ➔</a>
+            <a href="/" class="ml-auto text-xs border border-slate-300 text-slate-600 hover:border-ukn-700 hover:text-ukn-800 px-3 py-1.5 rounded transition whitespace-nowrap">不登入，直接逛逛 ➔</a>
+            <!-- 深色／語言按鈕放這裡 (site-prefs.js)；手機上自己一行靠右，不蓋到 logo -->
+            <div data-ukn-prefs-slot class="w-full sm:w-auto sm:order-none flex justify-end"></div>
         </div>
     </header>
 
