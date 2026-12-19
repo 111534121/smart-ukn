@@ -1,6 +1,7 @@
 """線上申辦進度 (送出 → 逐關簽核 → 完成 / 退回) 與申請表單下載"""
 import copy
 import io
+import os
 
 import pytest
 
@@ -485,3 +486,131 @@ def test_draft_save_resume_and_cleared_after_submit(client, login):
 
     assert submit(client).status_code == 201
     assert client.get("/api/applications/drafts/1").get_json()["data"] is None
+
+
+# ---------- 送出時多帶的欄位：底線開頭不收、有數量與長度上限 ----------
+
+def test_extra_fields_are_limited(client, login):
+    login("student2")
+    fields = {**WITHDRAW_FIELDS, "_files": [{"stored": "別人的檔.pdf"}], "nested": {"a": 1}, "file_name": "證明.pdf"}
+    data = submit(client, fields=fields).get_json()["data"]
+    assert data["files"] == []  # 偽造的 _files 不會變成上傳檔
+    app = applications.get_application(data["id"])
+    assert "_files" not in app["fields"] and "nested" not in app["fields"] and app["fields"]["file_name"] == "證明.pdf"
+
+    client.post(f"/api/applications/{data['id']}/withdraw")
+    too_long = submit(client, fields={**WITHDRAW_FIELDS, "note": "x" * (applications.FIELD_MAX + 1)})
+    assert too_long.status_code == 400
+    many = {**WITHDRAW_FIELDS, **{f"k{i}": "v" for i in range(applications.EXTRA_FIELDS_MAX + 1)}}
+    assert submit(client, fields=many).status_code == 400
+
+
+# ---------- 關卡要對到該簽的人 ----------
+
+def _approve(client, app_id):
+    return client.post(f"/api/applications/{app_id}/review", json={"action": "approve"})
+
+
+def test_office_stage_only_for_matching_office(client, login):
+    login("student2")
+    app_id = submit(client).get_json()["data"]["id"]
+    client.post("/api/auth/logout")
+    login("teacher1")
+    for _ in range(3):  # 任課教師 (林老師沒帳號 → 導師簽)、導師、科主任 (主任沒帳號 → 導師簽)
+        assert _approve(client, app_id).status_code == 200
+    client.post("/api/auth/logout")
+
+    login("demo_group_cashier")  # 總務處／出納組不能蓋「課務組核備」
+    assert _approve(client, app_id).status_code == 404
+    assert all(a["id"] != app_id for a in client.get("/api/applications/review").get_json()["data"])
+    client.post("/api/auth/logout")
+    login("demo_group_curriculum")  # 教務處／課務組可以
+    assert _approve(client, app_id).get_json()["data"]["status"] == "已完成"
+
+
+def test_office_may_sign_rules(client):
+    stage = {"name": "教務處註冊組", "role": "行政人員"}
+    cases = [("教務處", True), ("教務處／註冊組", True), ("教務處／課務組", False), ("總務處／出納組", False),
+             ("", True)]
+    for office, expected in cases:
+        with client.application.test_request_context():
+            from flask import session
+            session.update(role="處室承辦", office=office)
+            assert applications.office_may_sign(stage) is expected, office
+    with client.application.test_request_context():
+        from flask import session
+        session.update(role="管理員", office="總務處")
+        assert applications.office_may_sign(stage)
+        session.update(role="處室承辦", office="學務處")  # 舊名稱照樣認得
+        assert applications.office_may_sign({"name": "學務處生輔組", "role": "行政人員"})
+        session.update(office="學生事務處／住宿管理")
+        assert not applications.office_may_sign({"name": "學務處生輔組", "role": "行政人員"})
+
+
+def test_named_course_teacher_signs_instead_of_advisor(client, login, monkeypatch):
+    # 任課老師「林老師」(姓名比對時去掉稱謂 → 林) 有帳號 → 只有他能簽，導師 (teacher1) 不能代簽
+    monkeypatch.setattr(applications.deps, "teacher_username", lambda name: "lin" if name == "林" else None)
+    login("student2")
+    app_id = submit(client).get_json()["data"]["id"]
+    client.post("/api/auth/logout")
+    login("teacher1")
+    assert _approve(client, app_id).status_code == 404
+    assert all(a["id"] != app_id for a in client.get("/api/applications/review").get_json()["data"])
+
+
+def test_named_teacher_outside_advised_class_can_see_and_sign(client, login, monkeypatch):
+    # 學生不在 teacher1 的導師班，但表單任課老師填 teacher1 → teacher1 看得到、可以蓋任課教師章，導師關卡就不行
+    original = applications.deps.load_student
+
+    def other_class(student_id):
+        s = original(student_id)
+        return {**s, "class_name": "資管一甲"} if s else s
+    monkeypatch.setattr(applications.deps, "load_student", other_class)
+    monkeypatch.setattr(applications.deps, "teacher_username", lambda name: "teacher1" if name == "彭賓鈺" else None)
+    login("student2")
+    app_id = submit(client, fields={**WITHDRAW_FIELDS, "teacher": "彭賓鈺 老師"}).get_json()["data"]["id"]
+    client.post("/api/auth/logout")
+    login("teacher1")
+    pending = client.get("/api/applications/review").get_json()["data"]
+    assert any(a["id"] == app_id for a in pending)
+    assert _approve(client, app_id).status_code == 200  # 任課教師簽核
+    assert _approve(client, app_id).status_code == 404  # 導師簽核：不是他的導師班
+    assert client.get(f"/applications/{app_id}/signed").status_code == 200  # 簽過的申請看得到
+
+
+def test_dept_chair_stage_uses_faculty_directory(client, monkeypatch):
+    import faculty
+    monkeypatch.setattr(faculty, "load_profiles", lambda: [
+        {"name": "嚴竹華", "title": "副教授兼科主任", "dept_name": "資訊管理科"},
+        {"name": "某某", "title": "教授兼科主任", "dept_name": "護理科"}])
+    app = applications.get_application(1)  # 王小明，資訊管理科（五專）
+    with client.application.test_request_context():
+        assert applications.named_signer(app, {"name": "科主任簽核", "role": "老師"}) == "嚴竹華"
+        assert applications.named_signer(app, {"name": "導師簽核", "role": "老師"}) is None
+
+
+# ---------- 查驗電子章 / 過期檔案清除 ----------
+
+def test_stamp_lookup_rejects_bad_format_without_scanning(client, monkeypatch):
+    monkeypatch.setattr(applications, "_apps_with_stamp_code", lambda code: pytest.fail("不該查資料庫"))
+    for bad in ("", "xyz", "' OR 1=1 --", "ABCDEF12345", "ABCDEF1234567"):
+        assert client.get(f"/api/applications/stamp/{bad or '%20'}").get_json()["valid"] is False
+
+
+def test_purge_expired_uploads_removes_files(tmp_path):
+    os.makedirs(applications.deps.upload_dir, exist_ok=True)
+    old_path = os.path.join(applications.deps.upload_dir, "old.pdf")
+    new_path = os.path.join(applications.deps.upload_dir, "new.pdf")
+    for p in (old_path, new_path):
+        with open(p, "wb") as fh:
+            fh.write(b"%PDF-1.4")
+    base = {"student_id": "S112001", "item_id": 0, "form_code": "upload", "business_name": "測試", "stages": [],
+            "current_stage": 1, "status": applications.STATUS_DONE, "submitted_at": "2020-01-01 00:00", "updated_at": None}
+    applications.DEMO_APPLICATIONS.extend([
+        {**base, "id": 901, "fields": {"_files": [{"stored": "old.pdf"}, {"stored": "../escape.pdf"}]},
+         "history": [{"stage": 0, "action": "核准", "at": "2020-01-01 00:00"}]},
+        {**base, "id": 902, "fields": {"_files": [{"stored": "new.pdf"}]},
+         "history": [{"stage": 0, "action": "核准", "at": applications._now()}]},
+    ])
+    assert applications.purge_expired_uploads() == 1
+    assert not os.path.exists(old_path) and os.path.exists(new_path)

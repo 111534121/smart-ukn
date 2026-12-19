@@ -500,6 +500,7 @@ DEMO_USERS = [
 from campus.office_catalog import demo_accounts as office_demo_accounts
 DEMO_USERS.extend({"user_id": 9100 + i, "username": u['username'], "password_hash": _DEMO_PW_123456,
                    "role": u['role'], "student_id": None, "full_name": u['full_name'],
+                   "office": u['office'],  # 線上申辦：處室承辦人只能蓋自己處室的關卡
                    "can_manage_dorm": u['role'] == '住宿管理員'}
                   for i, u in enumerate(office_demo_accounts())
                   if not any(existing['username'] == u['username'] for existing in DEMO_USERS))
@@ -5614,6 +5615,8 @@ applications.init_app(app, SimpleNamespace(
     load_student=_load_student_info,
     class_student_ids=_get_class_student_ids,
     notify_student=notify_student,
+    # 任課教師／科主任關卡：指定的老師有帳號才限本人簽 (函式定義在下面，用 lambda 延後查)
+    teacher_username=lambda name: _teacher_username(name),
     forms_folder=FORMS_FOLDER,
     # 學生上傳的申請表、老師章圖檔 (data/ 不進 git，也不能用網址直接打開)
     upload_dir=os.getenv("APPLICATION_UPLOAD_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "application_uploads")),
