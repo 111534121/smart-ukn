@@ -103,8 +103,8 @@ def placement_for(stu):
             peer_latest.setdefault(cid, []).append(s)
     return {
         "metric": "歷年 GPA（4.0 制）", "my_value": mine,
-        "class": logic.placement(mine, list(class_m.values()), f"班上（{stu.get('class_name') or '—'}）"),
-        "dept": logic.placement(mine, list(dept_m.values()), "科內同年級"),
+        "class": logic.placement(mine, list(class_m.values()), f"班上（{stu.get('class_name') or '—'}）", "班上"),
+        "dept": logic.placement(mine, list(dept_m.values()), "科內同年級", "科內同年級"),
         "courses": logic.course_placements(my_latest, peer_latest, name_of) if my_latest else [],
     }
 

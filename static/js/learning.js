@@ -99,7 +99,48 @@ function placementTile(p) {
     if (!p.available) return `<div class="rounded border border-slate-200 p-4"><div class="text-xs text-slate-500">${escapeHtml(p.scope || '')}</div><div class="text-lg font-bold text-slate-500 mt-1">${escapeHtml(p.status)}</div>${p.count != null ? `<div class="text-[11px] text-slate-400">有成績的 ${p.count} 人，少於 5 人不計算</div>` : ''}</div>`;
     return `<div class="rounded border border-slate-200 p-4"><div class="text-xs text-slate-500">${escapeHtml(p.scope)}</div>
         <div class="flex items-baseline gap-2 mt-1"><span class="text-3xl font-bold text-ukn-800">${escapeHtml(p.band)}</span><span class="text-sm text-slate-600">PR ${p.pr}</span></div>
+        ${p.pr_note ? `<div class="text-xs text-slate-700 mt-0.5" data-pr-note>${escapeHtml(p.pr_note)}</div>` : ''}
         <div class="text-[11px] text-slate-400">共 ${p.count} 人比較</div></div>`;
+}
+
+// 錄音17 老師意見：各科分「高於班平均 (綠)」「低於班平均 (紅)」兩塊，上面可切「全部」/ 只看一塊
+let placementView = 'all';
+let placementLast = null;
+const PLACEMENT_GROUPS = [
+    ['above', '高於班平均', 'border-emerald-300 bg-emerald-50', 'text-emerald-800', 'bg-emerald-600'],
+    ['below', '低於班平均', 'border-rose-300 bg-rose-50', 'text-rose-800', 'bg-rose-600'],
+];
+
+function placementCourseFilter(avail) {
+    const n = key => avail.filter(c => c.group === key).length;
+    const chip = (key, label, count, dot) => `<button type="button" data-placement-view="${key}" aria-pressed="${placementView === key}" onclick="setPlacementView('${key}')"
+        class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${placementView === key ? 'border-ukn-700 bg-ukn-800 text-white' : 'border-slate-300 text-slate-700 hover:border-ukn-500'}">
+        ${dot ? `<span class="w-2 h-2 rounded-full ${dot}" aria-hidden="true"></span>` : ''}${label}<span class="opacity-80">${count}</span></button>`;
+    return `<div class="flex flex-wrap gap-2" role="group" aria-label="篩選各科落點">
+        ${chip('all', '全部', avail.length, '')}
+        ${PLACEMENT_GROUPS.map(([key, label, , , dot]) => chip(key, label, n(key), dot)).join('')}</div>`;
+}
+
+function placementCourseBlocks(avail) {
+    return `<div class="grid grid-cols-1 ${placementView === 'all' ? 'md:grid-cols-2' : ''} gap-3">${PLACEMENT_GROUPS
+        .filter(([key]) => placementView === 'all' || placementView === key)
+        .map(([key, label, box, text]) => {
+            const rows = avail.filter(c => c.group === key);
+            return `<section data-placement-group="${key}" class="rounded border ${box} min-w-0">
+                <h4 class="px-3 pt-2.5 pb-1 text-sm font-bold ${text}">${label}（${rows.length} 科）</h4>
+                ${rows.length ? `<ul class="divide-y divide-slate-200/70">${rows.map(c => `
+                    <li class="px-3 py-2 flex items-center justify-between gap-2 text-sm"><span class="min-w-0 truncate text-slate-800">${escapeHtml(c.course_name)}</span>
+                    <span class="shrink-0 font-semibold ${text}">${c.diff === 0 ? '和班平均一樣' : `${c.diff > 0 ? '高' : '低'} ${Math.abs(c.diff)} 分`}</span></li>`).join('')}</ul>`
+                    : `<p class="px-3 pb-3 text-xs text-slate-600">沒有${label}的科目</p>`}
+            </section>`;
+        }).join('')}</div>`;
+}
+
+function setPlacementView(view) {
+    if (!['all', 'above', 'below'].includes(view)) return;
+    placementView = view;
+    if (placementLast) renderPlacement(placementLast);   // 切換篩選不用重抓資料
+    else loadPlacement();
 }
 
 async function loadPlacement() {
@@ -109,15 +150,19 @@ async function loadPlacement() {
     body.innerHTML = '<div class="text-sm text-slate-500">載入中…</div>';
     let r;
     try { r = await api('/api/learning/placement'); } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${escapeHtml(e.message)}</div>`; return; }
+    placementLast = r;
+    renderPlacement(r);
+}
+
+function renderPlacement(r) {
+    const body = document.getElementById('placementBody');
     const avail = r.courses.filter(c => c.available), few = r.courses.length - avail.length;
     body.innerHTML = `
         <div class="text-xs text-slate-500">比較依據：${escapeHtml(r.metric)}${r.my_value != null ? `，你的是 ${r.my_value}` : ''}</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${placementTile(r.class)}${placementTile(r.dept)}</div>
-        <div class="space-y-2">
+        <div class="space-y-2" data-course-placement>
             <h3 class="font-bold text-slate-900">各科在班上的落點</h3>
-            ${avail.length ? `<ul class="divide-y divide-slate-100 border border-slate-200 rounded">${avail.map(c => `
-                <li class="px-3 py-2 flex items-center justify-between gap-2 text-sm"><span class="min-w-0 truncate">${escapeHtml(c.course_name)}</span>
-                <span class="shrink-0 font-semibold ${c.diff >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${c.diff >= 0 ? '高於' : '低於'}班平均 ${Math.abs(c.diff)} 分</span></li>`).join('')}</ul>` : ''}
+            ${avail.length ? placementCourseFilter(avail) + placementCourseBlocks(avail) : ''}
             ${few ? `<div class="text-xs text-slate-500">${few} 科班上有成績的人數少於 5 人，顯示「人數不足」不計算。</div>` : ''}
             ${!r.courses.length ? `<div class="text-sm text-slate-500">${LEARN_NO_DATA}</div>` : ''}
         </div>`;

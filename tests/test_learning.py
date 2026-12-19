@@ -37,7 +37,7 @@ def test_placement_too_few_people():
     assert logic.placement(None, [1, 2, 3, 4, 5], "班上")["status"] == "資料不足"
     ok = logic.placement(3.2, [3.2, 2.0, 1.0, 4.0, 2.5], "班上")
     assert ok["available"] and ok["pr"] == 75 and ok["band"] == "前 50%"
-    assert set(ok) == {"scope", "available", "count", "pr", "band"}  # 沒有別人的分數或名單
+    assert set(ok) == {"scope", "available", "count", "pr", "pr_note", "band"}  # 沒有別人的分數或名單 (pr_note 只是自己 PR 的說明)
 
 
 def test_course_placement_hides_others():

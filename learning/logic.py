@@ -143,15 +143,21 @@ def top_band(value, values):
     return "後 50%"
 
 
-def placement(my_value, peer_values, label):
-    """peer_values 含自己；人數不足或沒有成績回傳狀態，不算 PR"""
+def pr_note(pr, where):
+    """PR 旁邊的說明 (錄音17 老師意見)：跟 percentile() 的算法一致 → 贏過多少比例的人，同分算一半"""
+    return f"在{where}贏過約 {pr}% 的人（同分算一半）"
+
+
+def placement(my_value, peer_values, label, where=None):
+    """peer_values 含自己；人數不足或沒有成績回傳狀態，不算 PR。where：說明裡的範圍 (班上 / 科內同年級)"""
     values = [v for v in peer_values if v is not None]
     if my_value is None:
         return {"scope": label, "available": False, "status": NO_DATA}
     if len(values) < MIN_GROUP:
         return {"scope": label, "available": False, "status": TOO_FEW, "count": len(values)}
-    return {"scope": label, "available": True, "count": len(values), "pr": percentile(my_value, values),
-            "band": top_band(my_value, values)}
+    pr = percentile(my_value, values)
+    return {"scope": label, "available": True, "count": len(values), "pr": pr,
+            "pr_note": pr_note(pr, where or label), "band": top_band(my_value, values)}
 
 
 def course_placements(my_latest, peer_latest, course_name):
@@ -164,7 +170,9 @@ def course_placements(my_latest, peer_latest, course_name):
             row.update(available=False, status=TOO_FEW)
         else:
             avg = sum(scores) / len(scores)
-            row.update(available=True, diff=round(score - avg, 1), count=len(scores))
+            diff = round(score - avg, 1)
+            # 錄音17：分成高於 (綠，含剛好等於平均) / 低於 (紅) 兩塊
+            row.update(available=True, diff=diff, count=len(scores), group="above" if diff >= 0 else "below")
         out.append(row)
     return sorted(out, key=lambda r: (not r["available"], -(r.get("diff") or 0)))
 
