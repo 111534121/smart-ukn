@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>我的常用功能｜Smart UKN</title>
+<title>我的常用功能｜資管科智慧校園</title>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <style>
   :root { color-scheme: light; }
@@ -23,7 +23,7 @@
 </style>
 </head>
 <body>
-<header>Smart UKN · 我的常用功能</header>
+<header>資管科智慧校園 · 我的常用功能</header>
 <main>
   <div id="hint">連接 LINE 中…</div>
   <div id="app" hidden></div>
@@ -75,7 +75,7 @@ async function call(path) {
 function renderBindPrompt(message) {
   show(`
     <div class="card">
-      <p>這個 LINE 帳號還沒綁定 Smart UKN 帳號，請先完成綁定。</p>
+      <p>這個 LINE 帳號還沒綁定 資管科智慧校園帳號，請先完成綁定。</p>
       ${message ? `<div class="msg error">${message}</div>` : ''}
     </div>
     <a class="link-btn" href="/liff/menu">前往設定常用功能並綁定 →</a>`);

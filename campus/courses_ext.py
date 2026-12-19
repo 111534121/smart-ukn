@@ -94,12 +94,16 @@ def off_term_reason(half):
     return None
 
 
+# 錄音17 老師意見：智慧選課只顯示資管科的課 (course_map.dept_id = CS 資訊管理科)；智慧搜尋維持全校
+PLAN_DEPT_ID = "CS"
+
+
 def offerings_with_course():
     courses = {c["course_id"]: c for c in deps.load_course_map()}
     result = []
     for o in COURSE_OFFERINGS:
         c = courses.get(o["course_id"])
-        if not c:
+        if not c or (c.get("dept_id") or PLAN_DEPT_ID) != PLAN_DEPT_ID:
             continue
         half = term_half(o["course_id"], c["course_name"], courses)
         result.append({**o, "course_name": c["course_name"], "credits": c["credits"],

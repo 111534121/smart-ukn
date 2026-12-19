@@ -459,7 +459,7 @@ function switchTab(tabId, { updateHash = true, skipScroll = false } = {}) {
         const f = featureByTab(tabId);
         history.replaceState(null, '', f ? `#${f.key}` : location.pathname);
     }
-    document.title = `校園智慧官網｜${featureByTab(tabId)?.name || (tabId === 'tab-allservices' ? '全部功能' : '首頁')} - 康寧大學 ${typeof siteName === 'function' ? siteName() : '學生學習與校務服務系統'}`;
+    document.title = `${featureByTab(tabId)?.name || (tabId === 'tab-allservices' ? '全部功能' : '首頁')}｜${typeof siteName === 'function' ? siteName() : '康寧大學資管科智慧校園服務平台'}`;
     if (tabLoaders[tabId] && (!loadedTabs.has(tabId) || ['tab-home', 'tab-counseling', 'tab-notices', 'tab-classattend', 'tab-meetings', 'tab-lowincome', 'tab-studentloan', 'tab-notifcenter', 'tab-insights'].includes(tabId))) {
         loadedTabs.add(tabId);
         Promise.resolve(tabLoaders[tabId]()).catch(err => console.error(err));

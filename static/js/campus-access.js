@@ -61,7 +61,7 @@ async function loadCampusSharing() {
 }
 function showCampusQr() {
     if (!publicSiteConfig) return;
-    showCampusAccessDialog('掃碼開啟校園智慧官網', `<p>用另一支手機掃描，即可開啟網站首頁。</p><img class="campus-qr" src="/api/public-site/qr.svg" alt="校園智慧官網公開網址 QR Code" width="240" height="240"><p class="campus-public-url">${escapeHtml(publicSiteConfig.public_url)}</p><a class="campus-access-button" href="/api/public-site/qr.svg" download="smart-ukn-qr.svg">下載 QR Code</a><p class="campus-access-note">QR Code 僅包含公開首頁網址，不含登入資訊或個人資料。</p>`);
+    showCampusAccessDialog('掃碼開啟資管科智慧校園服務平台', `<p>用另一支手機掃描，即可開啟網站首頁。</p><img class="campus-qr" src="/api/public-site/qr.svg" alt="校園智慧官網公開網址 QR Code" width="240" height="240"><p class="campus-public-url">${escapeHtml(publicSiteConfig.public_url)}</p><a class="campus-access-button" href="/api/public-site/qr.svg" download="smart-ukn-qr.svg">下載 QR Code</a><p class="campus-access-note">QR Code 僅包含公開首頁網址，不含登入資訊或個人資料。</p>`);
 }
 async function loadLineOa() {
     const link = document.getElementById('campusLineOa');
@@ -84,7 +84,7 @@ async function copyCampusUrl() {
 async function installCampusHome() {
     const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (standalone) {
-        showCampusAccessDialog('已從主畫面開啟', '<p>你已經在使用校園智慧官網的主畫面捷徑。</p>');
+        showCampusAccessDialog('已從主畫面開啟', '<p>你已經在使用資管科智慧校園服務平台的主畫面捷徑。</p>');
         collapseCampusAccess();
         return;
     }
@@ -104,7 +104,7 @@ async function installCampusHome() {
     const ua = navigator.userAgent || '';
     const inLine = /Line\//i.test(ua);
     const isApple = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    let html = '<p>這是校園智慧官網的主畫面捷徑，無須到應用程式商店下載。</p>';
+    let html = '<p>這是資管科智慧校園服務平台的主畫面捷徑，無須到應用程式商店下載。</p>';
     if (inLine) html += '<p><strong>你正在 LINE 內開啟網站。</strong>請先點選右上角選單，選擇使用外部瀏覽器開啟，再依下方步驟操作。</p>';
     html += isApple ? '<ol><li>使用 Safari 開啟網站。</li><li>點選「分享」按鈕。</li><li>選擇「加入主畫面」，再點「加入」。</li></ol>' : '<ol><li>在 Chrome 或 Edge 開啟網站。</li><li>點選瀏覽器選單。</li><li>選擇「加入主畫面」或「安裝應用程式」，依畫面提示完成。</li></ol>';
     html += '<p class="campus-access-note">各版本瀏覽器的選單名稱可能不同。個人服務仍需登入，離線時無法查詢即時資料。</p>';

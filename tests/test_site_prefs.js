@@ -46,7 +46,7 @@ assert.equal(P.translate('互動服務 ▾'), 'Communication ▾');
 assert.equal(P.translate('字級：'), 'Text size: ');
 assert.equal(P.translate('🔗 連結 Moodle'), '🔗 Link Moodle');
 // 網站名稱、校名在長句裡也換
-assert.equal(P.translate('康寧大學 學生學習與校務服務系統 - 帳號登入'), 'University of Kang Ning Student Learning & Campus Services - 帳號登入');
+assert.equal(P.translate('帳號登入｜康寧大學資管科智慧校園服務平台'), '帳號登入｜UKN IM Smart Campus Service Platform');
 // 學生資料 (姓名、課名) 不在字典，不會被亂換
 assert.equal(P.translate('王小明'), null);
 assert.equal(P.translate('資料庫管理實務(SQL)'), null);

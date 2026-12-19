@@ -46,7 +46,7 @@ def test_canonical_sharing_and_qr_payload(client, monkeypatch):
     result = client.get('/api/public-site?token=private-token').get_json()
     assert result['public_url'] == 'https://campus.example.edu/'
     text = parse_qs(urlsplit(result['line_url']).query)['text'][0]
-    assert text == '校園智慧官網｜Smart UKN\nhttps://campus.example.edu/'
+    assert text == '康寧大學資管科智慧校園服務平台\nhttps://campus.example.edu/'
     qr = client.get('/api/public-site/qr.svg?url=https://attacker.example')
     assert qr.status_code == 200
     assert qr.mimetype == 'image/svg+xml'

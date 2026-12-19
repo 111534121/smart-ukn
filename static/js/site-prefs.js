@@ -59,7 +59,7 @@
     const textMine = new WeakMap();   // 文字節點 → 我們換上去的譯文 (程式之後自己改了字就以新的為準)
     const attrOrig = new WeakMap();   // 元素 → { 屬性: [原文, 譯文] }
     // 字典查不到整句時，句子裡這些名稱還是換掉 (網站名稱、校名)
-    const PHRASES = ['學生學習與校務服務系統', '教職員校務服務系統', '康寧大學'];
+    const PHRASES = ['康寧大學資管科智慧校園服務平台', '資管科智慧校園服務平台', '資管科智慧校園', '康寧大學'];
 
     function dict() { return window.UKN_I18N || {}; }
     function word(key) {

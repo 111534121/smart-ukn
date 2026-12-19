@@ -3,10 +3,11 @@
 // 新增：照同樣格式加一列即可；網站名稱、校名寫在 site-prefs.js 的 PHRASES，長句子裡也會換
 window.UKN_I18N = {
     // ---- 網站名稱、頁首、頁尾 ----
+    '康寧大學資管科智慧校園服務平台': ['UKN IM Smart Campus Service Platform', '康寧大学 情報管理科 スマートキャンパス', '강녕대학교 정보관리과 스마트 캠퍼스 플랫폼', 'Nền tảng Khuôn viên Thông minh Khoa HTTT – ĐH Khang Ninh', 'Platform Kampus Pintar SI – Universitas Kang Ning'],
+    '資管科智慧校園服務平台': ['IM Smart Campus Service Platform', '情報管理科 スマートキャンパス', '정보관리과 스마트 캠퍼스 플랫폼', 'Nền tảng Khuôn viên Thông minh Khoa HTTT', 'Platform Kampus Pintar SI'],
+    '資管科智慧校園': ['IM Smart Campus', '情報管理科スマートキャンパス', '정보관리과 스마트 캠퍼스', 'Khuôn viên thông minh HTTT', 'Kampus Pintar SI'],
     '學生學習與校務服務系統': ['Student Learning & Campus Services', '学生学習・校務サービスシステム', '학생 학습·교무 서비스 시스템', 'Hệ thống Học tập & Dịch vụ Học vụ', 'Sistem Layanan Belajar & Kampus'],
-    '教職員校務服務系統': ['Faculty & Staff Campus Services', '教職員校務サービスシステム', '교직원 교무 서비스 시스템', 'Hệ thống Dịch vụ cho Giảng viên & Nhân viên', 'Sistem Layanan Dosen & Staf'],
     '康寧大學': ['University of Kang Ning', '康寧大学', '강녕대학교', 'Đại học Khang Ninh', 'Universitas Kang Ning'],
-    '校園智慧官網 · UKN Campus Services': ['Smart Campus Portal · UKN Campus Services', 'スマートキャンパス · UKN Campus Services', '스마트 캠퍼스 · UKN Campus Services', 'Cổng thông tin thông minh · UKN Campus Services', 'Portal Kampus Pintar · UKN Campus Services'],
     '工具列': ['Toolbar', 'ツールバー', '도구 모음', 'Thanh công cụ', 'Bilah alat'],
     '導覽': ['Tour', 'ガイド', '안내', 'Hướng dẫn', 'Tur'],
     '網站導覽': ['Site tour', 'サイトガイド', '사이트 안내', 'Hướng dẫn trang web', 'Tur situs'],
@@ -113,7 +114,7 @@ window.UKN_I18N = {
 
     // ---- 分頁標題 ----
     '今天的重點': ['Today', '今日のポイント', '오늘의 요약', 'Hôm nay', 'Hari ini'],
-    '把校園智慧官網帶著走': ['Take the campus portal with you', 'スマートキャンパスを持ち歩く', '스마트 캠퍼스를 휴대하세요', 'Mang cổng thông tin theo bạn', 'Bawa portal kampus ke mana saja'],
+    '把資管科智慧校園服務平台帶著走': ['Take the IM Smart Campus with you', 'スマートキャンパスを持ち歩く', '스마트 캠퍼스를 휴대하세요', 'Mang nền tảng theo bạn', 'Bawa platform ke mana saja'],
     '請假審核': ['Leave approvals', '休暇審査', '휴가 승인', 'Duyệt nghỉ phép', 'Persetujuan izin'],
     '線上申辦審核': ['Application approvals', 'オンライン申請審査', '온라인 신청 심사', 'Duyệt hồ sơ trực tuyến', 'Persetujuan pengajuan'],
     '登入一次，今天的事一頁看完': ['Log in once, see your whole day', '一度のログインで今日の予定を一覧', '한 번 로그인으로 오늘 일정 한눈에', 'Đăng nhập một lần, xem cả ngày', 'Masuk sekali, lihat semua hari ini'],

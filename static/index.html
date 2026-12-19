@@ -10,8 +10,8 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="校園智慧官網">
-    <title>校園智慧官網｜Smart UKN 康寧校園服務</title>
+    <meta name="apple-mobile-web-app-title" content="資管科智慧校園">
+    <title>首頁｜康寧大學資管科智慧校園服務平台</title>
     <!-- 隱私防護：越早載入越好，盡量縮短瀏覽器用上一頁/前進鍵還原舊畫面到被導回登入頁之間的時間 -->
     <script src="/js/nav-guard.js?v=1"></script>
     <!-- Google Fonts & Tailwind CSS CDN -->
@@ -20,9 +20,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
     <script src="/vendor/tailwindcss-3.4.17.js"></script>
     <!-- 黑暗模式、介面語言 (site-prefs.js 要早載入，深色才不會閃白) -->
-    <link rel="stylesheet" href="/css/theme-dark.css?v=20261218-a">
-    <script src="/js/site-prefs.js?v=20261218-a"></script>
-    <script src="/js/i18n-dict.js?v=20261218-a" defer></script>
+    <link rel="stylesheet" href="/css/theme-dark.css?v=20261218-b">
+    <script src="/js/site-prefs.js?v=20261218-b"></script>
+    <script src="/js/i18n-dict.js?v=20261218-b" defer></script>
     <script>
         tailwind.config = {
             theme: {
@@ -628,8 +628,8 @@
                 <a href="#home" onclick="switchTab('tab-home'); return false;" class="flex items-center gap-3 min-w-0">
                     <img src="/img/ukn-logo.png" alt="康寧大學 University of Kang Ning" class="h-9 sm:h-11 w-auto shrink-0">
                     <span class="hidden md:block border-l border-slate-300 pl-3 leading-tight min-w-0">
-                        <span id="siteNameText" class="block truncate text-ukn-800 font-bold text-base">學生學習與校務服務系統</span>
-                        <span class="block truncate text-[11px] text-slate-500 mt-0.5">校園智慧官網 · UKN Campus Services</span>
+                        <span id="siteNameText" class="block truncate text-ukn-800 font-bold text-base">康寧大學資管科智慧校園服務平台</span>
+                        <span class="block truncate text-[11px] text-slate-500 mt-0.5">Dept. of Information Management · UKN</span>
                     </span>
                 </a>
 
@@ -640,7 +640,7 @@
                         🔔<span id="notifyBellCount"
                             class="hidden absolute -top-0.5 -right-0.5 bg-accent-500 text-white text-[10px] font-bold rounded-full min-w-4 h-4 px-1 leading-4 text-center"></span>
                     </button>
-                    <!-- 「把校園智慧官網帶著走」收合後的按鈕 (原本在上方工具列) -->
+                    <!-- 「把資管科智慧校園服務平台帶著走」收合後的按鈕 (原本在上方工具列) -->
                     <button type="button" id="campusAccessFab" hidden
                         class="max-sm:!hidden items-center gap-1 text-xs border border-slate-300 text-slate-600 hover:border-ukn-700 hover:text-ukn-800 px-2.5 py-1.5 rounded whitespace-nowrap"
                         title="分享與加入手機主畫面" aria-label="展開分享與加入主畫面">📲<span class="hidden sm:inline">加入主畫面</span></button>
@@ -925,7 +925,7 @@
 
             <section id="campusAccessSection" class="campus-access" aria-labelledby="campusAccessHeading">
                 <div>
-                    <h2 id="campusAccessHeading">把校園智慧官網帶著走</h2>
+                    <h2 id="campusAccessHeading">把資管科智慧校園服務平台帶著走</h2>
                     <p id="campusAccessStatus" role="status" aria-live="polite">正在準備分享與主畫面捷徑…</p><button
                         id="campusAccessRetry" type="button" hidden>重新載入</button>
                 </div>
@@ -2358,7 +2358,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-2 md:grid-cols-4 gap-8">
             <div class="col-span-2 md:col-span-1 space-y-2">
                 <img src="/img/ukn-logo.png" alt="康寧大學" class="h-10 w-auto bg-white rounded px-2 py-1">
-                <p id="siteNameFooter" class="font-bold">學生學習與校務服務系統</p>
+                <p id="siteNameFooter" class="font-bold">康寧大學資管科智慧校園服務平台</p>
                 <p class="text-white/70 text-xs leading-6">114 臺北市內湖區康寧路三段75巷137號<br>電話 (02)2632-1181 ｜ 傳真 (02)2632-8744
                 </p>
             </div>
@@ -5199,11 +5199,11 @@
         // 分頁切換 switchTab()：見 campus-shell.js (同步網址 #hash、選單反白、分頁第一次打開時才載入資料)
     </script>
     <script src="/js/field-validate.js"></script>
-    <script src="/js/campus-shell.js?v=20261217-rec"></script>
+    <script src="/js/campus-shell.js?v=20261218-name"></script>
     <script src="/js/home-portal.js?v=55"></script>
-    <script src="/js/campus-access.js?v=53"></script>
+    <script src="/js/campus-access.js?v=54"></script>
     <script src="/js/campus-features.js?v=20261217-adv"></script>
-    <script src="/js/learning.js?v=20261216-fix"></script>
+    <script src="/js/learning.js?v=20261218-pr"></script>
     <script src="/js/timetable.js?v=20261216-fix"></script>
     <script src="/js/secure-docs.js?v=20261214-3"></script>
     <script src="/js/interaction.js?v=20261214-m"></script>
@@ -5253,14 +5253,15 @@
         }
         showFontSize();
 
-        // 系統名稱：老師、行政人員、管理員看到「教職員校務服務系統」，學生、家長、訪客看到「學生學習與校務服務系統」
+        // 系統名稱 (錄音17 老師意見)：範圍改成資管科，所有身分都用同一個名稱
+        const SITE_NAME = '康寧大學資管科智慧校園服務平台';
         function siteName() {
-            return ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'].includes(currentUser && currentUser.role) ? '教職員校務服務系統' : '學生學習與校務服務系統';
+            return SITE_NAME;
         }
         function applySiteName() {
             const name = siteName();
             ['siteNameText', 'siteNameFooter'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = name; });
-            document.title = document.title.replace(/(學生學習與校務服務系統|教職員校務服務系統)/, name);
+            document.title = document.title.replace(/(康寧大學)?(學生學習與校務服務系統|教職員校務服務系統|資管科智慧校園服務平台)/, name);
         }
     </script>
     <dialog id="campusAccessDialog" aria-labelledby="campusAccessTitle">

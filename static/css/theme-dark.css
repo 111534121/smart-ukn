@@ -488,7 +488,8 @@ html[data-theme="dark"] .ukn-header { background-color: #121c2b !important; bord
 html[data-theme="dark"] img[src*="ukn-logo"] { background: #fff; border-radius: 6px; padding: 2px 6px; }
 html[data-theme="dark"] dialog { background-color: #1b2536; color: #dde4ee; }
 html[data-theme="dark"] .divide-slate-100 > * + *,
-html[data-theme="dark"] .divide-slate-200 > * + * { border-color: #334155; }
+html[data-theme="dark"] .divide-slate-200 > * + *,
+html[data-theme="dark"] .divide-slate-200\/70 > * + * { border-color: #334155; }
 html[data-theme="dark"] .shadow,
 html[data-theme="dark"] .shadow-sm,
 html[data-theme="dark"] .shadow-md,

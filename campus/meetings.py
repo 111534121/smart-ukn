@@ -15,7 +15,6 @@ import calendar
 import os
 import re
 import secrets
-import socket
 from datetime import datetime, timedelta
 from urllib.parse import quote
 
@@ -46,12 +45,13 @@ def share_base():
         return configured.rstrip("/")
     host, _, port = request.host.partition(":")
     if host in ("127.0.0.1", "localhost", "::1"):
-        try:
-            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-                s.connect(("8.8.8.8", 80))  # UDP 不會真的送封包，只是讓系統選出對外的網卡
-                host = s.getsockname()[0]
-        except OSError as e:
-            current_app.logger.warning("偵測對外網卡 IP 失敗，會議連結將使用 %s：%s", host, e)
+        # 離線展示 (只開熱點、沒有網路) 也要找得到區網 IP：SHARE_HOST → 對外網卡 → 熱點網段 (lan_address.py)
+        from lan_address import lan_host
+        lan = lan_host()
+        if lan:
+            host = lan
+        else:
+            current_app.logger.warning("找不到區網 IP，分享連結將使用 %s (手機會打不開)", host)
     # 經過 Cloudflare 等反向代理時，對外其實是 https：以代理送來的 X-Forwarded-Proto 為準
     scheme = request.headers.get("X-Forwarded-Proto", request.scheme).split(",")[0].strip()
     return f"{scheme}://{host}{':' + port if port else ''}"

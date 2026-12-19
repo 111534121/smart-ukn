@@ -1,25 +1,25 @@
 // Smart UKN Service Worker：讓網站可加到手機桌面，並在斷線時仍能開啟首頁外殼
 // 更新頁面或靜態檔後請遞增版本號，舊快取會在 activate 時清除
-const CACHE_VERSION = 'smart-ukn-v173';
+const CACHE_VERSION = 'smart-ukn-v174';
 const APP_SHELL = [
     '/',
     '/login',
     '/manifest.json',
     '/vendor/tailwindcss-3.4.17.js',
-    '/css/theme-dark.css?v=20261218-a',
-    '/js/site-prefs.js?v=20261218-a',
-    '/js/i18n-dict.js?v=20261218-a',
-    '/js/campus-access.js?v=53',
+    '/css/theme-dark.css?v=20261218-b',
+    '/js/site-prefs.js?v=20261218-b',
+    '/js/i18n-dict.js?v=20261218-b',
+    '/js/campus-access.js?v=54',
     '/css/campus-access.css?v=49',
     '/img/ukn-logo.png',
     '/img/icon-192.png',
     '/img/icon-512.png',
     '/img/hero/campus-gate-2017.jpg',
-    '/js/campus-shell.js?v=20261217-rec',
+    '/js/campus-shell.js?v=20261218-name',
     '/js/home-portal.js?v=55',
     '/css/home-portal.css?v=50',
     '/js/campus-features.js?v=20261217-adv',
-    '/js/learning.js?v=20261216-fix',
+    '/js/learning.js?v=20261218-pr',
     '/js/timetable.js?v=20261216-fix',
     '/js/secure-docs.js?v=20261214-3',
     '/js/campus-life.js?v=20261217-sch',

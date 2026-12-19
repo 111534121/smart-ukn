@@ -37,11 +37,28 @@ def public_site_url():
         return None
 
 
+def offline_site_url():
+    """離線展示 (start_offline.bat 會設 OFFLINE_DEMO=1、SHARE_HOST=熱點 IP)：沒有公開網址時，
+    首頁「網站分享 QR」改給熱點網址 http://熱點IP:port/，連同一個熱點的手機掃了就打得開"""
+    if os.getenv('OFFLINE_DEMO') != '1':
+        return None
+    from lan_address import lan_host
+    host = lan_host()
+    port = str(os.getenv('PORT') or '8080').strip()
+    if not host or not port.isdigit() or not 0 < int(port) < 65536:
+        return None
+    return f"http://{host}{'' if port == '80' else ':' + port}/"
+
+
+def share_url():
+    return public_site_url() or offline_site_url()
+
+
 @bp.route('/api/public-site', methods=['GET'])
 def public_site():
-    url = public_site_url()
-    text = '校園智慧官網｜Smart UKN\n' + (url or '')
-    response = jsonify(status='success', title='校園智慧官網', public_url=url,
+    url = share_url()
+    text = '康寧大學資管科智慧校園服務平台\n' + (url or '')
+    response = jsonify(status='success', title='康寧大學資管科智慧校園服務平台', public_url=url,
                        ready=bool(url), qr_url='/api/public-site/qr.svg' if url else None,
                        line_url='https://line.me/R/share?text=' + quote(text, safe='') if url else None)
     response.headers['Cache-Control'] = 'no-store'
@@ -50,7 +67,7 @@ def public_site():
 
 @bp.route('/api/public-site/qr.svg', methods=['GET'])
 def public_site_qr():
-    url = public_site_url()
+    url = share_url()
     if not url:
         return jsonify(status='error', message='公開網址尚未設定，請先完成網站上線。'), 409
     qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=8, border=4)
