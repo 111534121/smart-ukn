@@ -2,6 +2,7 @@
 
 檢查部署網址的首頁與 /api/assistant/status：要回應 200，而且 3 秒內。
 免費主機閒置後第一次打開要等它啟動，所以沒過會等 30 秒再試，最多試 3 次，都沒過才算連不上。
+首頁被 Cloudflare 的真人驗證頁擋住、但 /api/assistant/status 正常時，代表網站有開著，只記錄、不通報。
 連不上開 issue「網站連不上 YYYY/MM/DD」；恢復後留言並關閉。
 
 網址放在 repo 的 Variables：SITE_URL (例如 https://smart-ukn.onrender.com)。沒設定就略過。
@@ -23,10 +24,11 @@ MAX_SECONDS = 3.0
 TRIES = 3
 WAIT = 30
 PREFIX = "網站連不上"
+CHALLENGE = "真人驗證頁"  # 主機前面的 Cloudflare 擋下自動檢查，不是網站回的
 
 
 def get(url):
-    """回傳 (狀態碼, 秒數)；連不上時狀態碼是 0"""
+    """回傳 (狀態碼, 秒數)；連不上時狀態碼是 0，被 Cloudflare 驗證頁擋下時是 CHALLENGE"""
     start = time.monotonic()
     req = urllib.request.Request(url, headers={"User-Agent": "smart-ukn-uptime", "ngrok-skip-browser-warning": "1"})
     try:
@@ -34,8 +36,15 @@ def get(url):
             res.read()
             return res.status, time.monotonic() - start
     except urllib.error.HTTPError as e:
+        seconds = time.monotonic() - start
+        try:
+            page = e.read(3000)
+        except Exception:
+            page = b""
         e.close()
-        return e.code, time.monotonic() - start
+        blocked = e.headers.get("cf-mitigated") == "challenge" or (
+            e.code in (403, 429, 503) and "cloudflare" in (e.headers.get("Server") or "").lower() and b"<title>Just a moment" in page)
+        return (CHALLENGE if blocked else e.code), seconds
     except Exception:
         return 0, time.monotonic() - start
 
@@ -46,14 +55,20 @@ def check(site, fetch=get, sleep=time.sleep):
     for attempt in range(TRIES):
         if attempt:
             sleep(WAIT)
-        problems = []
+        problems, blocked = [], []
         for path in PATHS:
             status, seconds = fetch(site.rstrip("/") + path)
             print(f"第 {attempt + 1} 次 {path}：{status or '連不上'}，{seconds:.1f} 秒")
-            if status != 200:
+            if status == CHALLENGE:
+                blocked.append(path)
+            elif status != 200:
                 problems.append(f"{path}：{'連不上' if not status else f'回應 {status}'}")
             elif seconds > MAX_SECONDS:
                 problems.append(f"{path}：花了 {seconds:.1f} 秒（超過 {MAX_SECONDS:.0f} 秒）")
+        if PATHS[1] in blocked:  # 連狀態 API 都看不到，就不能確定網站有開著
+            problems += [f"{path}：被{CHALLENGE}擋住" for path in blocked]
+        elif blocked and not problems:
+            print(f"{'、'.join(blocked)} 被{CHALLENGE}擋住，但狀態 API 正常，當作網站有開著")
         if not problems:
             break
     return problems

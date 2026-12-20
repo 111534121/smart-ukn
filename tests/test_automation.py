@@ -362,6 +362,27 @@ def test_uptime_retries_then_opens_and_closes_issue(github, monkeypatch):
     assert github.issues[0]["state"] == "closed" and "恢復" in github.comments[1][-1]["body"]
 
 
+def test_uptime_ignores_cloudflare_challenge_only_when_api_is_ok(monkeypatch):
+    page = b'<!DOCTYPE html><html><head><title>Just a moment...</title>'
+
+    def answer(code, body, headers):
+        def fail(req, timeout):
+            raise urllib.error.HTTPError("https://x.example/", code, "x", headers, io.BytesIO(body))
+        monkeypatch.setattr(uptime_check.urllib.request, "urlopen", fail)
+        return uptime_check.get("https://x.example/")[0]
+    blocked = uptime_check.CHALLENGE
+    assert answer(429, page, {"Server": "cloudflare"}) == blocked
+    assert answer(403, b"", {"cf-mitigated": "challenge"}) == blocked
+    assert answer(429, b"too many", {"Server": "cloudflare"}) == 429  # 網站自己回的錯誤照樣通報
+    assert answer(502, page, {"Server": "cloudflare"}) == 502
+
+    def run(home, api):
+        return uptime_check.check("https://x.example", lambda u: (home if u.endswith("/") else api, 0.1), lambda s: None)
+    assert run(blocked, 200) == []
+    assert run(blocked, 500) == ["/api/assistant/status：回應 500"]
+    assert len(run(blocked, blocked)) == 2
+
+
 def test_uptime_without_site_url_is_skipped(monkeypatch):
     monkeypatch.setattr(uptime_check, "check", lambda site: pytest.fail("不該檢查"))
     assert uptime_check.main() == 0
