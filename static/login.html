@@ -269,7 +269,10 @@
         function safeReturnTo() {
             // 只接受站內相對路徑 (例如活動報名點「我要報名」被導來登記時帶的 ?returnTo=/#tab-events)，避免被拿來做開放式重導向
             const v = new URLSearchParams(location.search).get('returnTo') || '';
-            return (v.startsWith('/') && !v.startsWith('//')) ? v : '/';
+            try {  // 用瀏覽器自己的規則解析：「/\\外部網站」這種寫法也會被當成外部網址，要一起擋
+                const u = new URL(v, location.origin);
+                return v.startsWith('/') && u.origin === location.origin ? u.href : '/';
+            } catch (e) { return '/'; }
         }
 
         // 就讀/畢業學校：打關鍵字自動篩選、點一下帶入，不能亂打一通；找不到就選「其他國高中職學校」
@@ -286,7 +289,7 @@
             const keyword = input.value.trim();
             const matched = keyword ? SCHOOL_OPTIONS.filter(s => s.includes(keyword)) : SCHOOL_OPTIONS;
             list.innerHTML = matched.map(s =>
-                `<li class="px-3 py-2 hover:bg-ukn-50 cursor-pointer" onmousedown="pickSchoolOption('${s.replace(/'/g, "\\'")}')">${s}</li>`
+                `<li class="px-3 py-2 hover:bg-ukn-50 cursor-pointer" data-school="${s}" onmousedown="pickSchoolOption(this.dataset.school)">${s}</li>`
             ).join('') || '<li class="px-3 py-2 text-slate-400">找不到符合的學校，請選「其他國高中職學校」</li>';
             list.hidden = false;
         }

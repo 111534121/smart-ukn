@@ -135,6 +135,12 @@ def past_date_error(value, label):
         return f"{label}太早了，請確認年份"
     return None
 
+def server_error(action, e):
+    """寫入失敗：詳細原因只留在伺服器紀錄，不給使用者看 (資料庫錯誤原文會露出表格名稱、帳號、主機)"""
+    app.logger.error("%s", action, exc_info=e)
+    return jsonify({"status": "error", "message": f"{action}，請稍後再試；一直失敗請聯絡系統管理員"}), 500
+
+
 def save_uploaded_file(file_obj, prefix="file"):
     """安全儲存上傳之 PDF 或照片檔案並回傳 (relative_url, original_filename, file_type)"""
     if not file_obj or not file_obj.filename:
@@ -143,7 +149,8 @@ def save_uploaded_file(file_obj, prefix="file"):
     basename = os.path.basename(raw_name)
     if not allowed_file(basename):
         return None, None, None
-    ext = basename.rsplit(".", 1)[1].lower() if "." in basename else ""
+    ext = basename.rsplit(".", 1)[1].lower()
+    ext = next(x for x in ALLOWED_EXTENSIONS if x == ext)  # 存檔名稱只用清單裡的副檔名，不用使用者送來的字
     if not file_signature_ok(file_obj, ext):
         return None, None, None
     unique_name = f"{prefix}_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}.{ext}"
@@ -159,7 +166,11 @@ os.makedirs(SEALS_FOLDER, exist_ok=True)
 @app.route("/uploads/<path:filename>")
 def serve_uploaded_file(filename):
     """安全提供靜態上傳檔案與 PDF 在線預覽"""
-    return send_from_directory(UPLOAD_FOLDER, filename)
+    response = send_from_directory(UPLOAD_FOLDER, filename)
+    if filename.lower().endswith(".svg"):  # SVG 裡可以藏程式，直接打開時一律不執行
+        response.headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 @app.route("/seals/<path:filename>")
 def serve_seal_file(filename):
@@ -1572,7 +1583,7 @@ def manage_deadlines():
             tuple(item.values())
         )
     except Exception as e:
-        return jsonify({"status": "error", "message": f"資料庫寫入失敗：{e}"}), 500
+        return server_error("資料庫寫入失敗", e)
     if result:
         item = {"deadline_id": result["lastrowid"], **item}
     else:
@@ -1603,7 +1614,7 @@ def update_or_delete_deadline(deadline_id):
             else:
                 DEMO_DEADLINES = [d for d in DEMO_DEADLINES if d["deadline_id"] != deadline_id]
         except Exception as e:
-            return jsonify({"status": "error", "message": f"資料庫刪除失敗：{e}"}), 500
+            return server_error("資料庫刪除失敗", e)
         write_audit_log("deadlines", deadline_id, "刪除", before=before)
         return jsonify({"status": "success", "message": "期限項目已刪除！"}), 200
 
@@ -1646,7 +1657,7 @@ def update_or_delete_deadline(deadline_id):
         else:
             target.update(updated)
     except Exception as e:
-        return jsonify({"status": "error", "message": f"資料庫更新失敗：{e}"}), 500
+        return server_error("資料庫更新失敗", e)
     after = {"deadline_id": deadline_id, **updated}
     write_audit_log("deadlines", deadline_id, "修改", before=before, after=after)
     return jsonify({"status": "success", "message": "期限項目已更新！", "data": _compute_deadline_status(after, datetime.now().date())}), 200
@@ -1765,7 +1776,7 @@ def manage_academic_calendar():
             return jsonify({"status": "success", "message": "校曆事項新增成功！", "data": item}), 201
         except Exception as e:
             conn.close()
-            return jsonify({"status": "error", "message": f"資料庫寫入失敗：{e}"}), 500
+            return server_error("資料庫寫入失敗", e)
 
     item = {"id": max([e["id"] for e in DEMO_ACADEMIC_CALENDAR], default=0) + 1, **item}
     DEMO_ACADEMIC_CALENDAR.append(item)
@@ -1805,7 +1816,7 @@ def update_or_delete_academic_calendar(event_id):
             conn.close()
         except Exception as e:
             conn.close()
-            return jsonify({"status": "error", "message": f"資料庫寫入失敗：{e}"}), 500
+            return server_error("資料庫寫入失敗", e)
         if request.method == "DELETE":
             if before:
                 write_audit_log("academic_calendar", event_id, "刪除", before=before)
@@ -2161,7 +2172,7 @@ def convert_unmatched_to_synonym():
             (official_term[:100], user_keyword, query_id)
         )
     except Exception as e:
-        return jsonify({"status": "error", "message": f"資料庫寫入失敗：{e}"}), 500
+        return server_error("資料庫寫入失敗", e)
     if result is None:
         for u in DEMO_UNMATCHED_QUERIES:
             if u["query_text"] == user_keyword or u.get("query_id") == query_id:
@@ -3485,7 +3496,7 @@ def manage_checklists():
              item["system_url"], item["deadline_week_info"], item["related_kb_id"], item["audience"])
         )
     except Exception as e:
-        return jsonify({"status": "error", "message": f"資料庫寫入失敗：{e}"}), 500
+        return server_error("資料庫寫入失敗", e)
     if result:
         item = {"item_id": result["lastrowid"], **item}
     else:
@@ -3516,7 +3527,7 @@ def update_or_delete_checklist(item_id):
             else:
                 DEMO_CHECKLISTS = [c for c in DEMO_CHECKLISTS if c["item_id"] != item_id]
         except Exception as e:
-            return jsonify({"status": "error", "message": f"資料庫刪除失敗：{e}"}), 500
+            return server_error("資料庫刪除失敗", e)
         write_audit_log("checklist_items", item_id, "刪除", before=before)
         return jsonify({"status": "success", "message": "申辦項目已刪除！"}), 200
 
@@ -3566,7 +3577,7 @@ def update_or_delete_checklist(item_id):
         else:
             target.update(updated)
     except Exception as e:
-        return jsonify({"status": "error", "message": f"資料庫更新失敗：{e}"}), 500
+        return server_error("資料庫更新失敗", e)
     after = {"item_id": item_id, **updated}
     write_audit_log("checklist_items", item_id, "修改", before=before, after=after)
     return jsonify({"status": "success", "message": "申辦項目已更新！", "data": after}), 200
@@ -3611,7 +3622,7 @@ def manage_synonyms():
     try:
         item = add_synonym(uk, ot, cid)
     except Exception as e:
-        return jsonify({"status": "error", "message": f"資料庫寫入失敗：{e}"}), 500
+        return server_error("資料庫寫入失敗", e)
     return jsonify({"status": "success", "message": "同義詞新增成功！", "id": item["synonym_id"]}), 201
 
 @app.route("/api/synonyms/<int:synonym_id>", methods=["DELETE"])
@@ -3624,7 +3635,7 @@ def delete_synonym(synonym_id):
     try:
         result = db_execute("DELETE FROM synonym_dictionary WHERE synonym_id = %s", (synonym_id,))
     except Exception as e:
-        return jsonify({"status": "error", "message": f"資料庫寫入失敗：{e}"}), 500
+        return server_error("資料庫寫入失敗", e)
     if result is None:
         DEMO_SYNONYMS = [s for s in DEMO_SYNONYMS if s["synonym_id"] != synonym_id]
     write_audit_log("synonym_dictionary", synonym_id, "刪除", before=target)
@@ -3686,7 +3697,7 @@ def manage_rules():
             tuple(item[c] for c in RULE_DB_COLUMNS)
         )
     except Exception as e:
-        return jsonify({"status": "error", "message": f"資料庫寫入失敗：{e}"}), 500
+        return server_error("資料庫寫入失敗", e)
     if result:
         item = {"id": result["lastrowid"], **item, "updated_at": datetime.now().strftime("%Y-%m-%d")}
     else:
@@ -3709,7 +3720,7 @@ def update_or_delete_rule(rule_id):
         try:
             result = db_execute("DELETE FROM knowledge_base WHERE id = %s", (rule_id,))
         except Exception as e:
-            return jsonify({"status": "error", "message": f"資料庫寫入失敗：{e}"}), 500
+            return server_error("資料庫寫入失敗", e)
         if result is None:
             DEMO_KNOWLEDGE_BASE = [r for r in DEMO_KNOWLEDGE_BASE if r["id"] != rule_id]
         write_audit_log("knowledge_base", rule_id, "刪除", before=before)
@@ -3724,7 +3735,7 @@ def update_or_delete_rule(rule_id):
             tuple(item[c] for c in RULE_DB_COLUMNS) + (rule_id,)
         )
     except Exception as e:
-        return jsonify({"status": "error", "message": f"資料庫寫入失敗：{e}"}), 500
+        return server_error("資料庫寫入失敗", e)
     item["updated_at"] = datetime.now().strftime("%Y-%m-%d")
     if result is None:
         target.update(item)
@@ -4169,7 +4180,8 @@ def _send_once(mailer, to_addr, subject, body, student_id, kind, failed):
         mailer.send(to_addr, subject, body)
         return True
     except Exception as e:
-        failed.append({"student_id": student_id, "type": kind, "error": str(e)})
+        app.logger.error("寄信失敗", exc_info=e)
+        failed.append({"student_id": student_id, "type": kind, "error": f"寄送失敗 ({type(e).__name__})"})
         return False
 
 def _notify_once(mailer, sid, addr, all_ref_keys, notify_type, recipient_role, subject, body_template, failed):
@@ -4658,7 +4670,8 @@ def sync_school_calendar():
     except ImportError:
         return jsonify({"status": "error", "message": "伺服器尚未安裝 pypdf，請執行 pip install pypdf"}), 500
     except Exception as e:
-        return jsonify({"status": "error", "message": f"抓取失敗，已保留原本的行事曆：{e}"}), 502
+        app.logger.error("行事曆抓取失敗", exc_info=e)
+        return jsonify({"status": "error", "message": "抓取失敗，已保留原本的行事曆。可能是學校網站連不上或 PDF 版面改了，請稍後再試"}), 502
     return jsonify({
         "status": "success",
         "message": f"已更新 {data['academic_year']} 學年度行事曆，共 {len(data['events'])} 筆事項",
@@ -4796,7 +4809,7 @@ def manage_attendance_records():
             return jsonify({"status": "error", "message": "無效的扣考計算分類"}), 400
         record = source.add_record(student_id, record_date, course_name, record_type, hours, exam_policy)
     except Exception as e:
-        return jsonify({"status": "error", "message": f"新增失敗：{e}"}), 500
+        return server_error("新增失敗", e)
     write_audit_log("attendance_records", record.get("id", student_id), "新增", after=record)
     # 記了就立刻通知學生 (不用等批次寄信)；寄失敗就維持「未通知」，之後按「立即寄出」會再補寄
     notified = notify_new_absence(source, record)
@@ -5014,7 +5027,7 @@ def mark_announcement_read(announcement_id):
     try:
         found = get_dashboard_source().mark_announcement_read(session.get("student_id"), announcement_id)
     except Exception as e:
-        return jsonify({"status": "error", "message": f"更新失敗：{e}"}), 500
+        return server_error("更新失敗", e)
     if not found:
         return jsonify({"status": "error", "message": "找不到該公告"}), 404
     return jsonify({"status": "success"}), 200
@@ -5248,7 +5261,7 @@ def submit_leave_request():
     except Exception as e:
         if leave_doc:
             secure_docs.delete_doc(leave_doc["id"])
-        return jsonify({"status": "error", "message": f"送出失敗：{e}"}), 500
+        return server_error("送出失敗", e)
     if leave_doc:
         secure_docs.attach(leave_doc["id"], session["username"], "leave", record["id"])
     stages = leave_approval_stages((end - start).days + 1)

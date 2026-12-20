@@ -5,6 +5,7 @@
 - /api/data-dates：規章、獎學金讀資料庫的更新時間；課表、二技升學、行事曆讀資料檔裡記的日期，沒有記才用檔案修改時間
 """
 import json
+import html
 import os
 from datetime import datetime
 
@@ -34,7 +35,7 @@ def site_url():
 
 def html_page(name):
     with open(os.path.join(ROOT, "static", name), encoding="utf-8") as f:
-        response = make_response(f.read().replace("__SITE_URL__", site_url()))
+        response = make_response(f.read().replace("__SITE_URL__", html.escape(site_url())))  # 網址來自請求標頭，要跳脫
     response.headers["Content-Type"] = "text/html; charset=utf-8"
     response.headers["Cache-Control"] = "no-cache"  # 跟靜態檔一樣，每次向伺服器確認
     response.add_etag()
@@ -49,10 +50,10 @@ def _wants_page():
 def error_page(code):
     title, text = ERROR_TEXT.get(code) or ERROR_TEXT[500 if code >= 500 else 400]
     with open(os.path.join(ROOT, "static", "error.html"), encoding="utf-8") as f:
-        html = f.read()
+        page = f.read()
     for key, value in (("__CODE__", str(code)), ("__TITLE__", title), ("__TEXT__", text)):
-        html = html.replace(key, value)
-    response = make_response(html, code)
+        page = page.replace(key, value)
+    response = make_response(page, code)
     response.headers["Cache-Control"] = "no-store"
     return response
 

@@ -1151,8 +1151,8 @@ def build_card(question, ctx, places=(), dates=(), depth=0):
 
 def drop_280(text):
     """拿掉分機 280 (代理主任)；只剩它時改給科辦 282。例：「分機 280 / 289」→「分機 289」"""
-    text = re.sub(r"(?<!\d)280\s*[,/、]\s*(?=\d)|\s*[,/、]\s*280(?!\d)", "", str(text or "")) if "分機" in str(text or "") else str(text or "")
-    return re.sub(r"分機\s*280(?!\d)", "分機 282", text)
+    text = re.sub(r"(?<!\d)280\s{0,3}[,/、]\s{0,3}(?=\d)|\s{0,3}[,/、]\s{0,3}280(?!\d)", "", str(text or "")) if "分機" in str(text or "") else str(text or "")
+    return re.sub(r"分機\s{0,3}280(?!\d)", "分機 282", text)
 
 
 def _finish(card, ctx, depth, types):

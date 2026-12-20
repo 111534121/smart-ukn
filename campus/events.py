@@ -26,7 +26,7 @@ from attendance.notify import get_mailer
 bp = Blueprint("campus_events", __name__)
 
 MIN_AGE, MAX_AGE = 1, 120
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$")
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 

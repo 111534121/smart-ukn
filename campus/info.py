@@ -115,7 +115,8 @@ def weather():
     try:
         data = _cached("weather", load_open_meteo)
     except Exception as e:
-        return error(f"天氣資料暫時無法取得：{e}", 502)
+        current_app.logger.error("天氣資料抓取失敗", exc_info=e)
+        return error("天氣資料暫時無法取得", 502)
     key = os.getenv("CWA_API_KEY")
     if key:
         try:
@@ -177,6 +178,7 @@ def transport():
     try:
         bus = _cached("bus_eta", load_bus_eta, ttl=60)
     except Exception as e:
-        bus_error = str(e)
+        current_app.logger.error("公車到站資料抓取失敗", exc_info=e)
+        bus_error = "連線失敗"
     return ok(address=CAMPUS_ADDRESS, lat=CAMPUS_LAT, lon=CAMPUS_LON, links=links, bus=bus,
               bus_configured=bool(os.getenv("TDX_CLIENT_ID")), bus_error=bus_error)

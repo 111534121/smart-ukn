@@ -27,6 +27,7 @@ from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 from flask import Blueprint, Response, jsonify, request, session
+from werkzeug.utils import secure_filename
 
 from . import detect, pages
 from .pages import DocError
@@ -100,11 +101,11 @@ def _fernet():
 
 
 def _orig_path(doc_id):
-    return os.path.join(doc_dir(), f"{doc_id}.orig.enc")
+    return os.path.join(doc_dir(), secure_filename(f"{doc_id}.orig.enc"))
 
 
 def _redacted_path(doc_id, page):
-    return os.path.join(doc_dir(), f"{doc_id}.redacted.p{page}.png")
+    return os.path.join(doc_dir(), secure_filename(f"{doc_id}.redacted.p{int(page)}.png"))
 
 
 def _read_original(doc):

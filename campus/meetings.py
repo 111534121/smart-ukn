@@ -53,7 +53,7 @@ def share_base():
         else:
             current_app.logger.warning("找不到區網 IP，分享連結將使用 %s (手機會打不開)", host)
     # 經過 Cloudflare 等反向代理時，對外其實是 https：以代理送來的 X-Forwarded-Proto 為準
-    scheme = request.headers.get("X-Forwarded-Proto", request.scheme).split(",")[0].strip()
+    scheme = "https" if request.headers.get("X-Forwarded-Proto", request.scheme).split(",")[0].strip() == "https" else "http"
     return f"{scheme}://{host}{':' + port if port else ''}"
 
 

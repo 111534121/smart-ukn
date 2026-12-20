@@ -29,7 +29,7 @@ from types import SimpleNamespace
 from urllib.parse import quote
 
 from flask import (Blueprint, g, has_request_context, jsonify, make_response, redirect, render_template, request,
-                   send_from_directory, session)
+                   send_from_directory, session, url_for)
 from werkzeug.utils import safe_join, secure_filename
 
 from .forms import COMMON_FIELDS, FORMS, GENERIC_FIELDS, form_code_from_url, stages_for, template_for_item
@@ -1741,7 +1741,7 @@ def form_page(filename):
         if code.endswith(ext):
             code = code[: -len(ext)]
             if code in FORMS:  # 舊網址 /forms/xxx.pdf
-                return redirect(f"/forms/{code}", code=302)
+                return redirect(url_for(".form_page", filename=code), code=302)
     tpl = FORMS.get(code) or upload_form_template(code)
     if not tpl:
         return jsonify({"status": "error", "message": "找不到該表單"}), 404

@@ -98,7 +98,7 @@ def send_pending_notifications(source, mailer=None):
             mailer.send(campus_email(student_id), NOTIFY_SUBJECT, NOTIFY_BODY)
         except Exception as e:
             # 寄送失敗不標記，下次執行會再寄
-            failed.append({"student_id": student_id, "error": f"{type(e).__name__}: {e}"})
+            failed.append({"student_id": student_id, "error": f"寄送失敗 ({type(e).__name__})"})
             continue
         source.mark_notified(record_ids)
         notified_students.append(student_id)

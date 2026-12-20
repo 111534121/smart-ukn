@@ -11,7 +11,7 @@ import re
 import urllib.request
 from datetime import date, datetime, timedelta
 
-from flask import Blueprint, request
+from flask import Blueprint, current_app, request
 
 from preferences import scope_filter
 
@@ -181,7 +181,8 @@ def sync_ukn_calendar():
     try:
         events = _fetch_and_store_ukn_calendar()
     except Exception as e:
-        return error(f"無法連線到學校行事曆：{e}", 502)
+        current_app.logger.error("學校行事曆同步失敗", exc_info=e)
+        return error("無法連線到學校行事曆，請稍後再試", 502)
     latest = max((e["end_date"] for e in events), default=None)
     return ok(message=f"已同步 {len(events)} 筆學校行事曆事項", count=len(events), latest_date=latest)
 

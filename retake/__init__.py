@@ -88,7 +88,7 @@ def notify_retake():
         try:
             mailer.send(deps.campus_email(sid), NOTIFY_SUBJECT, body)
         except Exception as e:
-            failed.append({"student_id": sid, "error": str(e)})
+            failed.append({"student_id": sid, "error": f"寄送失敗 ({type(e).__name__})"})
             continue
         for n in new:
             deps.mark_notified(sid, "retake", n["key"], "student")

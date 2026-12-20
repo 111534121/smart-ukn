@@ -87,7 +87,8 @@ class SealStore:
     def save(self, username, filename, data, prefix="seal"):
         """回傳 (錯誤訊息, 檔名)；prefix = seal (上傳的印章圖) 或 sig (手機手寫簽名)"""
         ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
-        if ext not in SEAL_SIGNATURES:
+        ext = next((x for x in SEAL_SIGNATURES if x == ext), None)  # 存檔名稱只用清單裡的副檔名
+        if not ext:
             return "印章圖只能是 PNG 或 JPG", None
         if not data:
             return "檔案是空的", None
