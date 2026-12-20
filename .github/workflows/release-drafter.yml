@@ -1,0 +1,35 @@
+# 整理版本紀錄草稿、替 PR 貼標籤；第一次執行會先建好常用標籤
+name: 版本紀錄草稿
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    # 別人 fork 或 Dependabot 的 PR 沒有寫入權限，合併到 main 時再整理
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: 建立常用標籤
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/notify.py labels
+      - name: 替 PR 貼標籤
+        if: github.event_name == 'pull_request'
+        uses: release-drafter/release-drafter/autolabeler@v8
+      - name: 整理版本紀錄草稿
+        if: github.event_name != 'pull_request'
+        uses: release-drafter/release-drafter@v8

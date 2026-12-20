@@ -63,3 +63,22 @@
 
 
 > 這些都是副本，只是方便查看。要改程式請改原本專案資料夾裡的檔案。
+
+---
+
+## 10. 開發工具與自動化
+
+[![一鍵檢查](https://github.com/111534121/smart-ukn/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/111534121/smart-ukn/actions/workflows/check.yml)
+[![CodeQL 掃描](https://github.com/111534121/smart-ukn/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/111534121/smart-ukn/actions/workflows/codeql.yml)
+[![測試覆蓋率](https://raw.githubusercontent.com/111534121/smart-ukn/badges/coverage.svg)](https://github.com/111534121/smart-ukn/actions/workflows/coverage.yml)
+[![Lighthouse](https://github.com/111534121/smart-ukn/actions/workflows/lighthouse.yml/badge.svg)](https://github.com/111534121/smart-ukn/actions/workflows/lighthouse.yml)
+![Dependabot](https://img.shields.io/badge/Dependabot-每週一檢查-025E8C?logo=dependabot)
+
+| 工具 | 做什麼 | 什麼時候跑 |
+|---|---|---|
+| GitHub Actions | 自動測試、每週更新學校資料、上線檢查、連結檢查，有問題開 issue | 見 [自動化說明](docs/自動化說明.md) |
+| CodeQL | 找程式裡的安全漏洞 | 每次 PR、推到 main、每週三 |
+| Lighthouse | 量網頁的效能、無障礙、最佳做法、SEO | 每次 PR，分數貼在留言 |
+| 測試覆蓋率 | 測試有執行到多少程式 | 每次 PR、推到 main |
+| Dependabot | 檢查套件新版本與安全性修補 | 每週一 |
+| Release Drafter | 依 PR 標籤整理版本紀錄草稿 | 合併到 main 時 |

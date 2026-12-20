@@ -1,0 +1,7 @@
+# CodeQL 掃描範圍：只掃真正在跑的程式
+name: smart-ukn
+paths-ignore:
+  - "[1-8]_*/**"      # 依使用者分類的資料夾是程式的複本，不重複掃
+  - tests/**
+  - static/vendor/**
+  - evidence/**

@@ -3,3 +3,5 @@
 pytest>=9.2.0
 # 讀學校行事曆 PDF (每週自動更新、python -m school_calendar.sync)
 pypdf>=6,<7
+# 測試覆蓋率 (python -m pytest --cov)
+pytest-cov>=6,<8

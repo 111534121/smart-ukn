@@ -37,3 +37,10 @@ tools/import_logs/
 
 # GitHub 自動化的通知紀錄 (tools/notify.py)
 .automation/
+
+# 測試覆蓋率、Lighthouse 報告
+.coverage*
+!.coveragerc
+coverage.json
+lighthouse-report/
+badge/

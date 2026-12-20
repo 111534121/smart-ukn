@@ -9,6 +9,7 @@
 指令：python tools/notify.py test                 測試通知
       python tools/notify.py dependabot <PR 編號>   Dependabot 開了 PR (不給編號就檢查全部還開著的)
       python tools/notify.py failed <workflow 名稱> workflow 自己執行失敗
+      python tools/notify.py labels               建立常用標籤 (.github/labels.json)
 """
 import hashlib
 import json
@@ -158,7 +159,7 @@ def resolve_issue(title, body, event, summary, prefix=False):
     return closed
 
 
-def open_pull(title, body, head, base, event, summary, tag=""):
+def open_pull(title, body, head, base, event, summary, tag="", labels=()):
     """開 PR 並把名單加成 reviewer；回傳 PR 網址"""
     if not github_ready():
         print(f"[沒有 GITHUB_TOKEN，只顯示不開 PR] {title}\n{body}")
@@ -166,8 +167,51 @@ def open_pull(title, body, head, base, event, summary, tag=""):
     pr = gh("POST", "/pulls", {"title": title, "body": with_mentions(body) + f"\n\n{tag}", "head": head, "base": base})
     print(f"已開 PR #{pr['number']}")
     _each_user("POST", f"/pulls/{pr['number']}/requested_reviewers", "reviewers")
+    if labels:
+        add_labels(pr["number"], list(labels))
     discord(event, summary, pr["html_url"], key=f"pr|{pr['number']}")
     return pr["html_url"]
+
+
+def comment_pull(number, name, body):
+    """在 PR 留言；同一種報告 (name) 只留一則，之後更新同一則。沒有權限 (Dependabot、fork) 就略過"""
+    if not (github_ready() and str(number or "").isdigit()):
+        return False
+    tag = marker(name)
+    try:
+        old = next((c for c in list_all(f"/issues/{number}/comments") if tag in (c.get("body") or "")), None)
+        payload = {"body": f"{body[:BODY_LIMIT]}\n\n{tag}"}
+        gh("PATCH", f"/issues/comments/{old['id']}", payload) if old else gh("POST", f"/issues/{number}/comments", payload)
+        return True
+    except GitHubError as e:
+        print(f"不能在 PR 留言 (HTTP {e.status})，略過")
+        return False
+
+
+def write_summary(text):
+    """寫進 Actions 的執行摘要"""
+    path = os.getenv("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(text + "\n")
+
+
+def add_labels(number, names):
+    try:
+        gh("POST", f"/issues/{number}/labels", {"labels": names})
+    except GitHubError as e:
+        print(f"標籤貼不上去 (HTTP {e.status})")
+
+
+def sync_labels():
+    """依 .github/labels.json 建立標籤；已經有的不動"""
+    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".github", "labels.json"), encoding="utf-8") as f:
+        wanted = json.load(f)
+    have = {x["name"] for x in list_all("/labels")}
+    for label in wanted:
+        if label["name"] not in have:
+            gh("POST", "/labels", label)
+            print(f"已建立標籤：{label['name']}")
 
 
 # ---------- Discord ----------
@@ -293,6 +337,9 @@ def main(argv):
             notify_dependabot(argv[1] if len(argv) > 1 and argv[1] else None)
         else:
             print("沒有 GITHUB_TOKEN，略過")
+    elif argv[:1] == ["labels"]:
+        if github_ready():
+            sync_labels()
     elif argv[:1] == ["failed"] and len(argv) > 1:
         report_issue(f"自動化執行失敗：{argv[1]}", f"「{argv[1]}」在 {time_text()} 執行失敗，請看執行紀錄：{run_link()}",
                      "自動化失敗", f"「{argv[1]}」執行失敗，請看執行紀錄。")

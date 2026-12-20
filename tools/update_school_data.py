@@ -455,7 +455,7 @@ def publish(result, branch, base):
             notify.gh("DELETE", f"/git/refs/heads/{branch}")
             link, old = same["html_url"], []
         else:
-            link = notify.open_pull(pr_title(result), pr_body(result), branch, base, "學校資料更新", f"{pr_title(result)}，請確認後合併。", tag=tag)
+            link = notify.open_pull(pr_title(result), pr_body(result), branch, base, "學校資料更新", f"{pr_title(result)}，請確認後合併。", tag=tag, labels=["資料更新"])
         for p in old:  # 新的 PR 從主分支重新比對，已包含舊 PR 的變動
             notify.gh("POST", f"/issues/{p['number']}/comments", {"body": notify.with_mentions(f"已有較新的資料更新 PR：{link}，包含這個 PR 的變動，確認後可以關閉這一個。")})
     if result["twotech_year"]:

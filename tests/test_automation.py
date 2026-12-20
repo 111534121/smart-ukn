@@ -12,7 +12,9 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
+import coverage_report  # noqa: E402
 import data_links  # noqa: E402
+import lighthouse_report  # noqa: E402
 import link_check  # noqa: E402
 import nightly_check  # noqa: E402
 import notify  # noqa: E402
@@ -432,3 +434,63 @@ def test_workflows_can_be_started_by_hand_and_do_not_contain_secrets():
         assert "workflow_dispatch" in data[True], name  # YAML 把 on 讀成 True
         assert data["permissions"] and "discord.com" not in text
         assert "secrets.DISCORD_WEBHOOK_URL" in text
+
+
+# ---------- 覆蓋率、Lighthouse、範本 ----------
+def test_coverage_report_groups_by_module(tmp_path):
+    info = lambda c, n: {"summary": {"covered_lines": c, "num_statements": n}}
+    data = {"files": {"app.py": info(50, 100), "campus/a.py": info(90, 100), "campus\\b.py": info(100, 100), "empty/__init__.py": info(0, 0)}}
+    assert coverage_report.by_module(data) == [("campus/", 190, 200), ("app.py", 50, 100)]
+    text, value = coverage_report.to_markdown(data)
+    assert value == 80 and "80.0%" in text and "| campus/ | 95% | 190／200 |" in text and "empty" not in text
+    assert "80%" in coverage_report.badge(value)
+
+
+def lighthouse_result(accessibility):
+    return {"categories": {c: {"score": accessibility if c == "accessibility" else 0.95, "auditRefs": [{"id": "x", "weight": 1}]} for c, _ in lighthouse_report.CATEGORIES},
+            "audits": {"x": {"title": "對比不足", "score": 0, "details": {"items": [1, 2]}}}}
+
+
+def test_lighthouse_report_warns_only_when_accessibility_is_low():
+    good = lighthouse_report.to_markdown([("首頁", lighthouse_result(0.9))])
+    assert "| 首頁 | 95 | 90 | 95 | 95 |" in good and "⚠️" not in good
+    bad = lighthouse_report.to_markdown([("首頁", lighthouse_result(0.89))])
+    assert "89 ⚠️" in bad and "對比不足（2 處）" in bad
+
+
+def test_pull_comment_updates_the_same_comment(github, monkeypatch):
+    box = []
+
+    def fake(method, path, payload=None):
+        if method == "GET":
+            return list(box)
+        if method == "POST":
+            box.append({"id": 7, **payload})
+        else:
+            assert path == "/issues/comments/7"
+            box[0].update(payload)
+        return {}
+    monkeypatch.setattr(notify, "gh", fake)
+    assert notify.comment_pull("12", "coverage", "第一次") and notify.comment_pull("12", "coverage", "第二次")
+    assert len(box) == 1 and box[0]["body"].startswith("第二次")
+    assert notify.comment_pull("", "coverage", "x") is False
+
+    def denied(method, path, payload=None):
+        raise notify.GitHubError(403, "read only")
+    monkeypatch.setattr(notify, "gh", denied)
+    assert notify.comment_pull("12", "coverage", "x") is False  # Dependabot 的 PR 沒有寫入權限，不能讓檢查失敗
+
+
+def test_labels_templates_and_release_notes_match():
+    yaml = pytest.importorskip("yaml")
+    read = lambda *p: open(os.path.join(ROOT, ".github", *p), encoding="utf-8").read()
+    labels = {x["name"] for x in json.loads(read("labels.json"))}
+    drafter = yaml.safe_load(read("release-drafter.yml"))
+    assert {c["when"]["label"] for c in drafter["categories"]} == labels == {"新功能", "修正", "資料更新", "文件", "依賴更新"}
+    assert {a["label"] for a in drafter["autolabeler"]} <= labels
+    assert all(set(u["labels"]) <= labels for u in yaml.safe_load(read("dependabot.yml"))["updates"])
+    for name, words in (("01-bug.yml", ("問題描述", "重現步驟", "預期結果", "實際結果", "截圖", "身分")), ("02-feature.yml", ("想做什麼", "為什麼", "誰會用"))):
+        form = yaml.safe_load(read("ISSUE_TEMPLATE", name))
+        text = "".join(b["attributes"].get("label", "") for b in form["body"])
+        assert form["name"] and form["description"] and all(w in text for w in words)
+    assert all(w in read("pull_request_template.md") for w in ("改了什麼", "怎麼測", "截圖", "有沒有改資料庫", "對應 issue"))

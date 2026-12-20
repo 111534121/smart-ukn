@@ -1,0 +1,7 @@
+[
+  {"name": "新功能", "color": "1D76DB", "description": "新增或改進功能"},
+  {"name": "修正", "color": "D73A4A", "description": "修正錯誤"},
+  {"name": "資料更新", "color": "0E8A16", "description": "課表、行事曆、表單法規等資料"},
+  {"name": "文件", "color": "5319E7", "description": "說明文件"},
+  {"name": "依賴更新", "color": "FBCA04", "description": "套件、GitHub Actions 版本"}
+]

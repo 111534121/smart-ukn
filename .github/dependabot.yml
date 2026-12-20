@@ -13,6 +13,7 @@ updates:
       time: "09:00"
       timezone: "Asia/Taipei"
     open-pull-requests-limit: 5
+    labels: ["依賴更新"]
     commit-message:
       prefix: "deps"
     groups:
@@ -30,6 +31,7 @@ updates:
       time: "09:00"
       timezone: "Asia/Taipei"
     open-pull-requests-limit: 3
+    labels: ["依賴更新"]
     commit-message:
       prefix: "ci"
     groups:
