@@ -1067,10 +1067,17 @@ SITE_FEATURES = [  # (關鍵字, 第一句, 按鈕文字, 連結)
 ]
 
 
+PASSWORD_Q = re.compile(r"忘記?(?:了|我的|登入|帳號){0,2}密碼|密碼.{0,3}忘|重設密碼|改密碼|密碼錯誤|登不進去|無法登入|登入失敗|帳號被鎖")
+
+
 def feature_card(question, ctx):
     q = re.sub(r"(怎麼走|怎麼去|怎麼|在哪裡|在哪|資訊|？|\?)", "", str(question or "")).strip()
     if q in ("簽核", "待簽核", "我要簽核", "待辦"):
         return _signing(ctx)
+    if PASSWORD_Q.search(q):
+        return new_card(None, "trouble", "目前是示範系統，請用示範帳號登入；忘記密碼時，在登入頁按「忘記密碼？」通知網站管理員。",
+                        lines=["學校系統的密碼請洽資訊暨圖書中心資訊組，分機 370、372～374，或來信 cc@ukn.edu.tw。"],
+                        actions=[{"label": "前往登入頁", "url": "/login", "kind": "link"}])
     for words, first, label, url in SITE_FEATURES:
         if q in words:
             return new_card(None, "where" if url == "/#map" else "what", first, actions=[{"label": label, "url": url, "kind": "link"}])
@@ -1140,8 +1147,8 @@ def build_card(question, ctx, places=(), dates=(), depth=0):
                 return done(card)
     if places:
         return done(_place("where", ctx, q, places))
-    near = [{"label": re.sub(r"^\d+[.-]\s*", "", x), "q": x} for x in
-            [rule_title(r) for r in rules[:2]] + [name_of(f) for f in pool[:2]]]
+    near = [{"label": re.sub(r"^\d{1,2}[.-]\s*", "", x), "q": x} for x in  # 拿掉編號「1-」，保留學期「115-1」
+            [rule_title(r) for r in rules[:2]] + [name_of(f) for f in (pool or flows)[:2]]]  # 下面有列結果，就不說「沒有這項資料」
     near += [{"label": t["title"], "q": "LINE" if t["key"] == "line" else t["triggers"][0]} for t in suggest_topics(q)]
     near = list({x["label"]: x for x in near}.values())[:3]
     card = new_card(None, "no_topic", "你可能想找：" + "、".join(x["label"] for x in near) + "。" if near else

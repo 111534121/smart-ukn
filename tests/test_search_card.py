@@ -275,3 +275,22 @@ def test_unrelated_topics_are_not_suggested(client):
     """只有一個字一樣不算接近：學生證查不到時不要建議「學雜費減免」"""
     card = ask(client, "學生證掉了怎麼辦")
     assert "學雜費" not in card["first"] and "畢業學分" not in card["first"]
+
+
+# ---------- 12/20：忘記密碼、有找到結果就不說沒有資料 ----------
+@pytest.mark.parametrize("user", [None, STUDENT])
+@pytest.mark.parametrize("q", ["忘記密碼", "忘記密碼怎麼辦", "我忘了密碼", "登不進去"])
+def test_forgot_password_has_a_direct_answer(client, user, q):
+    card = ask(client, q, user)
+    assert card["first"].startswith("目前是示範系統，請用示範帳號登入") and "資訊組" in card["lines"][0]
+    assert card["actions"][0]["url"] == "/login"
+
+
+def test_card_points_to_results_below_instead_of_saying_no_data(monkeypatch):
+    """字面對不上 (停車證 → 汽機車停車) 但下面有列結果時，列出那幾項；學期「115-1」不能被當成編號砍掉"""
+    flows = [(116, {"business_name": "115-1 汽機車停車線上申請（新會員）"}), (90, {"business_name": "3-汽機車停車申請異動單"})]
+    monkeypatch.setattr(answer_card, "_all_flows", lambda deps: [f for _, f in flows])
+    ctx = answer_card.Ctx(None, None, {"flows": flows, "rules": [], "terms": []})
+    card = answer_card.build_card("停車證怎麼辦", ctx)
+    assert [x["label"] for x in card["suggest"]] == ["115-1 汽機車停車線上申請（新會員）", "汽機車停車申請異動單"]
+    assert card["first"].startswith("你可能想找") and "沒有這項資料" not in card["first"]

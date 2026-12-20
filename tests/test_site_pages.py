@@ -103,7 +103,19 @@ def test_missing_data_file_has_no_date():
 def test_forgot_password_link_comes_from_source_pages(client):
     html = client.get("/login").get_data(as_text=True)
     panel = html[html.index('id="forgotPasswordPanel"'):html.index('id="mRemember"')]
-    assert "帳號密碼與學校系統相同。忘記密碼請洽資訊暨圖書中心資訊組，分機 370、372～374，或來信 cc@ukn.edu.tw。" in panel and "電算中心" not in html
+    assert "示範帳號忘記密碼：在下面輸入帳號，通知網站管理員協助。" in panel and "學校系統的密碼請洽資訊暨圖書中心資訊組，分機 370、372～374，或來信 cc@ukn.edu.tw。" in panel
+    assert "目前為示範系統，請使用示範帳號登入；正式上線時改接學校帳號。" in html and "與學校系統相同" not in html and "電算中心" not in html
     urls = {x["url"] for x in json.loads(read("campus", "source_pages.json"))}
     links = re.findall(r'href="(https?://[^"]+)"', panel)
     assert links == ["https://ils.ukn.edu.tw/p/412-1002-222-1.php"] and set(links) <= urls
+
+
+def test_every_page_title_has_the_system_name():
+    """12/19 交辦一：分頁標題都用資管科的系統名稱 (LINE 內開的小頁面標題短，不在內)"""
+    import glob
+    missing = []
+    for path in glob.glob(os.path.join(ROOT, "static", "*.html")):
+        title = re.search(r"<title>([^<]*)", open(path, encoding="utf-8").read())
+        if title and not os.path.basename(path).startswith("liff") and "康寧大學資管科智慧校園服務平台" not in title.group(1):
+            missing.append((os.path.basename(path), title.group(1)))
+    assert not missing

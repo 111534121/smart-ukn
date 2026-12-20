@@ -30,7 +30,7 @@
     <!-- 黑暗模式、介面語言 (site-prefs.js 要早載入，深色才不會閃白) -->
     <link rel="stylesheet" href="/css/theme-dark.css?v=20261220-a">
     <script src="/js/site-prefs.js?v=20261219-b"></script>
-    <script src="/js/i18n-dict.js?v=20261220-e" defer></script>
+    <script src="/js/i18n-dict.js?v=20261220-f" defer></script>
     <script>
         tailwind.config = {
             theme: {
@@ -105,6 +105,7 @@
             <div class="text-center space-y-1">
                 <h1 class="text-xl sm:text-2xl font-bold text-ukn-800">校務系統身分登入</h1>
                 <p class="text-xs text-slate-500">請輸入您的學號或老師、行政人員帳號進行身分驗證</p>
+                <p id="demoSystemNote" class="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded px-3 py-2 break-words">目前為示範系統，請使用示範帳號登入；正式上線時改接學校帳號。</p>
             </div>
 
             <!-- 分頁切換鈕 -->
@@ -144,14 +145,14 @@
 
                     <!-- 忘記密碼：這裡不自動改密碼，只說明找誰、或通知網站管理員協助處理 -->
                     <div id="forgotPasswordPanel" class="hidden rounded border border-slate-200 bg-slate-50 p-3 space-y-2">
-                        <p class="text-sm text-slate-700 break-words">帳號密碼與學校系統相同。忘記密碼請洽資訊暨圖書中心資訊組，分機 370、372～374，或來信 cc@ukn.edu.tw。</p>
-                        <a href="https://ils.ukn.edu.tw/p/412-1002-222-1.php" target="_blank" rel="noopener noreferrer" class="inline-block text-sm text-ukn-700 underline">系統操作說明（內有學生帳號啟用手冊）↗</a>
-                        <p class="text-xs text-slate-600 border-t border-slate-200 pt-2">只有這個網站登不進去？輸入帳號，通知網站管理員協助。</p>
+                        <p class="text-sm text-slate-700 break-words">示範帳號忘記密碼：在下面輸入帳號，通知網站管理員協助。</p>
                         <input type="text" id="forgotPasswordAccount" placeholder="帳號 (學號 / 教職員代號)"
                                class="w-full px-3 py-2 rounded border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-ukn-500">
                         <button type="button" id="forgotPasswordSubmitBtn" onclick="submitForgotPassword()"
                                 class="w-full py-2 rounded bg-ukn-700 hover:bg-ukn-800 text-white text-xs font-bold transition">送出通知</button>
                         <p id="forgotPasswordMsg" class="text-xs hidden"></p>
+                        <p class="text-xs text-slate-600 border-t border-slate-200 pt-2 break-words">學校系統的密碼請洽資訊暨圖書中心資訊組，分機 370、372～374，或來信 cc@ukn.edu.tw。</p>
+                        <a href="https://ils.ukn.edu.tw/p/412-1002-222-1.php" target="_blank" rel="noopener noreferrer" class="inline-block text-sm text-ukn-700 underline">系統操作說明（內有學生帳號啟用手冊）↗</a>
                     </div>
 
                     <label class="flex flex-wrap items-center gap-x-2 text-slate-700 cursor-pointer select-none">

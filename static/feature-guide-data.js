@@ -346,15 +346,15 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/login.html",
-          "line": 461
+          "line": 462
         },
         {
           "file": "static/login.html",
-          "line": 506
+          "line": 507
         },
         {
           "file": "static/login.html",
-          "line": 560
+          "line": 561
         },
         {
           "file": "static/js/admin-core.js",

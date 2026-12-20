@@ -1,0 +1,134 @@
+# 把 LINE 切回 Render（12/29 展示用）
+
+目的：展示時 LINE 和網站都由 Render 提供，不用開著 111534130 的家用電腦。
+
+Render 網址：`https://smart-ukn-liff-demo.onrender.com`（以下稱「Render 網址」）
+
+## 先知道（2026/12/20 檢查結果）
+
+- Render 上目前是 10 月的舊版：沒有 LINE 收訊息的功能（`/api/line/webhook` 是 404），也沒有「待辦通知」頁。**沒部署新版前切過去，LINE 不會回覆任何指令。**
+- 閒置後第一次打開要等約 30 秒。LINE 不會等這麼久，所以展示前要先叫醒網站。
+- 在電腦上用 Render 的條件（沒有 MySQL）試過新版：網站、LINE 綁定、四個指令都能用，但只有示範資料。智慧搜尋問「學生證掉了怎麼辦」「兵役緩徵怎麼辦」「停車證」會答「本站沒有這項資料」。要能回答，就要替 Render 接 MySQL（第 1 步的 DB 變數）。
+- 綁定資料存在各自的網站。**切到 Render 後，每個人都要重新綁定一次。** 沒有掛磁碟時，Render 重啟或重新部署後綁定會消失。
+
+## 誰做什麼
+
+| 步驟 | 誰 |
+| --- | --- |
+| 1、2 部署與檢查 | 負責 Render 的組員 |
+| 3 改 LIFF 網址 | LINE Developers 的管理員 |
+| 4、5 切換 Webhook 與選單 | 111534130（電腦的 `.env` 有 token） |
+| 6、7 測試與展示當天 | 全部 |
+
+前一天（12/28）以前做完第 1～6 步，留時間修正。
+
+## 1. 部署最新程式
+
+Render → 這個服務 → **Settings**：
+
+| 欄位 | 填 |
+| --- | --- |
+| Branch | `main` |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120` |
+| Health Check Path | `/healthz` |
+
+workers 一定要是 1，不然資料會分散在不同程序，綁定代碼會找不到。
+
+**Environment** 加這些變數。密鑰由本人貼進 Render，不要傳到聊天室或寫進程式：
+
+| 變數 | 內容 |
+| --- | --- |
+| `LINE_CHANNEL_SECRET` | Messaging API 頻道 → Basic settings |
+| `LINE_CHANNEL_ACCESS_TOKEN` | 跟 111534130 電腦 `.env` 的一樣 |
+| `LINE_LIFF_ID`、`LINE_LIFF_ID_SCHEDULE`、`LINE_LIFF_ID_FAVORITES`、`LINE_LIFF_ID_NOTICES`、`LINE_LIFF_ID_TODO` | 跟 `.env` 一樣（不是密鑰） |
+| `LINE_OA_ID` | 跟 `.env` 一樣 |
+| `PUBLIC_SITE_URL` | Render 網址 |
+| `SECRET_KEY`、`SECURE_DOC_KEY` | 各填一串很長的亂碼，設好後不要再改 |
+| `SESSION_COOKIE_SECURE` | `1` |
+| `TZ` | `Asia/Taipei` |
+| `PERSISTENT_ROOT` | 有掛磁碟才填 `/var/data`；沒有磁碟就不要加 |
+| `DB_HOST`、`DB_PORT`、`DB_USER`、`DB_PASSWORD`、`DB_NAME` | 有雲端 MySQL 才填；沒有就不要加，會用示範資料 |
+
+存檔後按 **Manual Deploy → Deploy latest commit**，等到顯示 Live。
+
+## 2. 確認是新版
+
+1. 打開 Render 網址的 `/login`，要看到「目前為示範系統，請使用示範帳號登入」。
+2. 打開 `/liff/todo`，不能是 404。
+3. 在電腦執行：
+
+   ```
+   curl -s -o NUL -w "%{http_code}" -X POST https://smart-ukn-liff-demo.onrender.com/api/line/webhook
+   ```
+
+   | 結果 | 意思 |
+   | --- | --- |
+   | 401 | 正確，可以往下做 |
+   | 503 | 兩個 LINE 變數沒填好 |
+   | 404 | 還是舊版，回第 1 步 |
+
+## 3. 改 LIFF 的網址
+
+LINE Developers Console → **LINE Login** 頻道 → **LIFF**，把 5 個 LIFF app 的 **Endpoint URL** 改成 Render 網址。先把原本的網址抄下來，要換回時用。
+
+| 變數 | Endpoint URL 的結尾 |
+| --- | --- |
+| `LINE_LIFF_ID`（設定常用功能） | `/liff/menu` |
+| `LINE_LIFF_ID_SCHEDULE`（我的課表） | `/liff/schedule` |
+| `LINE_LIFF_ID_FAVORITES`（我的常用功能） | `/liff/favorites` |
+| `LINE_LIFF_ID_NOTICES`（我的公告） | `/liff/notices` |
+| `LINE_LIFF_ID_TODO`（待辦通知） | `/liff/todo` |
+
+沒改的話，選單上這幾顆按鈕還是會開到家用電腦。
+
+## 4. 切換 Webhook
+
+在 111534130 的電腦，專案資料夾執行：
+
+```
+python tools/setup_line_webhook.py
+python tools/setup_line_webhook.py --yes --url https://smart-ukn-liff-demo.onrender.com/api/line/webhook
+```
+
+第一行只看狀態，**記下「目前指到」的網址**。第二行才會切換，最後要顯示「LINE 測試連線：成功」。失敗時先打開 Render 網址叫醒網站，再執行一次。
+
+LINE Official Account Manager → 回應設定：Webhook 開、自動回應訊息關、歡迎訊息開。
+
+## 5. 重做圖文選單
+
+選單按鈕裡有網站網址，所以要用 Render 網址重做一次。在同一台電腦開 PowerShell：
+
+```
+$env:PUBLIC_SITE_URL = "https://smart-ukn-liff-demo.onrender.com"
+python tools/setup_richmenu.py
+python tools/setup_richmenu.py --yes
+Remove-Item Env:PUBLIC_SITE_URL
+```
+
+第二行只是預覽，確認網址都是 Render 再執行第三行。不用改 `.env`。
+
+最後到 LINE 後台，把歡迎訊息裡的網站網址也改成 Render 網址。
+
+## 6. 用手機測試
+
+1. 關掉 111534130 電腦上的網站，確認 LINE 不靠它也會回。
+2. 用示範帳號登入 Render 網址 → 全部功能 → 綁定 LINE，把 6 位數代碼傳到官方帳號，收到綁定完成的訊息。
+3. 按「我的通知」「還差幾學分」「我的課表」「我的申請」，都有回覆。
+4. 打開「我的常用功能」「設定常用功能」「待辦通知」「我的公告」，網址都是 Render。
+5. 用另一個 LINE 帳號加好友，只收到一則歡迎訊息。
+
+## 7. 展示當天
+
+1. 開始前 15 分鐘打開 Render 網址，等首頁出現。
+2. 示範帳號重新綁定一次 LINE，按「我的通知」確認會回。
+3. 展示結束前留一個分頁開著，每 5 分鐘重新整理一次，避免網站進入休眠。
+
+備案：網路或 Render 出問題時，用筆電跑離線展示版，見 [離線展示版](離線展示版_筆電本機啟動.md)。離線時不能示範 LINE。
+
+## 換回家用電腦
+
+1. 打開家用電腦的網站。
+2. `python tools/setup_line_webhook.py --yes`（不加 `--url` 就是切回 `.env` 的網址）
+3. `python tools/setup_richmenu.py --yes`
+4. 把 5 個 LIFF 的 Endpoint URL 和歡迎訊息的網址改回來。

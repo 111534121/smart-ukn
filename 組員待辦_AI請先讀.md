@@ -73,7 +73,7 @@ GitHub 右上角頭像 → **Settings → Notifications** → 「Participating, 
 - 指令：
 
 ```
-gh variable set NOTIFY_USERS --repo 111534121/smart-ukn --body "111534121,111534123,111534117,yoyo960407-cpu"
+gh variable set NOTIFY_USERS --repo 111534121/smart-ukn --body "111534121,111534123,111534117,111534130"
 ```
 
 ### 2-2 Discord 通知（本人做）
