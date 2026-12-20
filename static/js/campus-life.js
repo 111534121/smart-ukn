@@ -339,7 +339,7 @@ function renderScholarships() {
         </div>`).join('') +
         (hidden.length ? `<details class="md:col-span-2 rounded border border-slate-200 bg-slate-50 p-3"><summary class="cursor-pointer text-xs font-bold text-slate-600">依你的成績目前不符合（${hidden.length}）</summary>
             <ul class="mt-2 space-y-1">${hidden.map(s => `<li class="text-xs text-slate-600 break-words"><b class="text-slate-800">${esc(s.name)}</b>：${s.criteria.filter(c => c.auto_value === false).map(c => esc(c.text)).join('、')}</li>`).join('')}</ul></details>` : '') +
-        '<p class="md:col-span-2 text-[11px] text-slate-400">獎助學金項目為示範資料，實際條件與金額以生輔組或各主辦機關最新公告為準。</p>';
+        '<p class="md:col-span-2 text-[11px] text-slate-400">獎助學金項目為示範資料，實際條件與金額以學務處課外活動組或各主辦機關最新公告為準。</p>';
     shown.forEach(s => updateScholarship(s.id));
 }
 

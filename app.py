@@ -694,7 +694,7 @@ DEMO_CHECKLISTS = [
         "required_docs": "有效期限內低收入戶證明書、三個月內新式戶口名簿或全戶戶籍謄本、家長簽名切結書（有住宿需求者加附免住宿切結書）",
         "office_hours": "週一至週五 08:30 - 17:00",
         "office_location": "行政大樓 1 樓 學務處課外活動組",
-        "contact_phone": "02-2632-1181",
+        "contact_phone": "02-2632-1181 分機 420",
         "form_download_url": "/forms/low_income_waiver_form",
         "system_url": "https://www.ukn.edu.tw/?Lang=zh-tw",
         "deadline_week_info": "每學期註冊繳費前（開學第一週補申請）",
@@ -962,6 +962,7 @@ CAMPUS_CONTACT_DIRECTORY = [
     {"office": "教務處課程與教學組", "location": "行政大樓 2 樓 教務處", "phone": "02-2632-1181 分機 323, 325", "business": "選課、停修、先修擋修、排課"},
     {"office": "教務處註冊組", "location": "行政大樓 2 樓 教務處", "phone": "02-2632-1181 分機 324, 312, 313", "business": "學籍、成績單、學分抵免、畢業審查、休退學"},
     {"office": "學務處生活輔導組", "location": "行政大樓 1 樓 學務處", "phone": "02-2632-1181 分機 464, 412", "business": "學生請假、獎懲、宿舍"},
+    {"office": "學務處課外活動組", "location": "行政大樓 1 樓 學務處", "phone": "02-2632-1181 分機 420", "business": "獎助學金、就學貸款、學雜費減免、社團活動"},
     {"office": "學生輔導中心", "location": "行政大樓 1 樓", "phone": "02-2632-1181 分機 432, 442", "business": "心理諮商、學習與生涯輔導"},
     {"office": "通識教育中心", "location": "通識教育中心", "phone": "02-2632-1181 分機 592, 598", "business": "通識課程、外語抵免"},
     {"office": "研究發展處", "location": "研究發展處", "phone": "02-2632-1181 分機 107, 113", "business": "專業證照獎勵 (先送科辦初審)、產學合作"}
@@ -4054,16 +4055,13 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
 SCHOLARSHIP_ONLINE_SYSTEMS = {  # 學校線上申請系統網址 → 顯示名稱
     "ec2.ukn.edu.tw/WebRemit": "學雜費減免暨弱勢助學金申請系統",
 }
-SCHOLARSHIP_OFFICE = {"office": "學務處生活輔導組", "location": "行政大樓 1 樓 學務處", "phone": "02-2632-1181 分機 464, 412",
-                      "hours": "週一至週五 08:00 - 17:30"}
-SCHOLARSHIP_IM_OFFICE = {"office": "資訊管理科辦公室", "location": "第一教學大樓 2 樓 C2100", "phone": "02-2632-1181 分機 280, 283",
-                         "hours": "週一至週五 08:30 - 17:00"}
+from campus import scholarship_offices  # noqa: E402  每種獎學金的承辦單位 (試算表「獎助學金」分頁)
 
 
 def scholarship_apply_info(sch, required_docs=()):
     """申請管道：有學校線上系統網址的 → 線上 (連到學校系統)；沒有的 → 紙本，列辦理程序 (哪裡拿表、準備什麼、送到哪、截止日)"""
     url = sch.get("apply_url") or ""
-    office = SCHOLARSHIP_IM_OFFICE if _split_list(sch.get("departments")) == ["CS"] else SCHOLARSHIP_OFFICE
+    office = scholarship_offices.office_of(sch.get("name"), _split_list(sch.get("departments")))
     deadline = sch.get("deadline") or ""
     if url:
         label = next((v for k, v in SCHOLARSHIP_ONLINE_SYSTEMS.items() if k in url), "學校線上申請系統")
@@ -5642,7 +5640,7 @@ assistant.init_app(app, SimpleNamespace(
     record_unmatched_query=record_unmatched_query,
     contacts=CAMPUS_CONTACT_DIRECTORY,
     # 回答卡 (12/19 交辦二)
-    card_contacts=CAMPUS_CONTACT_DIRECTORY + [{**SCHOLARSHIP_IM_OFFICE, "office": "資訊管理科", "business": "專題、實習"}],
+    card_contacts=CAMPUS_CONTACT_DIRECTORY + [scholarship_offices.IM_ASSISTANT, scholarship_offices.IM_OFFICE],
     internal_get=internal_get,
     leave_rules={"backfill_days": LEAVE_BACKFILL_DAYS, "personal_ahead_days": LEAVE_PERSONAL_AHEAD_DAYS,
                  "max_span_days": LEAVE_MAX_SPAN_DAYS, "max_ahead_days": LEAVE_MAX_DAYS_AHEAD},
@@ -5717,7 +5715,7 @@ retake.init_app(app, SimpleNamespace(
     mark_notified=mark_notified,
 ))
 
-# 獎助學金線上申請 (scholarship_apply 套件)：上傳證明文件 → 生輔組審核 → 核准蓋電子章
+# 獎助學金線上申請 (scholarship_apply 套件)：上傳證明文件 → 承辦單位審核 → 核准蓋電子章
 import scholarship_apply
 
 def scholarship_match_for(student_id):

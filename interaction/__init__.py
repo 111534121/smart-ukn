@@ -178,7 +178,7 @@ def demo_deadlines(today):
     return [
         {"title": "（展示）低收入戶學雜費減免送件", "end_date": (today + timedelta(days=3)).isoformat(), "office": "學務處課外活動組",
          "link": {"tab": "tab-lowincome"}},
-        {"title": "（展示）品德楷模獎學金送件", "end_date": (today + timedelta(days=1)).isoformat(), "office": "學務處生活輔導組",
+        {"title": "（展示）品德楷模獎學金送件", "end_date": (today + timedelta(days=1)).isoformat(), "office": "學務處課外活動組",
          "link": {"tab": "tab-scholarship"}},
     ]
 

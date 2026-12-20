@@ -539,27 +539,27 @@ def affairs_submit():
 
 # ---------- 獎助學金資格自我檢核 ----------
 
-# 示範資料：請依生輔組實際公告修改。category 僅供前台分類篩選：校內／市府／就業／升學／出國。
+# 示範資料：請依學務處課外活動組實際公告修改。category 僅供前台分類篩選：校內／市府／就業／升學／出國。
 # 市府／就業／升學／出國四筆為政府既有計畫的示範條目，金額與期限請以各主辦機關最新公告為準，
 # 本系統不提供線上申請連結，僅作為「有這個管道」的提醒，實際申請請洽對應單位或研發處實習就業組。
 SCHOLARSHIPS = [
     # 條件都符合時「前往申請」要去哪：internal_id = 本系統可線上上傳文件申請 (對應 /api/scholarships/<id>/apply)；
     # apply_url = 校外或校方系統的申請 / 公告頁
-    {"id": "SCH01", "internal_id": 1, "prepare": ["上學期成績單", "獎學金申請表"], "name": "校內學業優秀獎學金", "category": "校內", "amount": "5,000 元", "deadline": "2027-03-26", "office": "學務處生輔組",
+    {"id": "SCH01", "internal_id": 1, "prepare": ["上學期成績單", "獎學金申請表"], "name": "校內學業優秀獎學金", "category": "校內", "amount": "5,000 元", "deadline": "2027-03-26", "office": "學務處課外活動組",
      "criteria": [{"id": "avg", "text": "前一學期學業平均 80 分以上", "auto": "avg_80"},
                   {"id": "conduct", "text": "前一學期未受記過以上處分"},
                   {"id": "credits", "text": "前一學期修習 12 學分以上"}]},
-    {"id": "SCH02", "apply_url": "https://ec2.ukn.edu.tw/WebRemit/login.aspx", "apply_label": "學雜費減免暨弱勢助學金申請系統", "prepare": ["家庭年所得證明 (國稅局所得清單)", "戶口名簿影本", "上學期成績單", "獎學金申請表"], "name": "清寒助學金", "category": "校內", "amount": "10,000 元", "deadline": "2027-03-26", "office": "學務處生輔組",
+    {"id": "SCH02", "apply_url": "https://ec2.ukn.edu.tw/WebRemit/login.aspx", "apply_label": "學雜費減免暨弱勢助學金申請系統", "prepare": ["家庭年所得證明 (國稅局所得清單)", "戶口名簿影本", "上學期成績單", "獎學金申請表"], "name": "清寒助學金", "category": "校內", "amount": "10,000 元", "deadline": "2027-03-26", "office": "學務處課外活動組",
      "criteria": [{"id": "income", "text": "家庭年所得 70 萬元以下"},
                   {"id": "avg", "text": "前一學期學業平均 60 分以上", "auto": "avg_60"},
                   {"id": "other", "text": "本學期未領取其他政府助學金"}]},
     {"id": "SCH03", "apply_url": "https://oes3.ukn.edu.tw/~license/", "apply_label": "學生證照上傳管理系統", "prepare": ["證照影本 (正反面)", "郵局存摺封面影本", "獎勵金申請表"], "name": "專業證照獎勵金", "category": "校內", "amount": "3,000 – 10,000 元", "deadline": "2027-03-19", "office": "研發處實習就業組",
      "criteria": [{"id": "cert", "text": "在學期間取得乙級以上技術士或國際認證", "auto": "has_cert"},
                   {"id": "first", "text": "同一張證照未曾申請過獎勵"}]},
-    {"id": "SCH04", "apply_url": "https://sa.ukn.edu.tw/p/412-1003-4377.php?Lang=zh-tw", "apply_label": "學務處獎助學金公告 (申請表與期限)", "prepare": ["本學期課表 (排可工讀時段)", "工讀申請表"], "name": "工讀助學金", "category": "校內", "amount": "時薪 190 元", "deadline": "2027-03-12", "office": "學務處生輔組",
+    {"id": "SCH04", "apply_url": "https://sa.ukn.edu.tw/p/412-1003-4377.php?Lang=zh-tw", "apply_label": "學務處獎助學金公告 (申請表與期限)", "prepare": ["本學期課表 (排可工讀時段)", "工讀申請表"], "name": "工讀助學金", "category": "校內", "amount": "時薪 190 元", "deadline": "2027-03-12", "office": "學務處課外活動組",
      "criteria": [{"id": "time", "text": "每週可排 4 小時以上工讀時段"},
                   {"id": "avg", "text": "前一學期沒有不及格科目", "auto": "no_warning"}]},
-    {"id": "SCH05", "apply_url": "https://sa.ukn.edu.tw/p/412-1003-4377.php?Lang=zh-tw", "apply_label": "學務處獎助學金公告 (生輔組協助送件)", "prepare": ["戶口名簿影本 (設籍臺北市證明)", "低收／中低收入戶證明", "在學證明"], "name": "臺北市希望助學金", "category": "市府", "amount": "依核定金額發給（參考金額，依公告為準）", "deadline": "2027-03-30", "office": "臺北市政府社會局（可洽學務處生輔組協助）",
+    {"id": "SCH05", "apply_url": "https://sa.ukn.edu.tw/p/412-1003-4377.php?Lang=zh-tw", "apply_label": "學務處獎助學金公告 (課外活動組協助送件)", "prepare": ["戶口名簿影本 (設籍臺北市證明)", "低收／中低收入戶證明", "在學證明"], "name": "臺北市希望助學金", "category": "市府", "amount": "依核定金額發給（參考金額，依公告為準）", "deadline": "2027-03-30", "office": "臺北市政府社會局（可洽學務處課外活動組協助）",
      "criteria": [{"id": "residence", "text": "學生本人或監護人設籍臺北市"},
                   {"id": "need", "text": "符合低收入戶、中低收入戶或特殊境遇家庭等經濟弱勢資格"},
                   {"id": "enrolled", "text": "現為在學學生，無休學"}]},

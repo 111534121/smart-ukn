@@ -14,6 +14,8 @@
 import re
 from datetime import date, datetime
 
+from campus import scholarship_offices
+
 # ---------- 問題類型 (試算表 A～G 欄) ----------
 # key, 名稱, 判斷順序, 關鍵字, 先拿掉再比的字 (例：「差在哪」不算「在哪裡」)
 QUESTION_TYPES = [
@@ -204,7 +206,7 @@ def contact_for(office, deps, flows=()):
 
 def office_in(question, ctx):
     """問題裡直接講到處室 (例：「註冊組幾點上班」)"""
-    q = str(question or "").replace(" ", "")
+    q = re.sub(r"資管科(?!科助)", "資訊管理科", str(question or "").replace(" ", ""))
     for c in getattr(ctx.deps, "card_contacts", None) or getattr(ctx.deps, "contacts", None) or []:
         name = str(c.get("office") or "").replace(" ", "")
         short = re.sub(r"^(教務處|學務處|總務處)", "", name)
@@ -217,6 +219,8 @@ def office_in(question, ctx):
 def flow_contact(f):
     if not f:
         return None
+    if "資訊管理" in flow_office(f):  # 資管科的流程都是表單送件 → 科助
+        return dict(scholarship_offices.IM_ASSISTANT)
     return {"office": str(f.get("category_name") or "").replace(" ", ""), "location": f.get("office_location") or "",
             "phone": f.get("contact_phone") or "", "hours": f.get("office_hours") or ""}
 
@@ -282,9 +286,9 @@ CARD_TOPICS = [
          "student": [("怎麼申請就學貸款", "就學貸款怎麼申請"), ("要準備什麼", "就學貸款要準備什麼"), ("什麼時候截止", "就學貸款什麼時候截止"),
                      ("我的申請到哪了", "我的就學貸款申請進度"), ("找誰問", "就學貸款找誰")],
          "visitor": [("怎麼申請", "就學貸款怎麼申請"), ("要準備什麼", "就學貸款要準備什麼"), ("找誰問", "就學貸款找誰")]}},
-    {"key": "scholarship", "title": "獎學金", "triggers": ("獎學金", "助學金", "獎助", "清寒", "弱勢"),
-     # 承辦單位跟「獎助學金檢核」頁的辦理程序一致 (app.py SCHOLARSHIP_OFFICE)
-     "office": "學務處生活輔導組", "student_only": False,
+    {"key": "scholarship", "title": "獎學金", "triggers": ("獎學金", "助學金", "獎助", "書卷獎", "清寒", "弱勢", "急難救助"),
+     # 沒指定哪一種 → 課外活動組；指定的照試算表 B 欄 (campus/scholarship_offices.py)
+     "office": "學務處課外活動組", "student_only": False,
      "tab": "/#scholarship",
      "followups": {
          "student": [("我可以申請哪些", "我可以申請哪些獎學金"), ("需要準備什麼", "獎學金要準備什麼"), ("怎麼申請", "獎學金怎麼申請"),
@@ -302,7 +306,7 @@ CARD_TOPICS = [
          "parent": [("孩子的假單", "我的請假進度"), ("可以事後補嗎", "請假可以事後補嗎"), ("找誰問", "請假找誰")],
          "visitor": [("可以事後補嗎", "請假可以事後補嗎"), ("找誰問", "請假找誰")]}},
     {"key": "internship", "title": "實習", "triggers": ("實習", "志願序", "履歷"),
-     "office": "資訊管理科", "student_only": True, "im_forms": True, "flow_ids": (301, 302, 303, 304, 305, 306, 307, 308),
+     "office": "資管科科助", "student_only": True, "im_forms": True, "flow_ids": (301, 302, 303, 304, 305, 306, 307, 308),
      "tab": "/#projects",
      "followups": {
          "student": [("怎麼申請", "實習志願怎麼申請"), ("我的志願審核到哪", "我的實習志願審核到哪了"), ("送出後可以改嗎", "實習志願送出後可以改嗎"),
@@ -311,7 +315,7 @@ CARD_TOPICS = [
          "staff": [("目前有幾份", "實習"), ("怎麼匯出彙整表", "實習志願彙整怎麼匯出"), ("實習單位怎麼維護", "實習單位怎麼修改")],
          "parent": [("有什麼要我簽", "實習"), ("找誰問", "實習找誰")],
          "visitor": [("流程是什麼", "實習怎麼申請"), ("找誰問", "實習找誰")]}},
-    {"key": "project", "title": "專題", "triggers": ("專題",), "office": "資訊管理科", "student_only": True, "im_forms": True,
+    {"key": "project", "title": "專題", "triggers": ("專題",), "office": "資管科科助", "student_only": True, "im_forms": True,
      "flow_ids": (309, 310, 312, 313, 314, 315, 316, 317), "tab": "/#projects",
      "followups": {
          "student": [("怎麼申請", "專題怎麼申請"), ("我的專題進度", "我的專題進度"), ("一組幾人", "專題一組要多少人"),
@@ -517,7 +521,7 @@ def _internship(qtype, ctx, q):
             return new_card(t, "how", "這是在校生的申請，流程是：" + flow_text.split("：", 1)[1] + "登入後可以線上申請。",
                             steps=steps, actions=[LOGIN], contact=contact_for(t["office"], ctx.deps))
         if g == "staff":
-            return new_card(t, "how", "實習志願由資訊管理科辦理：" + flow_text.split("：", 1)[1], steps=steps)
+            return new_card(t, "how", "實習志願由資管科科助彙整：" + flow_text.split("：", 1)[1], steps=steps)
         return new_card(t, "how", flow_text, steps=steps, contact=contact_for(t["office"], ctx.deps),
                         actions=[{"label": "填實習志願", "url": "/#projects", "kind": "link"}] if g == "student" else [])
     return None
@@ -570,9 +574,45 @@ def _project(qtype, ctx, q):
     return None
 
 
+def _named_scholarship(qtype, ctx, q):
+    """講到某一種獎學金：承辦單位照試算表 (僑生 → 生活輔導組、科內的 → 該科)；沒指定回 None"""
+    t = TOPIC_BY_KEY["scholarship"]
+    row = scholarship_offices.find(q)
+    if row:
+        c = scholarship_offices.office_info(row["office"])
+        name = row["core"]
+        acts = [{"label": "看學校公告", "url": row["url"], "kind": "external"}] if row["url"] else []
+        if qtype == "who" or not row["note"]:
+            first = f"「{name}」由{c['office']}承辦。" + ("" if qtype == "who" else "條件和期限看學校公告的辦法。")
+            return new_card(t, qtype, first, contact=c, actions=acts)
+        when, _, docs = row["note"].partition("；")
+        docs = docs.split("；")[0]
+        first = {"eligibility": f"「{name}」的條件：{row['who']}。", "prepare": f"「{name}」要{docs}。"}.get(qtype, f"「{name}」{when}。")
+        return new_card(t, qtype, first, lines=[x for x in (f"條件：{row['who']}", docs) if x.split("：")[-1] not in first],
+                        contact=c, actions=acts)
+    if "僑生" in q:
+        rows = [r for r in scholarship_offices.SHEET if r["who"] == "僑生"]
+        return new_card(t, qtype, "僑生獎助學金由學務處生活輔導組承辦。", lines=[r["core"] for r in rows],
+                        contact=dict(scholarship_offices.LIFE_OFFICE),
+                        actions=[{"label": rows[0]["core"], "url": rows[0]["url"], "kind": "external"}] if rows else [])
+    # 網站上比對用的獎學金 (書卷獎、護理科實習獎學金…)
+    for s in (ctx.deps.load_scholarships() if hasattr(ctx.deps, "load_scholarships") else []) or []:
+        short = re.sub(r"（.*?）", "", s["name"])
+        if short in q and (qtype == "who" or len(short) > len("清寒助學金")):
+            c = scholarship_offices.office_of(s["name"], s.get("departments"))
+            due = f"截止日 {md(s['deadline'])}" if s.get("deadline") else "期限看學校公告"
+            first = f"「{short}」由{c['office']}承辦。" if qtype == "who" else f"「{short}」由{c['office']}承辦，{due}。"
+            return new_card(t, qtype, first, lines=[s.get("description") or ""], contact=c,
+                            actions=[{"label": "看全部比對", "url": "/#scholarship", "kind": "link"}])
+    return None
+
+
 def _scholarship(qtype, ctx, q):
     t = TOPIC_BY_KEY["scholarship"]
     g = ctx.group
+    named = _named_scholarship(qtype, ctx, q)
+    if named:
+        return named
     page = [{"label": "看全部比對", "url": "/#scholarship", "kind": "link"}]
     if qtype == "status":
         if g == "visitor":
@@ -1103,6 +1143,12 @@ def build_card(question, ctx, places=(), dates=(), depth=0):
     return done(card)
 
 
+def drop_280(text):
+    """拿掉分機 280 (代理主任)；只剩它時改給科辦 282。例：「分機 280 / 289」→「分機 289」"""
+    text = re.sub(r"(?<!\d)280\s*[,/、]\s*(?=\d)|\s*[,/、]\s*280(?!\d)", "", str(text or "")) if "分機" in str(text or "") else str(text or "")
+    return re.sub(r"分機\s*280(?!\d)", "分機 282", text)
+
+
 def _finish(card, ctx, depth, types):
     card["asked"] = types[0] if types else "only_topic"
     card["also"] = [TYPE_LABEL[k] for k in types[1:]]
@@ -1112,6 +1158,9 @@ def _finish(card, ctx, depth, types):
     topic = TOPIC_BY_KEY.get(card.get("topic"))
     if not card.get("contact") and topic and topic.get("office"):
         card["contact"] = contact_for(topic["office"], ctx.deps)
+    if card.get("contact"):  # 280 是代理主任分機，不放回答卡
+        card["contact"] = {**card["contact"], "phone": drop_280(card["contact"].get("phone"))}
+    card["first"], card["lines"] = drop_280(card["first"]), [drop_280(x) for x in card["lines"]]
     if depth == 0 and topic:
         card["followups"] = [{"label": lbl, "q": fq} for lbl, fq in followups_for(topic, ctx.group) if fq][:MAX_FOLLOWUPS]
     return card

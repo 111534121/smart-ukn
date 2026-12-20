@@ -1,5 +1,5 @@
 """
-獎助學金線上申請：上傳證明文件 → 生輔組審核 → 核准後產生電子章核定通知
+獎助學金線上申請：上傳證明文件 → 承辦單位審核 → 核准後產生電子章核定通知
 
 - 學生只能申請「符合」且還沒截止的獎學金 (後端重新比對，不信任前端)，同一項不能重複送件
 - 文件限 PDF / JPG / PNG，每個檔案 5 MB 以內、最多 5 個、合計 15 MB 以內；會檢查檔頭，改副檔名的檔案會被擋
@@ -27,7 +27,15 @@ deps = SimpleNamespace()
 
 RUNNING, APPROVED, REJECTED, WITHDRAWN = "審核中", "已核准", "已退回", "已撤回"
 STAFF = ("管理員", "系統管理員", "教職員", "行政人員", "內容管理人員", "處室承辦", "科助")
-STAMP_OFFICE = "學務處生活輔導組"
+
+
+def office_name(scholarship):
+    """這項獎學金的承辦單位 (試算表「獎助學金」分頁)；傳獎學金資料或名稱"""
+    from campus import scholarship_offices
+    sch = scholarship if isinstance(scholarship, dict) else next(
+        (s for s in deps.load_scholarships() if s.get("name") == scholarship), {"name": scholarship})
+    return scholarship_offices.office_of(sch.get("name"), sch.get("departments"))["office"]
+
 
 MAX_FILE_MB = 5
 MAX_FILES = 5
@@ -79,7 +87,7 @@ def init_app(app, app_deps):
     deps.__dict__.update(app_deps.__dict__)
     app.register_blueprint(bp)
     import secure_docs
-    # 遮蔽版：看得到這張申請的人 (本人、家長、教職員)；原件：負責審核的生輔組行政人員
+    # 遮蔽版：看得到這張申請的人 (本人、家長、教職員)；原件：負責審核的行政人員
     secure_docs.register_context(
         "scholarship",
         lambda app_id: bool(get_application(app_id)) and _can_view(get_application(app_id)),
@@ -97,7 +105,7 @@ def _thread_info(app_id):
     student = deps.load_student(app["student_id"]) or {}
     return {"student_id": app["student_id"], "title": f"獎助學金：{app['scholarship_name']}", "status": app["status"],
             "finished": app["status"] in (APPROVED, REJECTED), "reviewers": [{"role": "行政人員"}],
-            "link": {"tab": "tab-scholarship"}, "type": "獎助學金申請", "office": STAMP_OFFICE, "class": student.get("class_name") or ""}
+            "link": {"tab": "tab-scholarship"}, "type": "獎助學金申請", "office": office_name(app["scholarship_name"]), "class": student.get("class_name") or ""}
 
 
 def _thread_flags(app_id):
@@ -232,12 +240,13 @@ def store_plain_files(student_id, checked):
 
 # ---------- 電子章 ----------
 
-def make_stamp(app, reviewer, at):
+def make_stamp(app, reviewer, at, office=None):
     """核定字號 + 驗證碼：驗證碼由申請內容與每個檔案的 SHA-256 算出，內容被改過就對不上"""
+    office = office or office_name(app["scholarship_name"])
     payload = json.dumps({"id": app["id"], "student_id": app["student_id"], "scholarship_id": app["scholarship_id"],
-                          "files": [f["sha256"] for f in app["files"]], "at": at, "office": STAMP_OFFICE},
+                          "files": [f["sha256"] for f in app["files"]], "at": at, "office": office},
                          sort_keys=True, ensure_ascii=False)
-    return {"no": f"康大學輔字第 {at[:4]}{app['id']:05d} 號", "office": STAMP_OFFICE, "by": reviewer, "at": at,
+    return {"no": f"康大學輔字第 {at[:4]}{app['id']:05d} 號", "office": office, "by": reviewer, "at": at,
             "code": hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16].upper()}
 
 
@@ -325,11 +334,11 @@ def apply(sch_id):
             secure_docs.attach(f["secure_doc"], session.get("username", ""), "scholarship", app_id)
     deps.write_audit_log("scholarship_applications", app_id, "新增", after={"scholarship_id": sch_id, "files": len(files)})
     import interaction
-    interaction.push([interaction.student_target(student_id)], "application", f"已送出：獎助學金 {result['name']}", "等待生輔組審核",
+    interaction.push([interaction.student_target(student_id)], "application", f"已送出：獎助學金 {result['name']}", f"等待{office_name(result['name'])}審核",
                      {"tab": "tab-scholarship"}, f"scholarship:{app_id}", actor="system")
     interaction.push([{"role": "行政人員"}], "application", f"新申請待審：獎助學金 {result['name']}", f"申請編號 #{app_id}",
                      {"tab": "tab-scholarship"}, f"scholarship:{app_id}")
-    return jsonify({"status": "success", "message": f"已送出「{result['name']}」申請，共 {len(files)} 個文件，等待生輔組審核",
+    return jsonify({"status": "success", "message": f"已送出「{result['name']}」申請，共 {len(files)} 個文件，等待承辦單位審核",
                     "data": public_view(get_application(app_id))}), 201
 
 
@@ -529,7 +538,7 @@ def download_file(app_id, index):
     return send_from_directory(deps.upload_dir, f["stored"], download_name=f["name"])
 
 
-# ---------- 生輔組：審核、蓋電子章 ----------
+# ---------- 承辦單位：審核、蓋電子章 ----------
 
 @bp.route("/api/admin/scholarship-applications", methods=["GET"])
 def review_list():
@@ -601,7 +610,7 @@ def form_template(sch_id):
     else:
         student = {}
     return render_template("scholarship_form_template.html", sch=sch, docs=required_docs(sch), sample=sample,
-                           student=student, office=STAMP_OFFICE,
+                           student=student, office=office_name(sch),
                            limits={"max_mb": MAX_FILE_MB, "max_files": MAX_FILES, "max_total_mb": MAX_TOTAL_MB})
 
 
@@ -624,7 +633,8 @@ def verify_stamp(code):
     """任何人拿到核定通知都能查驗；只回傳遮蔽後的姓名，不回傳學號與文件"""
     code = code.strip().upper()
     app = next((a for a in load_applications() if a["status"] == APPROVED and (a["stamp"] or {}).get("code") == code), None)
-    if not app or make_stamp(app, app["stamp"]["by"], app["stamp"]["at"])["code"] != code:
+    # 用核章當時的單位驗：承辦單位之後有調整，以前核的章仍然有效
+    if not app or make_stamp(app, app["stamp"]["by"], app["stamp"]["at"], app["stamp"]["office"])["code"] != code:
         return jsonify({"status": "success", "valid": False, "message": "查無此驗證碼，或文件內容已被變更"}), 200
     name = (deps.load_student(app["student_id"]) or {}).get("full_name") or ""
     masked = name[:1] + "○" * max(len(name) - 2, 0) + (name[-1:] if len(name) > 1 else "")

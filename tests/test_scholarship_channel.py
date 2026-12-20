@@ -27,11 +27,11 @@ def test_paper_scholarship_lists_procedure_and_office():
                                ["成績單", "申請表"])
     assert a["mode"] == "紙本"
     text = " ".join(a["steps"])
-    assert "下載申請表" in text and "成績單、申請表" in text and "2027-03-25" in text and "學務處生活輔導組" in text
+    assert "下載申請表" in text and "成績單、申請表" in text and "2027-03-25" in text and "學務處課外活動組" in text
     assert a["location"] and a["phone"]
     # 資管科限定的獎學金送到資管科辦公室
     im = scholarship_apply_info({"departments": "CS", "deadline": "2027-03-15"})
-    assert im["office"] == "資訊管理科辦公室" and "C2100" in im["location"]
+    assert im["office"] == "資管科科助" and "C2100" in im["location"] and im["phone"].endswith("283")
 
 
 def test_match_lists_only_what_student_can_apply_with_channel(client, login):

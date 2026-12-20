@@ -132,6 +132,7 @@ def _scholarship(rules, contacts):
          "items": kb_items(rules, r"清寒|弱勢|助學金|午餐補助", exclude_re=r"簽到|減免", limit=6)},
         {"name": "獎學金", "desc": "依成績、表現或身分申請，名額與期限以公告為準",
          "items": kb_items(rules, r"獎學金|獎助學金", exclude_re=r"清寒|弱勢|簽收|合約|同意書", limit=6)},
+        {"name": "承辦單位", "desc": "", "items": [office_item("學務處課外活動組", contacts)]},
     ]
 
 
