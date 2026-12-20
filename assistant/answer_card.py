@@ -997,7 +997,7 @@ def suggest_topics(question, n=3):
         score = max((sum(1 for ch in set(w) if ch in q) / max(len(w), 1) for w in words), default=0)
         scored.append((score, t))
     scored.sort(key=lambda x: -x[0])
-    return [t for s, t in scored[:n] if s > 0]
+    return [t for s, t in scored[:n] if s > 0.5]  # 只有一個字一樣 (學生證、學費) 不算接近
 
 
 # 本站功能直達 (常見搜尋的預設按鈕也會用到)：整句就是這些字才算

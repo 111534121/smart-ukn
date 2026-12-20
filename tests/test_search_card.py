@@ -269,3 +269,9 @@ def test_parent_is_told_when_a_consent_form_waits(client, monkeypatch):
     rows = {"status": "success", "data": [{"can_review": True, "business_name": "校外實習家長同意書"}]}
     monkeypatch.setattr(assistant.deps, "internal_get", lambda p: rows if p == "/api/applications/review" else real(p))
     assert ask(client, "實習", PARENT)["first"] == "孩子的實習同意書等你線上簽名。"
+
+
+def test_unrelated_topics_are_not_suggested(client):
+    """只有一個字一樣不算接近：學生證查不到時不要建議「學雜費減免」"""
+    card = ask(client, "學生證掉了怎麼辦")
+    assert "學雜費" not in card["first"] and "畢業學分" not in card["first"]
