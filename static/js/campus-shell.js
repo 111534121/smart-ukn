@@ -216,6 +216,7 @@ async function logoutUser() {
 
 // ---------- 選單與分頁 ----------
 
+let favMenu = null;
 function renderNav() {
     const nav = document.getElementById('megaNav');
     // 12/14：電腦版上方選單只留「首頁」「智慧搜尋」(12/16 加「智慧選課」)(學習、校務、校園生活、社群的下拉選單拿掉)；
@@ -224,11 +225,12 @@ function renderNav() {
         + `<button type="button" class="mega-btn" data-tab="tab-assistant" onclick="switchTab('tab-assistant')">智慧搜尋</button>`
         // 12/16：智慧選課 (含推薦選課) 放在智慧搜尋右邊；老師、行政人員沒有選課檢查就不顯示
         + (featureByKey('course-plan') ? `<button type="button" class="mega-btn" data-tab="tab-plan" onclick="switchTab('tab-plan')">智慧選課</button>` : '')
-        + `<button type="button" class="mega-btn" data-favs aria-haspopup="true" aria-expanded="false" onclick="toggleFavPanel()" onmouseenter="openFavPanel()">常用功能 ▾</button>`;
-    nav.addEventListener('mouseleave', e => {
-        if (!document.getElementById('megaPanel').contains(e.relatedTarget)) closeMegaPanel();
+        + `<button type="button" class="mega-btn" data-favs aria-haspopup="true" aria-expanded="false">常用功能 ▾</button>`;
+    favMenu?.destroy();  // 換身分會重畫選單，舊按鈕的監聽先拿掉
+    favMenu = setupHoverMenu({
+        button: nav.querySelector('[data-favs]'), panel: document.getElementById('megaPanel'),
+        open: openFavPanel, close: closeMegaPanel, isOpen: () => megaOpenGroup === 'favs',
     });
-    document.getElementById('megaPanel').addEventListener('mouseleave', closeMegaPanel);
 
     // 手機 ☰ 側邊選單：帳號、常用工具、各分類功能、全部功能、問題反映 (手機頁首只留校徽、通知、☰)
     const loggedIn = isLoggedIn();
@@ -366,10 +368,6 @@ function openFavPanel() {
     const btn = document.querySelector('#megaNav [data-favs]');
     btn?.classList.add('open');
     btn?.setAttribute('aria-expanded', 'true');
-}
-
-function toggleFavPanel() {
-    if (megaOpenGroup === 'favs') closeMegaPanel(); else openFavPanel();
 }
 
 function renderAllServices() {

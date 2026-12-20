@@ -2425,24 +2425,18 @@ function closeAdminMegaPanel() {
     }
 }
 
-function toggleAdminFavPanel() {
-    if (adminMegaPanelOpen) closeAdminMegaPanel(); else openAdminFavPanel();
-}
-
 function renderAdminNav() {
     const nav = document.getElementById('megaNav');
     if (nav && !nav.dataset.customNavInit) {
         nav.dataset.customNavInit = '1';
         nav.innerHTML =
             `<button type="button" class="mega-btn active cursor-pointer" id="tabBtn-dashboard" data-home data-tab="dashboard" onclick="switchAdminCoreTab('dashboard')">首頁</button>` +
-            `<button type="button" class="mega-btn cursor-pointer" data-favs aria-haspopup="true" aria-expanded="false" onclick="toggleAdminFavPanel()" onmouseenter="openAdminFavPanel()">常用功能 ▾</button>` +
+            `<button type="button" class="mega-btn cursor-pointer" data-favs aria-haspopup="true" aria-expanded="false">常用功能 ▾</button>` +
             `<button type="button" class="mega-btn cursor-pointer" id="tabBtn-allservices" data-tab="allservices" onclick="switchAdminCoreTab('allservices')">全部功能</button>`;
-        nav.addEventListener('mouseleave', e => {
-            const panel = document.getElementById('megaPanel');
-            if (panel && !panel.contains(e.relatedTarget)) closeAdminMegaPanel();
+        setupHoverMenu({
+            button: nav.querySelector('[data-favs]'), panel: document.getElementById('megaPanel'),
+            open: openAdminFavPanel, close: closeAdminMegaPanel, isOpen: () => adminMegaPanelOpen,
         });
-        const panel = document.getElementById('megaPanel');
-        if (panel) panel.addEventListener('mouseleave', closeAdminMegaPanel);
     }
 
     const mobile = document.getElementById('mobileMenu');
