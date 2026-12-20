@@ -2,6 +2,6 @@
 # pytest 版本要跟 requirements.txt 一致，不然 pip 會裝不起來
 pytest>=9.2.0
 # 讀學校行事曆 PDF (每週自動更新、python -m school_calendar.sync)
-pypdf>=6,<7
+pypdf>=7.4.0,<8
 # 測試覆蓋率 (python -m pytest --cov)
 pytest-cov>=6,<8
