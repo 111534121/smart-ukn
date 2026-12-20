@@ -2461,6 +2461,7 @@ function renderAdminNav() {
             <div class="px-3 py-2 space-y-0.5 border-b border-slate-100">
                 <button type="button" onclick="switchAdminCoreTab('dashboard')" class="flex items-center gap-3 w-full px-3 py-2 rounded text-sm text-slate-800 hover:bg-slate-100 cursor-pointer"><span>🏠</span><span>回主頁</span></button>
                 <button type="button" onclick="switchAdminCoreTab('allservices')" class="flex items-center gap-3 w-full px-3 py-2 rounded text-sm text-slate-800 hover:bg-slate-100 cursor-pointer"><span>☰</span><span>全部功能</span></button>
+                ${typeof startSiteTour === 'function' ? `<button type="button" onclick="toggleMobileMenu(false); startSiteTour()" class="flex items-center gap-3 w-full px-3 py-2 rounded text-sm text-slate-800 hover:bg-slate-100 cursor-pointer"><span>🧭</span><span>網站導覽</span></button>` : ''}
                 <button type="button" onclick="cycleFontSize(); document.querySelectorAll('.mobile-font-size').forEach(e => e.textContent = document.getElementById('fontSizeText')?.textContent || '標準')" class="flex items-center gap-3 w-full px-3 py-2 rounded text-sm text-slate-800 hover:bg-slate-100 cursor-pointer"><span>Aa</span><span>字級：<span class="mobile-font-size">${escapeHtml(fontLabel)}</span></span></button>
                 <button type="button" onclick="toggleMobileMenu(false); openAdminLoginModal()" class="flex items-center gap-3 w-full px-3 py-2 rounded text-sm text-slate-800 hover:bg-slate-100 cursor-pointer"><span>🔄</span><span>切換帳號</span></button>
             </div>
@@ -2985,6 +2986,8 @@ async function loadAllCoreAdminData() {
         return;
     }
     await loadPageInitialData();
+    // 第一次登入後台：短導覽 (tour.js，只有行政人員後台載入)；網址直接指定分頁時不打斷
+    if (typeof maybeStartSiteTour === 'function' && (!location.hash || location.hash === '#dashboard')) maybeStartSiteTour();
 }
 
 document.addEventListener('DOMContentLoaded', () => {

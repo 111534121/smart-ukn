@@ -58,7 +58,7 @@
                 ${k === 'requirements' || k === 'description' ? `<textarea name="${k}" rows="2" maxlength="${max}" class="${input} mt-1 font-normal">${esc(x[k] || '')}</textarea>`
                 : `<input name="${k}" ${k === 'slots' ? 'type="number" min="1" max="50"' : `maxlength="${max}"`} ${req ? 'required' : ''} value="${esc(x[k] ?? '')}" class="${input} mt-1 font-normal">`}</label>`).join('')}
             <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" onclick="InternshipAdmin.edit(null)" class="${ghost}">取消</button><button class="${btn}">儲存</button></div></form>`;
-        return `<section class="bg-white rounded border border-slate-200 p-4 space-y-3 min-w-0 mt-4">
+        return `<section data-tour="intern-sites" class="bg-white rounded border border-slate-200 p-4 space-y-3 min-w-0 mt-4">
             <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-bold text-slate-900">實習單位管理</h3>
                 <button type="button" onclick="InternshipAdmin.edit('')" class="${btn}">新增實習單位</button></div>
             <p class="text-xs text-slate-600">學生在「實習志願序」看到的就是這份；已經有學生填進志願的單位不能刪，可以改名額或內容。</p>

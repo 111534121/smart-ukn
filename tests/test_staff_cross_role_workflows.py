@@ -392,7 +392,7 @@ def test_staff_admin_and_workbench_static_integrity(client):
 
     # 5. staff-admin.html 與 admin.html 所有 inline event handler 皆有實作定義
     for label, html, extra in (
-        ("staff-admin.html", staff_html, core_js + "\n" + hub_js),
+        ("staff-admin.html", staff_html, core_js + "\n" + hub_js + "\n" + pathlib.Path("static/js/tour.js").read_text(encoding="utf-8")),
         ("admin.html", admin_html, core_js),
     ):
         combined = html + "\n" + extra

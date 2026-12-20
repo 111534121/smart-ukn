@@ -28,7 +28,7 @@
     <!-- 黑暗模式、介面語言 (site-prefs.js 要早載入，深色才不會閃白) -->
     <link rel="stylesheet" href="/css/theme-dark.css?v=20261220-a">
     <script src="/js/site-prefs.js?v=20261219-b"></script>
-    <script src="/js/i18n-dict.js?v=20261220-a" defer></script>
+    <script src="/js/i18n-dict.js?v=20261220-b" defer></script>
     <script>
         tailwind.config = {
             theme: {
@@ -624,9 +624,9 @@
                 <button type="button" id="tourReplayBtn" onclick="startSiteTour()" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="重新觀看網站導覽" aria-label="網站導覽"><span data-line-icon="compass"></span><span class="hidden sm:inline">導覽</span></button>
                 <button type="button" id="toolbarInstallBtn" onclick="toolbarInstall()" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="加入手機主畫面" aria-label="加入手機主畫面"><span data-line-icon="phone"></span><span class="hidden sm:inline">加入主畫面</span></button>
                 <button type="button" onclick="switchTab('tab-home')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="回首頁" aria-label="回主頁"><span data-line-icon="home"></span><span class="hidden sm:inline">回主頁</span></button>
-                <button type="button" onclick="switchTab('tab-map')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="校園地圖" aria-label="校園地圖"><span data-line-icon="map"></span><span class="hidden sm:inline">校園地圖</span></button>
+                <button type="button" data-tour="map" onclick="switchTab('tab-map')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="校園地圖" aria-label="校園地圖"><span data-line-icon="map"></span><span class="hidden sm:inline">校園地圖</span></button>
                 <button type="button" id="fontSizeBtn" onclick="cycleFontSize()" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="調整字體大小" aria-label="調整字級"><span data-line-icon="font"></span><span class="hidden sm:inline">字級：<span id="fontSizeText">標準</span></span></button>
-                <button type="button" onclick="switchTab('tab-allservices')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="全部功能" aria-label="全部功能"><span data-line-icon="menu"></span><span class="hidden sm:inline">全部功能</span></button>
+                <button type="button" id="allServicesBtn" onclick="switchTab('tab-allservices')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="全部功能" aria-label="全部功能"><span data-line-icon="menu"></span><span class="hidden sm:inline">全部功能</span></button>
             </div>
         </nav>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -5216,7 +5216,7 @@
     <script src="/js/interaction.js?v=20261214-m"></script>
     <script src="/js/insights.js?v=20261214-p"></script>
     <script src="/js/projects.js?v=20261217-intern"></script>
-    <script src="/js/campus-life.js?v=20261217-sch"></script>
+    <script src="/js/campus-life.js?v=20261220"></script>
     <script src="/js/im-forms-hub.js?v=20261217-a"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
@@ -5228,7 +5228,7 @@
     <script src="/js/meetings.js?v=20261029b"></script>
     <script src="/js/search-card.js?v=20261220-card"></script>
     <script src="/js/assistant.js?v=20261220-card"></script>
-    <script src="/js/tour.js?v=20261214-modules"></script>
+    <script src="/js/tour.js?v=20261220-roles"></script>
     <script src="/js/issue-report.js?v=20261214-url"></script>
     <script src="/js/week-schedule.js?v=20261217-plan"></script>
     <script src="/js/anniversary.js"></script>
