@@ -308,7 +308,11 @@ def test_smart_search_dorm_parking_and_transcript_ranking():
     assert answer.index("中文成績單") < answer.index("役期折抵")
 
 
-def test_smart_search_hands_off_to_office(client):
+def test_smart_search_hands_off_to_office(client, monkeypatch):
+    """資料庫沒有的題目：指出負責的處室。這裡拿掉校規與表單，模擬查不到"""
+    import assistant
+    monkeypatch.setattr(assistant.deps, "load_checklists", lambda: [])
+    monkeypatch.setattr(assistant.deps, "load_rules", lambda: [])
     data = client.post("/api/assistant/ask", json={"question": "學生證掉了怎麼辦"}).get_json()
     assert not data["matched"] and data["office_suggested"]
     assert data["contacts"][0]["office"] == "教務處註冊組" and "教務處註冊組" in data["answer"]

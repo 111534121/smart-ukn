@@ -4,6 +4,7 @@
 - 以資圖中心＋資管科為主；其他處室的問題只給正確處室連結
 """
 import json
+import re
 import os
 
 import pytest
@@ -74,7 +75,8 @@ def test_digest_items_are_safe_links(client):
         d = ask(client, q)["digest"]
         assert d and d["groups"]
         for u in urls(d):
-            assert u.startswith("https://") or u.startswith("/"), u
+            # 學校的舊系統只有 http，其他一律 https
+            assert re.match(r"https://|/|http://[\w.-]+\.ukn\.edu\.tw/", u), u
             assert not u.lower().startswith("javascript")
 
 

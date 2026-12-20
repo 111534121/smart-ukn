@@ -20,7 +20,9 @@ def test_rules_have_official_sources_and_unique_terms():
 
 # ---------- 表單下載 ----------
 
-def test_forms_list_and_search_without_login(client):
+def test_forms_list_and_search_without_login(client, monkeypatch):
+    from campus import calendar_ext  # 只留本站自己的 6 張表單，搜尋結果才好核對
+    monkeypatch.setattr(calendar_ext.deps, "checklists", [c for c in calendar_ext.deps.checklists if str(c.get("form_download_url") or "").startswith("/forms/") and c["form_download_url"] != "/forms/upload"])
     data = client.get("/api/campus/forms").get_json()
     assert data["logged_in"] is False and len(data["data"]) == 6  # 23-1214-1 加了低收入戶減免申請書
     assert not any(f["is_favorite"] for f in data["data"])

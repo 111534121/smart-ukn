@@ -112,6 +112,7 @@ def test_checklists_not_empty_when_no_im_rows(monkeypatch):
     rows = [r for r in app_module.DEMO_CHECKLISTS if "資訊管理" not in str(r.get("category_name") or "")]
     from campus import calendar_ext
     monkeypatch.setattr(calendar_ext.deps, "checklists", rows)
+    monkeypatch.setattr(app_module, "DEMO_CHECKLISTS", rows)
     monkeypatch.setattr(app_module, "get_db_connection", lambda: None)
     data = app_module.app.test_client().get("/api/checklists").get_json()["data"]
     assert len(data) == len([r for r in rows])

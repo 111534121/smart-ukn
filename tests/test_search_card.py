@@ -104,7 +104,7 @@ def test_link_only_topic_is_honest(client, monkeypatch):
                               "steps_json": ["參閱官網公告"], "form_download_url": "https://www.ukn.edu.tw/p/412-1000-1.php"})
     card = ask(client, "兵役緩徵怎麼辦")
     assert card["type"] == "link_only" and "還沒整理" in card["first"]
-    assert any(a["url"].startswith("https://www.ukn.edu.tw/") for a in card["actions"])
+    assert any(answer_card.is_ukn(a["url"]) for a in card["actions"])
 
 
 # ---------- 8 題跨身分 (試算表第 62～69 列) ----------

@@ -515,13 +515,21 @@ DEMO_CATEGORIES = [
 from campus.official_rules import OFFICIAL_RULES, OFFICIAL_SYNONYMS
 from campus.site_pages import html_page
 
-DEMO_KNOWLEDGE_BASE = [dict(r) for r in OFFICIAL_RULES]
+# 沒有 MySQL 時 (Render、離線展示) 也要答得出全校的校規與表單：接上從資料庫匯出的那一份
+from campus import offline_data
+OFFLINE_DATA = offline_data.load()
+_category_names = {c["category_id"]: c["category_name"] for c in DEMO_CATEGORIES + OFFLINE_DATA.get("knowledge_categories", [])}
+
+DEMO_KNOWLEDGE_BASE = offline_data.extend([dict(r) for r in OFFICIAL_RULES], [
+    {**r, "category_name": _category_names.get(r["category_id"])} for r in OFFLINE_DATA.get("knowledge_base", [])],
+    "id", lambda r: (r.get("official_term") or r.get("keyword"), r.get("url")))
 for _category in DEMO_CATEGORIES:
     _category["subcategories"] = list(dict.fromkeys(
         r["subcategory"] for r in DEMO_KNOWLEDGE_BASE if r["category_id"] == _category["category_id"]))
 
 DEMO_SYNONYMS = [{"synonym_id": i, "category_id": cat, "user_keyword": word, "official_term": term}
                  for i, (cat, word, term) in enumerate(OFFICIAL_SYNONYMS, start=1)]
+DEMO_SYNONYMS = offline_data.extend(DEMO_SYNONYMS, OFFLINE_DATA.get("synonym_dictionary", []), "synonym_id", lambda s: s["user_keyword"])
 
 # 課名、學分、建議修課學期依資管科「112 學年度入學五專修業科目表」(https://im.ukn.edu.tw/p/405-1028-609,c82.php)；
 # 全學年課程 (例如程式設計 6 學分) 拆成上下學期各一門。科目表沒有先修規定，prerequisite_id 為擋修功能的示範設定。
@@ -702,6 +710,14 @@ DEMO_CHECKLISTS = [
         "audience": "學生"
     }
 ]
+
+def _checklist_key(c):
+    """本站自己的表單 (/forms/…) 兩邊名稱寫法不同，用網址認；其他用名稱＋網址"""
+    url = str(c.get("form_download_url") or "")
+    return url if url.startswith("/forms/") else (c["business_name"], url)
+
+
+DEMO_CHECKLISTS = offline_data.extend(DEMO_CHECKLISTS, OFFLINE_DATA.get("checklist_items", []), "item_id", _checklist_key)
 
 # 申辦流程勾選進度 (對應 checklist_progress 資料表；{學號: {item_id: [已完成的 step_index]}})
 DEMO_CHECKLIST_PROGRESS = {
@@ -3789,7 +3805,6 @@ def parse_link_payload(data, categories):
 # 兩邊網址相同的只留 links.json 那筆 (那邊有手寫說明)；連不到 MySQL 時改讀同一份匯入資料，示範模式也看得到。
 # 這些是唯讀的：id 從 OFFICIAL_LINK_ID_BASE 起跳，後台編輯/刪除只針對 links.json。
 OFFICIAL_LINK_ID_BASE = 10000
-OFFICIAL_SYSTEMS_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "db_migrations", "data", "0002_campus_data.json")
 
 
 def _official_link_category(row):
@@ -3818,11 +3833,7 @@ def load_official_systems():
         finally:
             conn.close()
     if rows is None:
-        try:
-            with open(OFFICIAL_SYSTEMS_JSON, encoding="utf-8") as f:
-                rows = [{"id": i, **r} for i, r in enumerate(json.load(f).get("online_systems", []), start=1)]
-        except (OSError, ValueError):
-            rows = []
+        rows = OFFLINE_DATA.get("online_systems", [])
     return rows
 
 
