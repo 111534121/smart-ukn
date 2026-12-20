@@ -94,9 +94,18 @@ gh api -X PUT repos/111534121/smart-ukn/actions/permissions/workflow -f default_
 
 沒開的話，每週更新學校資料開不了 PR。
 
-### 2-4 SITE_URL（還沒部署就先跳過）
+### 2-4 SITE_URL（AI 可做）
 
-網站部署到固定主機後，再新增 Variable `SITE_URL` 填網址。不要填個人電腦的 ngrok 網址，電腦一關就會一直通報「網站連不上」。
+每天 07:30、18:30 檢查網站能不能打開，檢查的是 Render 網址。
+
+- 網頁：和 2-1 同一頁的 **Variables** → New repository variable，名稱 `SITE_URL`，值 `https://smart-ukn-liff-demo.onrender.com`
+- 指令：
+
+```
+gh variable set SITE_URL --repo 111534121/smart-ukn --body "https://smart-ukn-liff-demo.onrender.com"
+```
+
+不要填個人電腦的 ngrok 網址，電腦一關就會一直通報「網站連不上」。
 
 ### 2-5 測試（2-1 到 2-3 做完後，AI 可做）
 
