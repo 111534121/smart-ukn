@@ -276,9 +276,9 @@ CARD_TOPICS = [
      "triggers_re": r"(?<![a-z])line(?![a-z])|^綁定", "office": "資訊管理科",
      "student_only": False, "login_needed": True, "tab": "/",
      "followups": {
-         "student": [("怎麼綁定", "LINE 怎麼綁定"), ("我綁定了嗎", "我的 LINE 綁定了嗎"), ("綁定碼多久有效", "LINE 綁定碼要多久內輸入"),
+         "student": [("怎麼綁定", "LINE 怎麼綁定"), ("可以輸入什麼", "LINE 可以輸入什麼指令"), ("我綁定了嗎", "我的 LINE 綁定了嗎"), ("綁定碼多久有效", "LINE 綁定碼要多久內輸入"),
                      ("可以換 LINE 帳號嗎", "LINE 可以換帳號嗎"), ("找誰問", "LINE 綁定找誰")],
-         "visitor": [("怎麼綁定", "LINE 怎麼綁定"), ("找誰問", "LINE 綁定找誰")]}},
+         "visitor": [("怎麼綁定", "LINE 怎麼綁定"), ("可以輸入什麼", "LINE 可以輸入什麼指令"), ("找誰問", "LINE 綁定找誰")]}},
     {"key": "tuition", "title": "學雜費減免與就學貸款",
      "triggers": ("減免", "學雜費", "學費", "就學貸款", "學貸", "就貸", "助學貸款", "貸款", "對保", "低收", "身障", "原住民"),
      "office": "學務處課外活動組", "student_only": False, "tab": "/#student-loan",
@@ -744,7 +744,13 @@ def _line(qtype, ctx, q):
     g = ctx.group
     ttl = getattr(ctx.deps, "line_bind_minutes", None)
     steps = ["登入後到「全部功能」按「綁定 LINE」取得 6 位數代碼",
-             "打開 LINE 官方帳號選單的「設定常用功能」", "輸入代碼就完成綁定"]
+             "加入 LINE 官方帳號好友，打開選單的「設定常用功能」", "輸入代碼就完成綁定"]
+    words = {"teacher": "我的通知（待簽核與提醒）、我的課表", "staff": "我的通知（待處理的案件）"}.get(
+        g, "我的通知、還差幾學分、我的課表、我的申請")
+    use = f"綁定後在 LINE 可以輸入：{words}"
+    if re.search(r"指令|可以(問|查|輸入|做)|能(問|查|做)|怎麼用|輸入什麼|功能", q):
+        return new_card(t, "how", use + "。",
+                        actions=[LOGIN] if g == "visitor" else [{"label": "綁定 LINE", "js": "linebind", "kind": "action"}])
     if qtype == "status":
         if g == "visitor":
             return need_login(t)
@@ -760,9 +766,9 @@ def _line(qtype, ctx, q):
     if qtype in ("how", "only_topic"):
         if g == "visitor":
             return new_card(t, "how", "這是在校生、家長、老師的功能，請先登入：" + " → ".join(short_step(s, 20) for s in steps) + "。",
-                            steps=steps, actions=[LOGIN])
+                            steps=steps, lines=[use], actions=[LOGIN])
         return new_card(t, "how", f"共 {len(steps)} 步：" + " → ".join(short_step(s, 20) for s in steps) + "。", steps=steps,
-                        actions=[{"label": "綁定 LINE", "js": "linebind", "kind": "action"}])
+                        lines=[use], actions=[{"label": "綁定 LINE", "js": "linebind", "kind": "action"}])
     return None
 
 

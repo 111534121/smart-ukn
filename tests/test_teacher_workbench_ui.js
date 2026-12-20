@@ -9,7 +9,7 @@ const element = id => {
     if (!elements.has(id)) elements.set(id, {innerHTML: '', classList: {add() {}, remove() {}}, scrollIntoView() {}});
     return elements.get(id);
 };
-const ctx = vm.createContext({
+const ctx = vm.createContext({ lineBindHint: () => "綁定後，在 LINE 就能查待簽核通知、我的課表",
     console, Date, Intl,
     window: {addEventListener() {}, matchMedia: () => ({matches: false})},
     escapeHtml: s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c])),

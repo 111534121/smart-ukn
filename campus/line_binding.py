@@ -13,7 +13,7 @@
 """
 import json
 import os
-import random
+import secrets
 import time
 import urllib.error
 import urllib.parse
@@ -131,13 +131,39 @@ def bind_start():
         # 清掉這個人的舊代碼和過期代碼，一次只有一組有效代碼
         for old in [c for c, v in codes.items() if v["username"] == username or v["expires"] < now]:
             del codes[old]
-        code = f"{random.randint(0, 999999):06d}"
+        code = f"{secrets.randbelow(1000000):06d}"
         while code in codes:
-            code = f"{random.randint(0, 999999):06d}"
+            code = f"{secrets.randbelow(1000000):06d}"
         codes[code] = {"username": username, "expires": now + BIND_CODE_TTL}
         store.save()
         already_bound = any(name == username for name in _bindings().values())
-    return ok(data={"code": code, "expires_in": BIND_CODE_TTL, "already_bound": already_bound})
+    return ok(data={"code": code, "expires_in": BIND_CODE_TTL, "already_bound": already_bound,
+                    **_chat_info()})
+
+
+def _chat_info():
+    """聊天室能不能直接輸入代碼 (官方帳號的訊息有接到本站才行) 與加好友連結"""
+    from .line_bot import BOUND_TEXT, chat_ready
+    oa_id = _oa_id()
+    return {"chat_ready": bool(oa_id) and chat_ready(), "bound_text": BOUND_TEXT,
+            "oa_url": f"https://line.me/R/ti/p/@{oa_id}" if oa_id else None}
+
+
+def bind_line_user(line_user_id, code):
+    """用代碼把這個 LINE 綁到帳號，回傳帳號；代碼不對或過期回 None。LIFF 頁面與聊天室輸入代碼共用"""
+    with store.lock:
+        codes = store.section("line_bind_codes", dict)
+        entry = codes.get(code)
+        if not entry or entry["expires"] < time.time():
+            return None
+        username = entry["username"]
+        del codes[code]
+        bindings = _bindings()
+        for old_line_user in [lu for lu, name in bindings.items() if name == username]:
+            del bindings[old_line_user]  # 一個帳號只保留最新綁定的那個 LINE 帳號
+        bindings[line_user_id] = username
+        store.save()
+    return username
 
 
 @bp.route("/api/line/bind/confirm", methods=["POST"])
@@ -147,19 +173,10 @@ def bind_confirm():
     line_user_id = verify_line_id_token(str(data.get("id_token") or ""))
     if not line_user_id:
         return error("LINE 驗證失敗，請從 LINE 選單重新打開這個頁面", 401)
-    with store.lock:
-        codes = store.section("line_bind_codes", dict)
-        entry = codes.get(code)
-        if not entry or entry["expires"] < time.time():
-            return error("代碼已過期，請回網站重新取得代碼", 400)
-        username = entry["username"]
-        del codes[code]
-        bindings = _bindings()
-        for old_line_user in [lu for lu, name in bindings.items() if name == username]:
-            del bindings[old_line_user]  # 一個帳號只保留最新綁定的那個 LINE 帳號
-        bindings[line_user_id] = username
-        store.save()
-    return ok(message="已綁定帳號", data={"username": username})
+    username = bind_line_user(line_user_id, code)
+    if not username:
+        return error("代碼已過期，請回網站重新取得代碼", 400)
+    return ok(message="已綁定帳號", data={"username": username, **_chat_info()})
 
 
 @bp.route("/api/line/unbind", methods=["POST"])

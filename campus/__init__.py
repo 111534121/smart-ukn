@@ -7,6 +7,7 @@ from .common import deps as _deps
 from . import admin_cases
 from . import line_notifications
 from . import line_binding
+from . import line_bot
 from . import teacher_admin
 from . import meetings
 from . import course_changes
@@ -19,7 +20,7 @@ def init_app(app, deps):
     _deps.__dict__.update(deps.__dict__)
     for module in (calendar_ext, courses_ext, rules_ext, certificates, messaging, counseling,
                    facilities, info, services, reports, records, visits, admin_cases, events, line_notifications,
-                   line_binding, teacher_admin, meetings, course_changes, issue_reports, source_watch, site_pages):
+                   line_binding, line_bot, teacher_admin, meetings, course_changes, issue_reports, source_watch, site_pages):
         app.register_blueprint(module.bp)
     site_pages.init_app(app)
     with app.app_context():

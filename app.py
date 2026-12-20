@@ -5427,7 +5427,7 @@ def staff_alerts():
                                   "goto": "/staff-admin#approvals:apps" if is_direct_staff else "tab-home",
                                   "title": f"{st_name} 送出「{a['business_name']}」，等待{stage_name}簽核",
                                   "detail": f"目前關卡：{stage_name}",
-                                  "at": str(a.get("created_at", ""))[:16], "due_date": ""})
+                                  "at": str(a.get("submitted_at") or a.get("created_at", ""))[:16], "due_date": ""})
         except Exception:
             pass
         try:
@@ -5500,6 +5500,10 @@ campus.init_app(app, SimpleNamespace(
     certificates=DEMO_CERTIFICATES,
     class_schedule=dashboard_demo.DEMO_CLASS_SCHEDULE,
     departments=DEMO_DEPARTMENTS,
+    # LINE 官方帳號回覆 (campus/line_bot.py)：用綁定帳號的身分讀網站原本的 API
+    load_login_user=load_login_user,
+    start_login_session=start_login_session,
+    internal_get=lambda path: internal_get(path),
 ))
 
 # 我的科系與顯示範圍 (preferences 套件；其他 API 以 preferences.scope_filter 過濾)

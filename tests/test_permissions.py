@@ -107,6 +107,9 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(urllib.request, "urlopen", no_network)
     # 後台「全站自動檢測」只測權限，不真的跑整套檢測
     monkeypatch.setitem(sys.modules, "self_check", types.SimpleNamespace(run_all=lambda: {}))
+    # LINE 收訊息：每台電腦有沒有填密鑰結果都一樣 (沒有正確簽章一律 401)
+    monkeypatch.setenv("LINE_CHANNEL_SECRET", "test-only-secret")
+    monkeypatch.setenv("LINE_CHANNEL_ACCESS_TOKEN", "test-only-token")
     # AI 小幫手不呼叫 Claude
     for key in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ASSISTANT_AI"):
         monkeypatch.delenv(key, raising=False)

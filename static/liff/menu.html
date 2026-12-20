@@ -62,6 +62,12 @@ const CATALOG = [
 
 const LIFF_ID = new URLSearchParams(location.search).get('liffId') || '__LIFF_ID__';
 let idToken = '';
+let justBound = false;
+// 跟 campus/line_bot.py 的 commands_for 一致
+function commandsOf(role) {
+  if (role === '老師') return '我的通知、我的課表';
+  return role === '學生' || role === '家長' ? '我的通知、還差幾學分、我的課表、我的申請' : '我的通知';
+}
 
 function show(html) {
   document.getElementById('hint').hidden = true;
@@ -92,7 +98,10 @@ function renderBindForm(message) {
     const code = document.getElementById('code').value.trim();
     if (!/^\d{6}$/.test(code)) { renderBindForm('請輸入 6 位數代碼'); return; }
     try {
-      await call('/api/line/bind/confirm', { method: 'POST', body: JSON.stringify({ code, id_token: idToken }) });
+      const res = await call('/api/line/bind/confirm', { method: 'POST', body: JSON.stringify({ code, id_token: idToken }) });
+      // 官方帳號的訊息有接到本站時，代使用者送一句話，官方帳號就會用 reply 回歡迎訊息 (不算每月額度)；不是從聊天室打開就略過
+      if (res.data.chat_ready) { try { await liff.sendMessages([{ type: 'text', text: res.data.bound_text }]); } catch (e) { /* 沒有送訊息的權限 */ } }
+      justBound = res.data.chat_ready;
       await loadMenu();
     } catch (e) { renderBindForm(e.message); }
   };
@@ -144,7 +153,7 @@ function renderMenu(data, message) {
 async function loadMenu() {
   try {
     const res = await call('/api/line/menu');
-    if (res.data.bound) renderMenu(res.data);
+    if (res.data.bound) renderMenu(res.data, justBound ? '綁定完成！回到聊天室，按選單或輸入：' + commandsOf(res.data.role) : undefined);
     else renderBindForm();
   } catch (e) {
     renderBindForm(e.message);

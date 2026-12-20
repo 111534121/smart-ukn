@@ -360,7 +360,8 @@ function openFavPanel() {
                     <span><span class="block font-semibold text-sm">${escapeHtml(menuName(f))}</span><span class="block text-[11px] text-slate-500">${escapeHtml(f.desc)}</span></span>
                 </button>`).join('')}</div>` : `<p class="text-sm text-slate-600">${FAV_EMPTY}</p>`}
             <div class="mt-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
-                ${canBindLine() ? `<button type="button" data-line-bind onclick="openLineBindModal()" class="text-xs text-ukn-700 hover:underline">🔗 綁定 LINE，在 LINE 使用常用功能</button>` : ''}
+                ${canBindLine() ? `<button type="button" data-line-bind onclick="openLineBindModal()" class="text-xs text-ukn-700 hover:underline">🔗 綁定 LINE</button>
+                    <span class="text-[11px] text-slate-500">${lineBindHint()}</span>` : ''}
                 <button type="button" onclick="switchTab('tab-allservices')" class="text-xs text-ukn-700 hover:underline">到全部功能設定 →</button>
             </div>
         </div>`;
@@ -468,6 +469,7 @@ function switchTab(tabId, { updateHash = true, skipScroll = false } = {}) {
 function tabFromHash() {
     const key = decodeURIComponent(location.hash.replace('#', ''));
     if (key === 'faculty') return 'tab-map';
+    if (key === 'allservices') return 'tab-allservices';  // LINE 的「請先綁定」訊息連到這裡
     return featureByKey(key)?.tab || HOME_TAB;
 }
 function isAnnouncementsHash() { return decodeURIComponent(location.hash.replace('#', '')) === 'announcements'; }
@@ -570,9 +572,16 @@ async function loadPinned() {
     paintLineBindButtons();
 }
 
-// 「綁定 LINE」按鈕在「全部功能」頁與「常用功能」下拉選單裡；家長、未登入不顯示
-function canBindLine() { return isLoggedIn() && currentUser.role !== '家長'; }
+// 「綁定 LINE」按鈕在「全部功能」頁與「常用功能」下拉選單裡；未登入不顯示 (家長也能綁，在 LINE 看到的是孩子的資料)
+function canBindLine() { return isLoggedIn(); }
+// 按鈕旁的一行說明：老師、行政人員在 LINE 能查的跟學生不同
+function lineBindHint() {
+    if (currentUser?.role === '老師') return '綁定後，在 LINE 就能查待簽核通知、我的課表';
+    if (typeof isStaff === 'function' && isStaff()) return '綁定後，在 LINE 就能查待處理的案件';
+    return '綁定後，在 LINE 就能查通知、學分、課表、申請進度';
+}
 function paintLineBindButtons() {
+    document.querySelectorAll('[data-line-bind-hint]').forEach(p => { p.textContent = lineBindHint(); p.classList.toggle('hidden', !canBindLine()); });
     document.querySelectorAll('[data-line-bind]').forEach(b => b.classList.toggle('hidden', !canBindLine()));
     paintGoogleBind();
 }
@@ -611,7 +620,7 @@ async function unlinkGoogle() {
     setTimeout(() => toast(linked ? `已綁定 Google 帳號 ${linked}，下次可以在登入頁按「使用 Google 帳號登入」` : err, linked ? 'success' : 'error'), 800);
 })();
 
-// ---------- 綁定 LINE：取代碼，在 LINE「設定常用功能」輸入即可同步置頂清單 ----------
+// ---------- 綁定 LINE：取代碼，在官方帳號聊天室輸入 (或選單「設定常用功能」) ----------
 
 let lineBindModalOpen = false;
 
@@ -620,13 +629,15 @@ async function openLineBindModal() {
     openModal('綁定 LINE', '<div class="text-sm text-slate-500">取得代碼中…</div>');
     try {
         const res = await api('/api/line/bind/start', { method: 'POST' });
-        const { code, expires_in, already_bound } = res.data;
+        const { code, expires_in, already_bound, chat_ready, oa_url } = res.data;
         const minutes = Math.round(expires_in / 60);
         openModal('綁定 LINE', `
             <div class="space-y-3 text-sm">
                 ${already_bound ? '<p class="text-xs text-amber-600">你的帳號已經綁定過 LINE；再綁一次會改成綁到最新操作的那個 LINE 帳號。</p>' : ''}
-                <p>打開 LINE 官方帳號選單的「設定常用功能」，在裡面輸入這組代碼：</p>
+                <p class="text-ukn-800 font-semibold">${lineBindHint()}</p>
+                <p>${chat_ready ? '把這組代碼傳給 LINE 官方帳號就完成：' : '打開 LINE 官方帳號選單的「設定常用功能」，在裡面輸入這組代碼：'}</p>
                 <div class="text-3xl font-black tracking-widest text-center bg-slate-50 border border-slate-200 rounded py-4">${escapeHtml(code)}</div>
+                ${oa_url ? `<a href="${escapeHtml(oa_url)}" target="_blank" rel="noopener" class="block text-center rounded bg-ukn-800 hover:bg-ukn-900 text-white font-semibold px-4 py-2.5">打開 LINE 官方帳號</a>` : ''}
                 <p class="text-xs text-slate-500">代碼 ${minutes} 分鐘內有效，過期請重新打開這個視窗取得新代碼。</p>
             </div>`);
     } catch (e) {

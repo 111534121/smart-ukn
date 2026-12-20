@@ -38,7 +38,7 @@
     <!-- 黑暗模式、介面語言 (site-prefs.js 要早載入，深色才不會閃白) -->
     <link rel="stylesheet" href="/css/theme-dark.css?v=20261220-a">
     <script src="/js/site-prefs.js?v=20261219-b"></script>
-    <script src="/js/i18n-dict.js?v=20261220-c" defer></script>
+    <script src="/js/i18n-dict.js?v=20261220-d" defer></script>
     <script>
         tailwind.config = {
             theme: {
@@ -766,7 +766,8 @@
                     <!-- Google 綁定 (google_login 套件)：綁好之後登入頁可以直接按「使用 Google 帳號登入」 -->
                     <span id="googleBindBox" class="hidden"></span>
                     <button type="button" data-line-bind onclick="openLineBindModal()"
-                        class="hidden rounded border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-ukn-700 hover:border-ukn-300 hover:bg-ukn-50">🔗 綁定 LINE，在 LINE 使用我的常用功能</button>
+                        class="hidden rounded border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-ukn-700 hover:border-ukn-300 hover:bg-ukn-50">🔗 綁定 LINE</button>
+                    <p data-line-bind-hint class="hidden w-full sm:w-auto text-[11px] text-slate-500"></p>
                 </div>
             </div>
             <div id="allServicesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start"></div>
@@ -2493,9 +2494,10 @@
             if (typeof maybeScrollToAnnouncements === 'function') maybeScrollToAnnouncements();
             await loadCurrentUser();
             // 選單、首頁與新功能 (campus-shell.js)；網址 #xxx 直接開到對應分頁
+            const deepLink = location.hash && location.hash !== '#home';  // 從 LINE、通知信點進來，要停在那一頁
             campusInit();
-            // 帳號第一次登入時顯示網站導覽 (tour.js)
-            maybeStartSiteTour();
+            // 帳號第一次登入時顯示網站導覽 (tour.js)；直接開到某一頁時先不跳，下次回首頁再顯示
+            if (!deepLink) maybeStartSiteTour();
             // 儀表板的「前往請假系統」連結取自統一入口設定，因此先載入連結
             loadStudentLinks().then(loadDashboard);
             loadLeaveReview();
@@ -5233,10 +5235,10 @@
     </script>
     <script src="/js/field-validate.js"></script>
     <script src="/js/hover-menu.js?v=20261220"></script>
-    <script src="/js/campus-shell.js?v=20261220-menu"></script>
+    <script src="/js/campus-shell.js?v=20261220-line"></script>
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=54"></script>
-    <script src="/js/campus-features.js?v=20261220-kit"></script>
+    <script src="/js/campus-features.js?v=20261220-line"></script>
     <script src="/js/learning.js?v=20261220-kit"></script>
     <script src="/js/timetable.js?v=20261220-kit"></script>
     <script src="/js/secure-docs.js?v=20261214-3"></script>

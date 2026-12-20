@@ -16,9 +16,10 @@
    這是用圖片量出來的最佳估計，正式執行前建議先用 GET /v2/bot/richmenu/list 比對
    現在線上的區域設定，避免跟實際已上線的版本有落差。
 
-⚠️ line_assets/richmenu-student.jpg 目前是 1329x896 的草稿圖，不是 LINE 要求的 2500x1686，
-   還不能真的上傳；下面的欄位座標是照其他已經是正確尺寸的選單量出來的共用版面，等換成正式
-   尺寸的圖之後，相對位置理論上會對得上，但建議換圖後仍先用預覽模式核對一次。
+2026-12-20 改版：學生、老師・行政人員專區改成兩排各 4 格，加上「我的通知」「還差幾學分」
+「我的課表」「我的申請」。這幾格是送出文字，由 campus/line_bot.py 用 reply 回覆 (不算每月額度)，
+所以要先把 LINE 的 Webhook URL 指到本站 (見 docs/LINE指令回覆_設定與示範.md)，再加 --yes 換選單，
+不然按了沒有人回。圖片由 tools/build_richmenu.py 產生。
 
 用法：
     python tools/setup_richmenu.py                # 預覽，不連線
@@ -29,11 +30,9 @@
     LINE_LIFF_ID                「設定常用功能」那一格要連去的 LIFF ID (預設用已知的
                                  2012266647-el203x6g)
     LINE_DEMO_HOME_URL           圖文選單裡還沒換成自己網站的項目用的退路網址
-    LINE_STUDENT_SCHEDULE_URL    「課表查詢」要連去的網址 (line-student.html 的完整網址)
     LINE_LIFF_ID_FAVORITES      「我的常用功能」那一格要連去的 LIFF ID
-    LINE_LIFF_ID_NOTICES        「我的公告」那一格要連去的 LIFF ID (學生、老師・行政人員專區共用
-                                 同一個 LIFF 頁面，依身分分流：學生/家長看收到的班級通知，老師看
-                                 自己發出去的通知與已讀人數；教職員沒有對應資料，會看到清楚的說明)
+    LINE_LIFF_ID_NOTICES        老師・行政人員專區「我的公告」那一格要連去的 LIFF ID (老師看自己發出去的
+                                 通知與已讀人數；行政人員沒有對應資料，會看到清楚的說明)
     LINE_LIFF_ID_TODO           老師・行政人員專區「待辦通知」要連去的 LIFF ID (Endpoint URL 填
                                  /liff/todo)；綁定 LINE 後不用登入網站，直接看今天的課跟待處理事項。
                                  還沒建立這個 LIFF app 時退回連到網站首頁 (要另外登入網站才看得到待辦)
@@ -73,6 +72,8 @@ COL_X = [25, 860, 1690]
 COL_W = [795, 795, 795]
 HALF_X = [0, 1250]
 HALF_W = 1250
+QUAD_W = 587  # 兩排各 4 格的版面 (學生、老師・行政人員專區)
+QUAD_X = [25, 646, 1267, 1888]
 BACK_BUTTON = {"x": 0, "y": 0, "width": 620, "height": HEADER_H}
 
 
@@ -85,9 +86,9 @@ def grid_cell(row, col, action):
     return area(COL_X[col], ROW_Y[row], COL_W[col], ROW_H[row], action)
 
 
-def half_cell(row, col, action):
-    """兩欄版面格子 (一列只有 2 個按鈕時用，寬度對半分)"""
-    return area(HALF_X[col], ROW_Y[row], HALF_W, ROW_H[row], action)
+def quad_cell(row, col, action):
+    """四欄版面格子 (一列 4 個按鈕)"""
+    return area(QUAD_X[col], ROW_Y[row], QUAD_W, ROW_H[row], action)
 
 
 def top_half(col, action):
@@ -116,9 +117,7 @@ def message_action(label, text):
 def build_menus():
     demo_home = os.getenv("LINE_DEMO_HOME_URL", "https://smart-ukn-liff-demo.onrender.com/")
     liff_id = os.getenv("LINE_LIFF_ID", "2012266647-el203x6g")
-    # 「課表查詢」「我的常用功能」預設連去我們自己的 LIFF 頁面；還沒設定好對應 LIFF 時退回 demo 首頁
-    schedule_liff_id = os.getenv("LINE_LIFF_ID_SCHEDULE", "")
-    schedule_url = f"https://liff.line.me/{schedule_liff_id}" if schedule_liff_id else os.getenv("LINE_STUDENT_SCHEDULE_URL", demo_home)
+    # 「我的常用功能」預設連去我們自己的 LIFF 頁面；還沒設定好對應 LIFF 時退回 demo 首頁
     favorites_liff_id = os.getenv("LINE_LIFF_ID_FAVORITES", "")
     favorites_url = f"https://liff.line.me/{favorites_liff_id}" if favorites_liff_id else demo_home
     notices_liff_id = os.getenv("LINE_LIFF_ID_NOTICES", "")
@@ -131,6 +130,7 @@ def build_menus():
     # 連到獨立的 /announcements 頁面 (只顯示公告列表，不是嵌在首頁裡那個還有天氣卡、分頁切換的大區塊)，
     # 不需要登入，一打開就是對的內容，不會有「先看到別的、才跳過去」的感覺
     announcements_url = f"{own_site}/announcements" if own_site else demo_home
+    search_url = f"{own_site}/#assistant" if own_site else demo_home
     calendar_url = f"{own_site}/#calendar" if own_site else demo_home
     # 「待辦通知」(老師・行政人員)：有 LIFF 就用 /liff/todo (靠 LINE 綁定直接看，不用登入網站)；
     # 還沒建立 LIFF 時退回網站首頁，首頁一打開就看得到待審案件卡片 (但要先登入網站)
@@ -167,12 +167,14 @@ def build_menus():
         "image": os.path.join(ASSETS_DIR, "richmenu-student.jpg"),
         "areas": [
             area(**BACK_BUTTON, action=switch_action("ukn-main", "回主選單")),
-            grid_cell(0, 0, uri_action("課表查詢", schedule_url)),
-            grid_cell(0, 1, uri_action("活動報名", events_url)),
-            grid_cell(0, 2, uri_action("我的公告", notices_url)),
-            grid_cell(1, 0, uri_action("校園行事曆", calendar_url)),
-            grid_cell(1, 1, uri_action("我的常用功能", favorites_url)),
-            grid_cell(1, 2, uri_action("設定常用功能", menu_url)),
+            quad_cell(0, 0, message_action("我的通知", "我的通知")),
+            quad_cell(0, 1, message_action("還差幾學分", "還差幾學分")),
+            quad_cell(0, 2, message_action("我的課表", "我的課表")),
+            quad_cell(0, 3, message_action("我的申請", "我的申請")),
+            quad_cell(1, 0, uri_action("活動報名", events_url)),
+            quad_cell(1, 1, uri_action("校園行事曆", calendar_url)),
+            quad_cell(1, 2, uri_action("我的常用功能", favorites_url)),
+            quad_cell(1, 3, uri_action("設定常用功能", menu_url)),
         ],
     }
 
@@ -182,11 +184,14 @@ def build_menus():
         "image": os.path.join(ASSETS_DIR, "richmenu-staff.jpg"),
         "areas": [
             area(**BACK_BUTTON, action=switch_action("ukn-main", "回主選單")),
-            grid_cell(0, 0, uri_action("待辦通知", todo_url)),
-            grid_cell(0, 1, uri_action("我的公告", notices_url)),
-            grid_cell(0, 2, uri_action("校園行事曆", calendar_url)),
-            half_cell(1, 0, uri_action("我的常用功能", favorites_url)),
-            half_cell(1, 1, uri_action("設定常用功能", menu_url)),
+            quad_cell(0, 0, message_action("我的通知", "我的通知")),
+            quad_cell(0, 1, message_action("我的課表", "我的課表")),
+            quad_cell(0, 2, uri_action("待辦通知", todo_url)),
+            quad_cell(0, 3, uri_action("我的公告", notices_url)),
+            quad_cell(1, 0, uri_action("校園行事曆", calendar_url)),
+            quad_cell(1, 1, uri_action("智慧搜尋", search_url)),
+            quad_cell(1, 2, uri_action("我的常用功能", favorites_url)),
+            quad_cell(1, 3, uri_action("設定常用功能", menu_url)),
         ],
     }
 
