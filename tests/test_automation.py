@@ -436,6 +436,22 @@ def test_workflows_can_be_started_by_hand_and_do_not_contain_secrets():
         assert "secrets.DISCORD_WEBHOOK_URL" in text
 
 
+def test_dependabot_pr_is_announced_only_once(monkeypatch):
+    """定時檢查：新的 PR 通知一次，之後每次檢查都不再留言、不再發 Discord；別人開的 PR 不通知"""
+    text = open(os.path.join(ROOT, ".github", "workflows", "dependabot-notify.yml"), encoding="utf-8").read()
+    assert "schedule:" in text and "pull_request_target:" not in text  # GitHub 預設停用這種觸發
+    pulls = [{"number": 1, "title": "deps", "html_url": "u1", "user": {"login": "dependabot[bot]"}},
+             {"number": 2, "title": "別人的", "html_url": "u2", "user": {"login": "someone"}}]
+    comments, sent = {1: [], 2: []}, []
+    monkeypatch.setattr(notify, "list_all", lambda path: pulls if path.startswith("/pulls") else comments[int(path.split("/")[2])])
+    monkeypatch.setattr(notify, "gh", lambda m, path, payload=None: comments[int(path.split("/")[2])].append(payload))
+    monkeypatch.setattr(notify, "_each_user", lambda *a: None)
+    monkeypatch.setattr(notify, "discord", lambda *a, **k: sent.append(a))
+    notify.notify_dependabot()
+    notify.notify_dependabot()
+    assert len(comments[1]) == 1 and not comments[2] and len(sent) == 1
+
+
 # ---------- 覆蓋率、Lighthouse、範本 ----------
 def test_coverage_report_groups_by_module(tmp_path):
     info = lambda c, n: {"summary": {"covered_lines": c, "num_statements": n}}

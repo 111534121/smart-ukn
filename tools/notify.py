@@ -323,9 +323,10 @@ def notify_dependabot(number=None):
     print(f"Dependabot 的 PR：{len(pulls)} 個")
     for pr in pulls:
         tag = marker("dependabot")
-        if not any(tag in (c.get("body") or "") for c in list_all(f"/issues/{pr['number']}/comments")):
-            gh("POST", f"/issues/{pr['number']}/comments", {"body": with_mentions("Dependabot 開了套件更新 PR，請確認檢查都通過再合併。") + f"\n\n{tag}"})
-            _each_user("POST", f"/pulls/{pr['number']}/requested_reviewers", "reviewers")
+        if any(tag in (c.get("body") or "") for c in list_all(f"/issues/{pr['number']}/comments")):
+            continue  # 通知過了
+        gh("POST", f"/issues/{pr['number']}/comments", {"body": with_mentions("Dependabot 開了套件更新 PR，請確認檢查都通過再合併。") + f"\n\n{tag}"})
+        _each_user("POST", f"/pulls/{pr['number']}/requested_reviewers", "reviewers")
         discord("Dependabot 套件更新", pr["title"], pr["html_url"], key=f"pr|{pr['number']}")
 
 
