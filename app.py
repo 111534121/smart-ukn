@@ -5107,6 +5107,9 @@ import secure_docs  # noqa: E402 (下面註冊「請假附件」的看檔權限)
 secure_docs.register_context("leave", lambda ref: _leave_attachment_visible(ref),
                              lambda ref: _leave_attachment_visible(ref, original=True))
 LEAVE_MAX_DAYS_AHEAD = 90  # 防呆：擋「請 3 年後的假」這種打錯的日期
+LEAVE_BACKFILL_DAYS = 7  # 病假等臨時假別：開始日期最早可回溯幾天補請 (智慧搜尋回答卡也引用)
+LEAVE_PERSONAL_AHEAD_DAYS = 1  # 事假至少提前幾天申請
+LEAVE_MAX_SPAN_DAYS = 30  # 單次請假最多幾天
 
 @app.route("/api/student/week-schedule", methods=["GET"])
 @role_required("學生", "家長")
@@ -5179,16 +5182,16 @@ def submit_leave_request():
     # 事假須提前規劃，至少要提前一天申請，且不開放事後補請（需跑實體流程）；
     # 其他假別(病假等)屬於臨時狀況，開放補請假，開始日期最早可回溯 7 天
     if leave_type == "事假":
-        earliest_start = date.today() + timedelta(days=1)
+        earliest_start = date.today() + timedelta(days=LEAVE_PERSONAL_AHEAD_DAYS)
         if start < earliest_start:
             return jsonify({"status": "error", "message": "事假須提前至少一天申請，開始日期最早只能選明天；過去的事假請洽生輔組跑實體補假流程"}), 400
     else:
-        earliest_start = date.today() - timedelta(days=7)
+        earliest_start = date.today() - timedelta(days=LEAVE_BACKFILL_DAYS)
         if start < earliest_start:
-            return jsonify({"status": "error", "message": "開始日期最早只能回溯 7 天內補請假，更早的請洽生輔組"}), 400
+            return jsonify({"status": "error", "message": f"開始日期最早只能回溯 {LEAVE_BACKFILL_DAYS} 天內補請假，更早的請洽生輔組"}), 400
     if end < start:
         return jsonify({"status": "error", "message": "結束日期不可早於開始日期"}), 400
-    if (end - start).days > 30:
+    if (end - start).days > LEAVE_MAX_SPAN_DAYS:
         return jsonify({"status": "error", "message": "單次請假不可超過 30 天，長期請假請洽生輔組"}), 400
     if start > date.today() + timedelta(days=LEAVE_MAX_DAYS_AHEAD):
         return jsonify({"status": "error", "message": f"最多只能預先請 {LEAVE_MAX_DAYS_AHEAD} 天內的假"}), 400
@@ -5586,6 +5589,50 @@ def load_dates_for_assistant():
                "office": "", "url": ""} for e in fetch_calendar_events()]
     return [i for i in items if i["title"] and i["end_date"]]
 
+def internal_get(path):
+    """智慧搜尋回答卡：用目前登入者的身分呼叫本站的 GET API，回傳 JSON (失敗回 None)。
+    權限檢查完全沿用那支 API (老師只看得到導師班、家長只看得到綁定的孩子)；只在伺服器內部跑，不會改到登入狀態"""
+    saved = dict(session)
+    try:
+        with app.test_request_context(path, method="GET"):
+            session.update(saved)
+            res = app.make_response(app.dispatch_request())
+            return res.get_json(silent=True)
+    except Exception:
+        app.logger.warning("回答卡讀取 %s 失敗", path, exc_info=True)
+        return None
+
+
+def scholarship_class_count():
+    """老師：導師班有幾位學生至少符合一項獎學金 (只回人數，名單要到「我的導師班」看)"""
+    cls = session.get("advised_class") if session.get("role") == "老師" else None
+    if not cls:
+        return None
+    return sum(1 for sid in _get_class_student_ids(cls) or []
+               if any(r.get("status") == "符合" for r in scholarship_match_for(sid).values()))
+
+
+def advisee_names():
+    """老師：導師班學生姓名 (判斷「某某的成績」是不是自己班的)"""
+    cls = session.get("advised_class") if session.get("role") == "老師" else None
+    if not cls:
+        return []
+    return [(_load_student_info(sid) or {}).get("full_name", "") for sid in _get_class_student_ids(cls) or []]
+
+
+def graduation_totals():
+    """五專資管科畢業學分 (修業科目表 curriculum/CS_111.json)"""
+    cur = load_curriculum("CS", 111)
+    if not cur:
+        return None
+    return {k: cur.get(k) for k in ("title", "source_url", "total_credits", "required_credits", "elective_credits")}
+
+
+def _line_is_bound(username):
+    from campus import line_binding
+    return line_binding.is_bound(username)
+
+
 assistant.init_app(app, SimpleNamespace(
     load_dates=load_dates_for_assistant,
     load_checklists=load_checklists,
@@ -5594,6 +5641,17 @@ assistant.init_app(app, SimpleNamespace(
     log_search=log_search,
     record_unmatched_query=record_unmatched_query,
     contacts=CAMPUS_CONTACT_DIRECTORY,
+    # 回答卡 (12/19 交辦二)
+    card_contacts=CAMPUS_CONTACT_DIRECTORY + [{**SCHOLARSHIP_IM_OFFICE, "office": "資訊管理科", "business": "專題、實習"}],
+    internal_get=internal_get,
+    leave_rules={"backfill_days": LEAVE_BACKFILL_DAYS, "personal_ahead_days": LEAVE_PERSONAL_AHEAD_DAYS,
+                 "max_span_days": LEAVE_MAX_SPAN_DAYS, "max_ahead_days": LEAVE_MAX_DAYS_AHEAD},
+    load_scholarships=load_scholarships,
+    scholarship_class_count=scholarship_class_count,
+    advisee_names=advisee_names,
+    graduation_totals=graduation_totals,
+    line_is_bound=_line_is_bound,
+    line_bind_minutes=__import__('campus.line_binding', fromlist=['BIND_CODE_TTL']).BIND_CODE_TTL // 60,
 ))
 
 # 線上申辦與進度追蹤、申請表單 (applications 套件)

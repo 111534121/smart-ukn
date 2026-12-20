@@ -1,42 +1,41 @@
-// AI 申辦小幫手：口語提問 → 資料庫找出申辦流程與規章 → (有設定 Claude 時) 由 Claude 整理成回答。
+// 智慧搜尋：口語提問 → 回答卡 (search-card.js) → 相關功能與官網公告 → 詳細搜尋結果。
 // 依賴 campus-shell.js (api、tabLoaders) 與 index.html (escapeHtml、jumpToChecklist)。
 
-const ASSISTANT_EXAMPLES = ['註冊組在哪裡', '生病不能去上課怎麼辦', '我想退掉一門跟不上的課', '多益考過可以免修英文嗎', '考到證照可以領獎金嗎', '畢業學分要怎麼審查'];
 const ASSISTANT_HISTORY_KEY = 'ukn-assistant-history';
 const ASSISTANT_HISTORY_MAX = 10;
 let assistantHistory = [];
 let assistantBusy = false;
 
+function assistantWho() {
+    return (typeof currentUser !== 'undefined' && currentUser && currentUser.username) || '';
+}
+
 function loadAssistantHistory() {
-    try { assistantHistory = JSON.parse(sessionStorage.getItem(ASSISTANT_HISTORY_KEY) || '[]'); } catch (e) { assistantHistory = []; }
+    // 回答卡有個人資料：換人登入 (或登出) 就不顯示上一個人的紀錄
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(ASSISTANT_HISTORY_KEY) || 'null');
+        assistantHistory = saved && saved.who === assistantWho() && Array.isArray(saved.items) ? saved.items : [];
+    } catch (e) { assistantHistory = []; }
 }
 
 function saveAssistantHistory() {
-    try { sessionStorage.setItem(ASSISTANT_HISTORY_KEY, JSON.stringify(assistantHistory.slice(0, ASSISTANT_HISTORY_MAX))); } catch (e) { /* 無痕模式 */ }
+    try { sessionStorage.setItem(ASSISTANT_HISTORY_KEY, JSON.stringify({ who: assistantWho(), items: assistantHistory.slice(0, ASSISTANT_HISTORY_MAX) })); } catch (e) { /* 無痕模式 */ }
 }
 
 async function loadAssistant() {
     loadAssistantHistory();
-    let mode = 'local';
-    try { mode = (await api('/api/assistant/status')).mode; } catch (e) { /* 預設本機模式 */ }
     document.getElementById('assistantBody').innerHTML = `
         <form id="assistantForm" class="space-y-2">
             <label for="assistantInput" class="sr-only">你的問題</label>
             <div class="flex flex-col sm:flex-row gap-2">
-                <textarea id="assistantInput" rows="2" maxlength="200" placeholder="例如：我發燒兩天沒去上課，要怎麼請假？"
-                    class="flex-1 border border-slate-300 rounded px-3 py-2 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-ukn-500"></textarea>
+                <div class="relative flex-1 min-w-0"><textarea id="assistantInput" rows="2" maxlength="200" placeholder="例如：我發燒兩天沒去上課，要怎麼請假？"
+                    class="w-full border border-slate-300 rounded px-3 py-2 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-ukn-500"></textarea></div>
                 <button id="assistantSubmit" class="sm:self-stretch bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-5 py-2 text-sm whitespace-nowrap">詢問</button>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5 text-xs">
-                <span class="text-slate-500">試試看：</span>
-                ${ASSISTANT_EXAMPLES.map(q => `<button type="button" class="assistant-example border border-slate-300 rounded-full px-2.5 py-1 hover:border-ukn-500 hover:text-ukn-800">${escapeHtml(q)}</button>`).join('')}
-            </div>
-            <p class="text-[11px] text-slate-400">${mode === 'claude'
-                ? '回答由 Claude 根據學校資料庫整理，步驟與文件以下方列出的資料庫內容為準。'
-                : '目前以資料庫關鍵字比對回答 (未啟用 Claude)。'} 正式規定請以各處室公告為準。
-                搜尋內容由系統管理員與行政人員在後台「同義詞設定」「搜尋未命中問題」「校規條文」「申辦流程」補充。</p>
+            ${searchDisclaimerHtml()}
+            <div id="assistantPopular" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
         </form>
-        <div id="assistantAnswers" class="space-y-4" aria-live="polite"></div>
+        <div id="assistantAnswers" class="space-y-4 mt-4" aria-live="polite"></div>
         <details id="assistantBrowse" class="rounded border border-slate-200">
             <summary class="cursor-pointer list-none px-4 py-3 flex items-center justify-between gap-2">
                 <span class="font-semibold text-sm text-slate-800">📚 瀏覽全部規章與申辦流程</span>
@@ -49,7 +48,8 @@ async function loadAssistant() {
     input.addEventListener('keydown', e => {
         if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); askAssistant(input.value); }
     });
-    document.querySelectorAll('.assistant-example').forEach(b => b.addEventListener('click', () => { input.value = b.textContent; askAssistant(b.textContent); }));
+    attachSearchSuggest(input, askAssistant);
+    renderPopularSearches(document.getElementById('assistantPopular'), askAssistant);
     document.getElementById('assistantBrowse').addEventListener('toggle', loadAssistantBrowseOnce);
     renderAssistantAnswers();
 }
@@ -150,6 +150,7 @@ async function askAssistant(question) {
     question = String(question || '').trim();
     if (!question || assistantBusy) return;
     assistantBusy = true;
+    addRecentSearch(question);
     const btn = document.getElementById('assistantSubmit');
     btn.disabled = true;
     btn.textContent = '查詢中…';
@@ -217,19 +218,19 @@ function renderAssistantFlow(f, open) {
 // ---------- 整理頁：搜尋後先列出分好類的相關項目 (每項是連結，字放大)，詳細搜尋結果收在下面 ----------
 const DIGEST_KIND_TONE = { '本站': 'border-ukn-300 text-ukn-800 bg-ukn-50', '官網': 'border-slate-300 text-slate-600 bg-white', '處室': 'border-amber-300 text-amber-900 bg-amber-50' };
 
-function assistantDigestHtml(d) {
+function assistantDigestHtml(d, underCard = false) {
     const safeUrl = u => /^(https?:\/\/|\/)/.test(String(u || '')) ? u : '';
     return `
         <section class="space-y-4" aria-label="整理好的相關項目">
             <div>
-                <h2 class="text-lg sm:text-xl font-bold text-slate-900 break-words">${escapeHtml(d.title)}</h2>
+                ${underCard ? '' : `<h3 class="text-sm sm:text-base font-bold text-slate-800 break-words">${escapeHtml(d.title)}</h3>`}
                 ${d.note ? `<p class="mt-1 text-sm sm:text-base text-slate-700 leading-relaxed break-words">${escapeHtml(d.note)}</p>` : ''}
             </div>
             ${d.groups.map(g => `
                 <details class="digest-group group rounded border border-slate-200 bg-slate-50/60">
                     <summary class="cursor-pointer list-none flex items-center justify-between gap-3 px-3.5 py-3 hover:bg-ukn-50 rounded">
-                        <h3 class="text-base sm:text-lg font-bold text-ukn-900 break-words">${escapeHtml(g.name)}
-                            <span class="text-xs font-normal text-slate-500">${g.items.length} 項</span></h3>
+                        <h4 class="text-sm sm:text-base font-bold text-ukn-900 break-words">${escapeHtml(g.name)}
+                            <span class="text-xs font-normal text-slate-500">${g.items.length} 項</span></h4>
                         <span class="shrink-0 w-7 h-7 rounded-full border border-slate-300 bg-white flex items-center justify-center text-slate-600 transition-transform group-open:rotate-180" aria-hidden="true">▾</span>
                     </summary>
                     <div class="space-y-2 px-3.5 pb-3.5">
@@ -260,17 +261,17 @@ function renderAssistantAnswers() {
     const box = document.getElementById('assistantAnswers');
     if (!box) return;
     if (!assistantHistory.length) {
-        box.innerHTML = '<div class="p-6 text-center text-sm text-slate-500 bg-slate-50 rounded border border-slate-200">輸入你的狀況，或點上方的範例問題試試看。</div>';
+        box.innerHTML = '<div class="p-6 text-center text-sm text-slate-500 bg-slate-50 rounded border border-slate-200">輸入你的狀況，或點上方的常見搜尋。</div>';
         return;
     }
+    cardPlaces.length = 0;
     box.innerHTML = assistantHistory.map((a, i) => {
         assistantHlTerms = a.error ? [] : assistantHighlightTerms(a);
         if (a.error) {
             return `<article class="rounded border border-rose-200 bg-rose-50 p-4 text-sm"><div class="font-semibold text-slate-900 mb-1">🙋 ${escapeHtml(a.question)}</div><p class="text-rose-700">${escapeHtml(a.error)}</p></article>`;
         }
         const detail = `
-                <div class="flex gap-2">
-                    <span class="text-xl leading-none">🤖</span>
+                <div>
                     <div class="space-y-1 min-w-0">
                         <p class="text-sm text-slate-800 leading-relaxed whitespace-pre-line">${hl(a.answer)}</p>
                         <p class="text-[11px] text-slate-400">${a.mode === 'claude' ? '由 Claude 依資料庫內容整理' : '資料庫比對結果'}${a.understood_as.length ? `・理解為：${a.understood_as.map(escapeHtml).join('、')}` : ''}</p>
@@ -314,7 +315,9 @@ function renderAssistantAnswers() {
         return `
             <article class="rounded border ${i === 0 ? 'border-ukn-300' : 'border-slate-200'} p-3.5 sm:p-4 space-y-3 min-w-0">
                 <div class="font-semibold text-slate-900 break-words">🙋 ${escapeHtml(a.question)}</div>
-                ${a.digest ? `${assistantDigestHtml(a.digest)}
+                ${answerCardHtml(a.card)}
+                ${a.card ? '<h2 class="pt-2 text-base font-bold text-slate-900" data-digest-heading>相關功能與官網公告</h2>' : ''}
+                ${a.digest || a.card ? `${a.digest ? assistantDigestHtml(a.digest, !!a.card) : ''}
                     <details class="rounded border border-slate-200 bg-slate-50">
                         <summary class="cursor-pointer select-none px-3 py-2.5 text-sm font-semibold text-slate-700">看詳細搜尋結果（規章原文、申辦步驟、期限）</summary>
                         <div class="px-3 pb-3 space-y-3">${detail}</div>
@@ -364,7 +367,9 @@ async function homeAsk(question) {
 function renderHomeSearchExamples() {
     const box = document.getElementById('homeSearchExamples');
     if (!box) return;
-    box.innerHTML = '<span class="text-slate-600">常見：</span>' + ASSISTANT_EXAMPLES.slice(0, 4).map(q =>
-        `<button type="button" onclick="homeAsk(this.textContent)" class="border border-slate-300 rounded-full px-2.5 py-1 text-slate-700 hover:border-ukn-500 hover:text-ukn-800">${escapeHtml(q)}</button>`).join('');
+    renderPopularSearches(box, homeAsk);
+    const input = document.getElementById('homeSearchInput');
+    attachSearchSuggest(input, homeAsk);
+    document.getElementById('homeSearchDisclaimer')?.replaceChildren(SEARCH_DISCLAIMER);
 }
 document.addEventListener('DOMContentLoaded', renderHomeSearchExamples);

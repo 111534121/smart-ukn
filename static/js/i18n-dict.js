@@ -329,4 +329,12 @@ window.UKN_I18N = {
     '僅限半形數字': ['Numbers only', '半角数字のみ', '숫자만 입력', 'Chỉ nhập số', 'Hanya angka'],
     '例如：0912345678': ['e.g. 0912345678', '例：0912345678', '예: 0912345678', 'VD: 0912345678', 'mis. 0912345678'],
     '校園公告': ['Campus announcements', 'キャンパスのお知らせ', '캠퍼스 공지', 'Thông báo của trường', 'Pengumuman kampus'],
+    '猜你想知道': ['You may also want to know', 'あわせて知りたいこと', '궁금할 만한 내용', 'Có thể bạn muốn biết', 'Mungkin Anda ingin tahu'],
+    '承辦單位': ['Office in charge', '担当部署', '담당 부서', 'Đơn vị phụ trách', 'Unit penanggung jawab'],
+    '相關功能與官網公告': ['Related services and announcements', '関連機能と公式サイトのお知らせ', '관련 기능 및 공식 공지', 'Chức năng và thông báo liên quan', 'Layanan dan pengumuman terkait'],
+    '這個回答有幫助嗎？': ['Was this helpful?', 'この回答は役に立ちましたか？', '도움이 되었나요?', 'Câu trả lời này có hữu ích không?', 'Apakah jawaban ini membantu?'],
+    '謝謝回饋': ['Thanks for the feedback', 'ご意見ありがとうございます', '의견 감사합니다', 'Cảm ơn góp ý', 'Terima kasih atas masukannya'],
+    '最近搜尋': ['Recent searches', '最近の検索', '최근 검색', 'Tìm kiếm gần đây', 'Pencarian terbaru'],
+    '常見：': ['Popular:', 'よくある検索：', '자주 찾는 검색:', 'Phổ biến:', 'Populer:'],
+    '搜尋結果整理自學校公告與規章，實際規定以各處室最新公告為準。': ['Results are compiled from school announcements and rules. The latest notice from each office prevails.', '検索結果は学校のお知らせと規則をまとめたものです。実際の規定は各部署の最新のお知らせが優先されます。', '검색 결과는 학교 공지와 규정을 정리한 것이며, 실제 규정은 각 부서의 최신 공지를 따릅니다.', 'Kết quả tổng hợp từ thông báo và quy định của trường; áp dụng theo thông báo mới nhất của từng phòng ban.', 'Hasil dirangkum dari pengumuman dan peraturan kampus; yang berlaku adalah pengumuman terbaru tiap unit.'],
 };

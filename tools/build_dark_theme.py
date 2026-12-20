@@ -113,7 +113,8 @@ def build():
         rule([".ukn-header"], "background-color: #121c2b !important; border-color: #334155 !important;"),
         rule(['img[src*="ukn-logo"]'], "background: #fff; border-radius: 6px; padding: 2px 6px;"),
         rule(["dialog"], "background-color: #1b2536; color: #dde4ee;"),
-        rule([".divide-slate-100 > * + *", ".divide-slate-200 > * + *", ".divide-slate-200\\/70 > * + *"], "border-color: #334155;"),
+        # 選擇器和 Tailwind 產生的一樣強，不然深色模式分隔線會變成亮白色
+        rule([f".{c} > :not([hidden]) ~ :not([hidden])" for c in ("divide-slate-100", "divide-slate-200", "divide-slate-200\\/70")], "border-color: #334155;"),
         rule([".shadow", ".shadow-sm", ".shadow-md", ".shadow-lg", ".shadow-xl"], "--tw-shadow-color: rgba(0,0,0,.5);"),
         "/* 首頁入口 (home-portal.css)、帶著走區塊 (campus-access.css) 寫死的淺色 */",
         rule([".portal-audiences", ".portal-recommended button", ".portal-results", ".campus-access",

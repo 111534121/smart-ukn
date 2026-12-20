@@ -18,11 +18,17 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* 搜尋聲明：中文一律一行放得下 (字依欄寬縮小)，其他語言較長可以換行 */
+        #homeSearch, #assistantForm { container-type: inline-size; }
+        .search-disclaimer { font-size: min(12px, 3.2cqw); white-space: nowrap; }
+        html:not([lang^="zh"]) .search-disclaimer { white-space: normal; font-size: 11px; }
+    </style>
     <script src="/vendor/tailwindcss-3.4.17.js"></script>
     <!-- 黑暗模式、介面語言 (site-prefs.js 要早載入，深色才不會閃白) -->
-    <link rel="stylesheet" href="/css/theme-dark.css?v=20261218-b">
+    <link rel="stylesheet" href="/css/theme-dark.css?v=20261220-a">
     <script src="/js/site-prefs.js?v=20261219-b"></script>
-    <script src="/js/i18n-dict.js?v=20261219-a" defer></script>
+    <script src="/js/i18n-dict.js?v=20261220-a" defer></script>
     <script>
         tailwind.config = {
             theme: {
@@ -768,6 +774,7 @@
                     </div>
                     <button class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-4 sm:px-6 text-sm whitespace-nowrap">搜尋</button>
                 </form>
+                <p id="homeSearchDisclaimer" class="search-disclaimer text-slate-500" data-search-disclaimer>搜尋結果整理自學校公告與規章，實際規定以各處室最新公告為準。</p>
                 <div id="homeSearchExamples" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
             </section>
 
@@ -5219,7 +5226,8 @@
     <script src="/js/retake.js?v=20261109"></script>
     <script src="/js/forms-finder.js?v=20261217-hid"></script>
     <script src="/js/meetings.js?v=20261029b"></script>
-    <script src="/js/assistant.js?v=20261217-only"></script>
+    <script src="/js/search-card.js?v=20261220-card"></script>
+    <script src="/js/assistant.js?v=20261220-card"></script>
     <script src="/js/tour.js?v=20261214-modules"></script>
     <script src="/js/issue-report.js?v=20261214-url"></script>
     <script src="/js/week-schedule.js?v=20261217-plan"></script>

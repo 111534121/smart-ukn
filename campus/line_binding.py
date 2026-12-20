@@ -108,6 +108,14 @@ def username_for_line_user(line_user_id):
         return _bindings().get(line_user_id)
 
 
+def is_bound(username):
+    """這個帳號有沒有綁定 LINE (智慧搜尋回答「我的 LINE 綁定了嗎」用)"""
+    if not username:
+        return False
+    with store.lock:
+        return any(name == username for name in _bindings().values())
+
+
 def _id_token_from_request():
     return request.headers.get("X-Line-Id-Token") or (request.get_json(silent=True) or {}).get("id_token") or ""
 

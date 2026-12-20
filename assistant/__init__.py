@@ -18,10 +18,15 @@ import time
 from collections import deque
 from types import SimpleNamespace
 
-from flask import Blueprint, jsonify, request
+import re
+
+from flask import Blueprint, jsonify, request, session
 
 from datetime import date
 
+from . import search_stats as stats
+from .answer_card import (CARD_TOPICS, DISCLAIMER, TOPIC_BY_KEY, TYPE_LABEL, Ctx, build_card, followups_for,
+                          role_group)
 from .logic import MAX_QUESTION_LEN, date_sentence, date_status, local_answer, match_dates, retrieve
 from .site_features import suggest_offices
 
@@ -232,14 +237,29 @@ def ask():
         answer = (f"找不到和「{question}」相關的資料，可以換個說法試試看，例如加上「申請」「辦法」「在哪」，"
                   "或改用更短的關鍵字。你的問題已經記錄下來，管理員會補上答案。")
 
+    card = None
+    try:
+        card = answer_card_for(question, today)
+        stats.record_search(card, role_group(session.get("role")))
+    except Exception:  # 回答卡出錯不影響原本的搜尋結果
+        log.exception("智慧搜尋：回答卡產生失敗")
+
+    flow_list = [_flow_payload(sc, f) for sc, f in found["flows"]]
+    if role_group(session.get("role")) == "visitor":  # 資管科內部表單限在校生，沒登入不給下載連結
+        for f in flow_list:
+            if "資訊管理" in str(f.get("category_name") or ""):
+                f["form_download_url"] = None
+
     return jsonify({
         "status": "success",
         "question": question,
+        "card": card,
+        "disclaimer": DISCLAIMER,
         "matched": matched,
         "mode": mode,
         "answer": answer,
         "understood_as": found["terms"],
-        "flows": [_flow_payload(s, f) for s, f in found["flows"]],
+        "flows": flow_list,
         "rules": [_rule_payload(s, r) for s, r in found["rules"]],
         "contacts": [] if matched else contacts,
         "office_suggested": (not matched) and office_hit,
@@ -253,3 +273,144 @@ def ask():
 @bp.route("/api/assistant/status", methods=["GET"])
 def status():
     return jsonify({"status": "success", "mode": "claude" if claude_enabled() else "local"}), 200
+
+
+# ---------- 回答卡、猜你想知道、自動完成、常見搜尋、👍👎 (12/19 交辦二) ----------
+
+def _request_deps():
+    """這一次搜尋專用：申辦流程、規章、獎學金只從資料庫讀一次 (追問也共用)"""
+    memo = {}
+
+    def once(name):
+        def load():
+            if name not in memo:
+                memo[name] = getattr(deps, name)() or []
+            return memo[name]
+        return load
+    d = SimpleNamespace(**deps.__dict__)
+    for name in ("load_checklists", "load_rules", "load_synonyms", "load_scholarships"):
+        if hasattr(deps, name):
+            setattr(d, name, once(name))
+    d.dates = _load_dates()
+    return d
+
+
+def answer_card_for(question, today=None):
+    """回答卡；「猜你想知道」的每個追問也先算好答案，畫面點了直接展開"""
+    today = today or date.today()
+    d, shared = _request_deps(), {}
+
+    def one(q, depth):
+        found = retrieve(q, d.load_checklists(), d.load_rules(), d.load_synonyms())
+        dates = [] if found.get("fallback") else match_dates(q, found["terms"], d.dates, today)
+        ctx = Ctx(session.get("role"), d, found, today, session.get("username", ""), session.get("full_name", ""))
+        ctx._cache = shared  # 同一個人、同一次搜尋：個人資料只讀一次
+        return build_card(q, ctx, find_places(q), [_date_payload(x, [], today) for x in dates], depth)
+
+    card = one(question, 0)
+    followups = []
+    for f in card["followups"]:
+        if f["q"] == question:
+            continue  # 跟目前這題一樣的不用再列
+        try:
+            sub = one(f["q"], 1)
+        except Exception:  # 單一追問出錯不影響回答卡
+            log.exception("智慧搜尋：追問回答失敗 %s", f["q"])
+            continue
+        if sub["first"] != card["first"]:
+            followups.append({**f, "card": sub})
+    card["followups"] = followups
+    return card
+
+
+SUGGEST_MAX = 6
+
+
+@bp.route("/api/assistant/suggest", methods=["GET"])
+def suggest():
+    """自動完成：最多 6 個 (主題、追問題目、申辦流程名稱)；只比對字，不記錄"""
+    q = str(request.args.get("q", "")).strip()
+    if not q:
+        return jsonify({"status": "success", "data": []}), 200
+    if len(q) > MAX_QUESTION_LEN:
+        return jsonify({"status": "error", "message": f"最多 {MAX_QUESTION_LEN} 字"}), 400
+    group = role_group(session.get("role"))
+    out = []
+
+    def add(text):
+        text = str(text or "").strip()
+        if text and text not in out and len(out) < SUGGEST_MAX:
+            out.append(text)
+    low = q.lower()
+    for p in stats.popular(stats.popular_group(group)):  # 常見搜尋有這個字的先列
+        if low in p["label"].lower():
+            add(p["label"])
+    for t in CARD_TOPICS:
+        if t.get("needs_place"):
+            continue
+        if any(low in w or w in low for w in t["triggers"]) or low in t["title"].lower():
+            add(t["title"])
+            for _, fq in followups_for(t, group):
+                if fq and (low in fq.lower() or any(w in fq for w in t["triggers"] if w in low)):
+                    add(fq)
+    for f in deps.load_checklists() or []:
+        name = str(f.get("business_name") or "")
+        if low in name.lower():
+            add(re.sub(r"^\d+[.-]\s*", "", name))
+        if len(out) >= SUGGEST_MAX:
+            break
+    return jsonify({"status": "success", "data": out[:SUGGEST_MAX]}), 200
+
+
+@bp.route("/api/assistant/popular", methods=["GET"])
+def popular():
+    """常見搜尋按鈕：依身分 (學生／老師／訪客)；不顯示次數"""
+    group = stats.popular_group(role_group(session.get("role")))
+    return jsonify({"status": "success", "group": group, "data": stats.popular(group)}), 200
+
+
+@bp.route("/api/assistant/card-feedback", methods=["POST"])
+def card_feedback():
+    """回答卡 👍/👎：只存主題、類型、讚或倒讚、日期 (不存是誰、問了什麼)"""
+    body = request.get_json(silent=True) or {}
+    topic, qtype, vote = str(body.get("topic") or ""), str(body.get("type") or ""), body.get("vote")
+    if topic not in TOPIC_BY_KEY and topic != "":
+        return jsonify({"status": "error", "message": "主題不正確"}), 400
+    if qtype not in TYPE_LABEL:
+        return jsonify({"status": "error", "message": "類型不正確"}), 400
+    if vote not in ("up", "down"):
+        return jsonify({"status": "error", "message": "請選 👍 或 👎"}), 400
+    if _too_many("fb:" + (request.remote_addr or "unknown")):
+        return jsonify({"status": "error", "message": "按得太頻繁了，請稍後再試"}), 429
+    stats.record_feedback(topic, qtype, vote)
+    return jsonify({"status": "success", "message": "謝謝回饋"}), 200
+
+
+def _admin_only():
+    if session.get("role") not in stats.ADMIN_ROLES:
+        return jsonify({"status": "error", "message": "只有管理員可以設定"}), 403 if session.get("username") else 401
+    return None
+
+
+@bp.route("/api/admin/search-card/feedback", methods=["GET"])
+def admin_card_feedback():
+    """後台：最近 30 天 👎 比較多的主題＋類型"""
+    err = _admin_only()
+    if err:
+        return err
+    return jsonify({"status": "success", "data": stats.feedback_summary()}), 200
+
+
+@bp.route("/api/admin/search-card/popular", methods=["GET", "PUT"])
+def admin_popular():
+    """後台：各身分常見搜尋的計算結果、釘選與隱藏 (PUT {group, pinned:[key], hidden:[key]})"""
+    err = _admin_only()
+    if err:
+        return err
+    if request.method == "PUT":
+        body = request.get_json(silent=True) or {}
+        try:
+            stats.set_overrides(body.get("group"), body.get("pinned"), body.get("hidden"))
+        except ValueError as e:
+            return jsonify({"status": "error", "message": str(e)}), 400
+    return jsonify({"status": "success", "data": stats.admin_view()}), 200

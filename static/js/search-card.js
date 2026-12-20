@@ -1,0 +1,203 @@
+// 智慧搜尋「回答卡」與搜尋框 (12/19 交辦二)：回答卡、猜你想知道、👍👎、自動完成、最近搜尋、常見搜尋
+// 回答內容由後端 assistant/answer_card.py 依資料庫組好，這裡只負責畫面。依賴 index.html 的 escapeHtml、campus-shell.js 的 api。
+
+const SEARCH_DISCLAIMER = '搜尋結果整理自學校公告與規章，實際規定以各處室最新公告為準。';
+const RECENT_SEARCH_KEY = 'ukn-recent-searches';
+const RECENT_SEARCH_MAX = 5;
+const SUGGEST_MAX = 6;
+const cardPlaces = [];  // 回答卡裡「在地圖上看」的地點，按鈕只帶編號
+
+// ---------- 最近搜尋：只存在這台瀏覽器，不傳到伺服器 ----------
+function recentSearches() {
+    try {
+        const list = JSON.parse(localStorage.getItem(RECENT_SEARCH_KEY) || '[]');
+        return Array.isArray(list) ? list.filter(x => typeof x === 'string' && x.trim()).slice(0, RECENT_SEARCH_MAX) : [];
+    } catch (e) { return []; }
+}
+
+function addRecentSearch(q) {
+    const text = String(q || '').trim().slice(0, 200);
+    if (!text) return;
+    try { localStorage.setItem(RECENT_SEARCH_KEY, JSON.stringify([text, ...recentSearches().filter(x => x !== text)].slice(0, RECENT_SEARCH_MAX))); } catch (e) { /* 無痕模式 */ }
+}
+
+function clearRecentSearches() {
+    try { localStorage.removeItem(RECENT_SEARCH_KEY); } catch (e) { /* 無痕模式 */ }
+}
+
+// ---------- 回答卡 ----------
+const CARD_BTN = 'inline-flex items-center rounded bg-ukn-800 hover:bg-ukn-900 text-white font-semibold px-3.5 py-2 text-sm break-words text-left';
+
+function cardActionHtml(a) {
+    const label = escapeHtml(a.label || '');
+    if (a.kind === 'place' && a.place) {
+        const i = cardPlaces.push(a.place) - 1;
+        return `<button type="button" onclick="assistantShowPlace(cardPlaces[${i}])" class="${CARD_BTN}">${label}</button>`;
+    }
+    if (a.kind === 'action') {
+        const fn = { leave: 'cardOpenLeave()', linebind: 'openLineBindModal()' }[a.js];
+        return fn ? `<button type="button" onclick="${fn}" class="${CARD_BTN}">${label}</button>` : '';
+    }
+    const url = String(a.url || '');
+    if (!/^(https?:\/\/|\/)/.test(url)) return '';
+    const external = /^https?:/.test(url);
+    return `<a href="${escapeHtml(url)}" ${external ? 'target="_blank" rel="noopener noreferrer"' : ''} class="${CARD_BTN}">${label}${external ? ' ↗' : ''}</a>`;
+}
+
+function cardOpenLeave() {
+    switchTab('tab-home');
+    openLeaveModal();
+}
+
+// 回答卡和追問共用：第一句、步驟、細節、出處、按鈕
+function cardBodyHtml(c, big) {
+    const list = (items, tag, cls) => (items || []).length
+        ? `<${tag} class="${cls} pl-5 space-y-1 text-sm text-slate-700 break-words">${items.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</${tag}>` : '';
+    const src = c.source && c.source.title ? `<p class="text-xs text-slate-500 break-words">出處：${/^https?:/.test(c.source.url || '')
+        ? `<a href="${escapeHtml(c.source.url)}" target="_blank" rel="noopener noreferrer" class="text-ukn-700 underline">${escapeHtml(c.source.title)} ↗</a>` : escapeHtml(c.source.title)}</p>` : '';
+    const actions = (c.actions || []).map(cardActionHtml).join('');
+    return `
+        <p class="${big ? 'text-lg sm:text-xl font-bold' : 'text-sm font-semibold'} text-slate-900 leading-relaxed break-words" data-card-first>${escapeHtml(c.first)}</p>
+        ${list(c.steps, 'ol', 'list-decimal')}
+        ${list(c.lines, 'ul', 'list-disc')}
+        ${src}
+        ${actions ? `<div class="flex flex-wrap gap-2">${actions}</div>` : ''}`;
+}
+
+function answerCardHtml(c) {
+    if (!c || !c.first) return '';
+    const contact = c.contact && c.contact.office ? `<p class="border-t border-slate-200 pt-3 text-sm text-slate-600 break-words" data-card-contact>
+            <span class="font-semibold text-slate-800">承辦單位</span> ${[c.contact.office, c.contact.location, c.contact.phone].filter(Boolean).map(escapeHtml).join('　')}</p>` : '';
+    return `
+        <section class="sm:rounded-lg sm:border border-ukn-300 sm:bg-white sm:p-5 space-y-3 min-w-0" data-answer-card="${escapeHtml(c.topic || '')}|${escapeHtml(c.type || '')}" aria-label="回答">
+            ${cardBodyHtml(c, true)}
+            ${(c.suggest || []).length ? `<div class="flex flex-wrap gap-2">${c.suggest.map(s => `<button type="button" data-q="${escapeHtml(s.q)}" onclick="askAssistant(this.dataset.q)"
+                class="rounded-full border border-ukn-300 text-ukn-800 px-3 py-1.5 text-sm hover:bg-ukn-50 break-words text-left">${escapeHtml(s.label)}</button>`).join('')}</div>` : ''}
+            ${(c.followups || []).length ? `<div class="space-y-1.5">
+                <h3 class="text-sm font-bold text-slate-700">猜你想知道</h3>
+                ${c.followups.map(f => `<details class="rounded border border-slate-200 group" data-followup>
+                    <summary class="cursor-pointer list-none px-3 py-2.5 flex items-center justify-between gap-2 text-sm text-slate-800">
+                        <span class="min-w-0 break-words">${escapeHtml(f.label)}</span><span class="shrink-0 text-slate-500 transition group-open:rotate-180" aria-hidden="true">▾</span></summary>
+                    <div class="px-3 pb-3 space-y-2">${cardBodyHtml(f.card, false)}</div></details>`).join('')}</div>` : ''}
+            ${contact}
+        </section>
+        <div class="flex flex-wrap items-center gap-2 text-sm text-slate-600" data-card-feedback>
+            <span>這個回答有幫助嗎？</span>
+            ${[['up', '👍', '有幫助'], ['down', '👎', '沒幫助']].map(([v, icon, name]) => `<button type="button" aria-label="${name}"
+                data-topic="${escapeHtml(c.topic || '')}" data-type="${escapeHtml(c.type || '')}" onclick="sendCardFeedback(this, '${v}')"
+                class="rounded border border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-50">${icon}</button>`).join('')}
+        </div>`;
+}
+
+async function sendCardFeedback(btn, vote) {
+    const box = btn.closest('[data-card-feedback]');
+    box.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    try {
+        await api('/api/assistant/card-feedback', { json: { topic: btn.dataset.topic, type: btn.dataset.type, vote } });
+        box.innerHTML = '<span role="status">謝謝回饋</span>';
+    } catch (e) {
+        box.querySelectorAll('button').forEach(b => { b.disabled = false; });
+        if (typeof toast === 'function') toast(e.message, 'error');
+    }
+}
+
+function searchDisclaimerHtml() {
+    return `<p class="search-disclaimer text-slate-500" data-search-disclaimer>${SEARCH_DISCLAIMER}</p>`;
+}
+
+// ---------- 自動完成：打字出建議；沒打字時列最近搜尋。↑↓ 選、Enter 搜尋、Esc 關掉 ----------
+function attachSearchSuggest(input, onPick) {
+    if (!input || input.dataset.suggestReady) return;
+    input.dataset.suggestReady = '1';
+    const box = document.createElement('div');
+    box.id = `${input.id}Suggest`;
+    box.className = 'hidden absolute left-0 right-0 top-full z-30 mt-1 rounded border border-slate-300 bg-white shadow-lg overflow-hidden text-sm text-left';
+    input.parentElement.appendChild(box);
+    Object.entries({ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': box.id, autocomplete: 'off' })
+        .forEach(([k, v]) => input.setAttribute(k, v));
+    let items = [], active = -1, timer = null, seq = 0;
+
+    const close = () => {
+        items = []; active = -1; seq++;
+        clearTimeout(timer);
+        box.classList.add('hidden');
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+    };
+    const paint = () => {
+        box.querySelectorAll('[role=option]').forEach((el, i) => {
+            el.setAttribute('aria-selected', String(i === active));
+            el.classList.toggle('bg-ukn-50', i === active);
+        });
+        if (active >= 0) input.setAttribute('aria-activedescendant', `${box.id}-${active}`);
+        else input.removeAttribute('aria-activedescendant');
+    };
+    const pick = text => { close(); onPick(text); };
+    const show = (list, recent) => {
+        items = list.slice(0, SUGGEST_MAX); active = -1;
+        if (!items.length) { close(); return; }
+        box.innerHTML = `
+            ${recent ? `<div class="flex items-center justify-between gap-2 px-3 py-1.5 text-xs text-slate-500 border-b border-slate-200"><span>最近搜尋</span>
+                <button type="button" data-clear-recent class="text-ukn-700 underline py-1">清除</button></div>` : ''}
+            <div role="listbox" aria-label="${recent ? '最近搜尋' : '搜尋建議'}">${items.map((t, i) =>
+                `<div role="option" id="${box.id}-${i}" data-i="${i}" aria-selected="false" class="px-3 py-2.5 cursor-pointer hover:bg-ukn-50 text-slate-800 truncate">${escapeHtml(t)}</div>`).join('')}</div>`;
+        box.classList.remove('hidden');
+        input.setAttribute('aria-expanded', 'true');
+    };
+    const refresh = () => {
+        clearTimeout(timer);
+        const q = input.value.trim(), mine = ++seq;
+        if (!q) { show(recentSearches(), true); return; }
+        timer = setTimeout(async () => {
+            try {
+                const res = await api(`/api/assistant/suggest?q=${encodeURIComponent(q)}`);
+                if (mine === seq && document.activeElement === input) show((res.data || []).filter(x => x !== q), false);
+            } catch (e) { if (mine === seq) close(); }
+        }, 180);
+    };
+    input.addEventListener('focus', refresh);
+    input.addEventListener('click', () => { if (box.classList.contains('hidden')) refresh(); });
+    input.addEventListener('input', refresh);
+    input.addEventListener('blur', () => setTimeout(close, 120));
+    // capture：選了建議再按 Enter 時，先用建議的字，不要送出原本打到一半的字
+    input.addEventListener('keydown', e => {
+        if (e.isComposing || e.keyCode === 229) return;  // 注音選字中
+        if (e.key === 'Enter') {
+            if (active >= 0) { e.preventDefault(); e.stopImmediatePropagation(); pick(items[active]); } else close();
+            return;
+        }
+        if (box.classList.contains('hidden')) return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            const n = items.length;
+            active = e.key === 'ArrowDown' ? (active + 1) % n : (active <= 0 ? n : active) - 1;
+            paint();
+        } else if (e.key === 'Escape') {
+            e.preventDefault(); e.stopPropagation(); close();
+        }
+    }, true);
+    box.addEventListener('mousedown', e => {  // mousedown 比 blur 早，點得到
+        e.preventDefault();
+        if (e.target.closest('[data-clear-recent]')) { clearRecentSearches(); close(); return; }
+        const el = e.target.closest('[data-i]');
+        if (el) pick(items[Number(el.dataset.i)]);
+    });
+}
+
+// ---------- 常見搜尋按鈕：後端依最近 30 天次數與身分排好 ----------
+let popularSearches = null;
+async function loadPopularSearches() {
+    if (!popularSearches) {
+        try { popularSearches = (await api('/api/assistant/popular')).data || []; } catch (e) { return []; }
+    }
+    return popularSearches;
+}
+
+async function renderPopularSearches(box, onPick) {
+    if (!box) return;
+    const list = await loadPopularSearches();
+    if (!list.length) { box.innerHTML = ''; return; }
+    box.innerHTML = '<span class="text-slate-600">常見：</span>' + list.map(p =>
+        `<button type="button" data-q="${escapeHtml(p.q)}" class="border border-slate-300 rounded-full px-2.5 py-1 text-slate-700 hover:border-ukn-500 hover:text-ukn-800">${escapeHtml(p.label)}</button>`).join('');
+    box.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => onPick(b.dataset.q)));
+}

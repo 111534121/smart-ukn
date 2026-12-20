@@ -484,3 +484,9 @@ GET,/api/learning/twotech,/api/learning/twotech,,③二技升學建議,401,403,O
 GET,/api/timetable/options,/api/timetable/options,,課表查詢：班級／老師／教室清單,OK,OK,OK,OK,OK,OK,OK,官網公開課表
 GET,/api/timetable/query,/api/timetable/query?type=class&q=資管五忠,,課表查詢：任一班級、老師、教室課表,OK,OK,OK,OK,OK,OK,OK,官網公開課表；查詢文字限 40 字
 POST,/api/timetable/makeup-slots,/api/timetable/makeup-slots,{},補課找時間：多班級共同空堂,401,403,403,403,OK,OK,403,老師用自己的課表；行政人員可指定老師；最多 12 班
+GET,/api/assistant/suggest,/api/assistant/suggest?q=請假,,智慧搜尋自動完成,OK,OK,OK,OK,OK,OK,OK,只比對字，不記錄
+GET,/api/assistant/popular,/api/assistant/popular,,常見搜尋按鈕,OK,OK,OK,OK,OK,OK,OK,依身分分開，不回傳次數
+POST,/api/assistant/card-feedback,/api/assistant/card-feedback,"{""topic"":""leave"",""type"":""how"",""vote"":""up""}",回答卡評價,OK,OK,OK,OK,OK,OK,OK,只存主題、類型、日期
+GET,/api/admin/search-card/feedback,/api/admin/search-card/feedback,,回答卡評價統計,401,403,403,403,403,403,OK,
+GET,/api/admin/search-card/popular,/api/admin/search-card/popular,,常見搜尋後台,401,403,403,403,403,403,OK,
+PUT,/api/admin/search-card/popular,/api/admin/search-card/popular,"{""group"":""student"",""pinned"":[],""hidden"":[]}",常見搜尋釘選與隱藏,401,403,403,403,403,403,OK,

@@ -1,14 +1,14 @@
 // Smart UKN Service Worker：讓網站可加到手機桌面，並在斷線時仍能開啟首頁外殼
 // 更新頁面或靜態檔後請遞增版本號，舊快取會在 activate 時清除
-const CACHE_VERSION = 'smart-ukn-v175';
+const CACHE_VERSION = 'smart-ukn-v176';
 const APP_SHELL = [
     '/',
     '/login',
     '/manifest.json',
     '/vendor/tailwindcss-3.4.17.js',
-    '/css/theme-dark.css?v=20261218-b',
-    '/js/site-prefs.js?v=20261218-b',
-    '/js/i18n-dict.js?v=20261218-b',
+    '/css/theme-dark.css?v=20261220-a',
+    '/js/site-prefs.js?v=20261219-b',
+    '/js/i18n-dict.js?v=20261220-a',
     '/js/campus-access.js?v=54',
     '/css/campus-access.css?v=49',
     '/img/ukn-logo.png',
@@ -29,7 +29,8 @@ const APP_SHELL = [
     '/js/student-loan.js?v=20261214-sl',
     '/js/conduct.js',
     '/js/retake.js',
-    '/js/assistant.js?v=20261217-only',
+    '/js/search-card.js?v=20261220-card',
+    '/js/assistant.js?v=20261220-card',
     '/js/tour.js?v=20261214-modules',
     '/js/interaction.js?v=20261214-m',
     '/js/insights.js?v=20261214-p',
