@@ -93,14 +93,14 @@ def test_unbound_user_is_told_to_bind(line, text):
     assert "請先到網站「全部功能」綁定 LINE" in reply and f"{SITE}/#allservices" in reply
 
 
-def test_follow_sends_welcome_with_bind_link(line):
+def test_follow_event_is_left_to_line_official_account_welcome(line):
+    """加好友的歡迎訊息由 LINE 官方帳號後台發，程式不重複回 (綁定成功的回覆在下面另外測)"""
     event = {"type": "follow", "replyToken": "r", "source": {"type": "user", "userId": ME}}
-    line.post([event])
-    assert "歡迎加入" in line.sent[-1]["text"] and f"{SITE}/#allservices" in line.sent[-1]["text"]
-    assert "quickReply" not in line.sent[-1]
+    before = len(line.sent)
+    assert line.post([event]).status_code == 200
     bind("student1")
-    line.post([event])
-    assert "已經綁定" in line.sent[-1]["text"] and len(line.sent[-1]["quickReply"]["items"]) == 4
+    assert line.post([event]).status_code == 200
+    assert len(line.sent) == before
 
 
 @pytest.mark.parametrize("text,part", [("訪客", "#visit"), ("交通資訊", "#traffic"), ("聯絡我們", "02-2632-1181"), ("行事曆", "#calendar")])

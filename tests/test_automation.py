@@ -56,6 +56,7 @@ def test_compare_links_added_modified_missing():
     got = {(c["kind"], c["name"], c["url"]) for c in usd.compare_links(old, new)}
     assert got == {("修改", "請假規則（115 修訂）", "u2"), ("修改", "抵免申請表", "u3b"), ("新增", "新表單", "u5"), ("官網已找不到", "舊表單", "u4")}
     assert usd.compare_links(old, dict(old)) == []
+    assert usd.compare_links({"u1": "第 1 學期 申請表"}, {"u1": "第1學期申請表"}) == []  # 只差空格不算
 
 
 @pytest.mark.parametrize("old,new,bad", [(10, 0, True), (10, 4, True), (10, 5, False), (1, 0, True), (0, 0, False), (0, 3, False), (3, 2, False)])
@@ -110,6 +111,7 @@ def test_calendar_compare():
     old = [e("期中考", "2026-11-09", "2026-11-13"), e("校慶", "2026-11-01"), e("停修截止", "2026-12-04")]
     new = [e("期中考", "2026-11-16", "2026-11-20"), e("校慶", "2026-11-01"), e("畢業考", "2027-05-10")]
     got = [(c["kind"], c["name"]) for c in usd.compare_events(old, new)]
+    assert usd.compare_events([e("115 學年度第 1 學期開始", "2026-08-01")], [e("115學年度第 1學期開始", "2026-08-01")]) == []
     assert got == [("修改", "期中考"), ("新增", "畢業考"), ("官網已找不到", "停修截止")]
 
 

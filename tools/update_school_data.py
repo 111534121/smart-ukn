@@ -49,14 +49,19 @@ def check_count(old_count, new_count):
         raise Suspect(f"上次 {old_count} 筆，這次只抓到 {new_count} 筆")
 
 
+def same_text(a, b):
+    """只差空格不算變動 (同一份 PDF 用不同版本的套件讀，「第 1 學期」和「第1學期」空格會不一樣)"""
+    return re.sub(r"\s+", "", a) == re.sub(r"\s+", "", b)
+
+
 def compare_links(old, new):
     """同一頁兩次的 {網址: 名稱} → [{kind, name, url, before}]"""
     changes = [{"kind": "修改", "name": new[u], "url": u, "before": f"名稱原本是「{old[u]}」"}
-               for u in new if u in old and new[u] != old[u]]
+               for u in new if u in old and not same_text(new[u], old[u])]
     added = [u for u in new if u not in old]
     gone = [u for u in old if u not in new]
     for url in list(added):
-        same = next((g for g in gone if old[g] == new[url]), None)
+        same = next((g for g in gone if same_text(old[g], new[url])), None)
         if same:  # 名稱一樣、連結換了 = 換了新檔案
             changes.append({"kind": "修改", "name": new[url], "url": url, "before": f"連結原本是 {same}", "old_url": same})
             added.remove(url)
@@ -68,13 +73,13 @@ def compare_links(old, new):
 
 def compare_events(old, new):
     """行事曆：標題一樣、日期不同 = 修改"""
-    key = lambda e: (e["title"], e["start_date"], e["end_date"])
+    key = lambda e: (re.sub(r"\s+", "", e["title"]), e["start_date"], e["end_date"])
     span = lambda e: e["start_date"] + (f"～{e['end_date']}" if e["end_date"] != e["start_date"] else "")
     old_keys, new_keys = {key(e) for e in old}, {key(e) for e in new}
     gone, added = [e for e in old if key(e) not in new_keys], [e for e in new if key(e) not in old_keys]
     changes = []
     for e in list(added):
-        same = next((g for g in gone if g["title"] == e["title"]), None)
+        same = next((g for g in gone if same_text(g["title"], e["title"])), None)
         if same:
             changes.append({"kind": "修改", "name": e["title"], "before": f"{span(same)} 改成 {span(e)}"})
             added.remove(e)

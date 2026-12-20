@@ -42219,7 +42219,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/line_bot.py",
-          "line": 630,
+          "line": 619,
           "function": "webhook",
           "tables": [
             {
@@ -42286,7 +42286,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/line_bot.py",
-              "line": 630,
+              "line": 619,
               "function": "webhook"
             },
             {
@@ -42301,42 +42301,37 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/line_bot.py",
-              "line": 619,
+              "line": 608,
               "function": "_handle_all"
             },
             {
               "file": "campus/line_bot.py",
-              "line": 596,
+              "line": 589,
               "function": "handle_event"
             },
             {
               "file": "campus/line_bot.py",
-              "line": 526,
-              "function": "_disabled"
-            },
-            {
-              "file": "campus/line_bot.py",
-              "line": 466,
-              "function": "commands_for"
-            },
-            {
-              "file": "campus/line_bot.py",
-              "line": 481,
-              "function": "welcome_follow"
-            },
-            {
-              "file": "campus/line_bot.py",
-              "line": 574,
+              "line": 567,
               "function": "build_message"
             },
             {
               "file": "campus/line_bot.py",
-              "line": 530,
+              "line": 574,
+              "function": "send_reply"
+            },
+            {
+              "file": "campus/line_bot.py",
+              "line": 98,
+              "function": "_first_time"
+            },
+            {
+              "file": "campus/line_bot.py",
+              "line": 523,
               "function": "answer"
             },
             {
               "file": "campus/line_bot.py",
-              "line": 518,
+              "line": 511,
               "function": "_load_user"
             },
             {
@@ -42361,6 +42356,11 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/line_bot.py",
+              "line": 466,
+              "function": "commands_for"
+            },
+            {
+              "file": "campus/line_bot.py",
               "line": 462,
               "function": "help_for"
             },
@@ -42381,7 +42381,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/line_bot.py",
-              "line": 504,
+              "line": 497,
               "function": "_too_many_fails"
             },
             {
@@ -42401,18 +42401,13 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/line_bot.py",
-              "line": 488,
+              "line": 519,
+              "function": "_disabled"
+            },
+            {
+              "file": "campus/line_bot.py",
+              "line": 481,
               "function": "visitor_reply"
-            },
-            {
-              "file": "campus/line_bot.py",
-              "line": 581,
-              "function": "send_reply"
-            },
-            {
-              "file": "campus/line_bot.py",
-              "line": 98,
-              "function": "_first_time"
             },
             {
               "file": "campus/line_bot.py",

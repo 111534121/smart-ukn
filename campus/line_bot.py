@@ -478,13 +478,6 @@ def welcome_bound(site, role):
     return "\n".join(lines + ["", "下方選單的「校內人士」也有這些按鈕。", f"其他問題用智慧搜尋：\n{site}/#assistant"])
 
 
-def welcome_follow(site, role=None):
-    lines = ["歡迎加入資管科智慧校園服務 👋", "", "綁定帳號後，在這裡可以問："] + [f"・{c}" for c in commands_for(role)] + [""]
-    lines += ["你的帳號已經綁定，直接按下面的按鈕。"] if role else \
-        ["還沒綁定：登入網站 →「全部功能」→「綁定 LINE」", f"{site}/#allservices"]
-    return "\n".join(lines + ["", "訪客請按下方選單的「訪客專區」。"])
-
-
 def visitor_reply(key, site):
     """圖文選單「訪客專區」的按鈕會送出這幾個詞，不用綁定就回"""
     from .info import CAMPUS_ADDRESS
@@ -595,7 +588,8 @@ def send_reply(reply_token, message):
 
 def handle_event(event, site):
     kind, source, token = event.get("type"), event.get("source") or {}, event.get("replyToken")
-    if not token or kind not in ("message", "follow") or not _first_time(event.get("webhookEventId")):
+    # 加好友的歡迎訊息由 LINE 官方帳號後台發，這裡不處理 follow 事件，免得重複
+    if not token or kind != "message" or not _first_time(event.get("webhookEventId")):
         return
     message, user_id = event.get("message") or {}, source.get("userId")
     text = str(message.get("text") or "")[:500] if message.get("type") == "text" else ""
@@ -604,12 +598,7 @@ def handle_event(event, site):
             send_reply(token, build_message("為了保護個資，請加官方帳號好友，在一對一聊天裡問我。"))
         return
     try:
-        if kind == "follow":
-            user = _load_user(user_id)
-            role = user.get("role") if user and not _disabled(user) else None
-            reply = welcome_follow(site, role), commands_for(role) if role else ()
-        else:
-            reply = answer(user_id, text, site)
+        reply = answer(user_id, text, site)
     except Exception:
         current_app.logger.exception("LINE 指令處理失敗")
         reply = f"系統忙線中，請稍後再試，或到網站查看：\n{site}/", ()
