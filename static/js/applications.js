@@ -190,7 +190,7 @@ async function openApplyModal(itemId, retryOf = null) {
     };
     const flowPreview = { steps: f.stages.map((s, i) => ({ ...s, state: i === 0 ? 'current' : 'pending' })) };
     openModal(`線上申請：${f.business_name}`, `
-        <form id="applyForm" class="space-y-4">
+        <form id="applyForm" data-own-draft data-item="${Number(itemId)}" class="space-y-4">
             <div class="rounded bg-ukn-50/60 border border-ukn-100 p-3 space-y-2">
                 <div class="text-xs font-bold text-ukn-900">送出後會依序經過這些關卡</div>
                 <div class="overflow-x-auto">${appStepper(flowPreview, { compact: true })}</div>
@@ -229,6 +229,16 @@ async function openApplyModal(itemId, retryOf = null) {
         }
     });
 }
+
+// 閒置自動登出前：填到一半的申請表存成暫存 (跟按「暫存」一樣)
+if (typeof PageKit !== 'undefined') PageKit.onIdleSave(async () => {
+    const form = document.getElementById('applyForm');
+    if (!form) return null;
+    const fields = Object.fromEntries(new FormData(form).entries());
+    if (!Object.values(fields).some(v => String(v).trim())) return null;
+    await api(`/api/applications/drafts/${form.dataset.item}`, { method: 'PUT', json: { fields } });
+    return '線上申請表已存到暫存，在「我的申請」上方可以接著填';
+});
 
 async function saveApplyDraft(itemId) {
     const form = document.getElementById('applyForm');

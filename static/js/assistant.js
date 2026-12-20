@@ -41,7 +41,7 @@ async function loadAssistant() {
                 <span class="font-semibold text-sm text-slate-800">📚 瀏覽全部規章與申辦流程</span>
                 <span class="text-xs text-slate-400 transition" id="assistantBrowseArrow">▾</span>
             </summary>
-            <div id="assistantBrowseBody" class="px-4 pb-4 text-sm text-slate-500">載入中…</div>
+            <div id="assistantBrowseBody" class="px-4 pb-4 text-sm text-slate-500">${skeletonHtml('list', 4)}</div>
         </details>`;
     const input = document.getElementById('assistantInput');
     document.getElementById('assistantForm').addEventListener('submit', e => { e.preventDefault(); askAssistant(input.value); });
@@ -155,7 +155,7 @@ async function askAssistant(question) {
     btn.disabled = true;
     btn.textContent = '查詢中…';
     document.getElementById('assistantAnswers').insertAdjacentHTML('afterbegin',
-        `<div id="assistantPending" class="rounded border border-slate-200 p-4 text-sm text-slate-500 animate-pulse">正在查詢學校的申辦流程…</div>`);
+        `<div id="assistantPending" class="rounded border border-slate-200 p-4">${skeletonHtml('text', 4)}</div>`);
     try {
         const data = await api('/api/assistant/ask', { json: { question } });
         assistantHistory.unshift(data);

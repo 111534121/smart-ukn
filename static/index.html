@@ -12,6 +12,16 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="資管科智慧校園">
     <title>首頁｜康寧大學資管科智慧校園服務平台</title>
+<meta name="description" content="課表、請假、獎學金、實習、學校規章，一次找到。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="康寧大學資管科智慧校園服務平台">
+<meta property="og:title" content="康寧大學資管科智慧校園服務平台">
+<meta property="og:description" content="課表、請假、獎學金、實習、學校規章，一次找到。">
+<meta property="og:url" content="__SITE_URL__/">
+<meta property="og:image" content="__SITE_URL__/img/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
     <!-- 隱私防護：越早載入越好，盡量縮短瀏覽器用上一頁/前進鍵還原舊畫面到被導回登入頁之間的時間 -->
     <script src="/js/nav-guard.js?v=1"></script>
     <!-- Google Fonts & Tailwind CSS CDN -->
@@ -28,7 +38,7 @@
     <!-- 黑暗模式、介面語言 (site-prefs.js 要早載入，深色才不會閃白) -->
     <link rel="stylesheet" href="/css/theme-dark.css?v=20261220-a">
     <script src="/js/site-prefs.js?v=20261219-b"></script>
-    <script src="/js/i18n-dict.js?v=20261220-b" defer></script>
+    <script src="/js/i18n-dict.js?v=20261220-c" defer></script>
     <script>
         tailwind.config = {
             theme: {
@@ -612,6 +622,8 @@
     </style>
     <link rel="stylesheet" href="/css/home-portal.css?v=50">
     <link rel="stylesheet" href="/css/campus-access.css?v=49">
+<link rel="stylesheet" href="/css/page-kit.css?v=20261220">
+<script src="/js/page-kit.js?v=20261220"></script>
 </head>
 
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-ukn-700 selection:text-white">
@@ -783,6 +795,7 @@
 
 
             <!-- 今日儀表板：學生/家長登入後一進來先看到自己的課表與修課資料 (登入學生/家長才顯示，資料來源 /api/student/dashboard) -->
+            <section id="homeDashboardLoading" class="hidden bg-white rounded border border-slate-200 p-5 sm:p-6 space-y-5"></section>
             <section id="homeDashboard" class="hidden bg-white rounded border border-slate-200 p-5 sm:p-6 space-y-5">
                 <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-1">
                     <div>
@@ -1707,6 +1720,7 @@
                         <h2 class="ukn-title text-xl font-bold text-slate-900"><span id="schoolCalYear"></span>學校行事曆
                         </h2>
                         <p id="schoolCalSource" class="text-xs text-slate-500 mt-1">載入中...</p>
+                        <span data-updated="calendar"></span>
                     </div>
                     <label class="text-xs text-slate-600 flex items-center gap-1.5 cursor-pointer select-none">
                         <input type="checkbox" id="schoolCalShowMeetings" onchange="renderSchoolCalendar()"
@@ -1862,6 +1876,7 @@
                 <div class="border-b border-slate-100 pb-3">
                     <h2 class="ukn-title text-xl font-bold text-slate-900">二技升學建議</h2>
                     <p id="twotechNote" class="text-xs sm:text-sm text-slate-500 mt-1">各校看什麼 → 你已具備什麼 → 還缺什麼 → 建議做什麼</p>
+                    <span data-updated="twotech"></span>
                 </div>
                 <div id="twotechBody" class="space-y-5"></div>
             </section>
@@ -1873,6 +1888,7 @@
                 <div class="border-b border-slate-100 pb-3">
                     <h2 class="ukn-title text-xl font-bold text-slate-900">課表查詢</h2>
                     <p id="timetableNote" class="text-xs sm:text-sm text-slate-500 mt-1">查任一班級、老師、教室的課表</p>
+                    <span data-updated="timetable"></span>
                 </div>
                 <div id="timetableForm"></div>
                 <div id="timetableResult"></div>
@@ -1919,6 +1935,7 @@
                     <div>
                         <h2 class="ukn-title text-xl font-bold text-slate-900">依你的資料可以申請的獎學金</h2>
                         <p class="text-xs sm:text-sm text-slate-500 mt-1">依年級、科系、身分別、GPA、操行與成績自動篩選；線上的直接連到學校系統，紙本的列辦理程序。</p>
+                        <span data-updated="scholarships"></span>
                     </div>
                     <span id="scholarshipMatchParentNote"
                         class="hidden shrink-0 text-[11px] bg-ukn-50 text-ukn-800 border border-ukn-200 rounded px-2 py-1">家長檢視：僅顯示符合／不符合，不顯示具體成績</span>
@@ -2353,6 +2370,7 @@
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <div class="border-b border-slate-100 pb-3">
                     <h2 class="ukn-title text-xl font-bold text-slate-900">智慧搜尋</h2>
+                    <p class="text-xs text-slate-500 mt-1">規章與申辦流程 <span data-updated="rules"></span></p>
                 </div>
                 <div id="assistantBody"></div>
             </section>
@@ -2868,6 +2886,12 @@
                 section.classList.add('hidden');
                 return;
             }
+            // 第一次載入先放骨架；之後更新資料時保留原本畫面
+            const loading = document.getElementById('homeDashboardLoading');
+            if (section.classList.contains('hidden')) {
+                loading.innerHTML = skeletonHtml('stats', 5) + skeletonHtml('list', 4);
+                loading.classList.remove('hidden');
+            }
             try {
                 const res = await fetch(`/api/student/dashboard${refreshMoodle === true ? '?refresh_moodle=1' : ''}`);
                 const data = await res.json();
@@ -2883,6 +2907,8 @@
                 section.classList.remove('hidden');
             } catch (e) {
                 console.error(e);
+            } finally {
+                loading.classList.add('hidden');
             }
         }
 
@@ -5210,27 +5236,27 @@
     <script src="/js/campus-shell.js?v=20261220-menu"></script>
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=54"></script>
-    <script src="/js/campus-features.js?v=20261217-adv"></script>
-    <script src="/js/learning.js?v=20261218-pr"></script>
-    <script src="/js/timetable.js?v=20261216-fix"></script>
+    <script src="/js/campus-features.js?v=20261220-kit"></script>
+    <script src="/js/learning.js?v=20261220-kit"></script>
+    <script src="/js/timetable.js?v=20261220-kit"></script>
     <script src="/js/secure-docs.js?v=20261214-3"></script>
     <script src="/js/interaction.js?v=20261214-m"></script>
     <script src="/js/insights.js?v=20261214-p"></script>
     <script src="/js/projects.js?v=20261217-intern"></script>
-    <script src="/js/campus-life.js?v=20261220"></script>
+    <script src="/js/campus-life.js?v=20261220-kit"></script>
     <script src="/js/im-forms-hub.js?v=20261217-a"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
-    <script src="/js/applications.js?v=20261217-im"></script>
+    <script src="/js/applications.js?v=20261220-kit"></script>
     <script src="/js/student-loan.js?v=20261214-sl"></script>
     <script src="/js/conduct.js?v=20261203-rules"></script>
     <script src="/js/retake.js?v=20261109"></script>
     <script src="/js/forms-finder.js?v=20261217-hid"></script>
     <script src="/js/meetings.js?v=20261029b"></script>
     <script src="/js/search-card.js?v=20261220-card"></script>
-    <script src="/js/assistant.js?v=20261220-card"></script>
+    <script src="/js/assistant.js?v=20261220-kit"></script>
     <script src="/js/tour.js?v=20261220-roles"></script>
-    <script src="/js/issue-report.js?v=20261214-url"></script>
+    <script src="/js/issue-report.js?v=20261220"></script>
     <script src="/js/week-schedule.js?v=20261217-plan"></script>
     <script src="/js/anniversary.js"></script>
     <script>

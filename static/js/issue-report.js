@@ -10,7 +10,7 @@ function issueCurrentFeature() {
     return f ? f.name : (tab === 'tab-home' || !tab ? '首頁' : tab);
 }
 
-function openIssueReport() {
+function openIssueReport(feature) {
     let dlg = document.getElementById('issueReportDialog');
     if (!dlg) {
         dlg = document.createElement('dialog');
@@ -43,7 +43,7 @@ function openIssueReport() {
     const tabId = (typeof currentTabId !== 'undefined' && currentTabId) ? currentTabId : '';
     const url = location.href.split('#')[0] + (location.hash || (tabId ? `#${tabId}` : ''));
     form.dataset.page = url.slice(0, 200);
-    form.dataset.feature = issueCurrentFeature();
+    form.dataset.feature = feature || issueCurrentFeature();
     dlg.querySelector('#issueReportWhere').textContent = `會一起送出：目前在「${form.dataset.feature}」`;
     dlg.querySelector('#issueReportMsg').textContent = '';
     dlg.showModal();

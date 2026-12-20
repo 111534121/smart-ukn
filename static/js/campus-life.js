@@ -15,6 +15,7 @@ async function loadScholarshipMatch() {
     const section = document.getElementById('scholarshipMatchSection');
     const body = document.getElementById('scholarshipMatchBody');
     if (!isLoggedIn() || !['學生', '家長'].includes(currentUser.role)) { section.classList.add('hidden'); return; }
+    if (!body.children.length) { body.innerHTML = skeletonHtml('list', 4); section.classList.remove('hidden'); }
     try {
         const [r, drafts] = await Promise.all([api('/api/scholarships/match'),
             currentUser.role === '學生' ? api('/api/scholarships/drafts').then(x => x.data || []).catch(() => []) : []]);
@@ -84,7 +85,7 @@ const schSize = b => b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.m
 
 // 自動暫存：選好檔案就上傳存進帳號、備註打完就存；下次 (換台電腦也可以) 打開還在，送出後清掉
 let schDrafts = {};
-const schNoteTimers = {};
+const schNoteTimers = {}, schNotePending = {};
 
 function schDraftFilesHtml(schId) {
     const d = schDrafts[schId];
@@ -163,10 +164,23 @@ async function uploadScholarshipDraftFiles(input, schId) {
     }
 }
 
+// 閒置自動登出前：備註還在等 0.8 秒的自動儲存，先存掉
+if (typeof PageKit !== 'undefined') PageKit.onIdleSave(async () => {
+    let saved = false;
+    for (const [schId, p] of Object.entries(schNotePending)) {
+        clearTimeout(schNoteTimers[schId]);
+        await api(`/api/scholarships/${schId}/draft`, { method: 'PUT', json: { note: p } });
+        saved = true;
+    }
+    return saved ? '獎學金申請的備註已存到暫存' : null;
+});
+
 function queueScholarshipDraftNote(input, schId) {
     clearTimeout(schNoteTimers[schId]);
     input.form.querySelector('[data-sch-draft-status]').textContent = '輸入中…';
+    schNotePending[schId] = input.value;
     schNoteTimers[schId] = setTimeout(async () => {
+        delete schNotePending[schId];
         try {
             const r = await api(`/api/scholarships/${schId}/draft`, { method: 'PUT', json: { note: input.value } });
             if (r.data.files.length || r.data.note) schDrafts[schId] = r.data; else delete schDrafts[schId];
@@ -291,6 +305,7 @@ async function withdrawScholarshipApp(id) {
 
 async function loadScholarships() {
     const body = document.getElementById('scholarshipBody');
+    if (!body.children.length) body.innerHTML = skeletonHtml('cards', 2);
     try {
         const r = await api('/api/campus/scholarships');
         scholarshipData = r.data;

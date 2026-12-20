@@ -37,6 +37,7 @@ function ttGrid(items) {
 
 async function loadTimetable() {
     const form = document.getElementById('timetableForm');
+    form.innerHTML = skeletonHtml('text', 2);
     try { await ttLoadOptions(); } catch (e) { form.innerHTML = `<div class="text-sm text-rose-700">${escapeHtml(e.message)}</div>`; return; }
     document.getElementById('timetableNote').textContent = `${ttOptions.semester} 學期 · ${ttOptions.classes.length} 個班別 · 資料來源：官網課表查詢`;
     form.innerHTML = `

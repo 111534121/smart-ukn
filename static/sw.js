@@ -1,6 +1,6 @@
 // Smart UKN Service Worker：讓網站可加到手機桌面，並在斷線時仍能開啟首頁外殼
 // 更新頁面或靜態檔後請遞增版本號，舊快取會在 activate 時清除
-const CACHE_VERSION = 'smart-ukn-v178';
+const CACHE_VERSION = 'smart-ukn-v179';
 const APP_SHELL = [
     '/',
     '/login',
@@ -8,7 +8,9 @@ const APP_SHELL = [
     '/vendor/tailwindcss-3.4.17.js',
     '/css/theme-dark.css?v=20261220-a',
     '/js/site-prefs.js?v=20261219-b',
-    '/js/i18n-dict.js?v=20261220-b',
+    '/js/page-kit.js?v=20261220',
+    '/css/page-kit.css?v=20261220',
+    '/js/i18n-dict.js?v=20261220-c',
     '/js/campus-access.js?v=54',
     '/css/campus-access.css?v=49',
     '/img/ukn-logo.png',
@@ -19,19 +21,19 @@ const APP_SHELL = [
     '/js/campus-shell.js?v=20261220-menu',
     '/js/home-portal.js?v=55',
     '/css/home-portal.css?v=50',
-    '/js/campus-features.js?v=20261217-adv',
-    '/js/learning.js?v=20261218-pr',
-    '/js/timetable.js?v=20261216-fix',
+    '/js/campus-features.js?v=20261220-kit',
+    '/js/learning.js?v=20261220-kit',
+    '/js/timetable.js?v=20261220-kit',
     '/js/secure-docs.js?v=20261214-3',
-    '/js/campus-life.js?v=20261220',
+    '/js/campus-life.js?v=20261220-kit',
     '/js/anniversary.js',
     '/js/faculty.js',
-    '/js/applications.js?v=20261217-im',
+    '/js/applications.js?v=20261220-kit',
     '/js/student-loan.js?v=20261214-sl',
     '/js/conduct.js',
     '/js/retake.js',
     '/js/search-card.js?v=20261220-card',
-    '/js/assistant.js?v=20261220-card',
+    '/js/assistant.js?v=20261220-kit',
     '/js/tour.js?v=20261220-roles',
     '/js/interaction.js?v=20261214-m',
     '/js/insights.js?v=20261214-p',
@@ -80,8 +82,10 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(
             fetch(req)
                 .then(res => {
-                    const copy = res.clone();
-                    caches.open(CACHE_VERSION).then(cache => cache.put(req, copy));
+                    if (res.ok) {  // 錯誤頁不存，離線時才不會拿到「找不到這一頁」
+                        const copy = res.clone();
+                        caches.open(CACHE_VERSION).then(cache => cache.put(req, copy));
+                    }
                     return res;
                 })
                 .catch(() => caches.match(req).then(hit => hit || caches.match('/')))

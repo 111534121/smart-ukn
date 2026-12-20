@@ -11,6 +11,7 @@ import json
 import os
 import re
 import sys
+from datetime import date
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -60,7 +61,7 @@ if __name__ == "__main__":
     rows, problems = build(sys.argv[1])
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
-        json.dump({"semester": "115-1", "source": "試算表「全校班級課表1151」(官網班級課表查詢)", "rows": rows},
+        json.dump({"updated_at": date.today().isoformat(), "semester": "115-1", "source": "試算表「全校班級課表1151」(官網班級課表查詢)", "rows": rows},
                   f, ensure_ascii=False, indent=0)
     print(f"寫入 {OUT}：{len(rows)} 段課、{len({r['class_label'] for r in rows})} 個班別、{len({r['program'] for r in rows})} 個學制科系")
     for p in problems:

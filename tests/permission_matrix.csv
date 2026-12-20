@@ -490,3 +490,4 @@ POST,/api/assistant/card-feedback,/api/assistant/card-feedback,"{""topic"":""lea
 GET,/api/admin/search-card/feedback,/api/admin/search-card/feedback,,回答卡評價統計,401,403,403,403,403,403,OK,
 GET,/api/admin/search-card/popular,/api/admin/search-card/popular,,常見搜尋後台,401,403,403,403,403,403,OK,
 PUT,/api/admin/search-card/popular,/api/admin/search-card/popular,"{""group"":""student"",""pinned"":[],""hidden"":[]}",常見搜尋釘選與隱藏,401,403,403,403,403,403,OK,
+GET,/api/data-dates,/api/data-dates,,各頁資料更新日期,OK,OK,OK,OK,OK,OK,OK,只有日期，公開

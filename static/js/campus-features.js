@@ -287,6 +287,7 @@ async function loadPlan() {
     const body = document.getElementById('planBody');
     planPreview = null;
     document.getElementById('planConfirmBar')?.remove();
+    body.innerHTML = `<div class="lg:col-span-3">${skeletonHtml('list', 6)}</div><div class="lg:col-span-2">${skeletonHtml('cards', 2)}</div>`;
     let mine = null;
     try {
         const [off, courses, mineRes] = await Promise.all([api('/api/campus/course-plan/offerings'), api('/api/courses'),
@@ -747,8 +748,14 @@ function cancelPlanPreview() {
 }
 
 // 還沒按確定就離開：切換分頁與關閉網頁都提醒
+// 閒置自動登出：還沒儲存的選課先記下課名，重新登入後列出來 (不替學生按確定)
+if (typeof PageKit !== 'undefined') PageKit.onIdleSave(() => {
+    if (!planPreview && !(currentTabId === 'tab-plan' && planOfferings.length && planIsDirty())) return null;
+    const names = planOfferings.filter(o => planChosen.has(o.offering_id)).map(o => o.course_name);
+    return names.length ? `智慧選課還沒儲存的課：${names.join('、')}` : null;
+});
 if (typeof registerTabLeaveGuard === 'function') registerTabLeaveGuard('tab-plan', () => planPreview ? '推薦的課還沒儲存，確定要離開嗎？' : null);
-window.addEventListener('beforeunload', e => { if (planPreview) { e.preventDefault(); e.returnValue = '推薦的課還沒儲存'; } });
+window.addEventListener('beforeunload', e => { if (planPreview && !window.idleLeaving) { e.preventDefault(); e.returnValue = '推薦的課還沒儲存'; } });
 
 // =====================================================================
 // 證照、競賽與作品集

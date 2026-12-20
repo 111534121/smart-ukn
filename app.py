@@ -94,20 +94,7 @@ CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o
 if CORS_ORIGINS:
     CORS(app, origins=CORS_ORIGINS, supports_credentials=True)
 
-@app.errorhandler(413)
-def api_file_too_large(e):
-    """上傳檔案總大小超過 MAX_CONTENT_LENGTH 時，API 要回清楚的 JSON 訊息而不是連線直接斷掉"""
-    if request.path.startswith("/api/"):
-        return jsonify({"status": "error", "message": "上傳檔案太大，請確認檔案大小後再試一次"}), 413
-    return e
-
-@app.errorhandler(500)
-def api_internal_error(e):
-    """API 未預期的錯誤也回 JSON，前端才顯示得出原因，不會只剩「連線失敗 (500)」"""
-    if request.path.startswith("/api/"):
-        app.logger.error("API 錯誤 %s %s：%s", request.method, request.path, getattr(e, "original_exception", e))
-        return jsonify({"status": "error", "message": "暫時無法載入，請稍後再試；若一直這樣，可以按頁尾的「問題反映」告訴我們"}), 500
-    return e
+# 404、413、500 等錯誤：/api/ 回 JSON、其他給友善的錯誤頁 (campus/site_pages.py)
 
 # 檔案上傳設定 (支援 PDF 檔與證照、比賽照片)
 UPLOAD_FOLDER = os.getenv("UPLOAD_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "uploads"))
@@ -514,6 +501,7 @@ DEMO_CATEGORIES = [
 
 # 規章知識庫與口語同義詞：整理自官網正式法規 PDF，見 campus/official_rules.py
 from campus.official_rules import OFFICIAL_RULES, OFFICIAL_SYNONYMS
+from campus.site_pages import html_page
 
 DEMO_KNOWLEDGE_BASE = [dict(r) for r in OFFICIAL_RULES]
 for _category in DEMO_CATEGORIES:
@@ -979,14 +967,14 @@ def serve_index():
         return redirect("/admin")
     if session.get("role") in DIRECT_STAFF_BACKEND_ROLES and not session.get("can_manage_dorm"):
         return redirect("/staff-admin")
-    response = app.make_response(app.send_static_file("index.html"))
+    response = html_page("index.html")
     # 不給瀏覽器快取這一頁：登出後按上一頁不該看到快取住的登入前畫面 (瀏覽器端另外有 pageshow/bfcache 偵測雙重防護)
     response.headers["Cache-Control"] = "no-store"
     return response
 
 @app.route("/login")
 def serve_login():
-    return app.send_static_file("login.html")
+    return html_page("login.html")
 
 @app.route("/admin")
 def serve_admin():
@@ -1003,17 +991,17 @@ def serve_admin_core():
 @app.route("/announcements")
 def serve_announcements():
     """公開校園公告頁面：不需要登入，給 LINE 圖文選單等外部連結直接連過來看，不是嵌在首頁裡的那個區塊。"""
-    return app.send_static_file("announcements.html")
+    return html_page("announcements.html")
 
 @app.route("/privacy")
 def serve_privacy():
     """隱私權政策 (公開頁面，頁尾連結)"""
-    return app.send_static_file("privacy.html")
+    return html_page("privacy.html")
 
 @app.route("/accessibility")
 def serve_accessibility():
     """無障礙聲明 (公開頁面，頁尾連結)"""
-    return app.send_static_file("accessibility.html")
+    return html_page("accessibility.html")
 
 @app.route("/liff/menu")
 def serve_liff_menu():

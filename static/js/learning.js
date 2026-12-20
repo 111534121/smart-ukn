@@ -70,7 +70,7 @@ function learnTip(el, sem, avg, credits) {
 async function loadIndicators() {
     const body = document.getElementById('indicatorsBody');
     if (!learnLoginGate(body)) return;
-    body.innerHTML = '<div class="text-sm text-slate-500">載入中…</div>';
+    body.innerHTML = skeletonHtml('cards', 3);
     let r;
     try { r = await api('/api/learning/indicators'); } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${escapeHtml(e.message)}</div>`; return; }
     document.getElementById('indicatorsWho').textContent = `${r.student.full_name}（${r.student.class_name || ''}）`;
@@ -147,7 +147,7 @@ async function loadPlacement() {
     const body = document.getElementById('placementBody');
     if (isLoggedIn() && currentUser.role === '老師') return loadClassDistribution(body);
     if (!learnLoginGate(body)) return;
-    body.innerHTML = '<div class="text-sm text-slate-500">載入中…</div>';
+    body.innerHTML = skeletonHtml('cards', 3);
     let r;
     try { r = await api('/api/learning/placement'); } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${escapeHtml(e.message)}</div>`; return; }
     placementLast = r;
@@ -190,7 +190,7 @@ const TWOTECH_TONE = { '已具備': 'text-emerald-700', '進行中': 'text-sky-7
 async function loadTwotech() {
     const body = document.getElementById('twotechBody');
     if (!learnLoginGate(body)) return;
-    body.innerHTML = '<div class="text-sm text-slate-500">載入中…</div>';
+    body.innerHTML = skeletonHtml('cards', 3);
     let r;
     try { r = await api('/api/learning/twotech'); } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${escapeHtml(e.message)}</div>`; return; }
     document.getElementById('twotechNote').textContent = r.disclaimer;
