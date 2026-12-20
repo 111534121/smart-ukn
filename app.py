@@ -79,7 +79,8 @@ def load_secret_key():
     return key
 
 app.secret_key = load_secret_key()
-# 登入時勾選「記住我」：30 天內不用再登入 (session.permanent)
+# 登入時勾選「記住我」(自己的電腦)：30 天內不用再登入 (session.permanent)，不做閒置登出。
+# 沒勾：瀏覽器關掉就失效；閒置 15 分鐘提醒、17 分鐘登出 (畫面上由 page-kit.js 倒數，網頁已關掉的由 enforce_idle_logout 擋)
 app.permanent_session_lifetime = timedelta(days=30)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SECURE"] = os.getenv("SESSION_COOKIE_SECURE") == "1"
@@ -1083,7 +1084,23 @@ def login_blocked_reason(user_record):
     return None
 
 
-def start_login_session(user_record, remember=True):
+IDLE_LOGOUT_SECONDS = 17 * 60
+IDLE_TOUCH_SECONDS = 60  # 最多一分鐘更新一次時間，不用每個請求都重寫 cookie
+
+
+@app.before_request
+def enforce_idle_logout():
+    """沒勾「記住我」：超過 17 分鐘沒有任何請求就登出。有些瀏覽器重開時會還原上次的 cookie，不能只靠「關掉瀏覽器就失效」"""
+    if "username" not in session or session.permanent:
+        return
+    now, seen = int(time.time()), session.get("seen_at")
+    if seen and now - seen > IDLE_LOGOUT_SECONDS:
+        session.clear()
+    elif not seen or now - seen >= IDLE_TOUCH_SECONDS:
+        session["seen_at"] = now
+
+
+def start_login_session(user_record, remember=False):
     """驗證通過後寫入登入狀態，回傳給前端的使用者資料 (含登入後要去的 workbench_url)。密碼登入與 Google 登入共用"""
     user_record = dict(user_record)
     session.clear()
@@ -1253,7 +1270,7 @@ def auth_login():
         if blocked:
             return jsonify({"status": "error", "message": blocked[0]}), blocked[1]
         _clear_login_failures(ip)
-        user = start_login_session(user_record, data.get("remember", True) is not False)
+        user = start_login_session(user_record, data.get("remember") is True)
         return jsonify({"status": "success", "message": f"歡迎登入！{user['full_name']} ({user['role']})", "user": user}), 200
 
     _record_login_failure(ip)
@@ -1292,7 +1309,8 @@ def auth_me():
                 "can_manage_dorm": bool(session.get("can_manage_dorm")),
                 "visitor_type": session.get("visitor_type"),
                 "visitor_name": session.get("visitor_name")
-            }
+            },
+            "remember": bool(session.permanent),  # 勾了「記住我」就不做閒置登出 (page-kit.js)
         }), 200
     return jsonify({"status": "success", "is_authenticated": False, "user": None}), 200
 

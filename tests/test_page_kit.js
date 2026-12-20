@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const src = fs.readFileSync(path.join(__dirname, '..', 'static/js/page-kit.js'), 'utf8');
 const MIN = 60 * 1000;
 
-function load({ me = 'S112001', kept = null } = {}) {
+function load({ remember = false, me = 'S112001', kept = null } = {}) {
     let now = 1_000_000_000;
     const store = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
     const local = store(), session = store();
@@ -24,7 +24,7 @@ function load({ me = 'S112001', kept = null } = {}) {
     const ctx = vm.createContext({
         console, Date: FakeDate, localStorage: local, sessionStorage: session, setInterval: () => 1, clearInterval() {}, requestAnimationFrame: f => f(),
         location: { pathname: '/', replace: u => went.push(u) }, getSelection: () => ({ selectAllChildren() {} }), navigator: {},
-        fetch: async url => { calls.push(url); return { json: async () => (me ? { is_authenticated: true, user: { username: me } } : { is_authenticated: false }) }; },
+        fetch: async url => { calls.push(url); return { json: async () => (me && !ctx.expired ? { is_authenticated: true, user: { username: me }, remember } : { is_authenticated: false }) }; },
         document: { hidden: false, activeElement: null, addEventListener() {}, createElement: node, body: { appendChild: e => added.push(e) }, querySelector: s => ctx.iframe && s.startsWith('iframe') ? {} : null, querySelectorAll: () => [] },
     });
     ctx.window = ctx;
@@ -81,6 +81,20 @@ const flush = async () => { for (let i = 0; i < 20; i++) await null; };
     const t = load(); t.PageKit.start(); t.tick(16 * MIN);
     t.local.setItem('ukn-last-activity', String(1_000_000_000 + 15 * MIN)); await t.PageKit.check(); assert.equal(t.added.length, 0);
     const v = load(); v.PageKit.start(); v.ctx.iframe = true; v.tick(16 * MIN); await v.PageKit.check(); assert.equal(v.added.length, 0);
+
+    // 勾了「記住我」：閒置再久都不提醒、不登出
+    const r = load({ remember: true }); r.PageKit.start(); r.tick(16 * MIN); await r.PageKit.check(); r.tick(600 * MIN); await r.PageKit.check();
+    assert.equal(r.added.length + r.went.length, 0); assert(!r.calls.includes('/api/auth/logout'));
+
+    // 沒勾、電腦睡著、伺服器已先登出：醒來一樣回登入頁，草稿有存
+    const z = load(); z.PageKit.start(); await flush(); z.PageKit.onIdleSave(async () => '已存到暫存'); z.ctx.expired = true;
+    z.tick(60 * MIN); await z.PageKit.check(); await flush();
+    assert.deepEqual(z.went, ['/login?idle=1']); assert.equal(JSON.parse(z.session.getItem('ukn-idle-kept')).user, 'S112001');
+
+    // 一直在打字但沒呼叫伺服器：5 分鐘報到一次，伺服器才不會當成閒置
+    const w = load(); w.PageKit.start(); await flush(); const before = w.calls.length;
+    w.tick(6 * MIN); w.act('keydown'); await w.PageKit.check(); await flush(); assert.equal(w.calls.length, before + 1);
+    await w.PageKit.check(); assert.equal(w.calls.length, before + 1);
 
     // 沒登入的訪客不會被打擾
     const g = load({ me: null }); g.PageKit.start(); g.tick(20 * MIN); await g.PageKit.check(); assert.equal(g.added.length + g.went.length, 0);

@@ -82,12 +82,13 @@ async function fillDataDates() {
     });
 }
 
-// ---------- 閒置自動登出：15 分鐘沒操作跳提醒，再 2 分鐘沒動就登出 ----------
+// ---------- 閒置自動登出：15 分鐘沒操作跳提醒，再 2 分鐘沒動就登出；登入時勾了「記住我」(自己的電腦) 就不做 ----------
 const IDLE_WARN_MS = 15 * 60 * 1000;
 const IDLE_GRACE_MS = 2 * 60 * 1000;
 const IDLE_KEY = 'ukn-last-activity';   // 同一個瀏覽器的分頁共用：任何一個分頁有在用就不算閒置
 const IDLE_KEPT_KEY = 'ukn-idle-kept';  // 沒送出的內容只放在這個分頁 (sessionStorage)，不傳出去
 const IDLE_KEPT_HOURS = 12;
+const IDLE_PING_MS = 5 * 60 * 1000;     // 有在操作但很久沒呼叫伺服器 (例如一直在打字)：5 分鐘報到一次，伺服器才不會當成閒置
 
 function idlePhase(now, last) {
     const idle = now - last;
@@ -99,6 +100,7 @@ const PageKit = (() => {
     const savers = [];          // 各功能自己的草稿：登出前呼叫，回傳一句「存到哪裡」
     const typed = new Set();    // 使用者打過字的欄位
     let last = Date.now(), box = null, busy = false, timer = null;
+    let known = null, remembered = false, pinged = Date.now();
 
     const readLast = () => { try { return Math.max(last, Number(localStorage.getItem(IDLE_KEY)) || 0); } catch (e) { return last; } };
     const touch = () => {
@@ -109,6 +111,9 @@ const PageKit = (() => {
     };
     const who = async () => {
         const r = await (await fetch('/api/auth/me', { credentials: 'include' })).json();
+        pinged = Date.now();
+        remembered = !!(r.is_authenticated && r.remember);
+        if (r.is_authenticated) known = r.user.username;
         return r.is_authenticated ? r.user.username : null;
     };
 
@@ -183,12 +188,19 @@ const PageKit = (() => {
         // 開著線上會議時看別人講話不會動滑鼠，不算閒置
         if (document.querySelector('iframe[allow*="camera"]')) touch();
         const phase = idlePhase(Date.now(), readLast());
-        if (phase === 'active') { if (box) hideWarning(); return; }
+        if (phase === 'active') {
+            if (box) hideWarning();
+            if (known && !remembered && Date.now() - pinged > IDLE_PING_MS && readLast() > pinged) { pinged = Date.now(); who().catch(() => {}); }
+            return;
+        }
         if (!box) {
             busy = true;
             let user = null;
+            const before = known;
             try { user = await who(); } catch (e) { busy = false; return; }  // 沒網路：下次再看
             busy = false;
+            if (user && remembered) { touch(); return; }  // 勾了「記住我」：不提醒也不登出
+            if (!user && before && phase === 'logout') return logout(before);  // 伺服器已經先登出 (電腦睡著)：草稿一樣要存
             if (!user) { touch(); return; }  // 沒登入不用登出，15 分鐘後再看一次
             if (idlePhase(Date.now(), readLast()) === 'active') return;
             if (phase === 'logout') return logout(user);  // 電腦睡著或手機切走太久，醒來直接登出
@@ -244,7 +256,7 @@ const PageKit = (() => {
         document.addEventListener('submit', e => typed.forEach(el => { if (e.target.contains(el)) typed.delete(el); }), true);  // 送出過的不算
         timer = setInterval(check, 1000);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
-        showKept();
+        who().catch(() => {}).then(showKept);
     }
 
     return { start, check, collect, saveAll, showKept, onIdleSave: fn => savers.push(fn), typed };

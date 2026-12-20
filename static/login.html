@@ -30,7 +30,7 @@
     <!-- 黑暗模式、介面語言 (site-prefs.js 要早載入，深色才不會閃白) -->
     <link rel="stylesheet" href="/css/theme-dark.css?v=20261220-a">
     <script src="/js/site-prefs.js?v=20261219-b"></script>
-    <script src="/js/i18n-dict.js?v=20261220-d" defer></script>
+    <script src="/js/i18n-dict.js?v=20261220-e" defer></script>
     <script>
         tailwind.config = {
             theme: {
@@ -78,7 +78,7 @@
         .no-scrollbar { scrollbar-width: none; }
     </style>
 <link rel="stylesheet" href="/css/page-kit.css?v=20261220">
-<script src="/js/page-kit.js?v=20261220"></script>
+<script src="/js/page-kit.js?v=20261220-b"></script>
 </head>
 <body class="bg-[#f5f6f8] min-h-screen flex flex-col justify-between font-sans antialiased selection:bg-ukn-700 selection:text-white">
 
@@ -142,10 +142,10 @@
                         <button type="button" onclick="toggleForgotPassword()" aria-expanded="false" aria-controls="forgotPasswordPanel" class="text-xs text-ukn-700 hover:underline mt-1.5">忘記密碼？</button>
                     </div>
 
-                    <!-- 忘記密碼：帳號密碼由管理員建立，這裡不自動改密碼，只負責通知管理員協助處理 -->
+                    <!-- 忘記密碼：這裡不自動改密碼，只說明找誰、或通知網站管理員協助處理 -->
                     <div id="forgotPasswordPanel" class="hidden rounded border border-slate-200 bg-slate-50 p-3 space-y-2">
-                        <p class="text-sm text-slate-700">帳號、密碼和學校系統相同。忘記密碼請洽學校電算中心。</p>
-                        <a href="https://www.ukn.edu.tw/p/412-1000-381.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer" class="inline-block text-sm text-ukn-700 underline">學校線上系統說明頁 ↗</a>
+                        <p class="text-sm text-slate-700 break-words">帳號密碼與學校系統相同。忘記密碼請洽資訊暨圖書中心資訊組，分機 370、372～374，或來信 cc@ukn.edu.tw。</p>
+                        <a href="https://ils.ukn.edu.tw/p/412-1002-222-1.php" target="_blank" rel="noopener noreferrer" class="inline-block text-sm text-ukn-700 underline">系統操作說明（內有學生帳號啟用手冊）↗</a>
                         <p class="text-xs text-slate-600 border-t border-slate-200 pt-2">只有這個網站登不進去？輸入帳號，通知網站管理員協助。</p>
                         <input type="text" id="forgotPasswordAccount" placeholder="帳號 (學號 / 教職員代號)"
                                class="w-full px-3 py-2 rounded border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-ukn-500">
@@ -155,8 +155,9 @@
                     </div>
 
                     <label class="flex items-center gap-2 text-slate-700 cursor-pointer select-none">
-                        <input type="checkbox" id="mRemember" checked class="h-4 w-4 rounded border-slate-300">
-                        <span>記住我（30 天內不用再登入，公用電腦請取消勾選）</span>
+                        <input type="checkbox" id="mRemember" aria-describedby="mRememberNote" class="h-4 w-4 rounded border-slate-300">
+                        <span>記住我（30 天內不用再登入）</span>
+                        <small id="mRememberNote" class="text-[11px] text-slate-500">公用電腦請勿勾選</small>
                     </label>
 
                     <div id="loginErrorMsg" class="hidden p-3 rounded bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>

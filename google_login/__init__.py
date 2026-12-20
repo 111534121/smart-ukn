@@ -210,7 +210,7 @@ def start():
     if mode == "link" and "username" not in session:
         return _back("/login", google_error="請先用學號登入，再到「全部功能」綁定 Google 帳號")
     state = secrets.token_urlsafe(24)
-    session["google_oauth"] = {"state": state, "mode": mode, "remember": request.args.get("remember") != "0"}
+    session["google_oauth"] = {"state": state, "mode": mode, "remember": request.args.get("remember") == "1"}
     params = {"client_id": client_id(), "redirect_uri": redirect_uri(), "response_type": "code",
               "scope": "openid email", "state": state, "prompt": "select_account"}
     return redirect(f"{AUTH_URL}?{urllib.parse.urlencode(params)}")
@@ -255,7 +255,7 @@ def callback():
     blocked = deps.login_blocked_reason(record)
     if blocked:
         return _back("/login", google_error=blocked[0])
-    user = deps.start_session(record, pending.get("remember", True))
+    user = deps.start_session(record, pending.get("remember") is True)
     return redirect(user.get("workbench_url") or "/")
 
 
