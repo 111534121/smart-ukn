@@ -111,6 +111,12 @@ def cut(value, n, warn, what):
     return value
 
 
+def real_way(way, link):
+    """試算表標「兩者」但只給一個連結：連結不是線上表單就只有紙本，不要標成線上系統"""
+    online = re.search(r"forms\.gle|docs\.google\.com/forms|/p/423-|\.aspx", str(link or ""))
+    return "紙本（下載列印）" if way == "兩者（有線上系統）" and link and not online else way
+
+
 def steps_for(way, unit):
     unit = unit or "承辦單位"
     return {
@@ -131,6 +137,7 @@ def build(book):
             if not name:
                 continue
             if typ in CHECKLIST_TYPES:
+                way = real_way(way, link)
                 checklist.append({
                     "category_id": 3 if sheet == "獎助學金" else category_for(unit),
                     "category_name": cut(unit, 50, warn, "checklist.category_name 超過 50 字"),
