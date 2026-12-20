@@ -494,3 +494,36 @@ def test_labels_templates_and_release_notes_match():
         text = "".join(b["attributes"].get("label", "") for b in form["body"])
         assert form["name"] and form["description"] and all(w in text for w in words)
     assert all(w in read("pull_request_template.md") for w in ("改了什麼", "怎麼測", "截圖", "有沒有改資料庫", "對應 issue"))
+
+
+def test_replaced_links_are_not_checked_again_and_update_only_old_values():
+    import importlib.util
+    with open(os.path.join(ROOT, "db_migrations/data/0018_link_replacements.json"), encoding="utf-8") as f:
+        links = json.load(f)["links"]
+    old, new = {x["_old"] for x in links}, {x["new"] for x in links}
+    assert len(old) == len(links) == 25 and not old & new and all(len(u) <= 300 for u in new)
+    found = data_links.collect()
+    assert not old & set(found) and new <= set(found)
+
+    spec = importlib.util.spec_from_file_location("m0018", os.path.join(ROOT, "db_migrations/0018_dead_links.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    rows = {("knowledge_base", "url"): [links[-1]["_old"], "https://admin.example/changed"]}
+
+    class Conn:
+        rowcount = 0
+
+        def cursor(self):
+            return self
+
+        def execute(self, sql, args):
+            words = sql.split()
+            values = rows.setdefault((words[1], words[3]), [])
+            self.rowcount = values.count(args[1])
+            values[:] = [args[0] if v == args[1] else v for v in values]
+
+        def commit(self):
+            pass
+    m.run(Conn())
+    m.run(Conn())
+    assert rows[("knowledge_base", "url")] == [links[-1]["new"], "https://admin.example/changed"]

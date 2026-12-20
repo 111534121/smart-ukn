@@ -36,14 +36,25 @@ def data_files(root=ROOT):
     return out
 
 
+def replaced_urls(root=ROOT):
+    """已經用更新檔換掉的舊網址：舊更新檔裡還留著，但資料庫不再使用"""
+    out = set()
+    for path in glob.glob(os.path.join(root, "db_migrations/data/*_link_replacements.json")):
+        with open(path, encoding="utf-8") as f:
+            out |= {link["_old"] for link in json.load(f)["links"]}
+    return out
+
+
 def collect(root=ROOT):
-    """{網址: [{"file", "where", "name"}]}"""
-    found = {}
+    """{網址: [{"file", "where", "name"}]}，不含已經換掉的舊網址"""
+    found, old = {}, replaced_urls(root)
     for path in data_files(root):
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
         rel = os.path.relpath(path, root).replace("\\", "/")
         for url, where, name in _walk(data, ""):
+            if url in old:
+                continue
             found.setdefault(url, []).append({"file": rel, "where": where, "name": name[:60]})
     return found
 

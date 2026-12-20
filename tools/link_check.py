@@ -73,7 +73,7 @@ def report(broken, total, login):
             where = "；".join(describe(u) if u["file"] != file else f"{u['where']}{'：' + u['name'] if u['name'] else ''}" for u in b["uses"][:3])
             lines.append(f"| {where.replace('|', '／')} | {b['reason']} | {b['url']} |")
         lines.append("")
-    lines.append("db_migrations/data 是已經套用的資料庫更新檔，不要直接改舊檔；請到後台改那一筆，或新增一個更新檔。")
+    lines.append("db_migrations/data 是已經套用的資料庫更新檔，不要直接改舊檔；請到後台改那一筆，或新增一個更新檔（照 0018_link_replacements.json 的寫法，舊網址就不會再被檢查）。")
     return "\n".join(lines)
 
 
