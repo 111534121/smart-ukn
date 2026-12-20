@@ -1,0 +1,84 @@
+# 每週一 08:00 (台灣時間) 抓學校官網，跟 repo 裡的資料比對；有變動就開 PR，不會直接改主分支
+# 說明：docs/自動化說明.md
+name: 每週更新學校資料
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"   # UTC 週一 00:00 = 台灣週一 08:00
+  workflow_dispatch:
+
+permissions:
+  contents: write        # 推 data-update-日期 分支
+  pull-requests: write   # 開 PR
+  issues: write          # 開 issue、留言
+  actions: write         # 替新開的 PR 啟動「一鍵檢查」
+
+concurrency:
+  group: update-school-data
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90   # 平常約 5 分鐘；新學期要抓全校課表，約多 20 分鐘
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: 讀取通知紀錄 (同一件事 6 小時內不重發)
+        uses: actions/cache/restore@v4
+        with:
+          path: .automation
+          key: notify-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: notify-state-
+      - name: 抓官網並比對
+        id: update
+        run: python tools/update_school_data.py --result "$RUNNER_TEMP/result.json"
+      - name: 把變動推到新分支
+        id: push
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          branch="data-update-$(TZ=Asia/Taipei date +%Y%m%d)"
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            branch="$branch-${{ github.run_number }}"   # 同一天重跑：另外開一個分支，不蓋掉組員可能改過的
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add campus/school_data_snapshot.json school_calendar.json timetable/data
+          git commit -m "每週自動更新學校資料"
+          git push origin "$branch"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+      - name: 開 PR、issue 並通知
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NOTIFY_USERS: ${{ vars.NOTIFY_USERS }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          NOTIFY_STATE_FILE: .automation/notify.json
+        run: python tools/update_school_data.py --publish "$RUNNER_TEMP/result.json" --branch "${{ steps.push.outputs.branch }}" --base "${{ github.event.repository.default_branch }}"
+      - name: 替 PR 啟動一鍵檢查 (機器人開的 PR 不會自動跑)
+        if: steps.push.outputs.branch != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git ls-remote --exit-code --heads origin "${{ steps.push.outputs.branch }}" > /dev/null; then
+            gh workflow run check.yml --ref "${{ steps.push.outputs.branch }}"
+          fi
+      - name: 這個 workflow 自己失敗時也要通知
+        if: failure()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NOTIFY_USERS: ${{ vars.NOTIFY_USERS }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          NOTIFY_STATE_FILE: .automation/notify.json
+        run: python tools/notify.py failed "每週更新學校資料"
+      - name: 存通知紀錄
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .automation
+          key: notify-state-${{ github.run_id }}-${{ github.run_attempt }}

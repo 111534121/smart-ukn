@@ -25,9 +25,9 @@ def _fetch(url, timeout=30):
         return res.read()
 
 
-def find_latest_pdf(page_url=CALENDAR_PAGE_URL):
+def find_latest_pdf(page_url=CALENDAR_PAGE_URL, fetch=None):
     """回傳 (學年度, PDF 網址)；頁面上找不到行事曆 PDF 時丟出 ValueError"""
-    page = _fetch(page_url).decode("utf-8", errors="ignore")
+    page = (fetch or _fetch)(page_url).decode("utf-8", errors="ignore")
     found = []
     for href, text in re.findall(r'<a[^>]+href="([^"]+\.pdf)"[^>]*>(.*?)</a>', page, re.S | re.I):
         label = html.unescape(re.sub(r"<[^>]+>", "", text))

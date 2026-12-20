@@ -1,5 +1,11 @@
 [
  {
+  "url": "https://ent20.jctv.ntut.edu.tw/tapply/",
+  "sheet": "二技升學",
+  "unit": "技專校院招生委員會聯合會",
+  "use": "二技"
+ },
+ {
   "url": "https://account.ukn.edu.tw/p/412-1009-689.php",
   "sheet": "其他行政單位",
   "unit": "會計室"
@@ -660,6 +666,12 @@
   "unit": ""
  },
  {
+  "url": "https://ec.ukn.edu.tw/Schedule/ClassSchedule.aspx",
+  "sheet": "課表查詢",
+  "unit": "教務處",
+  "use": "課表"
+ },
+ {
   "url": "https://ils.ukn.edu.tw/",
   "sheet": "資圖中心與圖書館",
   "unit": "資訊暨圖書中心"
@@ -693,6 +705,12 @@
   "url": "https://library.ukn.edu.tw/p/412-1005-2027.php?Lang=zh-tw",
   "sheet": "資圖中心與圖書館",
   "unit": "圖書館"
+ },
+ {
+  "url": "https://im.ukn.edu.tw/p/403-1028-16-1.php?Lang=zh-tw",
+  "sheet": "資管科",
+  "unit": "資訊管理科",
+  "use": "公告"
  },
  {
   "url": "https://im.ukn.edu.tw/p/412-1028-1193.php?Lang=zh-tw",

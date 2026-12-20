@@ -1,0 +1,50 @@
+# Dependabot 開套件更新 PR 時標記組員並發 Discord
+# 用 pull_request_target 才讀得到 Secret；只執行主分支的程式，不會執行 PR 裡的內容
+# 說明：docs/自動化說明.md
+name: Dependabot 通知
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: dependabot-notify
+
+jobs:
+  notify:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 讀取通知紀錄 (同一件事 6 小時內不重發)
+        uses: actions/cache/restore@v4
+        with:
+          path: .automation
+          key: notify-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: notify-state-
+      - name: 標記組員並發 Discord
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_TOKEN: ${{ github.token }}
+          NOTIFY_USERS: ${{ vars.NOTIFY_USERS }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          NOTIFY_STATE_FILE: .automation/notify.json
+        run: python tools/notify.py dependabot "$PR_NUMBER"
+      - name: 存通知紀錄
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .automation
+          key: notify-state-${{ github.run_id }}-${{ github.run_attempt }}

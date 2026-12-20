@@ -103,13 +103,14 @@ def _db_date(table):
 
 
 def data_dates():
+    import timetable  # 放這裡：timetable 會用到 campus，放最上面會互相等待
     demo_rules = max((str(r.get("updated_at") or "")[:10] for r in deps.knowledge_base), default="") or None
     calendar = os.getenv("SCHOOL_CALENDAR_FILE") or os.path.join(ROOT, "school_calendar.json")
     return {
         "rules": _db_date("knowledge_base") or demo_rules,
         "scholarships": _db_date("scholarships") or _file_date(os.path.join(ROOT, "campus", "scholarship_offices.json")),
         "systems": _db_date("online_systems"),
-        "timetable": _file_date(os.path.join(ROOT, "timetable", "data", "class_schedule_1151.json"), "updated_at"),
+        "timetable": _file_date(timetable.data_file(), "updated_at"),
         "twotech": _file_date(os.path.join(ROOT, "learning", "data", "twotech_115.json"), "updated_at"),
         "calendar": _file_date(calendar, "fetched_at"),
     }

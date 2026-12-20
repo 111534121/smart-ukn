@@ -32,9 +32,10 @@ CONTENT_LINK_RE = re.compile(r"/p/40[56]-|\.(pdf|docx?|odt|xlsx?|ods|pptx?)(\?|$
 _run_lock = threading.Lock()
 
 
-def load_pages():
+def load_pages(use=None):
+    """法規／表單頁清單；use="公告"、"課表"、"二技" 取每週自動更新另外要看的頁面 (不跟法規／表單頁混在一起比)"""
     with open(os.path.join(HERE, "source_pages.json"), encoding="utf-8") as f:
-        return json.load(f)
+        return [p for p in json.load(f) if p.get("use") == use]
 
 
 def state():

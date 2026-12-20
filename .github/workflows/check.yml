@@ -5,6 +5,7 @@ name: 一鍵檢查
 on:
   push:
   pull_request:
+  workflow_dispatch:   # 每週資料更新的 PR 由機器人開，要用這個啟動檢查
 
 jobs:
   check:

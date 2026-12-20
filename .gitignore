@@ -34,3 +34,6 @@ tools/import_logs/
 # 12/16：課表資料、二技升學設定檔是程式要讀的設定，一定要上傳
 !learning/data/
 !timetable/data/
+
+# GitHub 自動化的通知紀錄 (tools/notify.py)
+.automation/

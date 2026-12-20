@@ -7,7 +7,7 @@ import anniversary
 from anniversary import logic
 
 EVENT = {"id": 1, "name_zh": "康寧大學校慶", "name_en": "UKN Anniversary", "name_ja": None,
-         "start_date": "2026-11-01", "end_date": "2026-11-02", "announce_days": 30, "require_approval": 1, "is_enabled": 1}
+         "start_date": "2026-11-01", "end_date": "2026-11-02", "announce_days": 30, "require_approval": 1, "is_enabled": 1}  # 固定日期，跟今天無關
 
 
 @pytest.fixture(autouse=True)
@@ -132,7 +132,7 @@ def test_admin_updates_event_and_is_audited(client, login, monkeypatch):
     # 改到 12/20 後，10/22 還不到顯示期間
     assert client.get("/api/anniversary/marquee").get_json()["active"] is False
     overview = client.get("/api/admin/anniversary").get_json()
-    assert overview["events"][0]["display_from"] == "2026-11-20"
+    assert overview["events"][0]["display_from"] == "2026-11-20"  # 固定日期，跟今天無關
     assert any(l["table_name"] == "anniversary_events" and l["action"] == "修改" for l in app_module.DEMO_AUDIT_LOGS)
 
 

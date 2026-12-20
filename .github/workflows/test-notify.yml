@@ -1,0 +1,26 @@
+# 手動觸發：測試 GitHub 標記與 Discord 通知有沒有設定好
+# 說明：docs/自動化說明.md
+name: 測試通知
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 發測試通知
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NOTIFY_USERS: ${{ vars.NOTIFY_USERS }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python tools/notify.py test

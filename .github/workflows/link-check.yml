@@ -1,0 +1,44 @@
+# 每週二 09:00 (台灣時間) 檢查官網連結有沒有失效
+# 說明：docs/自動化說明.md
+name: 官網連結檢查
+
+on:
+  schedule:
+    - cron: "0 1 * * 2"   # UTC 週二 01:00 = 台灣週二 09:00
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: link-check
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90   # 一秒最多查一個，平常約 30 分鐘
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 讀取通知紀錄 (同一件事 6 小時內不重發)
+        uses: actions/cache/restore@v4
+        with:
+          path: .automation
+          key: notify-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: notify-state-
+      - name: 檢查連結
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NOTIFY_USERS: ${{ vars.NOTIFY_USERS }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          NOTIFY_STATE_FILE: .automation/notify.json
+        run: python tools/link_check.py
+      - name: 存通知紀錄
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .automation
+          key: notify-state-${{ github.run_id }}-${{ github.run_attempt }}

@@ -1,7 +1,8 @@
 """全校班級課表 (115-1)：課表查詢 (校園生活) 與補課找時間 (老師用)。
 
 資料：timetable/data/class_schedule_1151.json (tools/build_class_schedule.py 從試算表「全校班級課表1151」產生，
-      20 個學制科系、205 個班別、1,901 段課)；節次時間在 timetable/data/periods.json。每學期換檔即可，不用改程式。
+      20 個學制科系、205 個班別、1,901 段課)；節次時間在 timetable/data/periods.json。
+      每學期一個檔 (class_schedule_學期碼.json)，開學後自動換成新學期，不用改程式。
 - 課表查詢：任一班級、老師、教室的課表；備註是「分組或選修用的班別」「開課單位」「跟某班課表完全一樣」時一併提示
 - 補課找時間：選要補課的班級 (可多選、跨科系跨年級) → 列出這些班級和老師本人都沒課的時段 (週一～週五第 1～10 節)，
   可再篩「有空教室」。自習／班週會／教師諮詢時間另外標「需跟導師確認」，跟完全空堂分開，也可以只看完全空堂。
@@ -11,6 +12,7 @@
 import json
 import os
 import re
+from datetime import date
 
 from flask import Blueprint, request
 
@@ -19,7 +21,7 @@ from campus.common import current_user, error, ok, require
 bp = Blueprint("timetable", __name__)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA_FILE = os.path.join(HERE, "data", "class_schedule_1151.json")
+DATA_DIR = os.path.join(HERE, "data")
 PERIODS_FILE = os.path.join(HERE, "data", "periods.json")
 WEEKDAY_TEXT = ["", "一", "二", "三", "四", "五", "六", "日"]
 SOFT_WORDS = ("自習", "班週會", "教師諮詢")  # 這類時段沒有正式上課，但不是真的空堂：要跟導師確認才能拿來補課
@@ -38,12 +40,37 @@ def _load(path):
     return _cache[path][1]
 
 
+def semester_code(today=None):
+    """今天是哪個學期：115 學年度第 1 學期 → 1151。8 月到隔年 1 月是第 1 學期，2 月到 7 月是第 2 學期"""
+    today = today or date.today()
+    if today.month >= 8:
+        return (today.year - 1911) * 10 + 1
+    return (today.year - 1912) * 10 + (1 if today.month == 1 else 2)
+
+
+def schedule_files():
+    """{學期碼: 檔案路徑}"""
+    found = {}
+    for name in os.listdir(DATA_DIR):
+        m = re.fullmatch(r"class_schedule_(\d{3}[12])\.json", name)
+        if m:
+            found[int(m.group(1))] = os.path.join(DATA_DIR, name)
+    return found
+
+
+def data_file(today=None):
+    """現在要用的課表檔：已經開始的學期裡最新的一份。下學期課表可以先放進來，開學後才會換過去"""
+    files = schedule_files()
+    started = [code for code in files if code <= semester_code(today)]
+    return files[max(started) if started else min(files)]
+
+
 def rows():
-    return _load(DATA_FILE)["rows"]
+    return _load(data_file())["rows"]
 
 
 def semester():
-    return _load(DATA_FILE).get("semester", "")
+    return _load(data_file()).get("semester", "")
 
 
 def periods():
@@ -196,7 +223,7 @@ def options():
     cfg = periods()
     return ok(semester=semester(), classes=class_index(), teachers=all_teachers(), rooms=all_rooms(),
               periods={"weekday": cfg["weekday"], "weekend": cfg["weekend"], "unconfirmed": cfg.get("unconfirmed", [])},
-              source=_load(DATA_FILE).get("source", ""))
+              source=_load(data_file()).get("source", ""))
 
 
 @bp.route("/api/timetable/query", methods=["GET"])

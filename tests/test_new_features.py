@@ -97,7 +97,7 @@ def test_transfer_dept_and_scope_filters_deadlines(client, login, monkeypatch):
     import app as app_module
     monkeypatch.setattr(app_module, "DEMO_DEADLINES", app_module.DEMO_DEADLINES + [
         {"deadline_id": 99, "title": "資管科專屬期限", "category": "資管科辦", "semester_week": 10,
-         "start_date": "2026-11-16", "end_date": "2026-11-20", "applies_to_role": "學生", "applies_to_dept": "CS",
+         "start_date": "2026-11-16", "end_date": "2026-11-20", "applies_to_role": "學生", "applies_to_dept": "CS",  # 固定日期，跟今天無關
          "related_system_url": "", "description": "", "status_badge": "進行中"}])
     login("student1")
     everything = client.get("/api/deadlines").get_json()["data"]
@@ -372,7 +372,7 @@ def test_leave_day_schedule_flags_calendar_holiday(client, login):
     res = client.get("/api/student/leave-requests/day-schedule?date=2026-12-25").get_json()
     assert res["holiday_info"] and res["holiday_info"]["name"] == "行憲紀念日" and res["holiday_info"]["is_holiday"]
 
-    res2 = client.get("/api/student/leave-requests/day-schedule?date=2026-12-02").get_json()
+    res2 = client.get("/api/student/leave-requests/day-schedule?date=2026-12-02").get_json()  # 固定日期，跟今天無關
     assert res2["holiday_info"] is None
 
 

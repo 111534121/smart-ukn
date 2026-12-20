@@ -1,0 +1,46 @@
+# 每天 07:30、18:30 (台灣時間) 檢查網站能不能打開；網址放在 repository variable：SITE_URL
+# 說明：docs/自動化說明.md
+name: 網站上線檢查
+
+on:
+  schedule:
+    - cron: "30 23 * * *"   # 台灣 07:30
+    - cron: "30 10 * * *"   # 台灣 18:30
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+
+jobs:
+  uptime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 讀取通知紀錄 (同一件事 6 小時內不重發)
+        uses: actions/cache/restore@v4
+        with:
+          path: .automation
+          key: notify-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: notify-state-
+      - name: 檢查首頁與 /api/assistant/status
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
+          NOTIFY_USERS: ${{ vars.NOTIFY_USERS }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          NOTIFY_STATE_FILE: .automation/notify.json
+        run: python tools/uptime_check.py
+      - name: 存通知紀錄
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .automation
+          key: notify-state-${{ github.run_id }}-${{ github.run_attempt }}

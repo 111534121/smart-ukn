@@ -92,10 +92,10 @@ def test_legacy_care_defaults_and_db_fields(monkeypatch):
         writes.append((sql, params)); return {'lastrowid': 42}
     monkeypatch.setattr(counseling.deps, 'db_execute', execute)
     monkeypatch.setattr(counseling, 'find_record', lambda rid: {'id': rid})
-    fields, error = counseling.clean({'content': 'test', 'follow_up_date': '2026-10-22', 'tracking_status': '追蹤中'})
+    fields, error = counseling.clean({'content': 'test', 'follow_up_date': '2026-10-22', 'tracking_status': '追蹤中'})  # 固定日期，跟今天無關
     assert error is None
     counseling.insert_record({**fields, 'student_id': 'S112001', 'class_name': '資管五忠', 'counselor_username': 'teacher1', 'counselor_name': '老師'})
-    assert 'follow_up_date' in writes[0][0] and '2026-10-22' in writes[0][1]
+    assert 'follow_up_date' in writes[0][0] and '2026-10-22' in writes[0][1]  # 固定日期，跟今天無關
     assert counseling._row({'follow_up_done': True})['tracking_status'] == '已結案'
     monkeypatch.setattr(messaging, 'use_db', lambda: True)
     def rows(sql, params=()):
