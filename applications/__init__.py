@@ -348,8 +348,18 @@ def _dept_chair(app):
     return cache[dept]
 
 
+def _project_advisor(app):
+    """若表單未填指導老師 (例如專題更換申請單)，嘗試從專題系統找出該生所屬組別的指導老師"""
+    try:
+        import im_projects
+        team = im_projects.team_for_student(app["student_id"])
+        return _bare_name(team.get("advisor")) if team else None
+    except Exception:
+        return None
+
+
 def named_signer(app, stage):
-    """這一關有指定由誰簽嗎：任課教師關卡 = 表單填的任課老師；科主任關卡 = 該科主任。沒有指定回 None"""
+    """這一關有指定由誰簽嗎：任課教師關卡 = 表單填的任課老師；科主任關卡 = 該科主任；指導老師關卡 = 表單填的指導老師或專題指導老師。沒有指定回 None"""
     name = str(stage.get("name") or "")
     if stage.get("role") != "老師":
         return None
@@ -357,6 +367,8 @@ def named_signer(app, stage):
         return _bare_name(app["fields"].get("teacher")) or None
     if "科主任" in name:
         return _dept_chair(app)
+    if "指導老師" in name:
+        return _bare_name(app["fields"].get("advisor")) or _project_advisor(app) or None
     return None
 
 

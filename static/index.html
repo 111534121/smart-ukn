@@ -3095,6 +3095,7 @@
             if (!res.ok) return alert(data.message || '審核失敗');
             loadLeaveReview();
             if (typeof loadStaffHome === "function" && ["老師", "教職員", "行政人員", "內容管理人員", "處室承辦", "科助", "管理員", "系統管理員"].includes(currentUser?.role)) loadStaffHome();
+            if (typeof pollStaffAlerts === "function" && typeof isStaff === "function" && isStaff()) pollStaffAlerts();
         }
 
         // 從背景切回 (例如手機桌面再次打開) 時更新儀表板，讓「上課中」與截止倒數保持正確

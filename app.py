@@ -4215,6 +4215,174 @@ def _notify_once(mailer, sid, addr, all_ref_keys, notify_type, recipient_role, s
         mark_notified(sid, notify_type, k, recipient_role)
     return 1
 
+def _require_office_staff_only():
+    if "username" not in session:
+        return jsonify({"status": "error", "message": "請先登入系統"}), 401
+    if session.get("role") not in OFFICE_STAFF_ROLES:
+        return jsonify({"status": "error", "message": "此功能僅限行政人員維護（系統管理員不涉入日常處室項目編修）"}), 403
+    return None
+
+
+def _clean_scholarship_payload(data):
+    if not isinstance(data, dict):
+        return None, "請提供有效的獎助學金資料"
+    name = str(data.get("name") or "").strip()[:100]
+    provider = str(data.get("provider") or "校內").strip()
+    deadline = str(data.get("deadline") or "").strip()[:10]
+    if not name:
+        return None, "請填寫獎助學金名稱"
+    if provider not in ("校內", "校外"):
+        return None, "來源須為「校內」或「校外」"
+    try:
+        datetime.strptime(deadline, "%Y-%m-%d")
+    except ValueError:
+        return None, "截止日期格式須為 YYYY-MM-DD"
+
+    def _opt_int(key, lo, hi, label):
+        raw = data.get(key)
+        if raw in (None, ""):
+            return None, None
+        try:
+            v = int(raw)
+        except (TypeError, ValueError):
+            return None, f"{label}須為整數"
+        if not lo <= v <= hi:
+            return None, f"{label}須介於 {lo}～{hi}"
+        return v, None
+
+    def _opt_float(key, lo, hi, label):
+        raw = data.get(key)
+        if raw in (None, ""):
+            return None, None
+        try:
+            v = round(float(raw), 2)
+        except (TypeError, ValueError):
+            return None, f"{label}須為數字"
+        if not lo <= v <= hi:
+            return None, f"{label}須介於 {lo}～{hi}"
+        return v, None
+
+    amount, err = _opt_int("amount", 0, 1000000, "補助金額")
+    if err:
+        return None, err
+    min_grade, err = _opt_int("min_grade", 1, 5, "最低年級")
+    if err:
+        return None, err
+    max_grade, err = _opt_int("max_grade", 1, 5, "最高年級")
+    if err:
+        return None, err
+    if min_grade is not None and max_grade is not None and min_grade > max_grade:
+        return None, "最低年級不可大於最高年級"
+    min_gpa, err = _opt_float("min_gpa", 0.0, 4.5, "最低 GPA")
+    if err:
+        return None, err
+    min_conduct, err = _opt_float("min_conduct", 0.0, 100.0, "最低操行分數")
+    if err:
+        return None, err
+
+    apply_url = str(data.get("apply_url") or "").strip()[:300] or None
+    announcement_url = str(data.get("announcement_url") or "").strip()[:300] or None
+    for u, label in ((apply_url, "線上申請連結"), (announcement_url, "公告連結")):
+        if u and not (u.startswith("http://") or u.startswith("https://") or u.startswith("/")):
+            return None, f"{label}須為 http(s):// 或站內路徑 /"
+
+    return {
+        "name": name,
+        "provider": provider,
+        "amount": amount,
+        "deadline": deadline,
+        "apply_url": apply_url,
+        "announcement_url": announcement_url,
+        "description": str(data.get("description") or "").strip()[:2000] or None,
+        "min_grade": min_grade,
+        "max_grade": max_grade,
+        "departments": str(data.get("departments") or "").strip()[:200] or None,
+        "min_gpa": min_gpa,
+        "min_conduct": min_conduct,
+        "identity_required": str(data.get("identity_required") or "").strip()[:100] or None,
+        "no_fail_required": 1 if data.get("no_fail_required") in (1, True, "1", "true", "on") else 0,
+    }, None
+
+
+def _scholarships_use_db():
+    return fetch_db_rows("SELECT COUNT(*) AS n FROM scholarships") is not None
+
+
+@app.route("/api/admin/scholarships", methods=["GET", "POST"])
+def admin_scholarships():
+    denied = _require_office_staff_only()
+    if denied:
+        return denied
+    if request.method == "GET":
+        return jsonify({"status": "success", "data": load_scholarships()}), 200
+    fields, err = _clean_scholarship_payload(request.get_json(silent=True) or {})
+    if err:
+        return jsonify({"status": "error", "message": err}), 400
+    if _scholarships_use_db():
+        res = db_execute(
+            "INSERT INTO scholarships (name, provider, amount, deadline, apply_url, announcement_url, description, "
+            "min_grade, max_grade, departments, min_gpa, min_conduct, identity_required, no_fail_required) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            tuple(fields[k] for k in ("name", "provider", "amount", "deadline", "apply_url", "announcement_url",
+                                      "description", "min_grade", "max_grade", "departments", "min_gpa",
+                                      "min_conduct", "identity_required", "no_fail_required")),
+        )
+        if res is None:
+            return jsonify({"status": "error", "message": "獎助學金寫入資料庫失敗"}), 500
+        saved = {"id": int(res["lastrowid"]), **fields}
+    else:
+        new_id = max((int(s.get("id") or 0) for s in DEMO_SCHOLARSHIPS), default=0) + 1
+        saved = {"id": new_id, **fields}
+        DEMO_SCHOLARSHIPS.append(saved)
+    write_audit_log("scholarships", saved["id"], "新增", after={"name": fields["name"], "deadline": fields["deadline"]})
+    return jsonify({"status": "success", "message": f"已新增獎助學金：{fields['name']}", "data": saved}), 201
+
+
+@app.route("/api/admin/scholarships/<int:sch_id>", methods=["PUT", "DELETE"])
+def admin_scholarship_item(sch_id):
+    denied = _require_office_staff_only()
+    if denied:
+        return denied
+    use_db = _scholarships_use_db()
+    if use_db:
+        rows = fetch_db_rows("SELECT * FROM scholarships WHERE id = %s", (sch_id,)) or []
+        before = dict(rows[0]) if rows else None
+    else:
+        before = next((dict(s) for s in DEMO_SCHOLARSHIPS if int(s.get("id") or 0) == sch_id), None)
+    if not before:
+        return jsonify({"status": "error", "message": "找不到該筆獎助學金"}), 404
+    if request.method == "DELETE":
+        if use_db:
+            db_execute("DELETE FROM scholarships WHERE id = %s", (sch_id,))
+        else:
+            DEMO_SCHOLARSHIPS[:] = [s for s in DEMO_SCHOLARSHIPS if int(s.get("id") or 0) != sch_id]
+        write_audit_log("scholarships", sch_id, "刪除", before={"name": before.get("name")})
+        return jsonify({"status": "success", "message": "已刪除獎助學金項目"}), 200
+
+    merged = {**before, **(request.get_json(silent=True) or {})}
+    if merged.get("deadline") is not None:
+        merged["deadline"] = _date_str(merged["deadline"])
+    fields, err = _clean_scholarship_payload(merged)
+    if err:
+        return jsonify({"status": "error", "message": err}), 400
+    if use_db:
+        db_execute(
+            "UPDATE scholarships SET name=%s, provider=%s, amount=%s, deadline=%s, apply_url=%s, announcement_url=%s, "
+            "description=%s, min_grade=%s, max_grade=%s, departments=%s, min_gpa=%s, min_conduct=%s, "
+            "identity_required=%s, no_fail_required=%s WHERE id=%s",
+            tuple(fields[k] for k in ("name", "provider", "amount", "deadline", "apply_url", "announcement_url",
+                                      "description", "min_grade", "max_grade", "departments", "min_gpa",
+                                      "min_conduct", "identity_required", "no_fail_required")) + (sch_id,),
+        )
+    else:
+        for s in DEMO_SCHOLARSHIPS:
+            if int(s.get("id") or 0) == sch_id:
+                s.update(fields)
+                break
+    write_audit_log("scholarships", sch_id, "修改", before={"name": before.get("name")}, after={"name": fields["name"], "deadline": fields["deadline"]})
+    return jsonify({"status": "success", "message": "已更新獎助學金項目", "data": {"id": sch_id, **fields}}), 200
+
+
 @app.route("/api/admin/notify/scholarship-warning", methods=["POST"])
 @role_required("管理員", "行政人員")
 def notify_scholarship_and_warning():
@@ -5284,6 +5452,16 @@ def submit_leave_request():
         secure_docs.attach(leave_doc["id"], session["username"], "leave", record["id"])
     stages = leave_approval_stages((end - start).days + 1)
     ladder_note = f"，共需 {' → '.join(s[0] for s in stages)} {len(stages)} 關核准" if len(stages) > 1 else ""
+    try:
+        import interaction
+        stu = _load_student_info(session["student_id"]) or {}
+        if stu.get("class_name"):
+            interaction.push([{"role": "老師", "class": stu["class_name"]}], "application",
+                             f"新假單待審：{stu.get('full_name', session['student_id'])} {leave_type}",
+                             f"{start_date}" + (f"～{end_date}" if end_date != start_date else ""),
+                             {"tab": "tab-home"}, f"leave:{record['id']}")
+    except Exception:
+        pass
     return jsonify({"status": "success", "message": f"假單已送出，等待導師審核{ladder_note}", "data": record}), 201
 
 @app.route("/api/student/leave-requests/<int:leave_id>", methods=["DELETE"])
@@ -5372,6 +5550,25 @@ def review_leave_request(leave_id):
                     after={"status": final_status, "review_note": note, "stage": history_entry["stage"]})
     message = f"已通過「{stage_label}」這關" if not final and result == "已核准" else f"假單已{result[1:]}"
     notified = notify_leave_result(record["student_id"]) if final else False
+    try:
+        import interaction
+        stu_target = interaction.student_target(record["student_id"])
+        if not final and result == "已核准":
+            next_label = stages[next_stage - 1][0]
+            interaction.push([stu_target], "application",
+                             f"請假「{stage_label}」已通過",
+                             f"送交下一關「{next_label}」審核", {"tab": "tab-home"}, f"leave:{leave_id}")
+            interaction.push([{"role": "行政人員"}], "application",
+                             f"多日假單待審：{record.get('leave_type', '請假')}（{next_label}）",
+                             f"學號 {record['student_id']} · {record['start_date']}～{record['end_date']}",
+                             {"tab": "tab-home"}, f"leave:{leave_id}")
+        else:
+            interaction.push([stu_target], "application",
+                             f"請假審核結果：{final_status}",
+                             note or f"{record.get('leave_type', '請假')} {record['start_date']}",
+                             {"tab": "tab-home"}, f"leave:{leave_id}")
+    except Exception:
+        pass
     return jsonify({
         "status": "success",
         "message": message + (f"，接下來送「{stages[next_stage - 1][0]}」審核" if not final and result == "已核准" else "")
@@ -5408,9 +5605,12 @@ def staff_alerts():
                                   'at': c['updated_at'], 'due_date': c['due_date']})
         return jsonify({"status": "success", "count": len(items), "data": items}), 200
 
-    # 1. 待審核假單 (老師：導師班；行政人員：全校)
+    # 1. 待審核假單 (老師：導師班且輪到老師這一關；行政人員：全校且輪到自己層級)
     is_direct_staff = role in DIRECT_STAFF_BACKEND_ROLES
     for r in get_dashboard_source().list_leave_requests_for_review(reviewable_student_ids(), "待審核"):
+        stages = leave_approval_stages(leave_days(r))
+        if leave_role_rank(role) < min(r.get("approval_stage", 1), len(stages)):
+            continue
         period = r["start_date"] + (f"～{r['end_date']}" if r.get("end_date") and r["end_date"] != r["start_date"] else "")
         items.append({"key": f"leave-{r['id']}", "type": "請假",
                       "goto": "/staff-admin#approvals:leaves" if is_direct_staff else "tab-home",
@@ -5457,7 +5657,32 @@ def staff_alerts():
                           "title": f"{n['title']}：{missing} 人尚未回覆",
                           "detail": n.get("due_date") or "未設定期限", "at": n["created_at"], "due_date": n.get("due_date") or ""})
 
-    # 4. 行政人員：教室借用、線上申請表、獎助學金、家長留言、宿舍申請
+    # 3b. 待審核線上申辦 (老師：輪到自己簽核的關卡；行政人員：自己處室的關卡)
+    try:
+        import applications as _apps_mod
+        from campus.common import all_students as _all_students
+        student_classes = {s["student_id"]: s.get("class_name") for s in _all_students()}
+        for a in _apps_mod.load_applications():
+            if not _apps_mod.is_past_retention(a) and _apps_mod.can_review(a, student_classes.get(a["student_id"])):
+                st_name = names.get(a["student_id"], a["student_id"])
+                stage_name = a["stages"][a["current_stage"]]["name"] if a.get("stages") else ""
+                items.append({"key": f"app-{a['id']}", "type": "線上申辦",
+                              "goto": "/staff-admin#approvals:apps" if is_direct_staff else "tab-home",
+                              "title": f"{st_name} 送出「{a['business_name']}」，等待{stage_name}簽核",
+                              "detail": f"目前關卡：{stage_name}",
+                              "at": str(a.get("submitted_at") or a.get("created_at", ""))[:16], "due_date": ""})
+    except Exception:
+        pass
+
+    # 3c. 老師：專題審查 (指導邀請／階段審查) 與導師班實習志願待審
+    if role == "老師":
+        try:
+            import im_projects as _proj_mod
+            items.extend(_proj_mod.pending_alerts())
+        except Exception:
+            pass
+
+    # 4. 行政人員：教室借用、獎助學金、家長留言、宿舍申請
     if role in STAFF_AND_ADMIN_ROLES:
         for b in facilities.bookings():
             if b["status"] == "審核中":
@@ -5466,19 +5691,6 @@ def staff_alerts():
                               "title": f"{b['applicant']} 借用 {b['room_name']}，等你審核",
                               "detail": f"{b['date']} 第 {b['period_start']}-{b['period_end']} 節 · {b.get('purpose', '')}",
                               "at": str(b.get("created_at", ""))[:16], "due_date": ""})
-        try:
-            import applications as _apps_mod
-            for a in _apps_mod.load_applications():
-                if not _apps_mod.is_past_retention(a) and _apps_mod.can_review(a):
-                    st_name = names.get(a["student_id"], a["student_id"])
-                    stage_name = a["stages"][a["current_stage"]]["name"] if a.get("stages") else ""
-                    items.append({"key": f"app-{a['id']}", "type": "線上申辦",
-                                  "goto": "/staff-admin#approvals:apps" if is_direct_staff else "tab-home",
-                                  "title": f"{st_name} 送出「{a['business_name']}」，等待{stage_name}簽核",
-                                  "detail": f"目前關卡：{stage_name}",
-                                  "at": str(a.get("submitted_at") or a.get("created_at", ""))[:16], "due_date": ""})
-        except Exception:
-            pass
         try:
             import scholarship_apply as _sch_mod
             for sa in _sch_mod.load_applications():

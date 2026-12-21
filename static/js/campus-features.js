@@ -7,7 +7,7 @@ const esc = s => escapeHtml(s);
 
 function campusFeaturesInit() {
     Object.assign(tabLoaders, {
-        'tab-home': () => { if (isStaff()) { loadStaffHome(); loadLeaveReview(); } },
+        'tab-home': () => { if (isStaff()) { loadStaffHome(); loadLeaveReview(); if (typeof loadAppReview === 'function') loadAppReview(); } },
         'tab-calendar': () => calendarShift(0),
         'tab-plan': loadPlan,
         'tab-certs': loadCerts,
@@ -1182,6 +1182,7 @@ async function reviewCert(id, action) {
         toast(r.message);
         loadCertReview('待審核');
         loadCertStats();
+        if (typeof pollStaffAlerts === 'function') pollStaffAlerts();
     } catch (e) { toast(e.message, 'error'); }
 }
 
@@ -1991,6 +1992,9 @@ async function saveStudentAdvisory(syncToStudent) {
 
 const ALERT_TILES = [
     { type: '行政案件', icon: '📋', label: '行政案件待辦', goto: '/admin-workbench' },
+    { type: '線上申辦', icon: '📄', label: '待簽線上申辦', goto: 'tab-home', anchor: 'homeAppReview' },
+    { type: '專題審查', icon: '🧑‍💻', label: '待審專題', goto: 'tab-projects' },
+    { type: '實習志願', icon: '🏢', label: '待審實習志願', goto: 'tab-projects' },
     { type: '請假', icon: '📝', label: '待審假單', goto: 'tab-home', anchor: 'homeLeaveReview' },
     { type: '證照', icon: '🏅', label: '待審證照', goto: 'tab-certs' },
     { type: '關懷', icon: '📝', label: '追蹤到期', goto: 'tab-counseling' },
@@ -2014,11 +2018,12 @@ function openStaffTodo(index) {
     if (!item) return;
     if (item.type === '關懷' && /^care-\d+$/.test(item.key || '')) {
         openCareRecord(Number(item.key.slice(5)));
-    } else if (item.goto === '/admin-workbench' || item.goto === '/admin') {
+    } else if (typeof item.goto === 'string' && item.goto.startsWith('/')) {
         location.assign(item.goto);
     } else if (ALERT_TILES.some(tile => tile.type === item.type && tile.goto === item.goto)) {
         switchTab(item.goto);
         if (item.type === '請假') document.getElementById('homeLeaveReview')?.scrollIntoView({behavior: 'smooth'});
+        else if (item.type === '線上申辦') document.getElementById('homeAppReview')?.scrollIntoView({behavior: 'smooth'});
     }
 }
 
@@ -2086,7 +2091,7 @@ async function loadStaffHome() {
         return priority || (a.due_date || '9999').localeCompare(b.due_date || '9999') || String(b.at || '').localeCompare(String(a.at || ''));
     });
     const tiles = ALERT_TILES.map(t => ({ ...t, n: items.filter(a => a.type === t.type).length }))
-        .filter(t => dormStaff ? ['行政案件', '宿舍'].includes(t.type) : t.n || (isTeacher ? ['請假', '證照', '預警', '關懷', '回條'] : ['請假', '證照', '教室借用', '宿舍']).includes(t.type));
+        .filter(t => dormStaff ? ['行政案件', '宿舍'].includes(t.type) : t.n || (isTeacher ? ['線上申辦', '專題審查', '實習志願', '請假', '證照', '預警', '關懷', '回條'] : ['線上申辦', '請假', '證照', '教室借用', '宿舍']).includes(t.type));
     const go = t => t.goto.startsWith('/') ? `location.assign('${t.goto}')`
         : `switchTab('${t.goto}')${t.anchor ? `; document.getElementById('${t.anchor}')?.scrollIntoView({ behavior: 'smooth' })` : ''}`;
     parts.push(`<section class="bg-white rounded border border-slate-200 p-5 space-y-3">

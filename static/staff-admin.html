@@ -1885,6 +1885,96 @@
                 </div>
 
                 <!-- ============================================================= -->
+                <!-- 學校公告管理 (panel-announcements)：行政人員新增／修改／下架最新消息 -->
+                <!-- ============================================================= -->
+                <div id="panel-announcements" class="hidden space-y-4">
+                    <div class="bg-slate-50 border border-slate-200 p-3.5 rounded text-xs text-slate-700 space-y-0.5">
+                        <div class="font-bold text-slate-900 text-sm">📰 學校公告與最新消息管理</div>
+                        <p>在此新增、編輯或下架全校／班級公告，儲存後立即同步至學生首頁「最新公告」與行事曆，無需修改程式碼。</p>
+                    </div>
+                    <form id="staffAnnouncementForm" onsubmit="saveStaffAnnouncement(event)" class="bg-white border border-slate-200 rounded-lg p-4 space-y-3 text-xs sm:text-sm">
+                        <input type="hidden" id="annEditId" value="">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <label class="sm:col-span-2 space-y-1"><span class="block font-semibold text-slate-700">公告標題 *</span>
+                                <input id="annTitle" type="text" required maxlength="200" placeholder="例如：115-2 網路加退選時程公告" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">發布處室 *</span>
+                                <input id="annOffice" type="text" required maxlength="50" placeholder="例如：教務處課務組" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">發布日期 *</span>
+                                <input id="annDate" type="date" required class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">對象班級（留空代表全校公告）</span>
+                                <input id="annTargetClass" type="text" maxlength="50" placeholder="例如：資管五忠（全校公告請留空）" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">相關連結（選填）</span>
+                                <input id="annUrl" type="text" maxlength="500" placeholder="https://... 或留空" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                        </div>
+                        <label class="block space-y-1"><span class="block font-semibold text-slate-700">公告內容</span>
+                            <textarea id="annContent" rows="3" maxlength="2000" placeholder="輸入公告詳細說明與辦理注意事項" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></textarea></label>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="submit" id="annSubmitBtn" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold px-4 py-2 rounded text-xs">發布公告</button>
+                            <button type="button" onclick="resetStaffAnnouncementForm()" class="border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 py-2 rounded text-xs">清除重填</button>
+                        </div>
+                    </form>
+                    <div id="staffAnnouncementsList" class="space-y-2"></div>
+                </div>
+
+                <!-- ============================================================= -->
+                <!-- 獎助學金項目管理 (panel-scholarships)：行政人員維護獎助學金目錄 -->
+                <!-- ============================================================= -->
+                <div id="panel-scholarships" class="hidden space-y-4">
+                    <div class="bg-slate-50 border border-slate-200 p-3.5 rounded text-xs text-slate-700 space-y-0.5">
+                        <div class="font-bold text-slate-900 text-sm">💰 獎助學金項目與資格條件管理</div>
+                        <p>在此新增、調整或下架校內外獎助學金，儲存後即時同步至學生端「獎助學金檢核」與線上申請，無需修改程式碼。</p>
+                    </div>
+                    <form id="staffScholarshipForm" onsubmit="saveStaffScholarship(event)" class="bg-white border border-slate-200 rounded-lg p-4 space-y-3 text-xs sm:text-sm">
+                        <input type="hidden" id="schEditId" value="">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <label class="sm:col-span-2 space-y-1"><span class="block font-semibold text-slate-700">獎助學金名稱 *</span>
+                                <input id="schName" type="text" required maxlength="100" placeholder="例如：115 學年度優良學業獎學金" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">來源 *</span>
+                                <select id="schProvider" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
+                                    <option value="校內">校內</option>
+                                    <option value="校外">校外</option>
+                                </select></label>
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">截止日期 *</span>
+                                <input id="schDeadline" type="date" required class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">金額（元）</span>
+                                <input id="schAmount" type="number" min="0" max="1000000" placeholder="5000" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">最低年級</span>
+                                <input id="schMinGrade" type="number" min="1" max="5" placeholder="1" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">最高年級</span>
+                                <input id="schMaxGrade" type="number" min="1" max="5" placeholder="5" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">最低 GPA</span>
+                                <input id="schMinGpa" type="number" step="0.01" min="0" max="4.5" placeholder="3.5" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">最低操行</span>
+                                <input id="schMinConduct" type="number" step="0.1" min="0" max="100" placeholder="80" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                            <label class="flex items-center gap-1.5 pt-5"><input id="schNoFail" type="checkbox"> <span class="font-semibold text-slate-700">須無不及格</span></label>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">適用科系代碼（逗號分隔，留空＝全校）</span>
+                                <input id="schDepts" type="text" maxlength="200" placeholder="例如：CS,BA（全校留空）" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">限制身分（逗號分隔，留空＝不限）</span>
+                                <input id="schIdentity" type="text" maxlength="100" placeholder="例如：低收入戶,中低收入戶" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">線上申請網址（選填）</span>
+                                <input id="schApplyUrl" type="text" maxlength="300" placeholder="https://..." class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                            <label class="space-y-1"><span class="block font-semibold text-slate-700">公告網址（選填）</span>
+                                <input id="schAnnUrl" type="text" maxlength="300" placeholder="https://..." class="w-full border border-slate-300 rounded px-2.5 py-1.5"></label>
+                        </div>
+                        <label class="block space-y-1"><span class="block font-semibold text-slate-700">申請說明</span>
+                            <textarea id="schDesc" rows="2" maxlength="2000" placeholder="填寫獎助說明、名額與繳交文件提醒" class="w-full border border-slate-300 rounded px-2.5 py-1.5"></textarea></label>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="submit" id="schSubmitBtn" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold px-4 py-2 rounded text-xs">新增獎助學金</button>
+                            <button type="button" onclick="resetStaffScholarshipForm()" class="border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 py-2 rounded text-xs">清除重填</button>
+                        </div>
+                    </form>
+                    <div id="staffScholarshipsCatalogList" class="space-y-2"></div>
+                </div>
+
+                <!-- ============================================================= -->
                 <!-- 報表與文件庫 (panel-reports) -->
                 <!-- ============================================================= -->
                 <div id="panel-reports" class="hidden space-y-4">
