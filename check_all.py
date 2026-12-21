@@ -236,6 +236,9 @@ def main():
         print(f"{icon(r)} {r['name']}：{r['summary']}（{time.time() - t:.0f} 秒）" + " " * 10)
         for d in r.get("details", [])[:10]:
             print(f"     · {d}")
+        if r["ok"] is False and os.getenv("GITHUB_ACTIONS"):  # 在 GitHub 的檢查頁直接列出原因，不用登入翻紀錄
+            for d in (r.get("details") or [r["summary"]])[:9]:
+                print("::error title=" + r["name"] + "::" + str(d).replace("%", "%25").replace("\r", "").replace("\n", "%0A"))
     failed = [r for r in results if r["ok"] is False]
     print("\n" + ("🎉 全部通過，可以 push / 開 Pull Request" if not failed else f"⛔ {len(failed)} 項沒通過，請先修好再 push"))
     if save:

@@ -1,6 +1,10 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 
+# Windows scripts must keep CRLF on every system
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
 # Binary files: never convert line endings (otherwise the demo PDFs break)
 *.pdf binary
 *.png binary
