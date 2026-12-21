@@ -33,6 +33,23 @@ bp = Blueprint("line_binding", __name__)
 BIND_CODE_TTL = 300  # 5 分鐘
 
 
+def _this_site():
+    """代碼存在「這台」伺服器，錯誤訊息要講清楚代碼得在哪個網站拿"""
+    from .site_pages import site_url
+    return site_url().rstrip("/")
+
+
+def _line_site():
+    """LINE 官方帳號目前連到的網站 (.env 的 LINE_SITE_URL，可不填)；跟這台不同時，這裡拿的代碼在 LINE 用不了"""
+    value = (os.environ.get("LINE_SITE_URL") or "").strip().rstrip("/")
+    return value if value.startswith("https://") else ""
+
+
+def _expired_message(site):
+    return (f"這組代碼在 {site} 找不到：可能是在別的網站拿的、超過 {BIND_CODE_TTL // 60} 分鐘，或打錯了。"
+            f"請用瀏覽器打開 {site} 登入 → 全部功能 →「綁定 LINE」拿新代碼，再輸入一次。")
+
+
 def _user_record_for_username(username):
     """role/student_id 查詢共用：MySQL 查無此人時，不能直接當作「這個人沒有」，
     因為登入 (/api/auth/login) 本身查不到 MySQL 帳號時會退回 admin_db 的 SQLite 備援資料庫，
@@ -137,8 +154,26 @@ def bind_start():
         codes[code] = {"username": username, "expires": now + BIND_CODE_TTL}
         store.save()
         already_bound = any(name == username for name in _bindings().values())
+    site, line_site = _this_site(), _line_site()
     return ok(data={"code": code, "expires_in": BIND_CODE_TTL, "already_bound": already_bound,
+                    "issued_at": now, "site": site,
+                    "line_site": line_site if line_site and line_site != site else None,
                     **_chat_info()})
+
+
+@bp.route("/api/line/bind/status", methods=["GET"])
+@require()
+def bind_status():
+    """網站的綁定視窗每幾秒問一次：LINE 那邊用掉代碼了沒，綁好就自動顯示完成、關掉視窗"""
+    username = current_user()["username"]
+    now = time.time()
+    with store.lock:
+        codes = store.section("line_bind_codes", dict)
+        mine = [v for v in codes.values() if v["username"] == username]
+        bound_at = store.section("line_bind_done", dict).get(username)
+        bound = any(name == username for name in _bindings().values())
+    left = max((v["expires"] - now for v in mine), default=0)
+    return ok(data={"bound": bound, "bound_at": bound_at, "code_valid": left > 0, "expires_in": int(left)})
 
 
 def _chat_info():
@@ -162,6 +197,7 @@ def bind_line_user(line_user_id, code):
         for old_line_user in [lu for lu, name in bindings.items() if name == username]:
             del bindings[old_line_user]  # 一個帳號只保留最新綁定的那個 LINE 帳號
         bindings[line_user_id] = username
+        store.section("line_bind_done", dict)[username] = time.time()  # 網站的綁定視窗靠這個知道綁好了
         store.save()
     return username
 
@@ -175,7 +211,7 @@ def bind_confirm():
         return error("LINE 驗證失敗，請從 LINE 選單重新打開這個頁面", 401)
     username = bind_line_user(line_user_id, code)
     if not username:
-        return error("代碼已過期，請回網站重新取得代碼", 400)
+        return error(_expired_message(_this_site()), 400)
     return ok(message="已綁定帳號", data={"username": username, **_chat_info()})
 
 

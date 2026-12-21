@@ -625,26 +625,60 @@ async function unlinkGoogle() {
 // ---------- 綁定 LINE：取代碼，在官方帳號聊天室輸入 (或選單「設定常用功能」) ----------
 
 let lineBindModalOpen = false;
+let lineBindPoll = 0;   // 每 3 秒問一次 LINE 那邊用掉代碼了沒；關掉視窗或重拿代碼就換新的一輪
+const LINE_BIND_POLL_MS = 3000;
 
 async function openLineBindModal() {
     lineBindModalOpen = true;
+    const round = ++lineBindPoll;
     openModal('綁定 LINE', '<div class="text-sm text-slate-500">取得代碼中…</div>');
     try {
         const res = await api('/api/line/bind/start', { method: 'POST' });
-        const { code, expires_in, already_bound, chat_ready, oa_url } = res.data;
+        const { code, expires_in, already_bound, chat_ready, oa_url, issued_at, site, line_site } = res.data;
         const minutes = Math.round(expires_in / 60);
         openModal('綁定 LINE', `
             <div class="space-y-3 text-sm">
                 ${already_bound ? '<p class="text-xs text-amber-600">你的帳號已經綁定過 LINE；再綁一次會改成綁到最新操作的那個 LINE 帳號。</p>' : ''}
+                ${line_site ? `<p class="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 break-all">⚠️ LINE 官方帳號目前連到 <b>${escapeHtml(line_site)}</b>，這裡 (${escapeHtml(site)}) 拿的代碼在 LINE 會顯示「找不到」。請改到
+                    <a href="${escapeHtml(line_site)}/#allservices" target="_blank" rel="noopener" class="font-bold underline">${escapeHtml(line_site)}</a> 登入後再按「綁定 LINE」。</p>` : ''}
                 <p class="text-ukn-800 font-semibold">${lineBindHint()}</p>
                 <p>${chat_ready ? '把這組代碼傳給 LINE 官方帳號就完成：' : '打開 LINE 官方帳號選單的「設定常用功能」，在裡面輸入這組代碼：'}</p>
                 <div class="text-3xl font-black tracking-widest text-center bg-slate-50 border border-slate-200 rounded py-4">${escapeHtml(code)}</div>
                 ${oa_url ? `<a href="${escapeHtml(oa_url)}" target="_blank" rel="noopener" class="block text-center rounded bg-ukn-800 hover:bg-ukn-900 text-white font-semibold px-4 py-2.5">打開 LINE 官方帳號</a>` : ''}
-                <p class="text-xs text-slate-500">代碼 ${minutes} 分鐘內有效，過期請重新打開這個視窗取得新代碼。</p>
+                <p id="lineBindWait" class="text-xs text-ukn-700" aria-live="polite">⏳ 等待 LINE 那邊輸入代碼…綁好後這個視窗會自動顯示完成。</p>
+                <p class="text-xs text-slate-500 break-all">代碼只能在 ${escapeHtml(site)} 這個網站用，${minutes} 分鐘內有效，過期請重新打開這個視窗取得新代碼。</p>
             </div>`);
+        setTimeout(() => pollLineBind(round, issued_at), LINE_BIND_POLL_MS);
     } catch (e) {
         openModal('綁定 LINE', `<div class="text-sm text-red-600">取得代碼失敗：${escapeHtml(e.message)}</div>`);
     }
+}
+
+async function pollLineBind(round, issuedAt) {
+    const stillOpen = () => round === lineBindPoll && lineBindModalOpen && !document.getElementById('uiModal').classList.contains('hidden');
+    if (!stillOpen()) return;
+    let st = null;
+    try { st = (await api('/api/line/bind/status')).data; } catch (e) { /* 網路斷一下就下一輪再問 */ }
+    if (!stillOpen()) return;
+    if (st && st.bound && st.bound_at && st.bound_at >= issuedAt) {
+        lineBindPoll++;
+        openModal('綁定 LINE', `
+            <div class="space-y-3 text-sm text-center">
+                <div class="text-4xl">✅</div>
+                <p class="text-lg font-bold text-emerald-700">LINE 綁定完成！</p>
+                <p class="text-slate-600">${lineBindHint().replace('綁定後，', '')}</p>
+                <p class="text-xs text-slate-500">視窗 3 秒後自動關閉</p>
+            </div>`);
+        toast('LINE 綁定完成', 'success');
+        setTimeout(() => { if (lineBindModalOpen) closeModal(); }, 3000);
+        return;
+    }
+    if (st && !st.code_valid) {
+        const wait = document.getElementById('lineBindWait');
+        if (wait) wait.innerHTML = `<span class="text-red-600">代碼已過期。</span><button type="button" onclick="openLineBindModal()" class="ml-1 font-bold text-ukn-700 underline">重新取得代碼</button>`;
+        return;
+    }
+    setTimeout(() => pollLineBind(round, issuedAt), LINE_BIND_POLL_MS);
 }
 
 const MAX_PINNED = 12;  // 伺服器 (campus/services.py set_pinned) 與 LINE 常用功能選單的上限

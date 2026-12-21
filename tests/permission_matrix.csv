@@ -275,6 +275,7 @@ GET,/api/line/settings,/api/line/settings,,LINE 通知設定,401,403,403,403,OK,
 PUT,/api/line/settings,/api/line/settings,,更新 LINE 通知設定,401,403,403,403,OK,403,403,
 POST,/api/line/bind/start,/api/line/bind/start,,取得 LINE 綁定代碼,401,OK,OK,OK,OK,OK,OK,任何已登入身分都能綁 LINE
 POST,/api/line/bind/confirm,/api/line/bind/confirm,,LIFF 端確認綁定,401,401,401,401,401,401,401,測試不連外網；LINE 權杖驗證一律失敗回 401，跟登入身分無關
+GET,/api/line/bind/status,/api/line/bind/status,,網站綁定視窗查詢 LINE 綁好了沒,401,OK,OK,OK,OK,OK,OK,只看自己帳號的綁定狀態
 POST,/api/line/unbind,/api/line/unbind,,LIFF 端解除綁定,401,401,401,401,401,401,401,測試不連外網；LINE 權杖驗證一律失敗回 401，跟登入身分無關
 GET,/api/line/menu,/api/line/menu,,LIFF 端讀取我的常用功能,401,401,401,401,401,401,401,測試不連外網；LINE 權杖驗證一律失敗回 401，跟登入身分無關
 PUT,/api/line/menu,/api/line/menu,,LIFF 端更新我的常用功能,401,401,401,401,401,401,401,測試不連外網；LINE 權杖驗證一律失敗回 401，跟登入身分無關

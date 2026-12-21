@@ -396,3 +396,51 @@ def test_staff_without_student_id_or_teacher_role_gets_clear_error(client, login
 
     res = client.get("/api/line/notices", headers={"X-Line-Id-Token": "good-token"})
     assert res.status_code == 403
+
+
+def test_bind_status_turns_bound_after_line_confirms(client, login, monkeypatch):
+    """網站的綁定視窗靠 /api/line/bind/status 自動偵測綁好了：LINE 用掉代碼後 bound_at 要比代碼發出時間晚"""
+    login("student1")
+    start = client.post("/api/line/bind/start").get_json()["data"]
+    before = client.get("/api/line/bind/status").get_json()["data"]
+    assert before["code_valid"] is True
+    assert not (before["bound_at"] and before["bound_at"] >= start["issued_at"])
+
+    monkeypatch.setattr(line_binding, "verify_line_id_token", _fake_verify("U" + "2" * 32))
+    assert client.post("/api/line/bind/confirm", json={"code": start["code"], "id_token": "good-token"}).status_code == 200
+
+    after = client.get("/api/line/bind/status").get_json()["data"]
+    assert after["bound"] is True
+    assert after["bound_at"] >= start["issued_at"]
+    assert after["code_valid"] is False  # 代碼用掉了
+
+
+def test_bind_status_requires_login(client):
+    assert client.get("/api/line/bind/status").status_code == 401
+
+
+def test_unknown_code_message_names_the_site(client, login, monkeypatch):
+    """代碼查不到時要講出代碼得在哪個網站拿 (12/21 有人在別台網站拿代碼，LINE 一直顯示過期)"""
+    login("student1")
+    site = client.post("/api/line/bind/start").get_json()["data"]["site"]
+    monkeypatch.setattr(line_binding, "verify_line_id_token", _fake_verify("U" + "3" * 32))
+    res = client.post("/api/line/bind/confirm", json={"code": "000000", "id_token": "good-token"})
+    assert res.status_code == 400
+    assert site and site in res.get_json()["message"]
+
+
+def test_bind_start_warns_when_line_points_elsewhere(client, login, monkeypatch):
+    login("student1")
+    monkeypatch.setenv("LINE_SITE_URL", "https://other-server.example.com/")
+    data = client.post("/api/line/bind/start").get_json()["data"]
+    assert data["line_site"] == "https://other-server.example.com"
+    monkeypatch.setenv("LINE_SITE_URL", data["site"])
+    assert client.post("/api/line/bind/start").get_json()["data"]["line_site"] is None
+    monkeypatch.delenv("LINE_SITE_URL")
+    assert client.post("/api/line/bind/start").get_json()["data"]["line_site"] is None
+
+
+def test_liff_menu_escapes_messages_and_closes_after_bind(client):
+    html = client.get("/liff/menu").data.decode("utf-8")
+    assert "esc(message)" in html
+    assert "liff.closeWindow()" in html

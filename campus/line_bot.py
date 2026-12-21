@@ -529,7 +529,8 @@ def answer(line_user_id, text, site):
             return "代碼輸錯太多次，請 10 分鐘後再試。", ()
         if not line_binding.bind_line_user(line_user_id, key):
             _too_many_fails(line_user_id, add=True)
-            return f"代碼不對或已經過期。請回網站重新按「綁定 LINE」拿新代碼：\n{site_link(site, '/#allservices')}", ()
+            return (f"代碼不對或已經過期（代碼要在 {site} 拿，{line_binding.BIND_CODE_TTL // 60} 分鐘內有效）。"
+                    f"請回網站重新按「綁定 LINE」拿新代碼：\n{site_link(site, '/#allservices')}"), ()
         role = (_load_user(line_user_id) or {}).get("role")
         return welcome_bound(site, role), commands_for(role)
     public = visitor_reply(key, site)
