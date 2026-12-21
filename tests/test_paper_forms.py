@@ -55,3 +55,18 @@ def test_update_turns_imported_rows_into_paper_and_skips_edited_ones():
 ])
 def test_import_only_marks_real_online_forms_as_online(way, link, expected):
     assert imp.real_way(way, link) == expected
+
+
+def test_intern_weekly_opens_intern_system():
+    """實習週記的「開啟」連到學校的實習週記管理系統 (0020)"""
+    import json
+    import os
+    import importlib.util
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    spec = importlib.util.spec_from_file_location("m0020", os.path.join(root, "db_migrations", "0020_intern_weekly_system_link.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.NEW_URL == "https://oes3.ukn.edu.tw/~intern/"
+    with open(os.path.join(root, "campus", "offline_data.json"), encoding="utf-8") as fh:
+        text = fh.read()
+    assert mod.OLD_URL not in text and mod.NEW_URL in text  # 沒有 MySQL 的 Render 也一樣

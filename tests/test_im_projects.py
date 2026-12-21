@@ -25,6 +25,7 @@ def _zip():
 
 FILES = {
     "proposal": {"form": ("申請單.pdf", PDF)},
+    "recheck": {"form": ("修正申請單.pdf", PDF), "reply": ("審查意見回覆表.docx", DOCX)},
     "midterm": {"ppt": ("期中簡報.pdf", PDF), "report": ("期中報告.docx", DOCX)},
     "final": {"report": ("期末報告.pdf", PDF), "ppt": ("期末簡報.pdf", PDF), "poster": ("海報.png", PNG),
               "code": ("source.zip", _zip()), "license": ("授權書.pdf", PDF)},
@@ -44,7 +45,7 @@ def create(client, login, advisor="彭賓鈺", members=("S112002",), name="測�
 
 def submit(client, team_id, stage, files=None, topic="校園活動報名系統"):
     data = {k: (io.BytesIO(v[1]), v[0]) for k, v in (files or FILES[stage]).items()}
-    if stage == "proposal":
+    if stage in ("proposal", "recheck"):
         data["topic"] = topic
     return client.post(f"/api/projects/teams/{team_id}/stages/{stage}/submit", data=data, content_type="multipart/form-data")
 
@@ -150,7 +151,7 @@ def test_full_flow_reject_resubmit_and_pass(client, login):
     assert review(client, tid, "proposal", "approve", "可以").status_code == 200
     login("student1")
     team = client.get("/api/projects/mine").get_json()["data"]["team"]
-    assert [s["status"] for s in team["stages"]] == ["已通過", "待送件", "未開放"]
+    assert [s["status"] for s in team["stages"]] == ["已通過", "不需複評", "待送件", "未開放"]  # 初審直接過，不用複評
     assert team["topic"] == "校園活動報名系統"
 
     assert submit(client, tid, "midterm", files={"ppt": FILES["midterm"]["ppt"]}).status_code == 400  # 少 Word
@@ -303,3 +304,91 @@ def test_resume_is_secure_doc(client, login):
     login("student1")
     assert client.delete("/api/internship/resume").status_code == 200
     assert client.delete("/api/internship/resume").status_code == 404
+
+
+# ---------- 初審複評 ----------
+
+def test_proposal_fail_goes_to_recheck_then_midterm(client, login):
+    tid = accepted_team(client, login)
+    login("student1")
+    assert submit(client, tid, "recheck").status_code == 400  # 初審還沒判未通過，不能送複評
+    assert submit(client, tid, "proposal").status_code == 200
+
+    login("teacher1")
+    assert review(client, tid, "proposal", "fail").status_code == 400  # 未通過一定要寫審查意見
+    res = review(client, tid, "proposal", "fail", "範圍太大，請聚焦一個功能並說明資料來源")
+    assert res.status_code == 200
+    stages = {s["key"]: s["status"] for s in res.get_json()["data"]["stages"]}
+    assert stages == {"proposal": "未通過", "recheck": "待送件", "midterm": "未開放", "final": "未開放"}
+    assert review(client, tid, "midterm", "fail", "x").status_code == 400  # 只有初審可以判未通過
+
+    login("student2")
+    team = client.get("/api/projects/mine").get_json()["data"]["team"]
+    assert team["current_stage"] == "recheck"
+    assert "範圍太大" in client.get(f"/api/threads/project/{tid}").get_json()["data"]["comments"][-1]["text"]
+    assert submit(client, tid, "proposal").status_code == 400  # 初審已結束，要走複評
+    assert submit(client, tid, "recheck", files={"form": FILES["recheck"]["form"]}).status_code == 400  # 少回覆表
+    assert submit(client, tid, "recheck", topic="校園活動報名系統（聚焦報名）").status_code == 200
+
+    login("teacher1")
+    assert review(client, tid, "recheck", "reject", "回覆表沒有逐條回應").status_code == 200  # 複評也可以退回重送
+    login("student1")
+    assert submit(client, tid, "recheck", topic="校園活動報名系統（聚焦報名）").status_code == 200
+    login("teacher1")
+    res = review(client, tid, "recheck", "approve", "修正完整，通過")
+    assert res.status_code == 200
+    data = res.get_json()["data"]
+    assert [s["status"] for s in data["stages"]] == ["未通過", "已通過", "待送件", "未開放"]
+    assert data["topic"] == "校園活動報名系統（聚焦報名）" and data["current_stage"] == "midterm"
+
+    results = {r["key"]: r for r in client.get("/api/projects/results").get_json()["data"]["stages"]}
+    assert results["recheck"]["total"] == 1 and results["recheck"]["passed"] == 1
+    assert results["proposal"]["passed"] == 0
+    # 校務統計：複評通過也算初審完成
+    stats = next(t for t in im_projects.insight_teams() if t["team"] == "測試組")
+    assert stats["stages"]["初審"]["done"] is True and set(stats["stages"]) == {"初審", "期中", "期末"}
+
+
+def test_old_teams_get_recheck_stage(client, login):
+    """加複評之前建立的組別：初審已過 → 不需複評；還沒過 → 未開放"""
+    tid = accepted_team(client, login)
+    team = im_projects.get_team(tid)
+    del team["stages"]["recheck"]
+    assert im_projects.get_team(tid)["stages"]["recheck"]["status"] == "未開放"
+    team["stages"]["proposal"]["status"] = "已通過"
+    del team["stages"]["recheck"]
+    assert im_projects.get_team(tid)["stages"]["recheck"]["status"] == "不需複評"
+
+
+def test_recheck_demo_team(client, login, monkeypatch):
+    monkeypatch.setenv("CAMPUS_DEMO_DATA", "1")
+    login("teacher1")
+    teams = client.get("/api/projects/advising").get_json()["data"]["teams"]
+    demo = [t for t in teams if t["demo"] and {s["key"]: s["status"] for s in t["stages"]}["recheck"] == "審查中"]
+    assert len(demo) == 1 and demo[0]["stages"][0]["status"] == "未通過"
+    assert all("（虛構）" in m["name"] for m in demo[0]["members"])
+
+
+# ---------- 科網公告：初審、複評結果 ----------
+
+def test_official_reviews_split_and_no_student_ids(client, login):
+    import re
+    assert client.get("/api/projects/official-reviews").status_code == 401
+    login("student1")
+    data = client.get("/api/projects/official-reviews").get_json()["data"]
+    assert set(data) == {"初審", "複評"} and data["初審"] and data["複評"]
+    for kind in ("初審", "複評"):
+        for a in data[kind]:
+            assert a["group"] in ("資訊軟體開發組", "商務網站經營組") and a["url"].startswith("https://im.ukn.edu.tw/")
+            for t in a["teams"]:
+                assert t["result"] in ("通過", "不通過", "修改後通過") and t["members"]
+                assert all("○" in m for m in t["members"])  # 姓名都遮蔽
+    with open(im_projects.REVIEW_RESULTS_FILE, encoding="utf-8") as fh:
+        assert not re.search(r"\d{9}", fh.read())  # 不存學號
+
+
+def test_import_project_reviews_mask():
+    import sys, os
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+    import import_project_reviews as imp
+    assert imp.mask("王博慶") == "王○慶" and imp.mask("林芯") == "林○" and imp.mask("歐陽娜娜") == "歐○○娜"
