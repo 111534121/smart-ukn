@@ -127,7 +127,7 @@ def test_admin_updates_event_and_is_audited(client, login, monkeypatch):
     import app as app_module
     freeze_today(monkeypatch, date(2026, 10, 22))
     login("staff1")
-    body = {**EVENT, "start_date": "2026-12-20", "end_date": "2026-12-20", "announce_days": 30}
+    body = {**EVENT, "start_date": "2026-12-20", "end_date": "2026-12-20", "announce_days": 30}  # 固定日期：今天凍結在 10/22，跟真正的今天無關
     assert client.put("/api/admin/anniversary/events/1", json=body).status_code == 200
     # 改到 12/20 後，10/22 還不到顯示期間
     assert client.get("/api/anniversary/marquee").get_json()["active"] is False

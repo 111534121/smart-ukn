@@ -10,7 +10,8 @@
 "0015_im_forms_online.py",
 "0016_contact_offices.py",
 "0018_dead_links.py",
-"0019_paper_forms_not_online.py"
+"0019_paper_forms_not_online.py",
+"0020_intern_weekly_system_link.py"
 ],
 "checklist_items": [
 {
@@ -5843,7 +5844,7 @@
 "office_hours": "週一至週五 08:30 - 17:00",
 "office_location": "第一教學大樓 2 樓 C2100 資管科辦公室",
 "contact_phone": "02-2632-1181 分機 283",
-"form_download_url": "https://im.ukn.edu.tw/p/405-1028-2629,c1193.php?Lang=zh-tw",
+"form_download_url": "https://oes3.ukn.edu.tw/~intern/",
 "system_url": null,
 "deadline_week_info": null,
 "related_kb_id": null,

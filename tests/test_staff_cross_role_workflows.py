@@ -114,7 +114,7 @@ def test_staff_checklists_and_deadlines_full_crud(client, login, staff_account, 
         "title": "暑修第一梯次繳費截止",
         "category": "教務處",
         "semester_week": 16,
-        "end_date": (date.today() + timedelta(days=30)).isoformat(),
+        "end_date": (date.today() + timedelta(days=30)).isoformat(),  # 截止日不能早於今天 (開始日)
         "status_badge": "即將截止",
     })
     assert r_dl.status_code == 201, r_dl.get_json()

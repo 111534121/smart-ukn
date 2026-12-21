@@ -2329,7 +2329,7 @@
         <div id="tab-projects" class="tab-content hidden space-y-4">
             <section class="bg-white rounded border border-slate-200 p-4 sm:p-6 space-y-1 min-w-0">
                 <h2 class="ukn-title text-xl font-bold text-slate-900">資管科專題審查與實習</h2>
-                <p class="text-sm text-slate-600">送分組名單 → 指導老師確認 → 題目初審 → 期中審查 → 期末審查；另外填實習志願序、上傳履歷。<span class="text-amber-800">展示版：組別與實習單位是虛構資料。</span></p>
+                <p class="text-sm text-slate-600">送分組名單 → 指導老師確認 → 題目初審 (未通過的組送「初審複評」) → 期中審查 → 期末審查；另外填實習志願序、上傳履歷。<span class="text-amber-800">展示版：組別與實習單位是虛構資料。</span></p>
             </section>
             <!-- 資管科表單總覽 (im-forms-hub.js)：17 張科網表單＋圖表，放在專題系統上面 -->
             <div id="imFormsHub" class="space-y-4 min-w-0"></div>
@@ -4492,6 +4492,7 @@
                             ` : ''}
                         </div>
                     </div>
+                    ${stepDoneBanner(item)}
                     <button type="button" class="cl-toggle sm:hidden w-full flex items-center justify-between rounded border border-slate-200 bg-white px-3 min-h-11 text-sm font-semibold text-ukn-800"
                         aria-expanded="false" onclick="toggleChecklistCard(this.closest('.cl-card'))">
                         <span>看資料與步驟</span><span class="cl-chev" aria-hidden="true">▾</span></button>
@@ -4551,9 +4552,17 @@
             return { text: '準備都完成了，可以申請了！', html: `<button type="button" onclick="openApplyModal(${Number(item.checklist_id)})" class="${btn}">📤 立即線上申請</button>` };
         }
 
+        // 「可以申請了」提醒放在卡片最上面 (標題下)，一眼就看到；手機版步驟收起來時也看得到
+        function stepDoneBanner(item) {
+            if (!(item.items && item.items.length)) return '';
+            const done = stepDoneAction(item);
+            return `<div data-step-done role="status" class="hidden flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-300 bg-emerald-50 px-3 py-2">
+                    <span class="text-sm font-bold text-emerald-800">🎉 ${done.text}</span>${done.html}
+                </div>`;
+        }
+
         function renderStepFlow(item) {
             const steps = item.items;
-            const done = stepDoneAction(item);
             return `<div class="step-box space-y-2">
                 <ol class="step-flow flex items-start overflow-x-auto pb-1 bg-white rounded border border-slate-200 px-2 py-3" aria-hidden="true">
                 ${steps.map((st, i) => `<li class="relative flex-1 min-w-[6.5rem] flex flex-col items-center text-center" data-step-li>
@@ -4567,9 +4576,6 @@
                         <span class="text-[10px] leading-tight mt-0.5" data-step-state></span>
                     </li>`).join('')}
                 </ol>
-                <div data-step-done role="status" class="hidden flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-300 bg-emerald-50 px-3 py-2">
-                    <span class="text-sm font-bold text-emerald-800">🎉 ${done.text}</span>${done.html}
-                </div>
                 <div class="space-y-2">${steps.map(st => `
                     <label class="flex items-start space-x-3 bg-white p-3 rounded border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
                         <input type="checkbox" data-step-check onchange="toggleStepProgress(${item.checklist_id}, ${st.item_id}, this); refreshStepFlow(this, true)" ${st.is_completed ? 'checked' : ''} class="mt-0.5 h-4 w-4 text-ukn-800 rounded border-slate-300 focus:ring-ukn-500">
@@ -4624,7 +4630,8 @@
                 if (line) line.className = `absolute top-[22px] right-1/2 w-full h-1 -translate-y-1/2 rounded transition-colors duration-500 ${done[i - 1] && state !== 'pending' ? 'bg-emerald-500' : 'bg-slate-200'}`;
             });
             const allDone = done.length > 0 && next === -1;
-            const banner = box.querySelector('[data-step-done]');
+            const banner = (box.closest('.cl-card') || box).querySelector('[data-step-done]');
+            if (!banner) return;
             const wasShown = !banner.classList.contains('hidden');
             banner.classList.toggle('hidden', !allDone);
             if (allDone && byUser && !wasShown && typeof toast === 'function') toast(banner.querySelector('span').textContent.trim());
@@ -5236,21 +5243,21 @@
     </script>
     <script src="/js/field-validate.js"></script>
     <script src="/js/hover-menu.js?v=20261220"></script>
-    <script src="/js/campus-shell.js?v=20261220-line"></script>
+    <script src="/js/campus-shell.js?v=20261221-m"></script>
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=54"></script>
-    <script src="/js/campus-features.js?v=20261220-line"></script>
+    <script src="/js/campus-features.js?v=20261221-m"></script>
     <script src="/js/learning.js?v=20261220-kit"></script>
     <script src="/js/timetable.js?v=20261220-kit"></script>
     <script src="/js/secure-docs.js?v=20261214-3"></script>
     <script src="/js/interaction.js?v=20261214-m"></script>
-    <script src="/js/insights.js?v=20261214-p"></script>
-    <script src="/js/projects.js?v=20261217-intern"></script>
+    <script src="/js/insights.js?v=20261221-m"></script>
+    <script src="/js/projects.js?v=20261221-m"></script>
     <script src="/js/campus-life.js?v=20261220-kit"></script>
     <script src="/js/im-forms-hub.js?v=20261217-a"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
-    <script src="/js/applications.js?v=20261220-kit"></script>
+    <script src="/js/applications.js?v=20261221-m"></script>
     <script src="/js/student-loan.js?v=20261214-sl"></script>
     <script src="/js/conduct.js?v=20261203-rules"></script>
     <script src="/js/retake.js?v=20261109"></script>

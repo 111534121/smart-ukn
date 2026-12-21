@@ -1,6 +1,7 @@
 """資管科「專題審查申請系統」(展示版) 與「實習志願序、履歷上傳」。
 
-專題流程：學生送分組名單 → 指導老師確認 → 題目初審 (只要申請單) → 期中審查 (PPT＋Word) → 期末審查 (依規格上傳更多檔案)。
+專題流程：學生送分組名單 → 指導老師確認 → 題目初審 (只要申請單) → [初審未通過才要：初審複評 (修正申請單＋審查意見回覆表)]
+→ 期中審查 (PPT＋Word) → 期末審查 (依規格上傳更多檔案)。
 - 老師 (只有該組的指導老師) 線上看檔案、寫評語、通過或退回；退回走①互動服務的退件原因與留言串 (kind = "project")。
 - 各階段完成率接到②校務管理「校務統計與決策建議」，也可以「公告結果」(通知全部組員)。
 實習：學生填志願序 (最多 5 個) 與上傳履歷 (履歷有電話、地址、生日 → 走 secure_docs 自動遮蔽＋看原件要驗證碼＋浮水印)。
@@ -12,6 +13,7 @@
 展示資料 (CAMPUS_DEMO_DATA 不是 0 時) 第一次用到時建立，組員、題目全部虛構，標 demo: True。
 """
 import io
+import json
 import os
 import random
 import re
@@ -25,13 +27,18 @@ bp = Blueprint("im_projects", __name__)
 deps = SimpleNamespace()
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-STAGES = [("proposal", "題目初審"), ("midterm", "期中審查"), ("final", "期末審查")]
+STAGES = [("proposal", "題目初審"), ("recheck", "初審複評"), ("midterm", "期中審查"), ("final", "期末審查")]
 STAGE_NAME = dict(STAGES)
-STAGE_INSIGHT = {"proposal": "初審", "midterm": "期中", "final": "期末"}
-STAGE_WEEK = {"proposal": 4, "midterm": 10, "final": 20}  # 開學後第幾週截止 (跟校務統計一致)
+STAGE_INSIGHT = {"proposal": "初審", "midterm": "期中", "final": "期末"}  # 校務統計只看這三個 (複評算在初審裡)
+STAGE_WEEK = {"proposal": 4, "recheck": 6, "midterm": 10, "final": 20}  # 開學後第幾週截止 (跟校務統計一致)
+# 初審複評：老師把初審判「未通過」的組才要送 (修正後的申請單＋審查意見回覆表)，複評通過才進期中；
+# 初審直接通過的組，複評標「不需複評」跳過。初審「退回」= 修改後重送初審，不用走複評
+NOT_NEEDED, FAILED = "不需複評", "未通過"
+DONE_STATES = ("已通過", NOT_NEEDED, FAILED)  # 這一階段結束了 (未通過的初審由複評接手)
 # 每個階段要交的檔案：(欄位, 名稱, 可接受的副檔名)
 FILE_SPECS = {
     "proposal": [("form", "題目申請單", ("pdf", "docx", "doc"))],
+    "recheck": [("form", "修正後題目申請單", ("pdf", "docx", "doc")), ("reply", "審查意見回覆表", ("pdf", "docx", "doc"))],
     "midterm": [("ppt", "期中簡報 (PPT)", ("pptx", "ppt", "pdf")), ("report", "期中書面報告 (Word)", ("docx", "doc", "pdf"))],
     "final": [("report", "期末書面報告", ("docx", "doc", "pdf")), ("ppt", "期末簡報", ("pptx", "ppt", "pdf")),
               ("poster", "專題海報", ("pdf", "png", "jpg", "jpeg")), ("code", "程式原始碼 (ZIP)", ("zip",)),
@@ -177,7 +184,12 @@ def stage_due(stage, today=None):
 # ---------- 組別資料 ----------
 
 def _teams():
-    return _store().section("im_project_teams", list)
+    teams = _store().section("im_project_teams", list)
+    for t in teams:  # 加複評之前建立的組別補上 recheck (初審已過 → 不需複評)
+        if "recheck" not in t["stages"]:
+            t["stages"]["recheck"] = {"status": NOT_NEEDED if t["stages"]["proposal"]["status"] == "已通過" else "未開放",
+                                      "files": [], "reviews": [], "topic": "", "submitted_at": "", "passed_at": ""}
+    return teams
 
 
 def get_team(team_id):
@@ -220,9 +232,14 @@ def team_for_student(student_id):
 
 def _current_stage(team):
     for key, _ in STAGES:
-        if team["stages"][key]["status"] != "已通過":
+        if team["stages"][key]["status"] not in DONE_STATES:
             return key
     return None
+
+
+def _proposal_passed(team):
+    """題目確定了：初審直接通過，或初審未通過但複評通過"""
+    return team["stages"]["proposal"]["status"] == "已通過" or team["stages"]["recheck"]["status"] == "已通過"
 
 
 def _advisor_target(team):
@@ -365,10 +382,45 @@ def _demo_bytes(team, f):
     return _demo_pdf(text) if f["ext"] == "pdf" else _demo_zip(text)
 
 
+RECHECK_DEMO_TOPIC = "校園停車位即時查詢系統"
+
+
+def _ensure_recheck_demo():
+    """展示「初審未通過 → 送複評」：彭賓鈺老師 (teacher1) 名下一組停在「初審複評：審查中」。
+    已經建過展示資料的電腦也補得上 (另一個旗標)；組員、題目全部虛構"""
+    s = _store()
+    if not _demo_on() or s.data.get("im_project_recheck_demo_seeded"):
+        return
+    with s.lock:
+        if s.data.get("im_project_recheck_demo_seeded"):
+            return
+        s.data["im_project_recheck_demo_seeded"] = True
+        teams = _teams()
+        tid = max((t["id"] for t in teams), default=0) + 1
+        members = [{"student_id": f"D11{9000 + tid * 10 + k}", "name": f"{nm}（虛構）", "class": "資管五忠"}
+                   for k, nm in enumerate(("周以晴", "蔡宇翔", "鄭可欣"))]
+        team = {"id": tid, "name": f"第 {tid} 組", "topic": RECHECK_DEMO_TOPIC, "class": "資管五忠", "members": members,
+                "leader": members[0]["student_id"], "advisor": "彭賓鈺", "advisor_username": None,
+                "advisor_status": "已確認", "advisor_note": "", "created_at": _ts(datetime.now() - timedelta(days=60)),
+                "stages": _new_stages(), "demo": True}
+        p, r = team["stages"]["proposal"], team["stages"]["recheck"]
+        p.update(status=FAILED, files=_demo_files(tid, "proposal"), topic="校園停車與交通整合平台",
+                 submitted_at=_ts(datetime.now() - timedelta(days=20)))
+        p["reviews"].append({"at": _ts(datetime.now() - timedelta(days=15)), "by": "彭賓鈺 老師", "action": "未通過",
+                             "comment": "題目涵蓋停車、公車、共享機車，範圍太大且資料來源不明，請聚焦一項並附資料來源後送複評。", "tag": ""})
+        r.update(status="審查中", files=_demo_files(tid, "recheck"), topic=RECHECK_DEMO_TOPIC,
+                 submitted_at=_ts(datetime.now() - timedelta(days=2)))
+        teams.append(team)
+        s.save()
+
+
 def ensure_demo():
     """第一次用到時建立展示組別 (全部虛構)；關掉展示資料 (CAMPUS_DEMO_DATA=0) 就不建立"""
     s = _store()
-    if not _demo_on() or s.data.get("im_project_demo_seeded"):
+    if not _demo_on():
+        return
+    if s.data.get("im_project_demo_seeded"):
+        _ensure_recheck_demo()  # 舊的展示資料沒有複評組，補一組
         return
     with s.lock:
         if s.data.get("im_project_demo_seeded"):
@@ -401,6 +453,9 @@ def ensure_demo():
             target, status = (None, "已通過") if state == "全部通過" else (state[:-3], state[-3:])
             for key in order:
                 st = team["stages"][key]
+                if key == "recheck":  # 一般展示組沒走複評：初審過了就「不需複評」(複評的展示組另外建)
+                    st["status"] = NOT_NEEDED if target != "proposal" else "未開放"
+                    continue
                 if target is None or order.index(key) < order.index(target):
                     st["files"] = _demo_files(tid, key)
                     st["status"], st["submitted_at"], st["passed_at"] = "已通過", _ts(datetime.now() - timedelta(days=60)), _ts(datetime.now() - timedelta(days=55))
@@ -421,6 +476,7 @@ def ensure_demo():
                     st["status"] = "未開放"
             teams.append(team)
         s.save()
+    _ensure_recheck_demo()
     # 退件原因也寫進留言串 (跟真的退件一樣；要在請求裡才知道是誰)
     from flask import has_request_context
     if not has_request_context():
@@ -443,8 +499,9 @@ def insight_teams(today=None):
         if t["advisor_status"] != "已確認":
             continue
         out.append({"team": t["name"], "class": t.get("class", ""), "demo": bool(t.get("demo")),
-                    "stages": {STAGE_INSIGHT[k]: {"due": stage_due(k, today), "done": t["stages"][k]["status"] == "已通過"}
-                               for k, _ in STAGES}})
+                    "stages": {name: {"due": stage_due(k, today),
+                                      "done": _proposal_passed(t) if k == "proposal" else t["stages"][k]["status"] == "已通過"}
+                               for k, name in STAGE_INSIGHT.items()}})
     return out
 
 
@@ -452,12 +509,18 @@ def results():
     teams = [t for t in _teams() if t["advisor_status"] == "已確認"]
     rows = []
     for key, name in STAGES:
-        passed = [t for t in teams if t["stages"][key]["status"] == "已通過"]
-        reviewing = sum(1 for t in teams if t["stages"][key]["status"] == "審查中")
-        rows.append({"key": key, "stage": name, "total": len(teams), "passed": len(passed), "reviewing": reviewing,
-                     "rate": round(len(passed) * 100 / len(teams)) if teams else 0, "due": stage_due(key).isoformat(),
-                     "passed_teams": [{"name": t["name"], "topic": t["stages"]["proposal"].get("topic") or t.get("topic", ""),
-                                       "class": t.get("class", "")} for t in passed]})
+        # 複評只算要送複評的組 (初審未通過的)；初審也列出「未通過、要送複評」的組
+        group = [t for t in teams if t["stages"]["recheck"]["status"] not in ("未開放", NOT_NEEDED)] if key == "recheck" else teams
+        passed = [t for t in group if t["stages"][key]["status"] == "已通過"]
+        failed = [t for t in group if t["stages"][key]["status"] == FAILED]
+        reviewing = sum(1 for t in group if t["stages"][key]["status"] == "審查中")
+        rows.append({"key": key, "stage": name, "total": len(group), "passed": len(passed), "reviewing": reviewing,
+                     "failed": len(failed), "rate": round(len(passed) * 100 / len(group)) if group else 0,
+                     "due": stage_due(key).isoformat(),
+                     "passed_teams": [{"name": t["name"], "topic": t.get("topic") or t["stages"]["proposal"].get("topic", ""),
+                                       "class": t.get("class", "")} for t in passed],
+                     "failed_teams": [{"name": t["name"], "topic": t.get("topic") or t["stages"]["proposal"].get("topic", ""),
+                                       "class": t.get("class", "")} for t in failed]})
     return rows
 
 
@@ -601,7 +664,7 @@ def submit_stage(team_id, stage):
     if st["status"] not in ("待送件", "已退回"):
         return _error(f"「{STAGE_NAME[stage]}」目前是「{st['status']}」，不能送件")
     topic = None
-    if stage == "proposal":
+    if stage in ("proposal", "recheck"):  # 複評送修正後的題目
         topic, msg = _text(request.form.get("topic"), TOPIC_MIN, TOPIC_MAX, "專題題目")
         if msg:
             return _error(msg)
@@ -650,8 +713,9 @@ def review_stage(team_id, stage):
         return _error(f"「{STAGE_NAME[stage]}」目前是「{st['status']}」，沒有要審的檔案")
     data = request.get_json(silent=True) or {}
     action = data.get("action")
-    if action not in ("approve", "reject"):
-        return _error("請選擇通過或退回")
+    # fail：初審未通過、要送複評 (只有初審有)；reject：退回修改後重送同一階段
+    if action not in ("approve", "reject", "fail") or (action == "fail" and stage != "proposal"):
+        return _error("請選擇通過、退回" + ("或未通過 (送複評)" if stage == "proposal" else ""))
     comment = data.get("comment") or ""
     if not isinstance(comment, str):
         return _error("評語格式不對")
@@ -660,22 +724,35 @@ def review_stage(team_id, stage):
         return _error(f"評語最多 {COMMENT_MAX} 字")
     if action == "reject" and not comment:
         return _error("退回請寫原因，學生才知道要改什麼")
+    if action == "fail" and not comment:
+        return _error("未通過請寫審查意見，學生要照著寫「審查意見回覆表」送複評")
     import interaction
     tag = None
     with _store().lock:
         if action == "approve":
             st["status"], st["passed_at"] = "已通過", _ts()
+            if stage == "proposal" and team["stages"]["recheck"]["status"] == "未開放":
+                team["stages"]["recheck"]["status"] = NOT_NEEDED  # 初審直接通過，不用複評
             order = [k for k, _ in STAGES]
-            nxt = order[order.index(stage) + 1] if order.index(stage) + 1 < len(order) else None
+            nxt = next((k for k in order[order.index(stage) + 1:] if team["stages"][k]["status"] != NOT_NEEDED), None)
             if nxt and team["stages"][nxt]["status"] == "未開放":
                 team["stages"][nxt]["status"] = "待送件"
+        elif action == "fail":
+            st["status"] = FAILED
+            team["stages"]["recheck"]["status"] = "待送件"
         else:
             st["status"] = "已退回"
             tag = interaction.classify_reason(comment, data.get("tag"))
-        st["reviews"].append({"at": _ts(), "by": session.get("full_name", ""), "action": "通過" if action == "approve" else "退回",
+        st["reviews"].append({"at": _ts(), "by": session.get("full_name", ""),
+                              "action": {"approve": "通過", "reject": "退回", "fail": FAILED}[action],
                               "comment": comment, "tag": tag or ""})
         _save()
     info = _thread_info(team["id"])
+    if action == "fail":
+        interaction.add_comment("project", team["id"], f"題目初審未通過，請送「初審複評」。審查意見：{comment}", "reviewer", info, system=True)
+        _push(_members_targets(team), "application", f"專題題目初審未通過：{team['name']}",
+              "請依審查意見修正題目申請單、填「審查意見回覆表」，送初審複評", team)
+        return _ok(public_team(team, "advisor"), "已判定初審未通過，組員會收到通知送複評")
     if action == "reject":
         interaction.record_rejection("project", team["id"], info, comment, tag)
         _push(_members_targets(team), "application", f"專題{STAGE_NAME[stage]}被退回：{team['name']}", f"原因：{comment}", team)
@@ -736,6 +813,22 @@ def project_results():
     ensure_demo()
     anns = _store().section("im_project_announcements", list)
     return _ok({"stages": results(), "announcements": anns[-10:][::-1], "can_announce": _role() in ANNOUNCE_ROLES})
+
+
+REVIEW_RESULTS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "review_results.json")
+
+
+@bp.route("/api/projects/official-reviews", methods=["GET"])
+def official_reviews():
+    """資管科網站公告的專題「初審」「複評」結果 (tools/import_project_reviews.py 從公告 PDF 整理；組員只有遮蔽後姓名)"""
+    if "username" not in session:
+        return _error("請先登入", 401)
+    try:
+        with open(REVIEW_RESULTS_FILE, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        data = {}
+    return _ok({k: data.get(k, []) for k in ("初審", "複評")})
 
 
 @bp.route("/api/projects/results/announce", methods=["POST"])

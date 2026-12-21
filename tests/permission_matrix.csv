@@ -452,6 +452,7 @@ POST,/api/threads/<kind>/<int:ref_id>/comments,/api/threads/application/1/commen
 POST,/api/threads/<kind>/<int:ref_id>/rating,/api/threads/application/1/rating,{},申請完成後滿意度評分,401,OK,OK,OK,403,OK,OK,只有申請人本人、申請結束後、每張一次；審核者 403、其他人 404
 GET,/api/insights/summary,/api/insights/summary,,校務統計與決策建議,401,403,403,403,OK,OK,OK,老師只看導師班、行政人員只看自己單位、系統管理員看全校
 GET,/api/insights/export.csv,/api/insights/export.csv,,校務統計匯出 CSV,401,403,403,403,OK,OK,OK,範圍同統計頁；UTF-8 含 BOM
+GET,/api/projects/official-reviews,/api/projects/official-reviews,,資管科專題：科網公告的初審、複評結果,401,OK,OK,OK,OK,OK,OK,登入即可看；資料不含學號、姓名已遮蔽
 GET,/api/projects/mine,/api/projects/mine,,資管科專題：我的組別,401,403,OK,403,403,403,403,只有學生本人；非資管科學生 eligible=false
 POST,/api/projects/teams,/api/projects/teams,{},資管科專題：送分組名單,401,403,OK,403,403,403,403,只有資管科學生；2～5 人、組員須為資管科、一人只能在一組、組名 2～30 字、指導老師須在清單
 PUT,/api/projects/teams/<int:team_id>/advisor,/api/projects/teams/1/advisor,{},資管科專題：改選指導老師,401,OK,OK,OK,OK,OK,OK,只有組員、老師未確認或婉拒時；其他人一律 404 (不透露組別存在)
