@@ -564,3 +564,16 @@ def test_replaced_links_are_not_checked_again_and_update_only_old_values():
     m.run(Conn())
     m.run(Conn())
     assert rows[("knowledge_base", "url")] == [links[-1]["new"], "https://admin.example/changed"]
+
+
+def test_render_deploy_runs_only_after_main_checks_pass():
+    """main 推上去、一鍵檢查通過才呼叫 Render Deploy Hook；網址只從 Secrets 讀、不印出"""
+    import yaml
+    text = open(os.path.join(ROOT, ".github", "workflows", "render-deploy.yml"), encoding="utf-8").read()
+    data = yaml.safe_load(text)
+    run = data[True]["workflow_run"]
+    assert run["workflows"] == ["一鍵檢查"] and run["branches"] == ["main"] and "workflow_dispatch" in data[True]
+    cond = data["jobs"]["deploy"]["if"]
+    assert "conclusion == 'success'" in cond and "event == 'push'" in cond and "head_branch == 'main'" in cond
+    assert "secrets.RENDER_DEPLOY_HOOK_A" in text and "api.render.com/deploy/srv" not in text
+    assert "echo \"$hook" not in text and "echo $hook" not in text
