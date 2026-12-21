@@ -851,7 +851,7 @@ def announce_results():
         s.save()
     import interaction
     targets = [interaction.student_target(sid) for t in _teams() if t["advisor_status"] == "已確認" for sid in _member_ids(t)]
-    interaction.push(targets, "announcement", text, "通過的組別名單在「專題審查與實習」頁", {"tab": "tab-projects"}, f"project-results:{stage}")
+    interaction.push(targets, "announcement", text, "通過的組別名單在「專題審查」頁", {"tab": "tab-projects"}, f"project-results:{stage}")
     return _ok(row, f"已公告：{text}")
 
 
@@ -1061,7 +1061,7 @@ def _log(rec, action, comment=""):
 
 def _intern_push(targets, title, body, sid):
     import interaction
-    interaction.push(targets, "internship", title, body, {"tab": "tab-projects"}, f"internship:{sid}")
+    interaction.push(targets, "internship", title, body, {"tab": "tab-internship"}, f"internship:{sid}")
 
 
 def _site_input(raw, partial=False):
@@ -1187,7 +1187,7 @@ def internship_submit():
         _log(rec, "送出給導師")
         s.save()
     _intern_push([{"role": "老師", "class": stu.get("class_name", "")}], f"{stu.get('full_name', sid)} 送出實習志願",
-                 "請到「專題審查與實習」看志願並給意見", sid)
+                 "請到「實習志願與履歷」看志願並給意見", sid)
     return _ok(_flow_public(rec), "已送出給導師，導師同意後會傳給科助彙整")
 
 
@@ -1275,7 +1275,7 @@ def internship_review(student_id):
     import interaction
     if decision == "approve":
         _intern_push([interaction.student_target(sid)], "導師同意你的實習志願", comment or "已傳給科助彙整", sid)
-        _intern_push([{"role": "行政人員"}], f"{stu.get('full_name', sid)} 的實習志願已由導師同意", "請到「專題審查與實習」的實習志願彙整查看", sid)
+        _intern_push([{"role": "行政人員"}], f"{stu.get('full_name', sid)} 的實習志願已由導師同意", "請到「實習志願與履歷」的實習志願彙整查看", sid)
         return _ok(_flow_public(rec), "已同意，志願已傳給科助彙整")
     _intern_push([interaction.student_target(sid)], "導師退回你的實習志願", comment, sid)
     return _ok(_flow_public(rec), "已退回，學生會看到你的意見")
@@ -1378,7 +1378,7 @@ def pending_alerts():
             first = (rec.get("choices") or [None])[0]
             first_name = sites[first]["name"] if first in sites else ""
             out.append({
-                "key": f"intern-{sid}", "type": "實習志願", "goto": "tab-projects",
+                "key": f"intern-{sid}", "type": "實習志願", "goto": "tab-internship",
                 "title": f"{stu.get('full_name') or sid} 送出實習志願，等你審核",
                 "detail": f"第一志願：{first_name}" if first_name else cls,
                 "at": str(rec.get("submitted_at") or "")[:16], "due_date": "",

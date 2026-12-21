@@ -51,7 +51,7 @@ def test_scholarship_is_separate_topic(client, q):
     assert "/#scholarship" in urls(d)
 
 
-@pytest.mark.parametrize("q, url", [("專題", "/#projects"), ("實習", "/#projects"), ("履歷", "/#projects")])
+@pytest.mark.parametrize("q, url", [("專題", "/#projects"), ("實習", "/#internship"), ("履歷", "/#internship")])
 def test_im_topics_link_to_projects(client, q, url):
     assert url in urls(ask(client, q)["digest"])
 

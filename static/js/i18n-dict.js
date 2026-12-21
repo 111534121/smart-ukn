@@ -75,6 +75,8 @@ window.UKN_I18N = {
     '導師班成績分布': ['Class grade distribution', 'クラス成績分布', '담임반 성적 분포', 'Phân bố điểm lớp', 'Distribusi nilai kelas'],
     '二技升學建議': ['Further study advice', '進学アドバイス', '진학 조언', 'Tư vấn học lên', 'Saran studi lanjut'],
     '專題審查與實習': ['Projects & internships', '専題審査・インターンシップ', '프로젝트 심사·인턴십', 'Đồ án & thực tập', 'Proyek & magang'],
+    '專題審查': ['Project reviews', '専題審査', '프로젝트 심사', 'Xét duyệt đồ án', 'Review proyek'],
+    '實習志願與履歷': ['Internship choices & résumé', 'インターン志望・履歴書', '인턴십 지망·이력서', 'Nguyện vọng thực tập & CV', 'Pilihan magang & CV'],
     '補課找時間': ['Find make-up class time', '補講時間探し', '보강 시간 찾기', 'Tìm giờ học bù', 'Cari waktu kelas pengganti'],
     '班級出缺勤': ['Class attendance', 'クラス出欠', '학급 출결', 'Chuyên cần lớp', 'Kehadiran kelas'],
     '導生關懷紀錄': ['Student care records', '学生ケア記録', '학생 상담 기록', 'Hồ sơ quan tâm sinh viên', 'Catatan pendampingan'],
@@ -142,6 +144,8 @@ window.UKN_I18N = {
     '宿舍床位申請與送件進度': ['Dorm bed application & status', '寮の申請と進捗', '기숙사 신청·진행 상황', 'Đăng ký giường KTX & tiến độ', 'Pengajuan asrama & status'],
     '總務處：報帳與成果報告': ['General Affairs: claims & reports', '総務処：精算と成果報告', '총무처: 정산·성과 보고', 'Hành chính: thanh toán & báo cáo', 'Urusan umum: klaim & laporan'],
     '資管科專題審查與實習': ['IM projects & internships', '情報管理科 専題・インターン', '정보관리과 프로젝트·인턴십', 'Đồ án & thực tập khoa HTTT', 'Proyek & magang SI'],
+    '資管科專題審查': ['IM project reviews', '情報管理科 専題審査', '정보관리과 프로젝트 심사', 'Xét duyệt đồ án khoa HTTT', 'Review proyek SI'],
+    '資管科實習志願與履歷': ['IM internship choices & résumé', '情報管理科 インターン志望・履歴書', '정보관리과 인턴십 지망·이력서', 'Nguyện vọng thực tập & CV khoa HTTT', 'Pilihan magang & CV SI'],
 
     // ---- 首頁 ----
     '本週課表': ['This week', '今週の時間割', '이번 주 시간표', 'Lịch tuần này', 'Jadwal minggu ini'],

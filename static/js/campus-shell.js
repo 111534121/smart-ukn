@@ -10,12 +10,14 @@ const STUDENT_MOODLE_URL = 'https://moodle.ukn.edu.tw/';
 const FEATURES = [
     { key: 'my-schedule', tab: 'tab-myschedule', name: '我的課表', icon: '🗓️', group: '個人學習', desc: '本週授課、Office Hour 與現在狀態', onlyRoles: ['老師'] },
     { key: 'my-class', tab: 'tab-myclass', name: '我的導師班', icon: '🏫', group: '個人學習', desc: '全班出缺勤、學業預警、關懷紀錄一次看', onlyRoles: ['老師', '教職員', '行政人員', '內容管理人員', '處室承辦', '科助', '管理員', '系統管理員'] },
-    // 12/16 ③個人學習：選課檢查 (含推薦選課)、學習指標、落點分析、二技升學建議、專題審查與實習 排在最前面
+    // 12/16 ③個人學習：選課檢查 (含推薦選課)、學習指標、落點分析、二技升學建議、專題審查、實習 排在最前面
     { key: 'course-plan', tab: 'tab-plan', name: '選課檢查', icon: '🧮', group: '個人學習', desc: '推薦選課、學分夠不夠、有沒有撞修', staff: false },
     { key: 'indicators', tab: 'tab-indicators', name: '學習指標', icon: '📈', group: '個人學習', desc: '畢業進度、成績趨勢、擋修與扣考預警', staff: false },
     { key: 'placement', tab: 'tab-placement', name: '落點分析', icon: '🎯', group: '個人學習', desc: '在班上、科內的 PR 區間與各科落點', staff: { name: '導師班成績分布', desc: '導師班 GPA 分布，不顯示個人排名', roles: ['老師'] } },
     { key: 'twotech', tab: 'tab-twotech', name: '二技升學建議', icon: '🧭', group: '個人學習', desc: '各校看什麼、你有什麼、還缺什麼', staff: false },
-    { key: 'projects', tab: 'tab-projects', name: '專題審查與實習', icon: '🧑‍💻', group: '個人學習', desc: '資管科專題分組、初審／期中／期末送審，實習志願序與履歷', onlyRoles: ['學生', ...STAFF_ROLE_LIST] },
+    // 12/21 專題、實習分成兩個功能
+    { key: 'projects', tab: 'tab-projects', name: '專題審查', icon: '🧑‍💻', group: '個人學習', desc: '資管科專題分組、指導老師、初審／期中／期末送審', onlyRoles: ['學生', ...STAFF_ROLE_LIST] },
+    { key: 'internship', tab: 'tab-internship', name: '實習志願與履歷', icon: '🏢', group: '個人學習', desc: '資管科實習志願序、履歷上傳，導師審核、科助彙整', onlyRoles: ['學生', ...STAFF_ROLE_LIST] },
     // 12/16 修正：補課找時間是老師的教學工作，放「互動服務」(個人學習只放學生自己的學習功能)
     { key: 'makeup', tab: 'tab-makeup', name: '補課找時間', icon: '🧩', group: '互動服務', desc: '選班級找共同空堂，直接發停調課通知', onlyRoles: ['老師', '行政人員'] },
     // 下面四項併入「我的導師班」(上方分頁切換)，老師端選單不再個別列出 (group: '導師班' 不在 FEATURE_GROUPS 裡)
@@ -93,7 +95,7 @@ const FEATURE_SUBGROUPS = {
 };
 // 小標題與功能的顯示順序 (沒列到的照 FEATURES 原本順序排在後面)
 const FEATURE_SUBGROUP_ORDER = ['選課與修業', '成績與預警', '升學規劃', '專題與成果'];
-const FEATURE_KEY_ORDER = ['course-plan', 'course', 'retake', 'graduation', 'indicators', 'warning', 'conduct', 'placement', 'twotech', 'projects', 'certs'];
+const FEATURE_KEY_ORDER = ['course-plan', 'course', 'retake', 'graduation', 'indicators', 'warning', 'conduct', 'placement', 'twotech', 'projects', 'internship', 'certs'];
 const orderIndex = (list, v) => { const i = list.indexOf(v); return i === -1 ? list.length : i; };
 // 每個模組的一句話 (全部功能頁標題下方)
 const FEATURE_GROUP_DESC = { '互動服務': '通知、溝通、回饋', '申辦服務': '找資料、線上申請、期限與文件', '個人學習': '修課、成績與學習進度', '校園生活': '空間、活動與交通', '校務管理': '統計、分析與決策' };

@@ -245,7 +245,7 @@ def _need_row(need, a, school, cfg):
         if p:
             return {"need": "專題成果", "have": p["name"] + ("" if p["done"] else "（進行中）"), "status": "已具備" if p["done"] else "進行中",
                     "todo": "海報、書面報告整理成 PDF 放進書審。" if p["done"] else "專題完成後把成果整理成 PDF。"}
-        return {"need": "專題成果", "have": None, "status": "還缺", "todo": "到「專題審查與實習」組隊送題目初審。"}
+        return {"need": "專題成果", "have": None, "status": "還缺", "todo": "到「專題審查」組隊送題目初審。"}
     if need == "cadre":
         required = school.get("cadre_required")
         if a["cadres"]:

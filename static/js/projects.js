@@ -1,4 +1,5 @@
 // 資管科「專題審查申請系統」(展示版) ＋ 實習志願序、履歷上傳 (後端 im_projects 套件)
+// 12/21 專題、實習分成兩個分頁：專題畫在 #projectsBody (tab-projects)，實習畫在 #internshipBody (tab-internship)，資料一起載入
 // 學生：送分組名單 → 等指導老師確認 → 題目初審 (申請單) → [初審未通過：初審複評 (修正申請單＋回覆表)] → 期中審查 (PPT＋Word) → 期末審查 (報告、簡報、海報、程式、授權書)
 // 老師：只看自己指導的組別，線上看檔案、寫評語、通過或退回 (退回走①互動服務的退件原因與留言串)
 // 行政人員：看全部組別 (唯讀)、公告結果；完成率也在「校務統計與決策建議」
@@ -25,11 +26,14 @@
     let state = {};
 
     function root() { return document.getElementById('projectsBody'); }
+    function internRoot() { return document.getElementById('internshipBody'); }
+    // 兩個分頁共用同一份資料，各自畫在自己的區塊 (區塊不存在就略過)
+    function paint(el, html) { if (el) el.innerHTML = html; }
 
     async function loadProjects() {
-        const el = root();
-        if (!el) return;
-        el.innerHTML = '<p class="text-sm text-slate-500">載入中…</p>';
+        const el = root(), elIntern = internRoot();
+        if (!el && !elIntern) return;
+        [el, elIntern].forEach(x => paint(x, '<p class="text-sm text-slate-500">載入中…</p>'));
         try {
             if (currentUser && currentUser.role === '學生') {
                 const [mine, intern, results, official] = await Promise.all([api('/api/projects/mine'), api('/api/internship/mine'), api('/api/projects/results'),
@@ -49,7 +53,7 @@
                 renderStaff();
             }
         } catch (e) {
-            el.innerHTML = `<p class="text-sm text-rose-700">${esc(e.message)}</p>`;
+            [el, elIntern].forEach(x => paint(x, `<p class="text-sm text-rose-700">${esc(e.message)}</p>`));
         }
     }
 
@@ -87,8 +91,9 @@
     function renderStudent() {
         const { mine, intern, results } = state;
         const parts = [];
+        const notIm = what => `<p class="rounded border border-amber-300 bg-amber-50 text-amber-900 text-sm p-3">這是資管科的${what}，只有資管科學生可以使用。</p>`;
         if (!mine.eligible) {
-            parts.push(`<p class="rounded border border-amber-300 bg-amber-50 text-amber-900 text-sm p-3">這是資管科的專題審查系統，只有資管科學生可以送分組名單、填實習志願。</p>`);
+            parts.push(notIm('專題審查系統'));
         } else if (!mine.team) {
             parts.push(box('① 送分組名單', createForm(mine)));
         } else {
@@ -96,8 +101,8 @@
         }
         parts.push(resultsBox(results, false));
         parts.push(officialBox(state.official));
-        if (mine.eligible) parts.push(internshipBox(intern));
-        root().innerHTML = parts.join('');
+        paint(root(), parts.join(''));
+        paint(internRoot(), mine.eligible ? internshipBox(intern) : notIm('實習志願系統'));
     }
 
     function createForm(mine) {
@@ -228,7 +233,7 @@
             : st === '待導師審核' ? `<button type="button" onclick="Projects.withdrawInternship()" class="${btnGhost} w-full sm:w-auto">撤回（要改志願）</button>` : '';
         const hint = { '草稿': '志願已存好，按「送出給導師」導師才看得到。', '導師退回': '導師退回了，照意見改好、儲存後再送出。',
             '待導師審核': '已送出，等導師看；要改請先撤回。', '已送科助': '導師已同意，志願已傳給科助彙整。' }[st] || '先看下面的實習單位，選好志願後儲存。';
-        return box('② 實習志願序與履歷', `
+        return box('實習志願序與履歷', `
             <div class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm text-slate-700">目前狀態：${flowBadge(st)}</span>
                 ${intern.submitted_at ? `<span class="text-xs text-slate-500">送出 ${esc(intern.submitted_at)}</span>` : ''}</div>
             ${flowStepper(st)}
@@ -327,16 +332,19 @@
         const teams = adv.teams.filter(t => state.filter === 'all' ? true : state.filter === 'done' ? t.current_stage === null : (isAdvisor ? needsMe(t) : t.current_stage !== null));
         const todo = adv.teams.filter(needsMe).length;
         const chips = FILTERS.map(([k, n]) => `<button type="button" onclick="Projects.setFilter('${k}')" class="shrink-0 text-sm rounded-full border px-3 py-1 ${state.filter === k ? 'border-ukn-700 bg-ukn-700 text-white font-bold' : 'border-slate-300 text-slate-700'}">${n}${k === 'todo' && isAdvisor && todo ? ` ${todo}` : ''}</button>`).join('');
-        root().innerHTML = [
+        paint(root(), [
             box(esc(adv.scope), `<div class="flex gap-1.5 overflow-x-auto pb-1">${chips}</div>
                 ${teams.length ? `<div class="space-y-3">${teams.map(staffTeam).join('')}</div>` : '<p class="text-sm text-slate-500">沒有符合的組別。</p>'}`),
+            resultsBox(results, results.can_announce),
+            officialBox(state.official),
+        ].join(''));
+        const internParts = [
             state.advisees ? adviseesBox(state.advisees) : '',
             state.summary ? summaryBox(state.summary) : '',
             state.sites && state.sites.can_edit ? sitesAdminBox(state.sites.sites) : '',
-            resultsBox(results, results.can_announce),
-            officialBox(state.official),
             intern ? internshipOverview(intern) : '',
         ].join('');
+        paint(internRoot(), internParts || '<p class="text-sm text-slate-500">目前沒有要你處理的實習志願。</p>');
     }
 
     function staffTeam(t) {
@@ -479,10 +487,12 @@
     window.Projects = { load: loadProjects, createTeam, changeAdvisor, submitStage, saveChoices, uploadResume, deleteResume, decide, review, announce, setFilter, setOffKind,
         submitInternship, withdrawInternship, reviewInternship, editSite, saveSite, deleteSite };
     tabLoaders['tab-projects'] = loadProjects;
+    tabLoaders['tab-internship'] = loadProjects;
     // 留言、退件後回來重新整理
     const prevChanged = window.onInteractionChanged;
     window.onInteractionChanged = function (kind, id) {
         if (typeof prevChanged === 'function') prevChanged(kind, id);
-        if (kind === 'project' && document.getElementById('tab-projects') && !document.getElementById('tab-projects').classList.contains('hidden')) loadProjects();
+        const shown = id => document.getElementById(id) && !document.getElementById(id).classList.contains('hidden');
+        if (kind === 'project' && (shown('tab-projects') || shown('tab-internship'))) loadProjects();
     };
 })();

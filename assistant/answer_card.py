@@ -307,7 +307,7 @@ CARD_TOPICS = [
          "visitor": [("可以事後補嗎", "請假可以事後補嗎"), ("找誰問", "請假找誰")]}},
     {"key": "internship", "title": "實習", "triggers": ("實習", "志願序", "履歷"),
      "office": "資管科科助", "student_only": True, "im_forms": True, "flow_ids": (301, 302, 303, 304, 305, 306, 307, 308),
-     "tab": "/#projects",
+     "tab": "/#internship",
      "followups": {
          "student": [("怎麼申請", "實習志願怎麼申請"), ("我的志願審核到哪", "我的實習志願審核到哪了"), ("送出後可以改嗎", "實習志願送出後可以改嗎"),
                      ("要準備什麼", "實習要準備什麼"), ("表單下載", "實習表單下載")],
@@ -453,32 +453,32 @@ def _internship(qtype, ctx, q):
     t = TOPIC_BY_KEY["internship"]
     g = ctx.group
     flow_text = "共 4 步：選實習志願（最多 5 個）並上傳履歷 → 送出給導師 → 導師同意 → 傳給科助彙整。"
-    steps = ["在「專題審查與實習」選實習志願 (最多 5 個)、上傳履歷 (個資會自動遮蔽)", "按「送出給導師」",
+    steps = ["在「實習志願與履歷」選實習志願 (最多 5 個)、上傳履歷 (個資會自動遮蔽)", "按「送出給導師」",
              "導師同意 (退回時會寫意見，改好再送)", "導師同意後自動傳給資管科科助彙整"]
     if g == "teacher" and qtype in ("only_topic", "how", "status", "yesno"):
         d = ctx.data("/api/internship/advisees")
         if isinstance(d, dict):
             if re.search(r"退回", q):
-                return new_card(t, "how", "在「專題審查與實習」打開學生的志願，按「退回」並寫意見 (必填)，學生改好可以再送。",
-                                actions=[{"label": "去審核", "url": "/#projects", "kind": "link"}])
+                return new_card(t, "how", "在「實習志願與履歷」打開學生的志願，按「退回」並寫意見 (必填)，學生改好可以再送。",
+                                actions=[{"label": "去審核", "url": "/#internship", "kind": "link"}])
             n = d.get("pending", 0)
             missing = sum(1 for s in d.get("students") or [] if not s.get("status") or s.get("status") == "草稿")
             first = f"你的導師班有 {n} 份實習志願等你審核。" if n else "目前沒有實習志願等你審核。"
             return new_card(t, qtype, first, lines=[f"導師班還有 {missing} 位還沒送出志願。"] if missing else [],
-                            actions=[{"label": "去審核", "url": "/#projects", "kind": "link"}])
+                            actions=[{"label": "去審核", "url": "/#internship", "kind": "link"}])
     if g == "staff" and qtype in ("only_topic", "how", "status"):
         if re.search(r"匯出|彙整表", q):
-            return new_card(t, "how", "在「專題審查與實習」的實習志願彙整按「下載彙整表 (CSV)」，會列出每位學生的志願與導師意見。",
-                            actions=[{"label": "看彙整", "url": "/#projects", "kind": "link"}])
+            return new_card(t, "how", "在「實習志願與履歷」的實習志願彙整按「下載彙整表 (CSV)」，會列出每位學生的志願與導師意見。",
+                            actions=[{"label": "看彙整", "url": "/#internship", "kind": "link"}])
         d = ctx.data("/api/internship/summary")
         if isinstance(d, dict):
             n = len(d.get("students") or [])
             first = f"目前有 {n} 份實習志願已送科助。" if n else "目前還沒有實習志願送到科助。"
             return new_card(t, qtype, first, lines=[f"還有 {d.get('waiting_advisor', 0)} 份在等導師審核。"],
-                            actions=[{"label": "看彙整", "url": "/#projects", "kind": "link"}])
+                            actions=[{"label": "看彙整", "url": "/#internship", "kind": "link"}])
     if g == "staff" and qtype == "change" and re.search(r"單位", q):
-        return new_card(t, qtype, "科助可以在「專題審查與實習」的實習單位清單新增、修改或刪除單位；已被學生選的單位刪除後，學生要重選。",
-                        actions=[{"label": "維護實習單位", "url": "/#projects", "kind": "link"}])
+        return new_card(t, qtype, "科助可以在「實習志願與履歷」的實習單位清單新增、修改或刪除單位；已被學生選的單位刪除後，學生要重選。",
+                        actions=[{"label": "維護實習單位", "url": "/#internship", "kind": "link"}])
     if g == "parent":
         rows = ctx.data("/api/applications/review")
         if isinstance(rows, list):
@@ -497,7 +497,7 @@ def _internship(qtype, ctx, q):
             first = "不行，導師已經同意、志願已送科助，不能再改；要改請洽資管科科辦。"
         else:
             first = "可以，還沒送出前都能修改；送出後在導師審核前也能先撤回再改。"
-        return new_card(t, qtype, first, actions=[{"label": "我的實習志願", "url": "/#projects", "kind": "link"}])
+        return new_card(t, qtype, first, actions=[{"label": "我的實習志願", "url": "/#internship", "kind": "link"}])
     if qtype in ("status", "only_topic") and g == "student" and isinstance(mine, dict):
         if not mine.get("eligible"):
             return new_card(t, qtype, "實習志願只開放資管科學生填寫。")
@@ -510,7 +510,7 @@ def _internship(qtype, ctx, q):
             if status == "導師退回" and mine.get("advisor_comment"):
                 first = f"導師退回了，意見：{mine['advisor_comment'][:60]}"
         lines = [f"{h.get('at', '')[:16]} {h.get('action', '')}" for h in (mine.get("history") or [])[-5:]]
-        return new_card(t, qtype, first, lines=lines, actions=[{"label": "我的實習志願", "url": "/#projects", "kind": "link"}])
+        return new_card(t, qtype, first, lines=lines, actions=[{"label": "我的實習志願", "url": "/#internship", "kind": "link"}])
     if qtype == "status" and g == "visitor":
         return need_login(t)
     if qtype == "prepare":
@@ -523,7 +523,7 @@ def _internship(qtype, ctx, q):
         if g == "staff":
             return new_card(t, "how", "實習志願由資管科科助彙整：" + flow_text.split("：", 1)[1], steps=steps)
         return new_card(t, "how", flow_text, steps=steps, contact=contact_for(t["office"], ctx.deps),
-                        actions=[{"label": "填實習志願", "url": "/#projects", "kind": "link"}] if g == "student" else [])
+                        actions=[{"label": "填實習志願", "url": "/#internship", "kind": "link"}] if g == "student" else [])
     return None
 
 

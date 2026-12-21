@@ -1994,7 +1994,7 @@ const ALERT_TILES = [
     { type: '行政案件', icon: '📋', label: '行政案件待辦', goto: '/admin-workbench' },
     { type: '線上申辦', icon: '📄', label: '待簽線上申辦', goto: 'tab-home', anchor: 'homeAppReview' },
     { type: '專題審查', icon: '🧑‍💻', label: '待審專題', goto: 'tab-projects' },
-    { type: '實習志願', icon: '🏢', label: '待審實習志願', goto: 'tab-projects' },
+    { type: '實習志願', icon: '🏢', label: '待審實習志願', goto: 'tab-internship' },
     { type: '請假', icon: '📝', label: '待審假單', goto: 'tab-home', anchor: 'homeLeaveReview' },
     { type: '證照', icon: '🏅', label: '待審證照', goto: 'tab-certs' },
     { type: '關懷', icon: '📝', label: '追蹤到期', goto: 'tab-counseling' },

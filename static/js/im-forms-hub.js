@@ -1,4 +1,5 @@
-// 資管科表單總覽：放在「專題審查與實習」分頁最上面，科網 17 張表單 (實習 8、專題 9) 集中在一起
+// 資管科表單總覽：科網 17 張表單 (實習 8、專題 9)。12/21 專題、實習分開：
+//   「專題審查」分頁 #imFormsHub (data-group="專題") 只放專題 9 張，「實習志願與履歷」分頁 #imFormsHubIntern 只放實習 8 張
 //   - 甜甜圈圖：17 張各用哪種方式辦 (線上填寫簽核／專題實習系統／參考文件)
 //   - 長條圖：我 (學生、家長) 7 張線上表單的申請進度
 //   - 兩條時間軸：實習、專題照科網編號排，每張一個圖示＋按鈕
@@ -9,7 +10,7 @@
     // 處理方式：圖示、名稱、顏色 (顏色一律搭配文字與數字，不靠顏色辨識)
     const MODES = {
         form: { icon: '📝', name: '線上填寫・逐關簽核', short: '線上填寫', color: '#1d4ed8' },
-        projects: { icon: '🧑‍💻', name: '在下方專題／實習系統辦', short: '專題實習系統', color: '#0f766e' },
+        projects: { icon: '🧑‍💻', name: '在下方系統辦', short: '本頁系統', color: '#0f766e' },
         reference: { icon: '📘', name: '參考文件，下載照做', short: '參考文件', color: '#94a3b8' },
     };
     // 申請狀態 (狀態色只用在進度，搭配文字)
@@ -25,19 +26,24 @@
         '已退回': 'bg-rose-50 text-rose-800 border-rose-300',
     };
 
-    function host() { return document.getElementById('imFormsHub'); }
+    // 分頁 → 表單總覽區塊、下方系統區塊
+    const HOSTS = {
+        '專題': { hub: 'imFormsHub', body: 'projectsBody', icon: '🎓', system: '專題系統' },
+        '實習': { hub: 'imFormsHubIntern', body: 'internshipBody', icon: '🏢', system: '實習系統' },
+    };
 
-    async function loadImFormsHub() {
-        const el = host();
+    async function loadImFormsHub(group = '專題') {
+        const conf = HOSTS[group];
+        const el = conf && document.getElementById(conf.hub);
         if (!el) return;
         try {
             const [list, mine] = await Promise.all([
                 api('/api/checklists'),
                 api('/api/applications/mine').catch(() => ({ data: [] })),
             ]);
-            const items = (list.data || []).filter(c => c.online);
+            const items = (list.data || []).filter(c => c.online && c.online.group === group);
             if (!items.length) { el.innerHTML = ''; return; }
-            render(el, items, mine.data || []);
+            render(el, items, mine.data || [], group);
         } catch (e) {
             el.innerHTML = `<p class="text-sm text-rose-700">${esc(e.message)}</p>`;
         }
@@ -55,7 +61,7 @@
     }
 
     // ---------- 圖表 ----------
-    function donut(counts, total) {
+    function donut(counts, total, group) {
         const R = 42, C = 2 * Math.PI * R, gap = 2;
         let offset = 0;
         const arcs = Object.entries(MODES).map(([k, m]) => {
@@ -68,16 +74,16 @@
             offset += len;
             return seg;
         }).join('');
-        return `<svg viewBox="0 0 120 120" class="w-28 h-28 shrink-0" role="img" aria-label="17 張表單的辦理方式">
+        return `<svg viewBox="0 0 120 120" class="w-28 h-28 shrink-0" role="img" aria-label="${group} ${total} 張表單的辦理方式">
             <circle cx="60" cy="60" r="${R}" fill="none" stroke="#f1f5f9" stroke-width="16"/>${arcs}
             <text x="60" y="58" text-anchor="middle" class="fill-slate-900" style="font-size:22px;font-weight:700">${total}</text>
             <text x="60" y="76" text-anchor="middle" class="fill-slate-500" style="font-size:10px">張表單</text></svg>`;
     }
 
-    function legend(counts) {
+    function legend(counts, group) {
         return `<ul class="space-y-1.5 text-sm min-w-0">${Object.entries(MODES).map(([k, m]) => `
             <li class="flex items-center gap-2"><span class="inline-block w-3 h-3 rounded-sm shrink-0" style="background:${m.color}"></span>
-                <span class="text-slate-700">${m.icon} ${m.short}</span><b class="ml-auto text-slate-900 tabular-nums">${counts[k] || 0}</b></li>`).join('')}</ul>`;
+                <span class="text-slate-700">${m.icon} ${k === 'projects' ? HOSTS[group].system : m.short}</span><b class="ml-auto text-slate-900 tabular-nums">${counts[k] || 0}</b></li>`).join('')}</ul>`;
     }
 
     function progressBar(stateCounts, total) {
@@ -93,12 +99,13 @@
     // ---------- 時間軸 ----------
     function actionBtn(c) {
         const m = c.online.mode;
+        const body = (HOSTS[c.online.group] || HOSTS['專題']).body;
         if (m === 'form') {
             return `<button type="button" onclick="openApplyModal(${Number(c.item_id)})"
                 class="bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-bold px-3 py-1.5 rounded whitespace-nowrap">線上申請</button>`;
         }
         if (m === 'projects') {
-            return `<button type="button" onclick="document.getElementById('projectsBody')?.scrollIntoView({behavior:'smooth'})"
+            return `<button type="button" onclick="document.getElementById('${body}')?.scrollIntoView({behavior:'smooth'})"
                 class="border border-teal-600 text-teal-800 hover:bg-teal-50 text-xs font-bold px-3 py-1.5 rounded whitespace-nowrap">到下方辦理 ↓</button>`;
         }
         return c.form_download_url
@@ -120,14 +127,14 @@
                     <div class="flex flex-wrap items-center gap-2 justify-between">
                         <div class="min-w-0">
                             <div class="text-sm font-semibold text-slate-900"><span class="text-slate-400 tabular-nums mr-1">${i + 1}</span>${esc(c.business_name)} ${chip}</div>
-                            <div class="text-[11px] text-slate-500">${m.short} · ${esc(c.online.mode === 'form' ? '線上逐關簽核' : c.online.label)}</div>
+                            <div class="text-[11px] text-slate-500">${c.online.mode === 'projects' ? (HOSTS[c.online.group] || HOSTS['專題']).system : m.short} · ${esc(c.online.mode === 'form' ? '線上逐關簽核' : c.online.label)}</div>
                         </div>
                         ${actionBtn(c)}
                     </div></li>`;
             }).join('')}</ol></section>`;
     }
 
-    function render(el, items, apps) {
+    function render(el, items, apps, group) {
         const counts = {};
         items.forEach(c => { counts[c.online.mode] = (counts[c.online.mode] || 0) + 1; });
         const status = latestStatus(apps);
@@ -144,16 +151,16 @@
             <section class="bg-white rounded border border-slate-200 p-4 sm:p-5 min-w-0">
                 <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
                     <div>
-                        <h3 class="font-bold text-slate-900 text-base">📂 資管科表單總覽</h3>
-                        <p class="text-xs text-slate-500">科網的實習、專題表單都集中在這裡，不用再印出來跑簽名。</p>
+                        <h3 class="font-bold text-slate-900 text-base">📂 資管科${group}表單</h3>
+                        <p class="text-xs text-slate-500">科網的${group}表單都集中在這裡，不用再印出來跑簽名。</p>
                     </div>
                 </div>
                 <div class="grid gap-5 md:grid-cols-2">
                     <div class="flex items-center gap-4 min-w-0">
-                        ${donut(counts, items.length)}
+                        ${donut(counts, items.length, group)}
                         <div class="flex-1 min-w-0">
                             <div class="text-xs font-bold text-slate-600 mb-2">辦理方式</div>
-                            ${legend(counts)}
+                            ${legend(counts, group)}
                         </div>
                     </div>
                     <div class="min-w-0">
@@ -161,18 +168,18 @@
                             <div class="text-xs font-bold text-slate-600">${isStudentSide ? '我的線上表單進度' : '線上表單'}</div>
                             ${isStudentSide ? `<div class="text-sm"><b class="text-2xl text-slate-900 tabular-nums">${done}</b><span class="text-slate-500"> / ${onlineForms.length} 已完成</span></div>` : ''}
                         </div>
-                        ${isStudentSide ? progressBar(stateCounts, onlineForms.length)
+                        ${!onlineForms.length ? `<p class="text-sm text-slate-600">${group}表單都在下方${HOSTS[group].system}辦，沒有另外要線上簽核的。</p>`
+                            : isStudentSide ? progressBar(stateCounts, onlineForms.length)
                             : `<p class="text-sm text-slate-600">學生送出後，老師與行政人員在「線上申辦審核」蓋章；家長同意書由家長登入簽。</p>`}
                     </div>
                 </div>
             </section>
-            <div class="grid gap-4 lg:grid-cols-2">
-                ${timeline('實習', '🏢', items.filter(c => c.online.group === '實習'), status)}
-                ${timeline('專題', '🎓', items.filter(c => c.online.group === '專題'), status)}
-            </div>`;
+            ${timeline(group + '表單', HOSTS[group].icon, items, status)}`;
     }
 
     window.loadImFormsHub = loadImFormsHub;
-    const prev = tabLoaders['tab-projects'];
-    tabLoaders['tab-projects'] = (...args) => { loadImFormsHub(); return prev && prev(...args); };
+    for (const [tab, group] of [['tab-projects', '專題'], ['tab-internship', '實習']]) {
+        const prev = tabLoaders[tab];
+        tabLoaders[tab] = (...args) => { loadImFormsHub(group); return prev && prev(...args); };
+    }
 })();

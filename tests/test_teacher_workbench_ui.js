@@ -40,7 +40,7 @@ for (const name of ['campus-features.js', 'campus-life.js']) {
         {key:'leave-3', type:'請假', goto:'tab-home', title:'<script>假單', detail:'事假', at:'2026-10-21', due_date:''},
         {key:'app-9', type:'線上申辦', goto:'tab-home', title:'王小明 送出「學生課程停修申請單」', detail:'目前關卡：導師簽核', at:'2026-10-21', due_date:''},
         {key:'proj-adv-1', type:'專題審查', goto:'tab-projects', title:'專題指導邀請：測試組', detail:'資管五忠', at:'2026-10-21', due_date:''},
-        {key:'intern-S112001', type:'實習志願', goto:'tab-projects', title:'王小明 送出實習志願，等你審核', detail:'第一志願：晨曦資訊', at:'2026-10-21', due_date:''}
+        {key:'intern-S112001', type:'實習志願', goto:'tab-internship', title:'王小明 送出實習志願，等你審核', detail:'第一志願：晨曦資訊', at:'2026-10-21', due_date:''}
     ]}, '/api/teacher/class-overview': null, '/api/campus/counseling': {data: []}, '/api/campus/notices/sent': {data: []}}[url]);
     await ctx.loadStaffHome();
     const todos = element('staffHome').innerHTML;
@@ -49,7 +49,7 @@ for (const name of ['campus-features.js', 'campus-life.js']) {
     assert.match(todos, /前往處理/);
     assert.match(todos, /&lt;script&gt;假單/);
     assert.doesNotMatch(todos, /<script>假單/);
-    for (const [key, tab] of [['care-7', 'tab-counseling'], ['cert-2', 'tab-certs'], ['leave-3', 'tab-home'], ['app-9', 'tab-home'], ['proj-adv-1', 'tab-projects'], ['intern-S112001', 'tab-projects']]) {
+    for (const [key, tab] of [['care-7', 'tab-counseling'], ['cert-2', 'tab-certs'], ['leave-3', 'tab-home'], ['app-9', 'tab-home'], ['proj-adv-1', 'tab-projects'], ['intern-S112001', 'tab-internship']]) {
         ctx.openStaffTodo(vm.runInContext(`staffTodoItems.findIndex(item => item.key === '${key}')`, ctx));
         assert.equal(openedTabs.at(-1), tab);
     }

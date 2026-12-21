@@ -38,7 +38,7 @@
     <!-- 黑暗模式、介面語言 (site-prefs.js 要早載入，深色才不會閃白) -->
     <link rel="stylesheet" href="/css/theme-dark.css?v=20261220-a">
     <script src="/js/site-prefs.js?v=20261219-b"></script>
-    <script src="/js/i18n-dict.js?v=20261220-f" defer></script>
+    <script src="/js/i18n-dict.js?v=20261221-split" defer></script>
     <script>
         tailwind.config = {
             theme: {
@@ -2325,15 +2325,26 @@
             </section>
         </div>
 
-        <!-- 資管科專題審查與實習 (projects.js；學生、老師、行政人員) -->
+        <!-- 資管科專題審查 (projects.js；學生、老師、行政人員)。12/21 跟實習分開 -->
         <div id="tab-projects" class="tab-content hidden space-y-4">
             <section class="bg-white rounded border border-slate-200 p-4 sm:p-6 space-y-1 min-w-0">
-                <h2 class="ukn-title text-xl font-bold text-slate-900">資管科專題審查與實習</h2>
-                <p class="text-sm text-slate-600">送分組名單 → 指導老師確認 → 題目初審 (未通過的組送「初審複評」) → 期中審查 → 期末審查；另外填實習志願序、上傳履歷。<span class="text-amber-800">展示版：組別與實習單位是虛構資料。</span></p>
+                <h2 class="ukn-title text-xl font-bold text-slate-900">資管科專題審查</h2>
+                <p class="text-sm text-slate-600">送分組名單 → 指導老師確認 → 題目初審 (未通過的組送「初審複評」) → 期中審查 → 期末審查。<span class="text-amber-800">展示版：組別是虛構資料。</span></p>
             </section>
-            <!-- 資管科表單總覽 (im-forms-hub.js)：17 張科網表單＋圖表，放在專題系統上面 -->
-            <div id="imFormsHub" class="space-y-4 min-w-0"></div>
+            <!-- 資管科專題表單 (im-forms-hub.js)：科網 9 張專題表單＋圖表 -->
+            <div id="imFormsHub" data-group="專題" class="space-y-4 min-w-0"></div>
             <div id="projectsBody" class="space-y-4 min-w-0"></div>
+        </div>
+
+        <!-- 資管科實習志願與履歷 (projects.js 的實習部分；學生、老師、行政人員) -->
+        <div id="tab-internship" class="tab-content hidden space-y-4">
+            <section class="bg-white rounded border border-slate-200 p-4 sm:p-6 space-y-1 min-w-0">
+                <h2 class="ukn-title text-xl font-bold text-slate-900">資管科實習志願與履歷</h2>
+                <p class="text-sm text-slate-600">看實習單位 → 填志願序、上傳履歷 → 送導師審核 → 導師同意後傳給科助彙整。<span class="text-amber-800">展示版：實習單位是虛構資料。</span></p>
+            </section>
+            <!-- 資管科實習表單 (im-forms-hub.js)：科網 8 張實習表單＋圖表 -->
+            <div id="imFormsHubIntern" data-group="實習" class="space-y-4 min-w-0"></div>
+            <div id="internshipBody" class="space-y-4 min-w-0"></div>
         </div>
 
         <div id="tab-meetings" class="tab-content hidden space-y-6">
@@ -4475,14 +4486,14 @@
                                 <span class="font-bold text-base text-slate-900">${escapeHtml(item.title)}</span>
                                 ${item.office_name ? `<span class="text-[11px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded font-semibold">${escapeHtml(item.office_name)}</span>` : ''}
                                 ${item.online
-                                    ? `<span class="inline-block text-[11px] font-semibold border rounded px-1.5 py-0.5 ${{ form: 'border-emerald-300 text-emerald-800 bg-emerald-50', projects: 'border-teal-300 text-teal-800 bg-teal-50', reference: 'border-slate-300 text-slate-700 bg-white' }[item.online.mode]}">${{ form: '📝 本站線上辦理', projects: '🧑‍💻 專題實習系統辦理', reference: '📘 參考文件' }[item.online.mode]}</span>`
+                                    ? `<span class="inline-block text-[11px] font-semibold border rounded px-1.5 py-0.5 ${{ form: 'border-emerald-300 text-emerald-800 bg-emerald-50', projects: 'border-teal-300 text-teal-800 bg-teal-50', reference: 'border-slate-300 text-slate-700 bg-white' }[item.online.mode]}">${{ form: '📝 本站線上辦理', projects: `🧑‍💻 ${imGroup(item)}系統辦理`, reference: '📘 參考文件' }[item.online.mode]}</span>`
                                     : applyMethodBadge(info.method)}
                             </div>
                             <p class="text-xs text-slate-500 mt-0.5">${[item.office_location && `辦公室：${escapeHtml(item.office_location)}`, item.office_phone && `電話：${escapeHtml(item.office_phone)}`, item.deadline_desc && `期限：${escapeHtml(item.deadline_desc)}`].filter(Boolean).join(' · ')}</p>
                         </div>
                         <div class="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2 text-center">
                             ${item.online && item.online.mode === 'projects'
-                                ? `<button type="button" onclick="switchTab('tab-projects')" title="${escapeHtml(item.online.label)}" class="bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-bold px-1.5 sm:px-3 py-2 sm:py-1.5 rounded transition whitespace-nowrap">🧑‍💻 到專題／實習系統辦</button>`
+                                ? `<button type="button" onclick="switchTab('${imTab(item)}')" title="${escapeHtml(item.online.label)}" class="bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-bold px-1.5 sm:px-3 py-2 sm:py-1.5 rounded transition whitespace-nowrap">🧑‍💻 到${imGroup(item)}系統辦</button>`
                                 : item.online && item.online.mode === 'reference'
                                 ? `<span title="${escapeHtml(item.online.label)}" class="bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold px-1.5 sm:px-3 py-2 sm:py-1.5 rounded whitespace-nowrap">📘 參考文件，下載即可</span>`
                                 : `<button type="button" onclick="openApplyModal(${Number(item.checklist_id)})" class="bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-bold px-1.5 sm:px-3 py-2 sm:py-1.5 rounded transition whitespace-nowrap">📤 線上申請</button>`}
@@ -4543,11 +4554,15 @@
             return hit ? hit[1] : '📌';
         }
 
+        // 資管科專題、實習 12/21 分成兩個分頁：依表單的 online.group 開對的那頁
+        function imGroup(item) { return item.online && item.online.group === '實習' ? '實習' : '專題'; }
+        function imTab(item) { return imGroup(item) === '實習' ? 'tab-internship' : 'tab-projects'; }
+
         // 全部打勾後的提醒：依這項的辦法給對應按鈕
         function stepDoneAction(item) {
             const btn = 'bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-1.5 rounded whitespace-nowrap';
             const mode = item.online && item.online.mode;
-            if (mode === 'projects') return { text: '可以到專題／實習系統申請了！', html: `<button type="button" onclick="switchTab('tab-projects')" class="${btn}">🧑‍💻 前往申請</button>` };
+            if (mode === 'projects') return { text: `可以到${imGroup(item)}系統申請了！`, html: `<button type="button" onclick="switchTab('${imTab(item)}')" class="${btn}">🧑‍💻 前往申請</button>` };
             if (mode === 'reference') return { text: '格式都看過了，可以照著做、準備繳交了！', html: item.form_url ? `<a href="${escapeHtml(item.form_url)}" target="_blank" class="${btn}">📄 下載範本</a>` : '' };
             return { text: '準備都完成了，可以申請了！', html: `<button type="button" onclick="openApplyModal(${Number(item.checklist_id)})" class="${btn}">📤 立即線上申請</button>` };
         }
@@ -5243,18 +5258,18 @@
     </script>
     <script src="/js/field-validate.js"></script>
     <script src="/js/hover-menu.js?v=20261220"></script>
-    <script src="/js/campus-shell.js?v=20261221-m"></script>
+    <script src="/js/campus-shell.js?v=20261221-split"></script>
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=54"></script>
-    <script src="/js/campus-features.js?v=20261221-m"></script>
+    <script src="/js/campus-features.js?v=20261221-split"></script>
     <script src="/js/learning.js?v=20261220-kit"></script>
     <script src="/js/timetable.js?v=20261220-kit"></script>
     <script src="/js/secure-docs.js?v=20261214-3"></script>
     <script src="/js/interaction.js?v=20261214-m"></script>
     <script src="/js/insights.js?v=20261221-m"></script>
-    <script src="/js/projects.js?v=20261221-m"></script>
+    <script src="/js/projects.js?v=20261221-split"></script>
     <script src="/js/campus-life.js?v=20261220-kit"></script>
-    <script src="/js/im-forms-hub.js?v=20261217-a"></script>
+    <script src="/js/im-forms-hub.js?v=20261221-split"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
     <script src="/js/applications.js?v=20261221-m"></script>
@@ -5265,7 +5280,7 @@
     <script src="/js/meetings.js?v=20261029b"></script>
     <script src="/js/search-card.js?v=20261220-card"></script>
     <script src="/js/assistant.js?v=20261220-kit"></script>
-    <script src="/js/tour.js?v=20261220-roles"></script>
+    <script src="/js/tour.js?v=20261221-split"></script>
     <script src="/js/issue-report.js?v=20261220"></script>
     <script src="/js/week-schedule.js?v=20261217-plan"></script>
     <script src="/js/anniversary.js"></script>

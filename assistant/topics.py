@@ -150,7 +150,7 @@ def _project(rules, contacts):
 def _internship(rules, contacts):
     return [
         {"name": "本站：實習志願與履歷", "desc": "填實習志願序 (最多 5 個)、上傳履歷 (個資自動遮蔽)",
-         "items": [site("實習志願序與履歷上傳", "資管科實習單位志願、履歷", "/#projects")]},
+         "items": [site("實習志願序與履歷上傳", "資管科實習單位志願、履歷", "/#internship")]},
         {"name": "資管科與研發處實習資訊", "desc": "",
          "items": kb_items(rules, r"實習", hosts=("im.ukn.edu.tw", "tc.ukn.edu.tw"), limit=6)
                   + [office_item("研究發展處", contacts), office_item("資訊管理科", contacts)]},
@@ -173,7 +173,7 @@ def _im(rules, contacts):
          "items": kb_items(rules, hosts=("im.ukn.edu.tw", "oes3.im.ukn.edu.tw"), limit=8)},
         {"name": "本站：資管科學生常用", "desc": "",
          "items": [site("專題審查申請", "分組、初審、期中、期末", "/#projects"),
-                   site("實習志願序與履歷", "填志願、傳履歷", "/#projects"),
+                   site("實習志願序與履歷", "填志願、傳履歷", "/#internship"),
                    site("教室與櫃子租借", "資管科電腦教室、專題會議室", "/#rent")]},
         {"name": "承辦單位", "desc": "", "items": [office_item("資訊管理科", contacts)]},
     ]
