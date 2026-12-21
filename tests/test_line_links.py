@@ -54,6 +54,8 @@ def test_menu_page_stops_while_liff_forwards_a_fixed_link(client):
 
 
 def test_bot_replies_and_menu_use_fixed_links(monkeypatch):
+    for env, _name, _path in switch_server.LIFF_PAGES:  # GitHub 上沒有 .env，5 個 LIFF ID 都要自己給
+        monkeypatch.setenv(env, f"2012863681-{env[-4:].replace('_', 'x')}")
     monkeypatch.setenv("LINE_LIFF_ID", LIFF)
     monkeypatch.setenv("PUBLIC_SITE_URL", "https://smart-ukn-1210.onrender.com")
     for key in ("參觀須知", "交通資訊", "聯絡我們", "行事曆"):
