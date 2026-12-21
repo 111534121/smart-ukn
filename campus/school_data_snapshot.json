@@ -343,7 +343,7 @@
    "https://cge.ukn.edu.tw/var/file/14/1014/img/560/948485843.pdf": "康寧大學通識教育中心設置辦法",
    "https://cge.ukn.edu.tw/var/file/14/1014/img/560/103864267.pdf": "康寧大學通識教育中心課程委員會設置要點",
    "https://cge.ukn.edu.tw/var/file/14/1014/img/560/156352771.pdf": "康寧大學大學部通識課程開課審查要點",
-   "https://cge.ukn.edu.tw/var/file/14/1014/img/505/123217265.pdf": "康寧大學通識教育中心教師評審委員會設置要點",
+   "https://cge.ukn.edu.tw/var/file/14/1014/img/560/789139426.pdf": "康寧大學通識教育中心教師評審委員會設置要點",
    "https://cge.ukn.edu.tw/var/file/14/1014/img/505/150611830.pdf": "康寧大學通識教育中心教師複審委員會設置要點",
    "https://cge.ukn.edu.tw/var/file/14/1014/img/1420/201001562.pdf": "康寧大學通識教育中心教師升等審查辦法",
    "https://cge.ukn.edu.tw/var/file/14/1014/img/505/171902612.pdf": "康寧大學大學部學生通識課程抵免學分辦法",
@@ -854,7 +854,7 @@
    "https://www.ukn.edu.tw/p/406-1000-30956,r344.php?Lang=zh-tw": "行事曆",
    "https://www.toeic.com.tw/Upload/att/2020-11/202312111050241948190984.pdf": "https://www.toeic.com.tw/Upload/att/2020-11/202312111050241948190984.pdf",
    "https://www.toeic.com.tw/Upload/att/2020-11/202110281705108951475958.pdf": "https://www.toeic.com.tw/Upload/att/2020-11/202110281705108951475958.pdf",
-   "https://www.ukn.edu.tw/p/406-1000-43416,r12.php?Lang=zh-tw#": "English",
+   "https://www.ukn.edu.tw/p/406-1000-43416,r12.php?Lang=zh-tw": "English",
    "https://www.ukn.edu.tw/p/406-1000-43416,r12.php?Lang=zh-tw#z": ":::"
   },
   "http://military.ukn.edu.tw/files/11-1012-1220.php?Lang=zh-tw": {},
@@ -1199,11 +1199,10 @@
    "https://daa.ukn.edu.tw/p/405-1021-11095,c523-1.php?Lang=zh-tw": "教務長室簡介",
    "https://daa.ukn.edu.tw/p/405-1021-1415,c533-1.php": "表單下載",
    "https://daa.ukn.edu.tw/p/405-1021-1343,c533-1.php": "學生證件請領",
-   "https://daa.ukn.edu.tw/p/405-1021-1342,c533-1.php": "校友證件請領",
+   "https://daa.ukn.edu.tw/p/405-1021-1342,c533-1.php": "English",
    "https://daa.ukn.edu.tw/var/file/21/1021/img/261/156192076.pdf": "(PDF)",
    "https://daa.ukn.edu.tw/var/file/21/1021/img/261/140552267.doc": "(DOC)",
-   "https://daa.ukn.edu.tw/var/file/21/1021/img/261/194087580.odt": "(ODT)",
-   "https://daa.ukn.edu.tw/p/405-1021-1342,c533-1.php#": "English"
+   "https://daa.ukn.edu.tw/var/file/21/1021/img/261/194087580.odt": "(ODT)"
   },
   "https://daa.ukn.edu.tw/p/405-1021-1343,c533.php?Lang=zh-tw": {
    "https://daa.ukn.edu.tw/p/405-1021-1343,c533.php?Lang=zh-tw#start-C": "跳到主要內容區",
@@ -1215,7 +1214,7 @@
    "https://daa.ukn.edu.tw/var/file/21/1021/img/261/156192076.pdf": "(PDF)",
    "https://daa.ukn.edu.tw/var/file/21/1021/img/261/140552267.doc": "(DOC",
    "https://daa.ukn.edu.tw/var/file/21/1021/img/261/194087580.odt": "(ODT)",
-   "https://daa.ukn.edu.tw/p/405-1021-1343,c533.php?Lang=zh-tw#": "English"
+   "https://daa.ukn.edu.tw/p/405-1021-1343,c533.php?Lang=zh-tw": "English"
   },
   "https://daa.ukn.edu.tw/p/405-1021-1415,c533.php?Lang=zh-tw": {
    "https://daa.ukn.edu.tw/p/405-1021-1415,c533.php?Lang=zh-tw#start-C": "跳到主要內容區",
@@ -1254,7 +1253,7 @@
    "https://daa.ukn.edu.tw/var/file/21/1021/img/200/162159568.ods": "(ODS)",
    "https://daa.ukn.edu.tw/var/file/21/1021/img/200/619357205.docx": "DOC",
    "https://daa.ukn.edu.tw/var/file/21/1021/img/200/139556815.odt": "ODT",
-   "https://daa.ukn.edu.tw/p/405-1021-1415,c533.php?Lang=zh-tw#": "English"
+   "https://daa.ukn.edu.tw/p/405-1021-1415,c533.php?Lang=zh-tw": "English"
   },
   "https://daa.ukn.edu.tw/p/405-1021-2174,c534.php?Lang=zh-tw": {
    "https://daa.ukn.edu.tw/p/405-1021-2174,c534.php?Lang=zh-tw#start-C": "跳到主要內容區",
@@ -1302,7 +1301,7 @@
    "https://daa.ukn.edu.tw/var/file/21/1021/img/261/949357370.pdf": "PDF",
    "https://daa.ukn.edu.tw/var/file/21/1021/img/261/133749653.odt": "ODT",
    "https://daa.ukn.edu.tw/var/file/21/1021/img/261/157309766.docx": "DOC",
-   "https://daa.ukn.edu.tw/p/405-1021-2174,c534.php?Lang=zh-tw#": "English"
+   "https://daa.ukn.edu.tw/p/405-1021-2174,c534.php?Lang=zh-tw": "English"
   },
   "https://daa.ukn.edu.tw/p/405-1021-2175,c534.php?Lang=zh-tw": {
    "https://daa.ukn.edu.tw/p/405-1021-2175,c534.php?Lang=zh-tw#start-C": "跳到主要內容區",
@@ -1339,7 +1338,7 @@
    "https://daa.ukn.edu.tw/var/file/21/1021/img/261/108373752.pdf": "PDF",
    "https://daa.ukn.edu.tw/var/file/21/1021/img/261/868437385.odt": "ODT",
    "https://daa.ukn.edu.tw/var/file/21/1021/img/261/937039290.doc": "DOC",
-   "https://daa.ukn.edu.tw/p/405-1021-2175,c534.php?Lang=zh-tw#": "English"
+   "https://daa.ukn.edu.tw/p/405-1021-2175,c534.php?Lang=zh-tw": "English"
   },
   "https://daa.ukn.edu.tw/p/412-1021-4415.php?Lang=zh-tw": {
    "https://daa.ukn.edu.tw/p/405-1021-2366,c523-1.php": "簡介",
@@ -1988,5 +1987,5 @@
    "first_seen": "2026-12-20"
   }
  },
- "updated_at": "2026-12-20"
+ "updated_at": "2026-12-21"
 }
