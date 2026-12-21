@@ -494,3 +494,11 @@ GET,/api/admin/search-card/feedback,/api/admin/search-card/feedback,,回答卡�
 GET,/api/admin/search-card/popular,/api/admin/search-card/popular,,常見搜尋後台,401,403,403,403,403,403,OK,
 PUT,/api/admin/search-card/popular,/api/admin/search-card/popular,"{""group"":""student"",""pinned"":[],""hidden"":[]}",常見搜尋釘選與隱藏,401,403,403,403,403,403,OK,
 GET,/api/data-dates,/api/data-dates,,各頁資料更新日期,OK,OK,OK,OK,OK,OK,OK,只有日期，公開
+GET,/api/admin/announcements,/api/admin/announcements,,後台：學校公告清單,401,403,403,403,403,OK,403,僅限行政人員維護日常公告
+POST,/api/admin/announcements,/api/admin/announcements,{},後台：新增學校公告,401,403,403,403,403,OK,403,僅限行政人員維護日常公告
+PUT,/api/admin/announcements/<int:ann_id>,/api/admin/announcements/999999,{},後台：修改學校公告,401,403,403,403,403,OK,403,僅限行政人員維護日常公告
+DELETE,/api/admin/announcements/<int:ann_id>,/api/admin/announcements/999999,,後台：刪除學校公告,401,403,403,403,403,OK,403,僅限行政人員維護日常公告
+GET,/api/admin/scholarships,/api/admin/scholarships,,後台：獎助學金項目清單,401,403,403,403,403,OK,403,僅限行政人員維護獎助學金目錄
+POST,/api/admin/scholarships,/api/admin/scholarships,{},後台：新增獎助學金項目,401,403,403,403,403,OK,403,僅限行政人員維護獎助學金目錄
+PUT,/api/admin/scholarships/<int:sch_id>,/api/admin/scholarships/999999,{},後台：修改獎助學金項目,401,403,403,403,403,OK,403,僅限行政人員維護獎助學金目錄
+DELETE,/api/admin/scholarships/<int:sch_id>,/api/admin/scholarships/999999,,後台：刪除獎助學金項目,401,403,403,403,403,OK,403,僅限行政人員維護獎助學金目錄
