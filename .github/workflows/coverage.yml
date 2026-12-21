@@ -28,6 +28,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - name: 安裝中文字型 (簽核蓋章要用，沒有的話簽章測試會失敗)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk
       - run: pip install -r requirements-dev.txt
       - uses: actions/setup-node@v7
         with:

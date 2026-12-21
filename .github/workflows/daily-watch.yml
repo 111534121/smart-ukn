@@ -1,0 +1,68 @@
+# 每天 07:30 (台灣時間) 看資管科公告和學務處獎助學金，跟上次看到的比對；有變動才發 Discord，不改系統資料
+# 上次看到的內容放在 watch-state 分支的 watch_state.json：不動 main，所以不會觸發一鍵檢查和部署，封版期間也能照常跑
+# 說明：docs/自動化說明.md
+name: 每天檢查公告與獎學金
+
+on:
+  schedule:
+    - cron: "30 23 * * *"   # UTC 23:30 = 台灣隔天 07:30
+  workflow_dispatch:
+    inputs:
+      show:
+        description: 沒有變動也發一則目前狀況到 Discord（測試用）
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # 只用來更新 watch-state 分支
+
+concurrency:
+  group: daily-watch
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      STATE_BRANCH: watch-state
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 讀取上次看到的內容
+        id: state
+        run: |
+          # 分支還沒建立 (第一次執行) 才從頭開始；連不上 GitHub 要失敗，不能當成第一次
+          found=$(git ls-remote --heads origin "refs/heads/$STATE_BRANCH")
+          if [ -n "$found" ]; then
+            git fetch -q --depth=1 origin "$STATE_BRANCH"
+            git show FETCH_HEAD:watch_state.json > "$RUNNER_TEMP/watch_state.json"
+            echo "parent=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 比對並通知
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          SHOW: ${{ inputs.show && '--show' || '' }}
+        run: python tools/daily_watch.py --state "$RUNNER_TEMP/watch_state.json" $SHOW
+      - name: 記下這次看到的內容
+        if: always() && steps.state.outcome == 'success'
+        env:
+          PARENT: ${{ steps.state.outputs.parent }}
+        run: |
+          file="$RUNNER_TEMP/watch_state.json"
+          [ -f "$file" ] || exit 0
+          blob=$(git hash-object -w "$file")
+          if [ -n "$PARENT" ] && [ "$(git rev-parse "$PARENT:watch_state.json")" = "$blob" ]; then
+            echo "沒有變動，不更新"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tree=$(printf '100644 blob %s\twatch_state.json\n' "$blob" | git mktree)
+          commit=$(git commit-tree "$tree" ${PARENT:+-p "$PARENT"} -m "更新公告檢查紀錄 [skip ci]")
+          git push -q origin "$commit:refs/heads/$STATE_BRANCH"
+          echo "已更新 $STATE_BRANCH 分支"

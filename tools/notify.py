@@ -263,8 +263,18 @@ def discord_text(event, summary, link, now=None):
     return "\n".join(lines)
 
 
-def discord(event, summary, link="", key=None, now=None, send=None):
-    """發到 Discord；回傳 True = 有送出。任何失敗都只印一行，不讓 workflow 失敗，也不印出 webhook 網址"""
+def discord_parts(text, limit=1900):
+    """Discord 一則最多 2000 字，太長就從換行處分成幾則"""
+    parts = [""]
+    for line in text.split("\n"):
+        if parts[-1] and len(parts[-1]) + len(line) + 1 > limit:
+            parts.append("")
+        parts[-1] = f"{parts[-1]}\n{line[:limit]}" if parts[-1] else line[:limit]
+    return parts
+
+
+def discord(event, summary, link="", key=None, now=None, send=None, lines=()):
+    """發到 Discord；lines 是摘要下面要保留換行的內文。回傳 True = 有送出。任何失敗都只印一行，不讓 workflow 失敗，也不印出 webhook 網址"""
     url = os.getenv("DISCORD_WEBHOOK_URL", "").strip()
     if not url:
         print("Discord：沒有設定 DISCORD_WEBHOOK_URL，略過")
@@ -276,9 +286,10 @@ def discord(event, summary, link="", key=None, now=None, send=None):
     if recently_sent(key, now):
         print("Discord：同一件事 6 小時內發過，不重發")
         return False
-    payload = {"content": discord_text(event, summary, link, now), "allowed_mentions": {"parse": []}}
+    text = "\n".join([discord_text(event, summary, link, now), *lines])
     try:
-        (send or _post_discord)(url, payload)
+        for part in discord_parts(text):
+            (send or _post_discord)(url, {"content": part, "allowed_mentions": {"parse": []}})
     except urllib.error.HTTPError as e:
         print(f"Discord：送不出去 (HTTP {e.code})")
         return False

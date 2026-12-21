@@ -449,7 +449,7 @@ def test_expired_dates_only_flags_dates_that_were_in_the_future_when_written():
 def test_workflows_can_be_started_by_hand_and_do_not_contain_secrets():
     yaml = pytest.importorskip("yaml")
     folder = os.path.join(ROOT, ".github", "workflows")
-    for name in ("update-school-data", "uptime", "link-check", "nightly-tests", "test-notify", "dependabot-notify"):
+    for name in ("update-school-data", "uptime", "link-check", "nightly-tests", "test-notify", "dependabot-notify", "daily-watch"):
         text = open(os.path.join(folder, name + ".yml"), encoding="utf-8").read()
         data = yaml.safe_load(text)
         assert "workflow_dispatch" in data[True], name  # YAML 把 on 讀成 True
@@ -577,3 +577,9 @@ def test_render_deploy_runs_only_after_main_checks_pass():
     assert "conclusion == 'success'" in cond and "event == 'push'" in cond and "head_branch == 'main'" in cond
     assert "secrets.RENDER_DEPLOY_HOOK_A" in text and "api.render.com/deploy/srv" not in text
     assert "echo \"$hook" not in text and "echo $hook" not in text
+
+
+def test_workflows_running_tests_install_chinese_font():
+    """簽核蓋章要中文字型，GitHub 的 Linux 主機預設沒有"""
+    for name in ("check", "coverage", "nightly-tests"):
+        assert "fonts-noto-cjk" in open(os.path.join(ROOT, ".github", "workflows", name + ".yml"), encoding="utf-8").read(), name

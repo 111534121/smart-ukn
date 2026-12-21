@@ -22,6 +22,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "20"
+      - name: 安裝中文字型 (簽核蓋章要用，沒有的話簽章測試會失敗)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk
       - name: 安裝套件
         run: pip install -r requirements-dev.txt
       - name: 一鍵檢查
