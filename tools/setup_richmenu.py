@@ -164,7 +164,7 @@ def build_menus():
         "areas": [
             area(**BACK_BUTTON, action=switch_action("ukn-main", "回主選單")),
             sub_half(0, switch_action("ukn-student", "學生專區")),
-            sub_half(1, switch_action("ukn-staff", "行政人員專區")),
+            sub_half(1, switch_action("ukn-staff", "老師專區")),
         ],
     }
 
@@ -187,7 +187,7 @@ def build_menus():
 
     staff = {
         "size": {"width": W, "height": H}, "selected": False, "name": "ukn-staff",
-        "chatBarText": "老師・行政人員專區", "alias": "ukn-staff",
+        "chatBarText": "老師專區", "alias": "ukn-staff",
         "image": os.path.join(ASSETS_DIR, "richmenu-staff.jpg"),
         "areas": [
             area(**BACK_BUTTON, action=switch_action("ukn-main", "回主選單")),
