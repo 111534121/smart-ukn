@@ -79,6 +79,18 @@ def test_full_approval_flow_with_roles(client, login, offline_db):
     assert offline_db, "完成時要通知學生"
 
 
+def test_review_stamp_coordinates(client, login):
+    login("student2")
+    app_id = submit(client).get_json()["data"]["id"]
+    client.post("/api/auth/logout")
+    login("teacher1")
+    url = f"/api/applications/{app_id}/review"
+    pos = dict(page=1, x=100, y=1240, width=248, height=158, pageWidth=1240, pageHeight=1754)
+    assert client.post(url, json={"action": "approve", "stamp_position": dict(pos, x=9999)}).status_code == 400
+    res = client.post(url, json={"action": "approve", "stamp_position": pos}).get_json()
+    assert res["data"]["history"][-1]["stamp"]["seal"]["position"] == pos
+
+
 def test_approve_stamps_and_forwards_to_next_reviewer(client, login):
     login("student2")
     app_id = submit(client).get_json()["data"]["id"]
@@ -93,6 +105,13 @@ def test_approve_stamps_and_forwards_to_next_reviewer(client, login):
 
     html = client.get(f"/applications/{app_id}/signed").get_data(as_text=True)
     assert stamp["code"] in html and "待蓋章" in html and "跟不上進度" in html
+    client.post("/api/auth/logout")
+    login("staff1")
+    logs = client.get("/api/admin/audit-logs?table_name=approval").get_json()["data"]
+    entry = next(r for r in logs if r["record_id"] == f"apps-{app_id}" and r["action_type"]=="SIGN_STAFF")
+    assert entry["after_json"]["account"] == "teacher1"
+    assert entry["after_json"]["seal"] == stamp["seal"]
+    assert entry["changed_at"] and entry["ip_address"]
 
     client.post("/api/auth/logout")
     check = client.get(f"/api/applications/stamp/{stamp['code'].lower()}").get_json()  # 不用登入
@@ -210,8 +229,8 @@ def test_upload_application_form_code_upload_and_item_id_zero(client, login):
     assert review_res.get_json()["data"]["status"] == "已完成"
 # ---------- 學生上傳自己的申請表、老師章 ----------
 
-PDF = b"%PDF-1.4 test form"
-PNG = b"\x89PNG\r\n\x1a\n fake seal"
+from doc_samples import PDF
+PNG = REAL_PNG
 
 
 def upload(client, type="resume", files=None, **form):
@@ -345,7 +364,9 @@ def test_upload_flows_through_chosen_stages_with_personal_seals(client, login):
     login("staff1")
     res = client.post(f"/api/applications/{app_id}/review", json={"action": "approve"}).get_json()
     assert res["data"]["status"] == "已完成"
-    assert res["data"]["history"][-1]["stamp"]["seal"] == {"type": "name", "text": "周立威"}
+    seal = res["data"]["history"][-1]["stamp"]["seal"]
+    assert seal["type"]=="name" and seal["text"]=="周立威"
+    assert seal["audit"]["code"]==res["signature_code"]
     html = client.get(f"/applications/{app_id}/signed").get_data(as_text=True)
     assert "復學申請" in html and "實習申請.pdf" in html and "周立威的印章" in html
 
@@ -406,6 +427,19 @@ def test_phone_signature_link_flow(client, login):
     assert client.get(f"/api/seals/sign-link/{token}/status").get_json()["signed"] is True
     seal = client.get("/api/seals/mine").get_json()
     assert seal["kind"] == "signature" and client.get("/api/seals/mine/image").data == PNG
+
+
+def test_cancel_and_session_binding(client, login):
+    login("staff1")
+    link = client.post("/api/seals/sign-link").get_json()
+    token = link["token"]
+    other = client.application.test_client()
+    with other.session_transaction() as sess:
+        sess.update(username="staff1", role="行政人員")
+    assert other.get(link["qr_url"]).status_code != 200
+    assert other.delete(f"/api/seals/sign-link/{token}").status_code == 404
+    assert client.delete(f"/api/seals/sign-link/{token}").status_code == 200
+    assert other.post(f"/seal/sign/{token}").status_code == 410
 
 
 def test_sign_link_belongs_to_creator_and_expires(client, login, monkeypatch):
@@ -614,3 +648,45 @@ def test_purge_expired_uploads_removes_files(tmp_path):
     ])
     assert applications.purge_expired_uploads() == 1
     assert not os.path.exists(old_path) and os.path.exists(new_path)
+
+
+def test_original_pdf_overlay_and_student_download(client, login):
+    from reportlab.pdfgen.canvas import Canvas
+    from pypdf import PdfReader
+    buf = io.BytesIO()
+    c = Canvas(buf, pagesize=(480, 700))
+    for n in (1, 2):
+        c.drawString(32, 600, f"preserved text {n}")
+        c.showPage()
+    c.save()
+    original = buf.getvalue()
+    login("student2")
+    item = upload(client, type="enrollment_cert", files=[(io.BytesIO(original), "form.pdf")]).get_json()["data"]
+    assert item["original_pdf"] and not item["stamped_pdf_url"]
+    path = f"/api/applications/{item['id']}"
+    link = path + "/stamped.pdf"
+    assert client.get(link).status_code == 404
+    client.post("/api/auth/logout")
+    login("staff1")
+    preview = client.get(link+"?page=2")
+    assert preview.status_code == 200 and preview.headers["X-Page-Count"] == "2"
+    assert client.get(link+"?seal=1").mimetype == "image/png"
+    pos = dict(page=3, x=600, y=1200, width=248, height=158, pageWidth=1240, pageHeight=1754)
+    assert client.post(path+"/review", json={"action":"approve","stamp_position":pos}).status_code == 422
+    pos["page"] = 2
+    result = client.post(path+"/review", json={"action":"approve","stamp_position":pos})
+    assert result.get_json()["data"]["stamped_pdf_url"] == link
+    client.post("/api/auth/logout")
+    login("student1")
+    assert client.get(link).status_code == 404
+    client.post("/api/auth/logout")
+    login("student2")
+    assert client.get(item["files"][0]["url"]).data == original
+    signed = client.get(link)
+    assert signed.mimetype == "application/pdf"
+    pdf = PdfReader(io.BytesIO(signed.data))
+    assert pdf.is_encrypted and len(pdf.pages)==2
+    assert all(len(page.images)==1 and not page.extract_text() for page in pdf.pages)
+    assert abs(float(pdf.pages[1].mediabox.width)-480)<1
+    assert pdf.pages[1].mediabox.height>700
+    assert signed.data == client.get(link).data

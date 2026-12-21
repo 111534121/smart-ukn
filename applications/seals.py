@@ -154,6 +154,12 @@ class SealStore:
     def token_info(self, token):
         return self._load_tokens().get(token) if token and len(token) <= 64 else None
 
+    def cancel_sign_token(self, token):
+        tokens = self._load_tokens()
+        if token in tokens and not tokens[token]["used"]:
+            tokens[token]["expires"] = 0
+            self._save_tokens(tokens)
+
     def use_sign_token(self, token):
         tokens = self._load_tokens()
         if token in tokens:

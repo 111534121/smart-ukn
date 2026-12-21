@@ -990,11 +990,15 @@ CAMPUS_CONTACT_DIRECTORY = [
 
 @app.route("/")
 def serve_index():
+    if session.get("role") == "資管科主任":
+        return redirect("/im-director.html")
+    if session.get("role") == "科助示範":
+        return redirect("/im-office.html")
     # 系統管理員導向系統管理員後台 (/admin)；行政人員直達行政人員後台 (/staff-admin)；宿舍行政人員維持前台宿舍審核頁面
     if session.get("role") in ('系統管理員', '管理員'):
         return redirect("/admin")
     if session.get("role") in DIRECT_STAFF_BACKEND_ROLES and not session.get("can_manage_dorm"):
-        return redirect("/staff-admin")
+        return redirect(staff_landing())
     response = html_page("index.html")
     # 不給瀏覽器快取這一頁：登出後按上一頁不該看到快取住的登入前畫面 (瀏覽器端另外有 pageshow/bfcache 偵測雙重防護)
     response.headers["Cache-Control"] = "no-store"
@@ -1007,6 +1011,71 @@ def serve_login():
 @app.route("/admin")
 def serve_admin():
     return app.send_static_file("admin.html")
+
+_im_news_cache = (0, [], False)
+_im_news_lock = threading.Lock()
+
+
+@app.get("/api/im-office/news")
+def im_news():
+    import html
+    import re
+    from urllib.request import urlopen
+
+    global _im_news_cache
+    with _im_news_lock:
+        expires, items, stale = _im_news_cache
+        if time.monotonic() >= expires:
+            try:
+                with urlopen("https://im.ukn.edu.tw/", timeout=6) as response:
+                    source = response.read(2000000).decode("utf-8")
+                links = re.findall(r'<a\b[^>]*href="(?:https://im\.ukn\.edu\.tw)?/p/406-1028-(\d+)(?:,|%2C)r16\.php[^"]*"[^>]*>(.*?)</a>', source, re.I | re.S)
+                titles = {}
+                for code, markup in links:
+                    title = " ".join(html.unescape(re.sub("<[^>]+>", "", markup)).split())
+                    if title:
+                        titles[code] = title
+                if not titles:
+                    raise ValueError("missing news")
+                items = [dict(code=k, title=v) for k, v in titles.items()]
+                stale = False
+            except (OSError, ValueError):
+                stale = True
+            _im_news_cache = (time.monotonic() + (60 if stale else 900), items, stale)
+    return jsonify(items=items, stale=stale)
+
+
+@app.get("/api/im-office/roster")
+def im_office_roster():
+    import json
+    from campus.class_events import local_assistant
+    if not local_assistant():
+        return jsonify(error="請使用本機科助帳號登入"), 403
+    with open(os.path.join(app.root_path, "data", "im-5a.json"), encoding="utf-8") as f:
+        rows = json.load(f)
+    if request.args.get("include") == "advisors":
+        import admin_db
+        advisors = {"資五忠": [], "資五孝": []}
+        try:
+            teachers = admin_db.query_db(
+                "SELECT full_name, advised_class FROM users WHERE role='老師' "
+                "AND is_active=1 AND advised_class IN ('資管五忠','資五忠','資管五孝','資五孝')"
+            )
+            for teacher in teachers:
+                room = teacher["advised_class"].replace("資管五", "資五")
+                advisors[room].append(teacher["full_name"])
+        except Exception:
+            app.logger.exception("科助名冊無法取得導師資料")
+            advisors = None
+        return jsonify(students=rows, advisors=advisors), 200, {"Cache-Control": "private, no-store"}
+    return jsonify(rows), 200, {"Cache-Control": "private, no-store"}
+
+
+def staff_landing():
+    if session.get("role") == "科助" and session.get("username") == "demo_assistant_cs":
+        return "/im-office.html"
+    return "/staff-admin"
+
 
 @app.route("/staff-admin")
 def serve_staff_admin():
@@ -1137,6 +1206,8 @@ def enforce_idle_logout():
 def start_login_session(user_record, remember=False):
     """驗證通過後寫入登入狀態，回傳給前端的使用者資料 (含登入後要去的 workbench_url)。密碼登入與 Google 登入共用"""
     user_record = dict(user_record)
+    if session.get("sign_token"):
+        applications.cancel_session_link()
     session.clear()
     session.permanent = bool(remember)
     session["user_id"] = user_record["user_id"]
@@ -1162,8 +1233,10 @@ def start_login_session(user_record, remember=False):
         "office": user_record.get("office", ""),
         "can_manage_dorm": bool(session.get("can_manage_dorm")),
         "workbench_url": (
+            "/im-director.html" if user_record["role"] == "資管科主任" else
+            "/im-office.html" if user_record["role"] == "科助示範" else
             "/admin" if user_record["role"] in ('系統管理員', '管理員')
-            else ("/staff-admin" if (user_record["role"] in DIRECT_STAFF_BACKEND_ROLES and not session.get("can_manage_dorm"))
+            else (staff_landing() if (user_record["role"] in DIRECT_STAFF_BACKEND_ROLES and not session.get("can_manage_dorm"))
                   else "/")
         ),
         "full_name": user_record["full_name"],
@@ -1299,6 +1372,21 @@ def auth_login():
                         user_record["dept_name"] = stu.get("dept_name", "資訊管理科（五專）")
                 break
 
+    if (not user_record and not found_username_in_db and username_key == "imchair"
+            and request.remote_addr in ("127.0.0.1", "::1") and request.host.split(":")[0] in ("127.0.0.1","localhost")
+            and not request.headers.get("X-Forwarded-For") and not request.headers.get("Forwarded")):
+        from pathlib import Path
+        credential = Path(app.instance_path) / "imchair.hash"
+        if credential.is_file() and check_password_hash(credential.read_text().strip(), password):
+            user_record = dict(user_id=-91003, username="imchair", role="資管科主任",
+                               full_name="資管科主任", student_id=None)
+
+    if (not user_record and not found_username_in_db and username_key == "cs" and password == _DEMO_PW_123456
+            and request.remote_addr == "127.0.0.1" and request.host.split(":")[0] in ("127.0.0.1","localhost")
+            and not request.headers.get("X-Forwarded-For") and not request.headers.get("Forwarded")):
+        user_record = dict(user_id=-91001, username="cs", role="科助示範",
+                           full_name="資管科科助", student_id=None)
+
     if user_record:
         blocked = login_blocked_reason(user_record)
         if blocked:
@@ -1313,11 +1401,15 @@ def auth_login():
 @app.route("/logout")
 def direct_logout():
     """方便使用者直接輸入 /logout 登出並返回登入頁面"""
+    if session.get("sign_token"):
+        applications.cancel_session_link()
     session.clear()
     return redirect("/login")
 
 @app.route("/api/auth/logout", methods=["GET", "POST"])
 def auth_logout():
+    if session.get("sign_token"):
+        applications.cancel_session_link()
     session.clear()
     if request.method == "GET":
         return redirect("/login")
@@ -1394,6 +1486,8 @@ def register_visitor():
             "visited_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "ip_address": ip
         })
 
+    if session.get("sign_token"):
+        applications.cancel_session_link()
     session.clear()
     session["user_id"] = 999000 + new_id
     session["username"] = f"visitor_{new_id}"
@@ -2204,11 +2298,81 @@ def convert_unmatched_to_synonym():
 
     return jsonify({"status": "success", "message": f"成功將「{user_keyword}」轉換為同義詞「{official_term}」！詞庫已即時更新。"}), 200
 
+import signing
+from flask import g
+signing.install(app)
+
+APPROVAL_PATHS = {
+    "applications": "apps", "admin/scholarship-applications": "scholarships",
+    "leave-requests": "leaves", "campus/certs": "certs",
+}
+
+
+@app.before_request
+def validate_stamp_position():
+    if request.method != "POST" or not request.path.endswith("/review"):
+        return
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or "stamp_position" not in body:
+        return
+    pos = body["stamp_position"]
+    bounds = {"page": (1, 1000), "x": (0, 992), "y": (0, 1596),
+              "width": (248, 248), "height": (158, 158),
+              "pageWidth": (1240, 1240), "pageHeight": (1754, 1754)}
+    if not isinstance(pos, dict) or pos.keys() != bounds.keys() or any(
+            type(pos[k]) is not int or not lo <= pos[k] <= hi for k, (lo, hi) in bounds.items()):
+        return jsonify(status="error", message="蓋印位置超出頁面範圍"), 400
+
+
+@app.after_request
+def audit_successful_review(response):
+    if request.method != "POST" or not 200 <= response.status_code < 300:
+        return response
+    match = re.fullmatch(r"/api/(applications|admin/scholarship-applications|leave-requests|campus/certs)/([^/]+)/review", request.path)
+    if not match or not session.get("username"):
+        return response
+    body = request.get_json(silent=True) or {}
+    approved = body.get("action") == "approve" or body.get("status") == "已核准"
+    record = APPROVAL_PATHS[match[1]] + "-" + match[2]
+    action = {"pending_staff":"退回科助", "pending_director":"初審蓋章"}.get(g.get("sign_state"), "核准蓋章" if approved else "退回")
+    write_audit_log("approval", record, action, after={
+        "account": session["username"], "ip": client_ip(), "at": datetime.now().isoformat(),
+        "seal": applications.current_seal() if approved else None,
+        "stamp_position": body.get("stamp_position") if approved else None,
+    })
+    return response
+
+
+@app.post("/api/admin/approval-view")
+@role_required("管理員", "行政人員")
+def audit_attachment_preview():
+    body = request.get_json(silent=True) or {}
+    if body.get("category") not in APPROVAL_PATHS.values() or not re.fullmatch(r"[a-zA-Z0-9_-]{1,36}", str(body.get("id", ""))) or type(body.get("index")) is not int:
+        return jsonify(status="error", message="附件資料不完整"), 400
+    write_audit_log("approval", f"{body['category']}-{body['id']}", "附件預覽",
+                    after={"account": session.get("username"), "index": body["index"], "ip": client_ip()})
+    return jsonify(status="success")
+
+
 @app.route("/api/admin/audit-logs", methods=["GET"])
 @role_required("管理員", "行政人員")
 def get_audit_logs():
     """後台修改紀錄：誰在何時新增/修改/刪除了規章、同義詞、期限、申辦流程、連結 (R5)"""
-    rows = fetch_db_rows("SELECT * FROM audit_logs ORDER BY changed_at DESC, log_id DESC LIMIT 200")
+    approvals = request.args.get("table_name") == "approval"
+    if approvals:
+        cursor = signing.database().execute("""SELECT document_id,action_type,operator_id,operator_name,
+            client_ip,signed_at,COALESCE(signature_code,(SELECT s.signature_code FROM approval_audit_logs s
+              WHERE s.document_id=v.document_id AND s.file_hash_sha256=v.file_hash_sha256 AND s.signature_code IS NOT NULL
+              LIMIT 1)),file_hash_sha256,detail,seal FROM approval_audit_logs v ORDER BY id DESC LIMIT 200""")
+        labels={"VIEW_ORIGINAL":"調閱","SIGN_STAFF":"核准蓋章","SIGN_DIRECTOR":"主任蓋章","REJECT":"退回"}
+        entries=[dict(record_id=doc,action=detail or labels.get(action,action),action_type=action,
+                      changed_by=name,after_json={"account":account,"seal":json.loads(seal) if seal else None},ip_address=ip,changed_at=at,
+                      signature_code=code,file_hash_sha256=sha)
+                 for doc,action,account,name,ip,at,code,sha,detail,seal in cursor]
+        if entries:
+            return jsonify(status="success",data=entries)
+    clause = "WHERE table_name = 'approval' " if approvals else ""
+    rows = fetch_db_rows("SELECT * FROM audit_logs " + clause + "ORDER BY changed_at DESC, log_id DESC LIMIT 200")
     if rows is None:
         rows = sorted(DEMO_AUDIT_LOGS, key=lambda x: x["log_id"], reverse=True)[:200]
     else:
@@ -5488,12 +5652,15 @@ def list_leave_requests_for_review():
         # 待審核才需要卡關：只列出自己身分層級夠高、可以審核這一關的假單 (層級較高的也看得到較低關卡)
         rows = [r for r in rows
                 if leave_role_rank(role) >= min(r.get("approval_stage", 1), len(leave_approval_stages(leave_days(r))))]
-    names = {s["student_id"]: s["full_name"] for s in list_students()}
+    student_rows = fetch_db_rows("SELECT student_id, full_name, class_name FROM students") or DEMO_STUDENTS
+    students = {s["student_id"]: s for s in student_rows}
 
     def _with_stage_info(r):
         stages = leave_approval_stages(leave_days(r))
         clamped_stage = min(r.get("approval_stage", 1), len(stages))
-        return {**r, "full_name": names.get(r["student_id"], ""),
+        return {**r, "full_name": students.get(r["student_id"], {}).get("full_name", ""),
+                "class_name": students.get(r["student_id"], {}).get("class_name") or "",
+                "next_stage": stages[clamped_stage][0] if clamped_stage < len(stages) else None,
                 "approval_stage": clamped_stage, "total_stages": len(stages),
                 "stage_label": stages[clamped_stage - 1][0]}
 
@@ -5533,6 +5700,10 @@ def review_leave_request(leave_id):
     if reviewer_rank < required_rank:
         return jsonify({"status": "error", "message": f"目前這關須由「{stage_label}」(或更高層級) 審核，你的身分不符"}), 403
     # 層級比這一關需要的更高，直接核准/退回當作最終決定，不用照原本排隊的關卡繼續跑
+    import signing
+    response = signing.gate("leaves", record, result == "已核准", note)
+    if response is not None:
+        return response
     is_override = reviewer_rank > required_rank
 
     final = result == "已退回" or is_override or stage_index == len(stages) - 1
@@ -5737,6 +5908,7 @@ import campus
 from types import SimpleNamespace
 
 campus.init_app(app, SimpleNamespace(
+    notify_certificate=lambda sid: notify_student(sid, "【康寧大學】證照與競賽申請已有審核結果"),
     users=DEMO_USERS,
     fetch_db_rows=fetch_db_rows,
     db_execute=db_execute,
@@ -6030,10 +6202,18 @@ def _teacher_username(name):
     return next((u["username"] for u in DEMO_USERS if u.get("role") == "老師" and u.get("full_name") in names), None)
 
 
+def _project_teacher_names():
+    rows = fetch_db_rows("SELECT full_name FROM users WHERE role='老師' AND is_active=1")
+    if rows is None:
+        rows = [u for u in DEMO_USERS if u.get("role") == "老師"]
+    return {str(u["full_name"]).removesuffix("老師").strip() for u in rows}
+
+
 im_projects.init_app(app, SimpleNamespace(
     load_student=_load_student_info,
     teacher_username=_teacher_username,
     class_student_ids=_get_class_student_ids,  # 實習志願：班導看自己導師班
+    project_teacher_names=_project_teacher_names,
     upload_dir=os.getenv("PROJECT_UPLOAD_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "project_uploads")),
 ))
 

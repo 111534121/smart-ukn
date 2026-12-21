@@ -604,7 +604,9 @@ def original_page(doc_id, page):
         return _error("查看時間已到或尚未驗證，請重新申請查看原件", 403)
     if not 0 <= page < len(doc["pages"]):
         return _error("找不到這一頁", 404)
-    images, _, _ = pages.load_pages(_read_original(doc), doc["ext"], with_text=False)
+    from flask import g
+    g.approval_original = _read_original(doc)
+    images, _, _ = pages.load_pages(g.approval_original, doc["ext"], with_text=False)
     marked = pages.watermark(images[page], session.get("username", ""))
     return Response(pages.png_bytes(marked), mimetype="image/png",
                     headers={"Cache-Control": "private, no-store", "Content-Disposition": "inline",

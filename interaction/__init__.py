@@ -366,7 +366,7 @@ def _access(kind, ref_id):
     if who["role"] == "學生" and who["student_id"] and str(who["student_id"]) in owner_ids(info):
         return info, "student", None
     try:
-        if who["role"] in REVIEWER_ROLES and fns[1](ref_id):
+        if (who["role"] in REVIEWER_ROLES or (kind == "project" and who["role"] == "科助示範")) and fns[1](ref_id):
             return info, "reviewer", None
     except Exception:
         pass

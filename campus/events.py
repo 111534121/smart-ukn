@@ -19,7 +19,7 @@ import qrcode
 from qrcode.image.svg import SvgPathFillImage
 from flask import Blueprint, Response, current_app, request
 
-from . import events_store as db
+from . import events_store as db, class_events
 from .common import deps, error, ok, require, store, now_str, current_user, user_key, STAFF_ROLES
 from attendance.notify import get_mailer
 
@@ -391,7 +391,7 @@ def cancel_registration(event_id, reg_id):
         if not reg:
             return error("找不到這筆報名紀錄", 404)
         # 取消只能是本人 (用登入身分比對，不是用學號)，或教職員/管理員代為處理
-        if reg["registered_by_key"] != user_key() and u["role"] not in STAFF_ROLES:
+        if reg["registered_by_key"] != user_key() and (u["role"] not in STAFF_ROLES or not class_events.visible([reg])):
             return error("沒有權限取消這筆報名", 403)
         if reg["status"] == "已取消":
             return error("這筆報名已經取消過了")
@@ -417,7 +417,7 @@ def edit_registration(event_id, reg_id):
     if err:
         return error(err)
     with store.lock:
-        items = db.all_registrations()
+        items = class_events.visible(db.all_registrations())
         reg = next((r for r in items if r["id"] == reg_id and r["event_id"] == event_id), None)
         if not reg:
             return error("找不到這筆報名紀錄", 404)
@@ -441,13 +441,13 @@ def delete_registration(event_id, reg_id):
         ev = db.get_event(event_id)
         if not ev:
             return error("找不到該活動", 404)
-        items = db.all_registrations()
+        items = class_events.visible(db.all_registrations())
         reg = next((r for r in items if r["id"] == reg_id and r["event_id"] == event_id), None)
         if not reg:
             return error("找不到這筆報名紀錄", 404)
         deleted = db.delete_registration(reg_id)
         if deleted and deleted["status"] == "已報名":
-            promoted = _promote_next_waitlisted([r for r in items if r["id"] != reg_id], event_id)
+            promoted = _promote_next_waitlisted(db.all_registrations(), event_id)
     deps.write_audit_log("event_registrations", reg_id, "刪除", before=reg)
     _notify_promoted(ev, promoted)
     return ok(message=f"已刪除 {reg['full_name']} 的報名紀錄" + ("，並已通知候補名單中的下一位" if promoted else ""))
@@ -460,7 +460,7 @@ def notify_registration(event_id, reg_id):
     ev = db.get_event(event_id)
     if not ev:
         return error("找不到該活動", 404)
-    reg = next((r for r in db.all_registrations() if r["id"] == reg_id and r["event_id"] == event_id), None)
+    reg = next((r for r in class_events.visible(db.all_registrations()) if r["id"] == reg_id and r["event_id"] == event_id), None)
     if not reg:
         return error("找不到這筆報名紀錄", 404)
     if reg["status"] == "已取消":
@@ -481,7 +481,7 @@ def checkin(event_id):
     if not code:
         return error("請提供簽到代碼")
     with store.lock:
-        items = db.all_registrations()
+        items = class_events.visible(db.all_registrations())
         reg = next((r for r in items if r["event_id"] == event_id and r["checkin_code"] == code), None)
         if not reg:
             return error("找不到對應的報名紀錄，請確認 QR Code 是否正確", 404)
@@ -502,7 +502,7 @@ def registration_qr(event_id, reg_id):
     reg = next((r for r in db.all_registrations() if r["id"] == reg_id and r["event_id"] == event_id), None)
     if not reg:
         return error("找不到這筆報名紀錄", 404)
-    if reg["registered_by_key"] != user_key() and u["role"] not in STAFF_ROLES:
+    if reg["registered_by_key"] != user_key() and (u["role"] not in STAFF_ROLES or not class_events.visible([reg])):
         return error("沒有權限查看這筆報名的簽到碼", 403)
     if reg["status"] == "已取消":
         return error("這筆報名已取消，沒有簽到碼")
@@ -517,13 +517,27 @@ def registration_qr(event_id, reg_id):
     return response
 
 
+@bp.get("/api/campus/class-registrations")
+def class_registrations():
+    if not current_user():
+        return error("請先登入", 401)
+    rooms, ids = class_events.scope()
+    if not rooms or request.args.get("room") not in (None, *rooms):
+        return error("沒有此班級的報名查詢權限", 403)
+    if request.args.get("room"):
+        ids = {k: v for k, v in ids.items() if v == request.args["room"]}
+    response, status = ok(rooms=rooms, data=class_events.overview(ids))
+    response.headers["Cache-Control"] = "private, no-store"
+    return response, status
+
+
 @bp.route("/api/campus/events/<int:event_id>/registrations", methods=["GET"])
 @require(*STAFF_ROLES)
 def list_registrations(event_id):
     ev = db.get_event(event_id)
     if not ev:
         return error("找不到該活動", 404)
-    all_regs = db.all_registrations()
+    all_regs = class_events.visible(db.all_registrations())
     items = sorted((r for r in all_regs if r["event_id"] == event_id), key=lambda r: r["id"])
     by_school = {}
     for r in items:
@@ -579,7 +593,7 @@ def notify_custom(event_id):
         return error("標題與內容為必填")
     reg_id = data.get("reg_id")
 
-    items = db.all_registrations()
+    items = class_events.visible(db.all_registrations())
     if reg_id:
         reg = next((r for r in items if r["id"] == reg_id and r["event_id"] == event_id), None)
         if not reg:

@@ -45,13 +45,35 @@ def create(client, login, advisor="彭賓鈺", members=("S112002",), name="測�
 
 def submit(client, team_id, stage, files=None, topic="校園活動報名系統"):
     data = {k: (io.BytesIO(v[1]), v[0]) for k, v in (files or FILES[stage]).items()}
+    if stage == "midterm":
+        data.update(track="software",year="116",overview="資"*600,progress="已完成",dictionary="資料表",
+                    repository="更新紀錄",member_S112001="組員甲",member_S112002="組員乙")
     if stage in ("proposal", "recheck"):
         data["topic"] = topic
     return client.post(f"/api/projects/teams/{team_id}/stages/{stage}/submit", data=data, content_type="multipart/form-data")
 
 
 def review(client, team_id, stage, action, comment=""):
-    return client.post(f"/api/projects/teams/{team_id}/stages/{stage}/review", json={"action": action, "comment": comment})
+    payload = dict(action=action,comment=comment)
+    if stage=="midterm" and action=="approve":
+        from PIL import Image, ImageDraw
+        version=len(im_projects.get_team(team_id)["stages"]["midterm"].get("versions",[]))+1
+        prefix=f"/api/projects/teams/{team_id}/midterm"
+        path=f"/api/projects/teams/{team_id}/stages/midterm/review"
+        assert client.post(path,json=payload).status_code==400
+        signed=client.post(prefix+"/sign-link",json=dict(score=85,version=version)).json["data"]
+        assert client.get(signed["path"]).status_code==200
+        buf=io.BytesIO()
+        img=Image.new("RGB",(150,60),"white")
+        ImageDraw.Draw(img).line((4,5,80,47,130,14),fill="black",width=4)
+        img.save(buf,format="PNG")
+        buf.seek(0)
+        assert client.post(signed["path"],data={"signature":(buf,"test.png")}).status_code==200
+        assert client.post(signed["path"]).status_code==410
+        payload.update(score=86,version=version,signature_token=signed["token"])
+        assert client.post(path,json=payload).status_code==400
+        payload["score"]=85
+    return client.post(f"/api/projects/teams/{team_id}/stages/{stage}/review", json=payload)
 
 
 def accepted_team(client, login):
@@ -123,7 +145,32 @@ def test_cannot_submit_before_advisor_confirms(client, login):
 
 # ---------- 送審與審查 ----------
 
-def test_full_flow_reject_resubmit_and_pass(client, login):
+def chair_fixture(client,tmp_path,monkeypatch):
+    from werkzeug.security import generate_password_hash
+    monkeypatch.setattr(client.application,"instance_path",str(tmp_path))
+    monkeypatch.setenv("IM_PROJECT_DIRECTORS","imchair")
+    (tmp_path/"imchair.hash").write_text(generate_password_hash("84912753"))
+
+
+def sign_office(client,office,role,version):
+    from PIL import Image, ImageDraw
+
+    base = office.removesuffix("/office")
+    link = client.post(base+"/sign-link",json={"version":version}).json["data"]
+    buf = io.BytesIO()
+    image = Image.new("RGB",(150,60),"white")
+    ImageDraw.Draw(image).line((2,5,120,55),fill="black",width=5)
+    image.save(buf,format="PNG")
+    buf.seek(0)
+    phone=client.application.test_client()
+    assert phone.post(link["path"],data={"signature":(buf,"sig.png")}).status_code==200
+    assert client.get(base+"/sign-status/"+link["token"]).json["data"]
+    assert client.post(office,json=dict(action="approve",version=version,signature_token=link["token"],comment=role+"通過")).status_code==200
+
+
+
+def test_full_flow_reject_resubmit_and_pass(client, login, tmp_path, monkeypatch):
+    chair_fixture(client,tmp_path,monkeypatch)
     tid = accepted_team(client, login)
     login("student2")  # 任一組員都可以送
     assert submit(client, tid, "midterm").status_code == 400  # 初審還沒過，不能跳到期中
@@ -158,6 +205,15 @@ def test_full_flow_reject_resubmit_and_pass(client, login):
     assert submit(client, tid, "midterm").status_code == 200
     login("teacher1")
     assert review(client, tid, "midterm", "approve").status_code == 200
+    login("student1")
+    assert submit(client, tid, "final").status_code == 400
+    login("cs")
+    office=f"/api/projects/teams/{tid}/midterm/office"
+    sign_office(client,office,"科助",1)
+    login("student1")
+    assert submit(client, tid, "final").status_code == 400
+    login("imchair","84912753")
+    sign_office(client,office,"科主任",1)
     login("student1")
     assert submit(client, tid, "final").status_code == 200
     login("teacher1")
@@ -392,3 +448,188 @@ def test_import_project_reviews_mask():
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
     import import_project_reviews as imp
     assert imp.mask("王博慶") == "王○慶" and imp.mask("林芯") == "林○" and imp.mask("歐陽娜娜") == "歐○○娜"
+
+
+def test_midterm_three_roles(client, login, tmp_path, monkeypatch):
+    chair_fixture(client,tmp_path,monkeypatch)
+    tid = accepted_team(client, login)
+    office = f"/api/projects/teams/{tid}/midterm/office"
+    thread = f"/api/threads/project/{tid}"
+    def decide(action, version=1, comment=""):
+        return client.post(office, json=dict(action=action, version=version, comment=comment,slides=3,reports=1,score=88))
+    login("student1")
+    assert submit(client, tid, "proposal").status_code == 200
+    login("teacher1")
+    assert review(client, tid, "proposal", "approve").status_code == 200
+    login("student1")
+    first = submit(client, tid, "midterm").json["data"]["stages"][2]
+    old = first["files"][0]["url"]
+    assert decide("approve").status_code == 403
+    login("cs")
+    assert decide("approve").status_code == 409
+    assert client.get(old).status_code == 200
+    login("teacher1")
+    assert review(client, tid, "midterm", "reject", "請修正簡報").status_code == 200
+    login("student2")
+    assert submit(client, tid, "midterm").status_code == 200
+    login("teacher1")
+    assert review(client, tid, "midterm", "approve").status_code == 200
+    assert decide("approve", 2).status_code == 403
+    login("cs")
+    assert client.get("/api/projects/midterms").json["data"][0]["stage"]["status"] == "待科助審查"
+    assert decide("receive", 2).status_code == 409
+    assert decide("reject", 2).status_code == 400
+    assert decide("reject", 2, "缺少簽名").status_code == 200
+    assert client.post(thread + "/comments", json={"text": "請補第二頁"}).status_code == 201
+    login("student1")
+    assert "缺少簽名" in client.get(thread).json["data"]["comments"][-2]["text"]
+    assert client.post(thread + "/comments", json={"text": "已修正"}).status_code == 201
+    assert submit(client, tid, "midterm").status_code == 200
+    login("teacher1")
+    assert client.get(thread).json["data"]["comments"][-1]["text"] == "已修正"
+    assert review(client, tid, "midterm", "approve").status_code == 200
+    login("cs")
+    assert client.get(old).status_code == 200
+    assert decide("approve", 2).status_code == 409
+    assert decide("approve", 3).status_code == 400
+    sign_office(client,office,"科助",3)
+    pdf=f"/projects/{tid}/midterm/3?pdf=1"
+    assert client.get(pdf).status_code==409
+    assert decide("receive",3).status_code==409
+    login("imchair","84912753")
+    assert client.get("/api/projects/midterms").json["data"][0]["stage"]["status"]=="待科主任複審"
+    sign_office(client,office,"科主任",3)
+    assert decide("receive",3).status_code==403
+    login("cs")
+    assert decide("committee", 3).status_code == 200
+    assert decide("committee", 3).status_code == 409
+    assert client.post(office,json=dict(action="receive",version=3)).status_code==400
+    assert decide("receive", 3, "一份").status_code == 200
+    assert decide("receive", 3).status_code == 409
+    login("student1")
+    mid = client.get("/api/projects/mine").json["data"]["team"]["stages"][2]
+    assert len(mid["signoffs"])==3
+    from pypdf import PdfReader
+    result=client.get(pdf)
+    assert result.mimetype=="application/pdf"
+    pages=PdfReader(io.BytesIO(result.data)).pages
+    content="".join(page.extract_text() for page in pages)
+    assert "科助通過" in content and "科主任通過" in content
+    assert mid["signed"] and mid["score"]==85 and mid["committee"]["score"]==88
+    assert client.get(f"/projects/{tid}/midterm/3").status_code==200
+    assert client.get(f"/projects/{tid}/midterm/2?signature=1").mimetype=="image/png"
+    assert client.get(f"/projects/{tid}/midterm/1?signature=1").status_code==404
+    assert len(mid["versions"]) == 2 and mid["paper"]["note"] == "一份"
+    assert client.get("/api/projects/midterms").status_code == 403
+
+
+def test_business_application_and_signature_scope(client, login):
+    tid = accepted_team(client, login)
+    login("student1")
+    assert submit(client, tid, "proposal").status_code == 200
+    login("teacher1")
+    assert review(client, tid, "proposal", "approve").status_code == 200
+    login("student1")
+    prefix = f"/api/projects/teams/{tid}"
+    def send(n):
+        data = {k: (io.BytesIO(v[1]), v[0]) for k, v in FILES["midterm"].items()}
+        data.update(year="116", track="business", overview="字 "*n,
+                    progress="方法、困難及解決方案", outputs="成果與甘特圖",
+                    references="資料來源", member_S112001="設計", member_S112002="開發")
+        return client.post(prefix+"/stages/midterm/submit", data=data)
+    assert send(599).status_code == 400
+    assert send(600).status_code == 200
+    path = f"/projects/{tid}/midterm/1"
+    html = client.get(path).get_data(as_text=True)
+    assert "商務網站經營" in html and "參考文獻" in html and "資料字典" not in html
+    assert client.post(prefix+"/midterm/sign-link",json=dict(score=88,version=1)).status_code==403
+    login("cs")
+    assert client.post(prefix+"/midterm/sign-link",json=dict(score=88,version=1)).status_code==403
+    login("teacher1")
+    assert client.post(prefix+"/midterm/sign-link",json=dict(score=101,version=1)).status_code==400
+    assert client.post(prefix+"/midterm/sign-link",json=dict(score=88,version=2)).status_code==409
+    login("S112004")
+    assert client.get(path).status_code==403
+
+
+def test_midterm_schedule_and_reminders(client, login):
+    from datetime import date, timedelta
+    tid = accepted_team(client, login)
+    path = "/api/projects/midterms"
+    def plan(**changes):
+        opts = client.get(path).json["settings"]
+        return client.put(path+"/settings", json={**opts, **changes})
+    def preview():
+        return client.post(path+"/reminders", json=dict(ids=[tid], action="preview"))
+    def send(key):
+        return client.post(path+"/reminders", json=dict(ids=[tid],action="send",key=key))
+    def notices():
+        return [r for r in client.get("/api/notifications").json["data"] if r["title"].startswith("期中審查提醒")]
+    def day(n):
+        return (date.today()+timedelta(days=n)).isoformat()
+    login("student1")
+    assert preview().status_code==403
+    assert client.put(path+"/settings",json={}).status_code==403
+    assert submit(client,tid,"proposal").status_code==200
+    login("cs")
+    assert preview().status_code==409
+    login("teacher1")
+    assert review(client,tid,"proposal","approve").status_code==200
+    login("cs")
+    assert plan(opens=day(3),due=day(1)).status_code==400
+    assert plan(due=day(1),correction=day(0)).status_code==400
+    assert plan(opens=day(1),due=day(3)).status_code==200
+    login("student1")
+    assert submit(client,tid,"midterm").status_code==409
+    login("cs")
+    assert plan(opens=day(-2),due=day(-1)).status_code==200
+    login("student1")
+    assert submit(client,tid,"midterm").status_code==409
+    login("cs")
+    assert plan(due=day(3)).status_code==200
+    p=preview().json["data"]
+    assert len(p["items"][0]["people"])==2
+    assert send(p["key"]).status_code==200
+    assert send(p["key"]).status_code==409
+    stale=preview().json["data"]["key"]
+    login("S112004")
+    assert not notices()
+    login("student2")
+    assert len(notices())==1
+    assert any("期中審查送件" in n["title"] for n in client.get("/api/notifications").json["data"])
+    assert submit(client,tid,"midterm").status_code==200
+    login("cs")
+    assert send(stale).status_code==409
+    p=preview().json["data"]
+    assert len(p["items"][0]["people"])==1
+    assert send(p["key"]).status_code==200
+    login("teacher1")
+    assert len(notices())==1
+    assert review(client,tid,"midterm","reject","請補交").status_code==200
+    login("cs")
+    assert plan(due=day(-1),correction=day(0),allow_resubmit=False).status_code==200
+    assert preview().status_code==409
+    login("student1")
+    assert submit(client,tid,"midterm").status_code==409
+    login("cs")
+    assert plan(allow_resubmit=True).status_code==200
+    assert "補件重送" in preview().json["data"]["items"][0]["text"]
+    login("student1")
+    assert submit(client,tid,"midterm").status_code==200
+
+
+def test_synthetic_midterm(client,login):
+    from im_projects.seed_midterm import seed
+    tid = seed()
+    assert seed() == tid
+    login("student1")
+    team = client.get("/api/projects/mine").json["data"]["team"]
+    assert team["id"] == tid and team["current_stage"] == "midterm"
+    stage = next(s for s in team["stages"] if s["key"] == "midterm")
+    assert not stage["signoffs"] and len(stage["files"]) == 2
+    for f in stage["files"]:
+        assert client.get(f["url"]).data.startswith(b"%PDF")
+    login("teacher1")
+    assert review(client,tid,"midterm","approve","測試").status_code == 200
+    login("cs")
+    assert client.get("/api/projects/midterms").json["data"][0]["stage"]["status"] == "待科助審查"

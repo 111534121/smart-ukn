@@ -310,6 +310,14 @@ def current_seal():
 
 def make_stamp(app, stage_index, signer, at):
     seal = current_seal()
+    from flask import g
+    if g.get("approval_mark"):
+        seal["audit"] = g.approval_mark
+    position = (request.get_json(silent=True) or {}).get("stamp_position")
+    if position:
+        seal["position"] = position
+        if g.get("initial_seal"):
+            seal["initial"] = g.initial_seal
     return {"name": app["stages"][stage_index]["name"], "by": signer, "role": session.get("role"), "at": at,
             "seal": seal, "code": stamp_code(app, stage_index, signer, at, seal)}
 
@@ -445,6 +453,9 @@ def can_review(app, student_class=None):
     return stage.get("role") == "老師" and _teacher_may_sign(app, stage, student_class)
 
 
+from . import pdf_stamp
+
+
 def describe(app, student=None):
     """補上前端畫進度條要的欄位：每一關的狀態與時間、目前在哪一關、下一步要做什麼"""
     stages, current, status = app["stages"], app["current_stage"], app["status"]
@@ -491,6 +502,9 @@ def describe(app, student=None):
         "is_upload": app.get("form_code") == UPLOAD_FORM_CODE,
         "route_keys": [s.get("key") for s in stages[1:-1]],
         "steps": steps, "summary": summary, "stamp_count": len(stamps),
+        "original_pdf": bool(pdf_stamp.form_file(app)),
+        "stamped_pdf_url": f"/api/applications/{app['id']}/stamped.pdf"
+            if status == STATUS_DONE and stamps and pdf_stamp.form_file(app) else None,
         "signed_url": f"/applications/{app['id']}/signed",
         "next_stage": stages[current + 1]["name"] if status == STATUS_RUNNING and current + 1 < len(stages) else None,
         "progress_percent": 100 if status == STATUS_DONE else round(min(current, total) / total * 100),
@@ -1313,6 +1327,76 @@ def submit_student_loan_application():
     }), 201
 
 
+@bp.get("/api/applications/<int:app_id>/stamped.pdf")
+def stamped_application_pdf(app_id):
+    from flask import current_app
+    if "username" not in session:
+        return _error("請先登入系統", 401)
+    app = get_application(app_id)
+    if not app or not pdf_stamp.form_file(app):
+        return _error("找不到申請表", 404)
+    student = deps.load_student(app["student_id"]) or {}
+    reviewing = can_review(app, student.get("class_name"))
+    completed = app["status"] == STATUS_DONE and bool(stamps_of(app))
+    owner = session.get("role") == "學生" and session.get("student_id") == app["student_id"]
+    staff = session.get("role") in REVIEW_ROLES and can_view(app, student.get("class_name"))
+    if not (reviewing or (completed and (owner or staff)) or
+            (staff and stamps_of(app) and app["status"] == STATUS_RUNNING)):
+        return _error("找不到申請表", 404)
+    if is_past_retention(app):
+        return _retention_error()
+    page = request.args.get("page", type=int)
+    try:
+        if request.args.get("seal") and reviewing:
+            response = make_response(pdf_stamp.seal_png(current_seal(), deps.seal_dir))
+            response.mimetype = "image/png"
+        else:
+            import signing
+            layers = list(stamps_of(app).values())
+            if reviewing and signing.director():
+                initial = signing.lookup("apps",app).get("initial")
+                if initial:
+                    layers.append({"seal":initial})
+            saved = None
+            final_code = layers[-1]["seal"].get("audit",{}).get("code") if layers else None
+            if completed and final_code:
+                saved = signing.database().execute("""SELECT c.pdf,l.file_hash_sha256 FROM approval_copies c
+                    JOIN approval_audit_logs l ON l.revision=c.revision
+                    WHERE c.document_id=? AND c.capability IS NOT NULL AND l.signature_code=?
+                    ORDER BY l.id DESC LIMIT 1""",("apps-"+str(app_id),final_code)).fetchone()
+                if not saved:
+                    return _error("找不到核定檔，請聯絡承辦單位",409)
+            if saved:
+                import approval_security
+                raw = saved[0]
+                if approval_security.digest(raw)!=saved[1]:
+                    return _error("核定檔指紋不符",409)
+                from pypdf import PdfReader
+                import io
+                count = len(PdfReader(io.BytesIO(raw)).pages)
+            else:
+                raw, count = pdf_stamp.build(app, layers, deps)
+            from flask import g
+            g.approval_original = raw
+            if page is not None:
+                if not 1 <= page <= count:
+                    return _error("頁碼錯誤", 400)
+                response = make_response(pdf_stamp.preview(raw, page))
+                response.mimetype = "image/png"
+                response.headers["X-Page-Count"] = str(count)
+            else:
+                response = make_response(raw)
+                response.mimetype = "application/pdf"
+                response.headers["Content-Disposition"] = f'attachment; filename="application-{app_id}-signed.pdf"'
+            deps.write_audit_log("approval", f"apps-{app_id}", "表單預覽" if page else "簽核檔下載",
+                                 after={"account": session["username"], "page": page})
+    except Exception:
+        current_app.logger.exception("Cannot render application %s", app_id)
+        return _error("無法產生簽核檔，請確認 PDF 未加密、檔案與印章可讀", 422)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 @bp.route("/api/applications/<int:app_id>/files/<int:index>", methods=["GET"])
 def download_upload(app_id, index):
     """申請人本人、家長、導師班老師、處室可下載；別人的回 404"""
@@ -1403,6 +1487,10 @@ def review_application(app_id):
     import interaction
     tag = interaction.classify_reason(note, data.get("tag")) if action == "reject" else None
 
+    import signing
+    response = signing.gate("apps", app, action == "approve", note)
+    if response is not None:
+        return response
     current = app["current_stage"]
     last_signer = len(app["stages"]) - 2
     if action == "approve":
@@ -1415,6 +1503,11 @@ def review_application(app_id):
         entry["tag"] = tag  # 退件原因分類 (②統計前 5 名)
     if action == "approve":
         entry["stamp"] = make_stamp(app, current, signer, at)  # 核准才蓋章，退回不蓋
+    if action == "approve" and data.get("stamp_position") and pdf_stamp.form_file(app):
+        try:
+            pdf_stamp.build(app, [*stamps_of(app).values(), entry["stamp"]], deps)
+        except Exception:
+            return _error("無法在原始 PDF 蓋章，請確認頁碼、文件與印章", 422)
     history = app["history"] + [entry]
     if not save_transition(app, stage, status, history, current):
         return _error("這一關剛剛已經有人處理過了，請重新整理", 409)
@@ -1668,14 +1761,37 @@ def _sign_url(token):
     return f"{share_base()}/seal/sign/{token}"
 
 
+from threading import RLock
+
+_sign_lock = RLock()
+
+
+def cancel_session_link():
+    with _sign_lock:
+        token = session.pop("sign_token", None)
+        if token:
+            seal_store().cancel_sign_token(token)
+
+
+@bp.delete("/api/seals/sign-link/<token>")
+def cancel_sign_link(token):
+    if session.get("sign_token") != token:
+        return _error("無效連結", 404)
+    cancel_session_link()
+    return jsonify(status="success")
+
+
 @bp.route("/api/seals/sign-link", methods=["POST"])
 def create_sign_link():
-    """產生一次性的手機簽名連結 (10 分鐘內有效)"""
+    """產生一次性的手機簽名連結 (5 分鐘內有效)"""
     denied = _seal_auth()
     if denied:
         return denied
     now = datetime.now().timestamp()
-    token, info = seal_store().new_sign_token(session["username"], session.get("full_name") or session["username"], now)
+    with _sign_lock:
+        cancel_session_link()
+        token, info = seal_store().new_sign_token(session["username"], session.get("full_name") or session["username"], now, minutes=5)
+        session["sign_token"] = token
     url = _sign_url(token)
     return jsonify({"status": "success", "token": token, "url": url,
                     "public": url.startswith("https://") and ".local" not in url,  # 公開網址：手機用行動網路也打得開
@@ -1684,6 +1800,8 @@ def create_sign_link():
 
 
 def _own_token(token):
+    if token != session.get("sign_token"):
+        return None
     info = seal_store().token_info(token)
     return info if info and info["username"] == session.get("username") else None
 
@@ -1724,6 +1842,11 @@ def sign_page(token):
 
 @bp.route("/seal/sign/<token>", methods=["POST"])
 def submit_signature(token):
+    with _sign_lock:
+        return _submit_signature(token)
+
+
+def _submit_signature(token):
     store = seal_store()
     info = store.sign_token(token, datetime.now().timestamp())
     if not info:

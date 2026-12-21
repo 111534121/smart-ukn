@@ -2808,7 +2808,7 @@ function applyStaffHashNavigation() {
     if (!raw) return;
     const [tab, sub] = raw.split(':');
     if (tab === 'approvals' && typeof openStaffApprovals === 'function') {
-        openStaffApprovals(sub || 'apps');
+        openStaffApprovals(sub || 'all');
     } else if (document.getElementById(`panel-${tab}`)) {
         switchAdminCoreTab(tab);
     }

@@ -1,0 +1,65 @@
+#aqTabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid #d7e1ee}
+#aqTabs button{font-weight:600;font-size:14px;padding:12px;color:#52647c;border-bottom:3px solid transparent}
+#aqTabs button:last-child{margin-left:auto}
+#aqTabs button[aria-pressed=true],#aqTabs button:hover{background:#eff6ff;color:#003877;border-color:#064995}
+#aqList,#aqHistory,.aqDialog{background:white;border:1px solid #dae3ef;border-radius:8px;color:#172b45;font-size:14px}
+#aqHistory,.aqDialog{padding:24px}
+#aqList h3,#aqHistory h3,.aqDialog h3{font-size:17px;font-weight:bold;margin:14px 0}
+#aqList h3{padding:0 18px}
+#aqList small,.aqDialog small{display:block;color:#586c85;font-size:13px;font-weight:400;margin-top:4px}
+#aqList h3 small{display:inline;margin-left:12px}
+.aqScroll{overflow:auto}
+#aqList table{width:100%;min-width:940px;text-align:left;border-collapse:collapse}
+#aqList :is(th,td),#aqHistory p{border-top:1px solid #e5ebf3;padding:14px 12px;text-align:left}
+#aqList th{background:#f4f7fb;color:#435873}
+#aqList td:first-child,#aqList td:nth-child(4){max-width:220px;overflow-wrap:anywhere}
+#aqList td:last-child{white-space:nowrap}
+#aqList tbody tr:hover{background:#f8fbff}
+.aqTag{display:inline-block;border-radius:5px;padding:4px 9px;font-weight:bold;font-size:13px;white-space:nowrap}
+.aqTag.apps{background:#e5efff;color:#17458c}
+.aqTag.leaves{background:#fff1d5;color:#8d4903}
+.aqTag.certs{background:#def6f0;color:#086458}
+.aqTag.scholarships{background:#f2eaff;color:#7543a6}
+.aqLink{display:block;color:#0051a2;margin-top:5px;text-align:left}
+.aqLink:hover{text-decoration:underline}
+button.aqPrimary,button.aqReturn{padding:8px 12px;border-radius:5px;font-weight:bold;background:#00377d;color:white}
+button.aqReturn{color:#aa3041;background:white;border:1px solid #edcbd1}
+button.aqPrimary:hover{background:#11559d}
+button.aqPrimary:disabled{opacity:.45}
+dialog.aqDialog{margin:auto;width:min(720px,94vw);max-height:90dvh;overflow:auto;box-shadow:0 18px 60px #12294233}
+.aqDialog::backdrop{background:#0c263d80}
+.aqDialog h2{font-size:20px;font-weight:bold;padding-bottom:14px;border-bottom:1px solid #dde6f0;margin-bottom:14px}
+.aqDialog .aqClose{float:right;font-size:24px;width:34px}
+.aqDialog iframe{width:100%;height:52vh;border:1px solid #dee4ec;margin-top:16px}
+.aqDialog section{display:flex;align-items:center;justify-content:space-between;border:1px dashed #a4b8d0;padding:14px;margin:18px 0;background:#f8fafc}
+#aqStamp :is(img,svg){width:104px;height:65px;object-fit:contain}
+.aqDialog textarea{width:100%;border:1px solid #b5c7db;padding:10px;border-radius:5px;margin:12px 0}
+.aqDialog [role=alert],#aqList [role=alert]{color:#ae233a}
+.aqDialog p{overflow-wrap:anywhere;white-space:pre-line}
+#phoneDialog img{width:232px;height:232px;margin:auto}
+@media(max-width:640px){#aqTabs button{padding:8px;font-size:13px}#aqList h3 small{display:block;margin-left:0}.aqDialog{padding:16px}}
+.aqReasons,.paperTools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.aqReasons button,.paperTools button{border:1px solid #bdd1ec;border-radius:18px;color:#144982;background:white;padding:6px 12px}
+.aqReasons button:hover,.paperTools button:hover{background:#e6f1ff}
+.paperTools button:disabled{opacity:.45}
+.paperTools strong{margin-right:auto}
+.paperTools{margin-bottom:12px}
+.paperSide form{margin-top:20px}
+.paperSide form button{width:100%;padding:12px}
+dialog.paperDialog{width:min(1100px,96vw)}
+.paperDialog .paperLayout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px}
+.paperViewer{padding:14px;background:#eaf0f7;border-radius:8px}
+.paperPad{position:relative;width:100%;max-width:52vh;aspect-ratio:1240/1754;margin:auto;background:white;box-shadow:0 2px 10px #12294224}
+.paperPad canvas{width:100%;display:block}
+.paperStamp{position:absolute;cursor:grab;touch-action:none;user-select:none;outline:1px dashed #3573b6;border-radius:3px;background:#dcecff26;padding:0}
+.paperStamp:active{cursor:grabbing}
+.paperStamp img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.paperSide .aqLink{margin:10px 0;text-decoration:underline}
+@media(max-width:800px){.paperDialog .paperLayout{grid-template-columns:1fr}.paperTools strong{width:100%}.paperViewer{padding:8px}}
+#aqList input[type=checkbox]{width:18px;height:18px;accent-color:#006c60;cursor:pointer}
+#aqList .aqChecked{color:#087058;font-weight:600}
+#aqList [data-batch]{margin-left:12px;font-size:14px}
+#aqList [data-batch][hidden]{display:none}
+.aqDialog fieldset{margin:14px 0;padding:12px;background:#f3f7fb;border-radius:8px}
+.aqDialog fieldset label{display:block;padding:6px}
+.aqDialog fieldset input{width:auto}

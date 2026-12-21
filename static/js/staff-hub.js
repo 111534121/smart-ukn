@@ -54,7 +54,7 @@
     // =========================================================================
     // 1. 跨角色待辦審核即時總覽
     // =========================================================================
-    let _activeApprovalSubTab = 'apps';
+    let _activeApprovalSubTab = 'all';
     let _phoneSignTimer = null;
 
     async function refreshStaffPendingSummary() {
@@ -99,8 +99,8 @@
     // =========================================================================
     // 2. 審核簽核中心（電子印章 + 線上申請表 / 獎助學金 / 請假 / 證照）
     // =========================================================================
-    function openStaffApprovals(subTab = 'apps') {
-        _activeApprovalSubTab = subTab || 'apps';
+    function openStaffApprovals(subTab = 'all') {
+        _activeApprovalSubTab = subTab || 'all';
         if (typeof switchAdminCoreTab === 'function') {
             switchAdminCoreTab('approvals');
         }
@@ -108,22 +108,9 @@
     }
 
     function switchApprovalSubTab(sub) {
-        _activeApprovalSubTab = sub || 'apps';
-        ['apps', 'scholarships', 'leaves', 'certs', 'doclog'].forEach(k => {
-            const panel = document.getElementById(`approvalSub-${k}`);
-            const btn = document.getElementById(`approvalSubBtn-${k}`);
-            if (panel) panel.classList.toggle('hidden', k !== _activeApprovalSubTab);
-            if (btn) {
-                btn.className = k === _activeApprovalSubTab
-                    ? 'px-3.5 py-2 rounded-lg text-xs font-bold bg-ukn-800 text-white shadow-xs transition flex items-center gap-1.5'
-                    : 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5';
-            }
-        });
-        if (_activeApprovalSubTab === 'apps') loadStaffApps();
-        else if (_activeApprovalSubTab === 'scholarships') loadStaffScholarships();
-        else if (_activeApprovalSubTab === 'leaves') loadStaffLeaves();
-        else if (_activeApprovalSubTab === 'certs') loadStaffCerts();
-        else if (_activeApprovalSubTab === 'doclog') loadDocAccessLog();
+        _activeApprovalSubTab = sub || 'all';
+        ApprovalQueue.show(_activeApprovalSubTab, _jsonApi, _toast, refreshStaffPendingSummary);
+        if (sub === 'doclog') loadDocAccessLog();
     }
 
     // 原件查看紀錄 (secure_docs)：行政人員、管理員看全部
@@ -134,6 +121,7 @@
     window.loadDocAccessLog = loadDocAccessLog;
 
     async function loadStaffApprovals() {
+        MidtermReview.load();
         loadStaffSeal();
         switchApprovalSubTab(_activeApprovalSubTab);
         refreshStaffPendingSummary();
@@ -192,18 +180,26 @@
         const box = document.getElementById('staffPhoneSignBox');
         if (!box) return;
         if (_phoneSignTimer) { clearInterval(_phoneSignTimer); _phoneSignTimer = null; }
+        const dialog = document.getElementById('phoneDialog');
+        dialog.showModal();
+        dialog.oncancel = closeStaffPhoneSign;
         box.classList.remove('hidden');
         box.innerHTML = '<div class="text-xs text-slate-500">正在產生一次性手機簽名 QR Code...</div>';
         try {
             const data = await _jsonApi('/api/seals/sign-link', { method: 'POST' });
+            if (!dialog.open) {
+                await fetch('/api/seals/sign-link/'+data.token, {method:'DELETE'});
+                return;
+            }
+            dialog.dataset.token = data.token;
             box.innerHTML = `
                 <div class="flex flex-wrap items-center gap-4 bg-white border border-emerald-200 rounded-lg p-3">
-                    <img src="${_esc(data.qr_url)}" alt="手機簽名 QR Code" class="w-28 h-28 border border-slate-200 rounded p-1 bg-white">
+                    <img src="${_esc(data.qr_url)}" alt="手機簽名 QR Code" class="w-56 h-56 border border-slate-200 rounded p-1 bg-white">
                     <div class="space-y-1.5 text-xs flex-1 min-w-[200px]">
                         <div class="font-bold text-slate-900">📱 請用手機掃描 QR Code 手寫簽名</div>
                         <p class="text-slate-600">有效至 <strong>${_esc(data.expires_at)}</strong>，簽完送出後電腦會自動更新印章。</p>
                         <div class="flex flex-wrap items-center gap-2 pt-1">
-                            <a href="${_esc(data.url)}" target="_blank" rel="noopener" class="text-ukn-700 hover:underline font-mono break-all">${_esc(data.url)}</a>
+                            <a href="/seal/sign/${encodeURIComponent(data.token)}" target="_blank" rel="noopener" class="text-ukn-700 hover:underline font-mono break-all">在此裝置簽名</a>
                         </div>
                         <div class="flex items-center gap-2 pt-1">
                             <span id="staffPhoneSignStatus" class="text-amber-700 font-semibold">⏳ 等待手機簽名中...</span>
@@ -214,6 +210,7 @@
             _phoneSignTimer = setInterval(async () => {
                 try {
                     const st = await _jsonApi(`/api/seals/sign-link/${encodeURIComponent(data.token)}/status`);
+                    if (dialog.dataset.token !== data.token) return;
                     if (st.signed) {
                         clearInterval(_phoneSignTimer); _phoneSignTimer = null;
                         _toast('手機手寫簽名已完成並套用為您的電子印章！');
@@ -225,380 +222,24 @@
                         if (sEl) sEl.textContent = '⚠️ 簽名連結已過期，請重新產生';
                     }
                 } catch (_) {
-                    clearInterval(_phoneSignTimer); _phoneSignTimer = null;
+                    if (dialog.dataset.token !== data.token) return;
+                    const status = document.getElementById('staffPhoneSignStatus');
+                    if (status) status.textContent = '連線中斷，正在重試。若已過期請關閉後重開。';
                 }
-            }, 2500);
+            }, 2000);
         } catch (e) {
             box.innerHTML = `<div class="text-xs text-rose-600">產生失敗：${_esc(e.message)}</div>`;
         }
     }
 
     function closeStaffPhoneSign() {
+        const dialog = document.getElementById('phoneDialog');
+        dialog.close();
+        if (dialog.dataset.token) fetch('/api/seals/sign-link/'+dialog.dataset.token, {method:'DELETE'});
+        delete dialog.dataset.token;
         if (_phoneSignTimer) { clearInterval(_phoneSignTimer); _phoneSignTimer = null; }
         const box = document.getElementById('staffPhoneSignBox');
         if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
-    }
-
-    // ---- 2b. 線上申請表簽核 ----
-    async function loadStaffApps() {
-        const list = document.getElementById('staffAppsList');
-        if (!list) return;
-        const status = document.getElementById('staffAppsFilter')?.value || 'pending';
-        list.innerHTML = '<div class="text-xs text-slate-400 p-4 text-center">載入線上申請表清單中...</div>';
-        try {
-            const res = await _jsonApi(`/api/applications/review?status=${encodeURIComponent(status)}`);
-            const items = res.data || [];
-            if (!items.length) {
-                list.innerHTML = '<div class="text-xs text-slate-500 p-6 text-center bg-slate-50 rounded-lg border border-dashed border-slate-200">目前沒有符合條件的線上申請表。</div>';
-                return;
-            }
-            const statusColor = (s) => ({
-                '審核中': 'bg-amber-100 text-amber-800',
-                '已完成': 'bg-emerald-100 text-emerald-800',
-                '已退回': 'bg-rose-100 text-rose-800',
-                '已撤回': 'bg-slate-200 text-slate-600'
-            }[s] || 'bg-slate-100 text-slate-700');
-
-            list.innerHTML = items.map(a => {
-                const stepsHtml = (a.steps || []).map(st => {
-                    const cls = st.state === 'done'
-                        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                        : st.state === 'current'
-                            ? 'bg-amber-100 text-amber-900 border-amber-300 font-bold'
-                            : st.state === 'rejected'
-                                ? 'bg-rose-100 text-rose-800 border-rose-300 font-bold'
-                                : 'bg-slate-50 text-slate-400 border-slate-200';
-                    return `<span class="px-2 py-0.5 rounded border text-[11px] ${cls}">${_esc(st.icon || '')} ${_esc(st.name)}${st.by ? `（${_esc(st.by)}）` : ''}</span>`;
-                }).join('<span class="text-slate-300">→</span>');
-
-                const fieldEntries = Object.entries(a.fields || {}).filter(([k, v]) => v !== null && v !== undefined && String(v).trim() !== '');
-                const fieldsHtml = fieldEntries.length
-                    ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 bg-slate-50 border border-slate-200 rounded p-2.5 text-xs">${fieldEntries.map(([k, v]) => `<div><span class="text-slate-500">${_esc((a.field_labels && a.field_labels[k]) || k)}：</span><span class="font-medium text-slate-800">${_esc(v)}</span></div>`).join('')}</div>`
-                    : '';
-
-                const filesHtml = (a.files || []).length
-                    ? `<div class="flex flex-wrap items-center gap-2 text-xs"><span class="text-slate-500 font-semibold">附件：</span>${a.files.map(f => f.secure_doc && window.SecureDocs ? SecureDocs.fileChip(f, f.label) : `<a href="${_esc(f.url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded">📎 ${_esc(f.label ? `[${f.label}] ` : '')}${_esc(f.name)}</a>`).join('')}</div>`
-                    : '';
-
-                const actionsHtml = a.can_review
-                    ? `<div class="flex flex-wrap items-center gap-2 pt-1">
-                           <input type="text" id="appNote-${a.id}" maxlength="200" placeholder="審核備註（核准選填，退回必填）"
-                               class="flex-1 min-w-[180px] border border-slate-300 rounded px-2.5 py-1.5 text-xs">
-                           <button type="button" onclick="reviewStaffApp(${a.id}, 'approve')"
-                               class="bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-1.5 rounded text-xs font-bold transition">✅ 核准並蓋電子章</button>
-                           <button type="button" onclick="reviewStaffApp(${a.id}, 'reject')"
-                               class="border border-rose-300 text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded text-xs font-semibold transition">✕ 退回補件</button>
-                       </div>`
-                    : '';
-
-                return `
-                    <div class="border border-slate-200 rounded-lg p-4 bg-white space-y-2.5 shadow-2xs">
-                        <div class="flex flex-wrap items-start justify-between gap-2">
-                            <div class="space-y-0.5">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="font-mono text-xs text-slate-400">#${a.id}</span>
-                                    <span class="font-bold text-slate-900 text-sm">${_esc(a.business_name)}</span>
-                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold ${statusColor(a.status)}">${_esc(a.status)}</span>
-                                </div>
-                                <div class="text-xs text-slate-600">
-                                    申請學生：<strong>${_esc(a.student_name || a.student_id)}</strong>（<span class="font-mono">${_esc(a.student_id)}</span>${a.class_name ? ` · ${_esc(a.class_name)}` : ''}） · 送出時間：${_esc(String(a.created_at || '').slice(0, 16))}
-                                </div>
-                                <div class="text-xs text-amber-800 font-medium">${_esc(a.summary || '')}</div>
-                            </div>
-                            <a href="${_esc(a.signed_url)}" target="_blank" rel="noopener"
-                                class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-2.5 py-1.5 rounded border border-slate-200 whitespace-nowrap">🖨️ 檢視簽核表 ↗</a>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-1.5">${stepsHtml}</div>
-                        ${fieldsHtml}
-                        ${filesHtml}
-                        ${a.thread && window.Interaction ? `<div class="flex flex-wrap items-center gap-2">${Interaction.threadButton('application', a.id, a.thread, a.business_name)}</div>` : ''}
-                        ${actionsHtml}
-                    </div>`;
-            }).join('');
-        } catch (e) {
-            list.innerHTML = `<div class="text-xs text-rose-600 p-4">載入失敗：${_esc(e.message)}</div>`;
-        }
-    }
-
-    async function reviewStaffApp(id, action) {
-        const noteEl = document.getElementById(`appNote-${id}`);
-        let note = (noteEl?.value || '').trim();
-        let tag = null;
-        if (action === 'reject') {
-            // 退件：選原因分類＋寫原因，原因自動成為留言串的一則留言 (②統計退件原因前 5 名)
-            const picked = await Interaction.askReject(`申請 #${id}`, note);
-            if (!picked) return;
-            ({ note, tag } = picked);
-        }
-        try {
-            const res = await _jsonApi(`/api/applications/${id}/review`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action, note, tag })
-            });
-            _toast(res.message || '已完成審核');
-            await loadStaffApps();
-            refreshStaffPendingSummary();
-        } catch (e) {
-            _toast(e.message, 'error');
-        }
-    }
-
-    // ---- 2c. 獎助學金審核 ----
-    async function loadStaffScholarships() {
-        const list = document.getElementById('staffScholarList');
-        if (!list) return;
-        const status = document.getElementById('staffScholarFilter')?.value || '審核中';
-        list.innerHTML = '<div class="text-xs text-slate-400 p-4 text-center">載入獎助學金申請中...</div>';
-        try {
-            const res = await _jsonApi(`/api/admin/scholarship-applications?status=${encodeURIComponent(status)}`);
-            const items = res.data || [];
-            if (!items.length) {
-                list.innerHTML = '<div class="text-xs text-slate-500 p-6 text-center bg-slate-50 rounded-lg border border-dashed border-slate-200">目前沒有符合條件的獎助學金申請。</div>';
-                return;
-            }
-            const statusColor = (s) => ({
-                '審核中': 'bg-amber-100 text-amber-800',
-                '已核准': 'bg-emerald-100 text-emerald-800',
-                '已退回': 'bg-rose-100 text-rose-800',
-                '已撤回': 'bg-slate-200 text-slate-600'
-            }[s] || 'bg-slate-100 text-slate-700');
-
-            list.innerHTML = items.map(a => {
-                const filesHtml = (a.files || []).length
-                    ? `<div class="flex flex-wrap items-center gap-2 text-xs"><span class="text-slate-500 font-semibold">證明文件：</span>${a.files.map(f => f.secure_doc && window.SecureDocs ? SecureDocs.fileChip(f) : `<a href="${_esc(f.url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded">📄 ${_esc(f.name)}</a>`).join('')}</div>`
-                    : '';
-                const certLink = a.certificate_url
-                    ? `<a href="${_esc(a.certificate_url)}" target="_blank" rel="noopener" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold px-2.5 py-1 rounded">🏆 核定證明 ↗</a>`
-                    : '';
-                const actionsHtml = a.status === '審核中'
-                    ? `<div class="flex flex-wrap items-center gap-2 pt-1">
-                           <input type="text" id="schNote-${a.id}" maxlength="200" placeholder="審核意見（核准選填，退回必填）"
-                               class="flex-1 min-w-[180px] border border-slate-300 rounded px-2.5 py-1.5 text-xs">
-                           <button type="button" onclick="reviewStaffScholarship(${a.id}, 'approve')"
-                               class="bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-1.5 rounded text-xs font-bold transition">✅ 核准並蓋電子章</button>
-                           <button type="button" onclick="reviewStaffScholarship(${a.id}, 'reject')"
-                               class="border border-rose-300 text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded text-xs font-semibold transition">✕ 退回</button>
-                       </div>`
-                    : (a.review_note ? `<div class="text-xs text-slate-600 bg-slate-50 rounded px-2.5 py-1.5">審核意見：${_esc(a.review_note)}${a.reviewer ? `（${_esc(a.reviewer)}）` : ''}</div>` : '');
-
-                return `
-                    <div class="border border-slate-200 rounded-lg p-4 bg-white space-y-2 shadow-2xs">
-                        <div class="flex flex-wrap items-start justify-between gap-2">
-                            <div class="space-y-0.5">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="font-mono text-xs text-slate-400">#${a.id}</span>
-                                    <span class="font-bold text-slate-900 text-sm">${_esc(a.scholarship_name)}</span>
-                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold ${statusColor(a.status)}">${_esc(a.status)}</span>
-                                </div>
-                                <div class="text-xs text-slate-600">
-                                    申請學生：<strong>${_esc(a.student_name || a.student_id)}</strong>（<span class="font-mono">${_esc(a.student_id)}</span>${a.class_name ? ` · ${_esc(a.class_name)}` : ''}） · 送出時間：${_esc(String(a.submitted_at || '').slice(0, 16))}
-                                </div>
-                                ${a.note ? `<div class="text-xs text-slate-600">學生備註：${_esc(a.note)}</div>` : ''}
-                            </div>
-                            ${certLink}
-                        </div>
-                        ${filesHtml}
-                        ${a.thread && window.Interaction ? `<div class="flex flex-wrap items-center gap-2">${Interaction.threadButton('scholarship', a.id, a.thread, a.scholarship_name)}</div>` : ''}
-                        ${actionsHtml}
-                    </div>`;
-            }).join('');
-        } catch (e) {
-            list.innerHTML = `<div class="text-xs text-rose-600 p-4">載入失敗：${_esc(e.message)}</div>`;
-        }
-    }
-
-    async function reviewStaffScholarship(id, action) {
-        const noteEl = document.getElementById(`schNote-${id}`);
-        let note = (noteEl?.value || '').trim();
-        let tag = null;
-        if (action === 'reject') {
-            const picked = await Interaction.askReject(`獎助學金申請 #${id}`, note);
-            if (!picked) return;
-            ({ note, tag } = picked);
-        }
-        try {
-            const res = await _jsonApi(`/api/admin/scholarship-applications/${id}/review`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action, note, tag })
-            });
-            _toast(res.message || '獎助學金審核完成');
-            await loadStaffScholarships();
-            refreshStaffPendingSummary();
-        } catch (e) {
-            _toast(e.message, 'error');
-        }
-    }
-
-    // ---- 2d. 學生請假審核 ----
-    async function loadStaffLeaves() {
-        const list = document.getElementById('staffLeavesList');
-        if (!list) return;
-        const status = document.getElementById('staffLeavesFilter')?.value || '待審核';
-        list.innerHTML = '<div class="text-xs text-slate-400 p-4 text-center">載入學生請假清單中...</div>';
-        try {
-            const res = await _jsonApi(`/api/leave-requests/review?status=${encodeURIComponent(status)}`);
-            const items = res.data || [];
-            if (!items.length) {
-                list.innerHTML = '<div class="text-xs text-slate-500 p-6 text-center bg-slate-50 rounded-lg border border-dashed border-slate-200">目前沒有符合條件的請假單。</div>';
-                return;
-            }
-            const statusColor = (s) => ({
-                '待審核': 'bg-amber-100 text-amber-800',
-                '已核准': 'bg-emerald-100 text-emerald-800',
-                '已退回': 'bg-rose-100 text-rose-800'
-            }[s] || 'bg-slate-100 text-slate-700');
-
-            list.innerHTML = items.map(r => {
-                const dateRange = r.end_date && r.end_date !== r.start_date
-                    ? `${r.start_date} ～ ${r.end_date}`
-                    : (r.start_date || '');
-                const attachCls = 'inline-flex items-center gap-1 text-xs bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded';
-                const attachHtml = !r.attachment_url ? ''
-                    : (window.SecureDocs ? SecureDocs.attachmentLink(r.attachment_url, r.attachment_name || '查看請假證明', attachCls)
-                        : `<a href="${_esc(r.attachment_url)}" target="_blank" rel="noopener" class="${attachCls}">📎 ${_esc(r.attachment_name || '查看請假證明')}</a>`);
-                const actionsHtml = r.status === '待審核'
-                    ? `<div class="flex flex-wrap items-center gap-2 pt-1">
-                           <input type="text" id="leaveNote-${r.id}" maxlength="255" placeholder="審核備註（核准選填，退回建議填寫原因）"
-                               class="flex-1 min-w-[180px] border border-slate-300 rounded px-2.5 py-1.5 text-xs">
-                           <button type="button" onclick="reviewStaffLeave(${r.id}, '已核准')"
-                               class="bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-1.5 rounded text-xs font-bold transition">✅ 核准請假</button>
-                           <button type="button" onclick="reviewStaffLeave(${r.id}, '已退回')"
-                               class="border border-rose-300 text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded text-xs font-semibold transition">✕ 退回</button>
-                       </div>`
-                    : (r.review_note ? `<div class="text-xs text-slate-600 bg-slate-50 rounded px-2.5 py-1.5">審核意見：${_esc(r.review_note)}</div>` : '');
-
-                return `
-                    <div class="border border-slate-200 rounded-lg p-4 bg-white space-y-2 shadow-2xs">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-mono text-xs text-slate-400">#${r.id}</span>
-                                <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold">${_esc(r.leave_type)}</span>
-                                <strong class="text-sm text-slate-900">${_esc(r.full_name || r.student_id)}</strong>
-                                <span class="font-mono text-xs text-slate-500">${_esc(r.student_id)}</span>
-                                <span class="px-2 py-0.5 rounded text-[11px] font-bold ${statusColor(r.status)}">${_esc(r.status)}</span>
-                            </div>
-                            <div class="text-xs font-semibold text-slate-700">📅 ${_esc(dateRange)}${r.periods ? ` · 第 ${_esc(r.periods)} 節` : ' · 全天'}</div>
-                        </div>
-                        <div class="text-xs text-slate-700">事由：${_esc(r.reason)}</div>
-                        ${attachHtml}
-                        ${actionsHtml}
-                    </div>`;
-            }).join('');
-        } catch (e) {
-            list.innerHTML = `<div class="text-xs text-rose-600 p-4">載入失敗：${_esc(e.message)}</div>`;
-        }
-    }
-
-    async function reviewStaffLeave(id, status) {
-        const noteEl = document.getElementById(`leaveNote-${id}`);
-        let note = (noteEl?.value || '').trim();
-        if (status === '已退回' && !note) {
-            const prompted = prompt('請輸入退回假單的原因（將通知學生）：');
-            if (prompted === null) return;
-            note = prompted.trim();
-        }
-        try {
-            const res = await _jsonApi(`/api/leave-requests/${id}/review`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status, review_note: note })
-            });
-            _toast(res.message || `假單已${status}`);
-            await loadStaffLeaves();
-            refreshStaffPendingSummary();
-        } catch (e) {
-            _toast(e.message, 'error');
-        }
-    }
-
-    // ---- 2e. 證照與競賽審核 ----
-    async function loadStaffCerts() {
-        const list = document.getElementById('staffCertsList');
-        if (!list) return;
-        const status = document.getElementById('staffCertsFilter')?.value || '待審核';
-        list.innerHTML = '<div class="text-xs text-slate-400 p-4 text-center">載入證照與競賽清單中...</div>';
-        try {
-            const res = await _jsonApi(`/api/campus/certs/review?status=${encodeURIComponent(status)}`);
-            const items = res.data || [];
-            if (!items.length) {
-                list.innerHTML = '<div class="text-xs text-slate-500 p-6 text-center bg-slate-50 rounded-lg border border-dashed border-slate-200">目前沒有符合條件的證照／競賽審核案件。</div>';
-                return;
-            }
-            const statusColor = (s) => ({
-                '待審核': 'bg-amber-100 text-amber-800',
-                '已通過': 'bg-emerald-100 text-emerald-800',
-                '已退回': 'bg-rose-100 text-rose-800'
-            }[s] || 'bg-slate-100 text-slate-700');
-
-            list.innerHTML = items.map(c => {
-                const rawFiles = Array.isArray(c.files) ? c.files : [];
-                const filesHtml = rawFiles.length
-                    ? `<div class="flex flex-wrap items-center gap-2 text-xs"><span class="text-slate-500 font-semibold">佐證圖檔：</span>${rawFiles.map((f, idx) => {
-                        const url = typeof f === 'string' ? f : (f.url || f.file_url || '');
-                        const name = typeof f === 'string' ? `附件 ${idx + 1}` : (f.name || `附件 ${idx + 1}`);
-                        return url ? `<a href="${_esc(url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded">🖼️ ${_esc(name)}</a>` : '';
-                    }).join('')}</div>`
-                    : '';
-                const actionsHtml = c.status === '待審核'
-                    ? `<div class="flex flex-wrap items-center gap-2 pt-1">
-                           <input type="text" id="certNote-${c.id}" maxlength="200" placeholder="審核備註（核准選填，退回必填）"
-                               class="flex-1 min-w-[180px] border border-slate-300 rounded px-2.5 py-1.5 text-xs">
-                           <button type="button" onclick="reviewStaffCert(${c.id}, 'approve')"
-                               class="bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-1.5 rounded text-xs font-bold transition">✅ 確認通過（同步畢業門檻）</button>
-                           <button type="button" onclick="reviewStaffCert(${c.id}, 'reject')"
-                               class="border border-rose-300 text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded text-xs font-semibold transition">✕ 退回</button>
-                       </div>`
-                    : (c.review_note ? `<div class="text-xs text-slate-600 bg-slate-50 rounded px-2.5 py-1.5">審核意見：${_esc(c.review_note)}${c.reviewer ? `（${_esc(c.reviewer)}）` : ''}</div>` : '');
-
-                return `
-                    <div class="border border-slate-200 rounded-lg p-4 bg-white space-y-2 shadow-2xs">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold">${_esc(c.kind || '證照')}</span>
-                                <strong class="text-sm text-slate-900">${_esc(c.name)}</strong>
-                                <span class="px-2 py-0.5 rounded text-[11px] font-bold ${statusColor(c.status)}">${_esc(c.status)}</span>
-                            </div>
-                            <span class="text-xs text-slate-500">取得日期：${_esc(c.issue_date || '—')}</span>
-                        </div>
-                        <div class="text-xs text-slate-600">
-                            學生：<strong>${_esc(c.student_name || c.student_id)}</strong>（<span class="font-mono">${_esc(c.student_id)}</span>${c.class_name ? ` · ${_esc(c.class_name)}` : ''}）
-                            ${c.issuer ? ` · 發證／主辦單位：${_esc(c.issuer)}` : ''}
-                            ${c.award ? ` · 獎項／級別：${_esc(c.award)}` : ''}
-                            ${c.number ? ` · 證號：${_esc(c.number)}` : ''}
-                        </div>
-                        ${c.description ? `<div class="text-xs text-slate-600">說明：${_esc(c.description)}</div>` : ''}
-                        ${filesHtml}
-                        ${actionsHtml}
-                    </div>`;
-            }).join('');
-        } catch (e) {
-            list.innerHTML = `<div class="text-xs text-rose-600 p-4">載入失敗：${_esc(e.message)}</div>`;
-        }
-    }
-
-    async function reviewStaffCert(id, action) {
-        const noteEl = document.getElementById(`certNote-${id}`);
-        let note = (noteEl?.value || '').trim();
-        if (action === 'reject' && !note) {
-            const prompted = prompt('請填寫退回原因（讓學生知道需要補充什麼）：');
-            if (prompted === null) return;
-            note = prompted.trim();
-            if (!note) { _toast('退回請填寫原因', 'error'); return; }
-        }
-        try {
-            const res = await _jsonApi(`/api/campus/certs/${id}/review`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action, note })
-            });
-            _toast(res.message || '證照審核完成');
-            await loadStaffCerts();
-            refreshStaffPendingSummary();
-        } catch (e) {
-            _toast(e.message, 'error');
-        }
     }
 
     // =========================================================================
@@ -1444,14 +1085,12 @@
     window.resetStaffSeal = resetStaffSeal;
     window.openStaffPhoneSign = openStaffPhoneSign;
     window.closeStaffPhoneSign = closeStaffPhoneSign;
-    window.loadStaffApps = loadStaffApps;
-    window.reviewStaffApp = reviewStaffApp;
-    window.loadStaffScholarships = loadStaffScholarships;
-    window.reviewStaffScholarship = reviewStaffScholarship;
-    window.loadStaffLeaves = loadStaffLeaves;
-    window.reviewStaffLeave = reviewStaffLeave;
-    window.loadStaffCerts = loadStaffCerts;
-    window.reviewStaffCert = reviewStaffCert;
+    // 留言串更新後重新載入目前分類。
+    window.loadStaffApps = window.loadStaffScholarships = () => {
+        if (!document.getElementById('panel-approvals')?.classList.contains('hidden')) {
+            switchApprovalSubTab(_activeApprovalSubTab);
+        }
+    };
     window.loadStaffComms = loadStaffComms;
     window.loadParentAdvisorMessages = loadParentAdvisorMessages;
     window.replyParentMessage = replyParentMessage;

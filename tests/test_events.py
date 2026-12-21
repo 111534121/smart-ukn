@@ -647,3 +647,42 @@ def test_non_staff_cannot_cancel_event(client, login):
     login("student1")
     res = client.delete(f"/api/campus/events/{event_id}")
     assert res.status_code == 403
+
+def test_class_registration_isolation(client, monkeypatch):
+    import admin_db
+    from campus import class_events
+
+    def query(sql, params=()):
+        if "FROM users" in sql:
+            return [{"advised_class": {"one": "資管五忠", "two": "資管五孝"}[params[0]]}]
+        return [{"student_id": sid, "class_name": room}
+                for sid, room in [("A", "資管五忠"), ("B", "資管五孝"), ("C", "其他班")]
+                if room in params]
+
+    monkeypatch.setattr(admin_db, "query_db", query)
+    event = dict(id=101, title="校園程式設計競賽", capacity=10,
+                 event_date=_tomorrow(), registration_deadline=_today())
+    monkeypatch.setattr(class_events.db, "all_events", lambda: [event])
+    monkeypatch.setattr(class_events.db, "get_event", lambda _: event)
+    monkeypatch.setattr(class_events.db, "all_registrations", lambda: [
+        dict(id=i, event_id=101, student_id=sid, full_name="測試", status="已報名",
+             email="private@example.org", created_at=_today(), checked_in=0)
+        for i, sid in enumerate("ABC")])
+    url = "/api/campus/class-registrations"
+    for user, role, room, expected in [
+        ("one", "老師", "資管五忠", ["A"]), ("two", "老師", "資管五孝", ["B"]),
+        ("cs", "科助示範", "", ["A", "B"]), ("student", "學生", "", [])]:
+        with client.session_transaction() as s:
+            s.clear()
+            s.update(username=user, role=role, advised_class=room, user_id=99)
+        res = client.get(url)
+        if not expected:
+            assert res.status_code == 403
+            continue
+        assert [r["student_id"] for r in res.json["data"]] == expected
+        assert all("email" not in r and r["kind"] == "比賽" for r in res.json["data"])
+        if room:
+            other = "資五孝" if user == "one" else "資五忠"
+            assert client.get(url, query_string={"room": other}).status_code == 403
+            old = client.get("/api/campus/events/101/registrations")
+            assert [r["student_id"] for r in old.json["data"]] == expected

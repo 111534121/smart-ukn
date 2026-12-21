@@ -1,0 +1,143 @@
+"""期中審查總覽、申請期間與班級通知。"""
+import hashlib
+import json
+from datetime import date
+
+from flask import request, session
+
+from campus.class_events import local_assistant
+from . import bp, _teams, _store, _ok, _error, _ts, _members_targets, _advisor_target
+
+DEFAULT = dict(opens="", due="", correction="", allow_late=False, allow_resubmit=True,
+               three_days=True, one_day=True, revision=0)
+
+
+def settings():
+    return {**DEFAULT, **_store().data.get("im_midterm_dates", {})}
+
+
+def window(stage, today=None):
+    cfg = settings()
+    today = (today or date.today()).isoformat()
+    returned = stage["status"] == "已退回"
+    due = (cfg["correction"] if returned else "") or cfg["due"]
+    reason = ""
+    if returned and not cfg["allow_resubmit"]:
+        reason = "補件尚未開放，請聯絡科助"
+    elif cfg["opens"] and today < cfg["opens"]:
+        reason = f'{cfg["opens"]} 起開放送件'
+    elif due and today > due and not cfg["allow_late"]:
+        reason = "已超過截止日，請聯絡科助"
+    return dict(due=due, reason=reason, returned=returned,
+                late=bool(due and today > due), allow_late=cfg["allow_late"])
+
+
+@bp.put("/api/projects/midterms/settings")
+def set_dates():
+    if not local_assistant():
+        return _error("限資管科助設定", 403)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error("請提供期限設定")
+    cfg = DEFAULT.copy()
+    for key in ("opens", "due", "correction"):
+        value = data.get(key, "")
+        try:
+            cfg[key] = "" if value == "" else date.fromisoformat(value).isoformat()
+        except (TypeError, ValueError):
+            return _error("日期格式錯誤")
+    if cfg["opens"] and cfg["due"] and cfg["opens"] > cfg["due"]:
+        return _error("申請截止日不能早於開放日")
+    if cfg["correction"] and (not cfg["due"] or cfg["correction"] < cfg["due"]):
+        return _error("請先設定申請截止日，補件截止日不得更早")
+    for key in ("allow_late","allow_resubmit","three_days","one_day"):
+        if type(data.get(key)) is not bool:
+            return _error("請確認送件與提醒設定")
+        cfg[key] = data[key]
+    with _store().lock:
+        if data.get("revision") != settings()["revision"]:
+            return _error("設定已更新，請重新整理後再試", 409)
+        cfg.update(revision=data["revision"]+1, by=session["username"], at=_ts())
+        _store().data["im_midterm_dates"] = cfg
+        _store().save()
+    return _ok(cfg)
+
+
+def deadlines(who, today):
+    if who["role"] != "學生":
+        return []
+    cfg = settings()
+    result = []
+    for team in _store().data.get("im_project_teams", []):
+        if team.get("demo") or not any(m["student_id"] == who["student_id"] for m in team["members"]):
+            continue
+        st = team["stages"]["midterm"]
+        w = window(st, today)
+        if st["status"] not in ("待送件", "已退回") or not w["due"] or w["reason"]:
+            continue
+        days = (date.fromisoformat(w["due"])-today).days
+        if (days == 3 and cfg["three_days"]) or (days == 1 and cfg["one_day"]):
+            task = "補件" if w["returned"] else "送件"
+            result.append(dict(title=f"專題期中審查{task} · {team['name']}", end_date=w["due"],
+                               office="資管科", link={"tab": "tab-projects"}))
+    return result
+
+
+def reminder(team):
+    st = team["stages"]["midterm"]
+    w = window(st)
+    if st["status"] in ("待送件", "已退回") and not w["reason"]:
+        label = "補件重送" if w["returned"] else "上傳期中簡報和書面報告"
+        when = ""
+        if w["due"]:
+            when = "（已逾期，仍可送件）" if w["late"] else f'（截止日 {w["due"]}）'
+        return label+when, _members_targets(team), [m["name"] for m in team["members"]]
+    if st["status"] == "審查中":
+        target = _advisor_target(team)
+        if target:
+            return "審閱期中申請表並簽核", [target], [team["advisor"]+" 老師"]
+    if st.get("office_approved") and not st.get("paper"):
+        return "繳交紙本簡報 3 份與書面報告 1 份", _members_targets(team), [m["name"] for m in team["members"]]
+    return None
+
+
+def summary(team):
+    last = team.get("last_midterm_notice", {})
+    return dict(remindable=bool(reminder(team)), last_notice=last, advisor_status=team["advisor_status"],
+                proposal_status=team["stages"]["proposal"]["status"])
+
+
+@bp.post("/api/projects/midterms/reminders")
+def notify():
+    import interaction
+    if not local_assistant():
+        return _error("限資管科助催繳", 403)
+    data = request.get_json(silent=True)
+    ids = data.get("ids") if isinstance(data,dict) else None
+    if not isinstance(ids,list) or not ids or not all(type(i) is int for i in ids):
+        return _error("請先選擇組別")
+    with _store().lock:
+        teams = [t for t in _teams() if not t.get("demo") and t["id"] in ids]
+        if len(teams) != len(set(ids)):
+            return _error("組別已變更，請重新整理",409)
+        batch = []
+        for team in teams:
+            item = reminder(team)
+            if not item:
+                return _error("案件狀態已改變或不在送件期間，請重新整理",409)
+            label, targets, people = item
+            stage = team["stages"]["midterm"]
+            batch.append(dict(id=team["id"], name=team["name"], people=people, targets=targets,
+                              text=f"請{label}。請至「專題審查與實習」查看進度。",
+                              version=len(stage.get("versions",[])), last=team.get("last_midterm_notice")))
+        digest = hashlib.sha256(json.dumps(batch,sort_keys=True).encode()).hexdigest()
+        if data.get("action") == "preview":
+            return _ok(dict(key=digest, items=[{k:v for k,v in b.items() if k!="targets"} for b in batch]))
+        if data.get("action") != "send" or data.get("key") != digest:
+            return _error("收件人或案件狀態已改變，請重新預覽",409)
+        for team, entry in zip(teams,batch):
+            notice = interaction.push(entry["targets"], "application", "期中審查提醒 · "+team["name"],
+                                      entry["text"], {"tab":"tab-projects"}, f"project:{team['id']}")
+            team["last_midterm_notice"] = dict(at=_ts(), by=session["username"], id=notice["id"])
+        _store().save()
+        return _ok(message=f"已發送 {len(batch)} 組站內提醒")

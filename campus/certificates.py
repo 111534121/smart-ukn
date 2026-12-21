@@ -345,6 +345,12 @@ def review(item_id):
         return error("找不到這筆資料", 404)
     if not can_review(u, item):
         return error("只有該班導師可以確認", 403)
+    if item["status"] != "待審核":
+        return error("案件已處理", 409)
+    import signing
+    response = signing.gate("certs", item, action == "approve", note)
+    if response is not None:
+        return response
     before = {"name": item.get("name"), "student_id": item.get("student_id"), "status": item["status"]}
     item = save_review(item_id, "已通過" if action == "approve" else "已退回", u["full_name"], note)
     deps.write_audit_log("certificates", item_id, "修改", before=before,
@@ -360,6 +366,8 @@ def review(item_id):
         )
     except Exception:
         pass
+    if signing.director():
+        deps.notify_certificate(item["student_id"])
     return ok(message="已確認" if action == "approve" else "已退回", data=item)
 
 

@@ -1551,6 +1551,12 @@ let overviewFilter = '';
 let overviewSearch = '';
 
 async function loadClassOverview(className) {
+    const registrations = document.getElementById('classRegistrations');
+    if (registrations) {
+        registrations.classList.toggle('hidden',currentUser.role !== '老師');
+        if (currentUser.role === '老師') showClassRegistrations(registrations);
+        else registrations.replaceChildren();
+    }
     const body = document.getElementById('classOverviewBody');
     body.innerHTML = '<div class="text-sm text-slate-500">讀取中…</div>';
     try {

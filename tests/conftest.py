@@ -40,6 +40,7 @@ def admin_sqlite_template():
 
 @pytest.fixture(autouse=True)
 def offline_db(monkeypatch, tmp_path, admin_sqlite_template):
+    monkeypatch.setattr(app_module.app,"instance_path",str(tmp_path))
     monkeypatch.setattr(app_module, "get_db_connection", lambda *a, **k: None)
     # admin_db 自己有一份獨立的 MySQL 連線 (不透過 app_module.get_db_connection，避免循環 import)，
     # 上面那行擋不到它，要另外擋，不然測試會在本機剛好有開 MySQL 時真的連上去、把測試資料寫進正式資料庫。

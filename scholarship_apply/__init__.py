@@ -567,6 +567,12 @@ def review(app_id):
         return _error("退回請寫原因，讓學生知道要補什麼文件")
     import interaction
     reviewer, at = session.get("full_name") or session.get("username"), _now()
+    if app["status"] != RUNNING:
+        return _error("案件已處理", 409)
+    import signing
+    response = signing.gate("scholarships", app, action == "approve", note)
+    if response is not None:
+        return response
     status = APPROVED if action == "approve" else REJECTED
     stamp = make_stamp(app, reviewer, at) if action == "approve" else None
     if not save_status(app, status, RUNNING, review_note=note, reviewer=reviewer, reviewed_at=at, stamp=stamp):

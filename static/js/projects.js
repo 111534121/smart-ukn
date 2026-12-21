@@ -64,6 +64,16 @@
             class="inline-flex items-center gap-1 max-w-full text-xs border border-slate-300 rounded px-2 py-1 hover:border-ukn-500 text-ukn-700">
             <span class="shrink-0">📄</span><span class="truncate"><span class="text-slate-500">${esc(f.label)}：</span>${esc(f.name)}</span></a></li>`).join('')}</ul>`;
     }
+    function midtermDetails(s,id) {
+        if (s.key !== 'midterm' || !s.submitted_at) return '';
+        const status = s.paper ? '紙本已收件 · '+s.paper.by+' · '+s.paper.at :
+            s.office_approved ? '審查通過 · 待繳紙本' :
+            s.status === '審查中' ? '待指導老師審查' :
+            s.status === '已退回' ? '請依退件原因補件，重新上傳簡報和報告，再送指導老師確認' : s.status;
+        return `${MidtermForm.links(id,s)}<div class="text-sm rounded bg-ukn-50 p-3 text-ukn-800">第 ${s.versions.length+1} 版 · ${esc(status)}</div>
+            ${s.versions.length ? `<details><summary class="text-xs cursor-pointer">歷次送件附件</summary>
+            ${s.versions.map((v,i)=>`<p class="text-xs my-2">第 ${i+1} 版 · ${esc(v.at)}</p>${fileLinks(v.files)}`).join('')}</details>` : ''}`;
+    }
     function reviewsHtml(reviews) {
         if (!reviews.length) return '';
         return `<ul class="space-y-1">${reviews.slice().reverse().map(r => `<li class="text-xs rounded px-2 py-1.5 break-words ${r.action === '通過' ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}">
@@ -111,9 +121,9 @@
             <form onsubmit="Projects.createTeam(event)" class="space-y-3">
                 <label class="block text-sm font-semibold text-slate-700">組名（2～30 字）<input name="name" maxlength="30" required class="${inputCls} mt-1" placeholder="例如：校園小幫手組"></label>
                 <fieldset class="space-y-1.5"><legend class="text-sm font-semibold text-slate-700">其他組員學號（自己不用填）</legend>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${Array.from({ length: extra }, (_, i) => `<input name="member" maxlength="10" class="${inputCls} uppercase" placeholder="組員 ${i + 1} 學號，例如 S112002" ${i === 0 ? 'required' : ''}>`).join('')}</div></fieldset>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${Array.from({ length: extra }, (_, i) => `<input name="member" maxlength="10" class="${inputCls} uppercase" placeholder="組員 ${i + 1} 學號，9 碼學號或 S112002" ${i === 0 ? 'required' : ''}>`).join('')}</div></fieldset>
                 <label class="block text-sm font-semibold text-slate-700">指導老師<select name="advisor" required class="${inputCls} mt-1">
-                    <option value="">請選擇資管科老師</option>${mine.advisors.map(a => `<option value="${esc(a.name)}">${esc(a.name)} ${esc(a.title)}</option>`).join('')}</select></label>
+                    <option value="">請選擇已有帳號的指導老師</option>${mine.advisors.filter(a => a.active).map(a => `<option value="${esc(a.name)}">${esc(a.name)} ${esc(a.title)}</option>`).join('')}</select></label>
                 <button class="${btn} w-full sm:w-auto">送出分組名單</button>
             </form>`;
     }
@@ -123,28 +133,30 @@
         if (t.advisor_status !== '已婉拒') return '';
         return `<form onsubmit="Projects.changeAdvisor(event, ${Number(t.id)})" class="rounded border border-rose-200 bg-rose-50 p-3 space-y-2">
             <div class="text-sm text-rose-800 font-semibold">指導老師婉拒了，請改選其他老師</div>
-            <div class="flex flex-col sm:flex-row gap-2"><select name="advisor" required class="${inputCls}"><option value="">請選擇資管科老師</option>
-                ${mine.advisors.filter(a => a.name !== t.advisor).map(a => `<option value="${esc(a.name)}">${esc(a.name)} ${esc(a.title)}</option>`).join('')}</select>
+            <div class="flex flex-col sm:flex-row gap-2"><select name="advisor" required class="${inputCls}"><option value="">請選擇已有帳號的指導老師</option>
+                ${mine.advisors.filter(a => a.active && a.name !== t.advisor).map(a => `<option value="${esc(a.name)}">${esc(a.name)} ${esc(a.title)}</option>`).join('')}</select>
             <button class="${btn} shrink-0">改請這位老師</button></div></form>`;
     }
 
     function stageCard(team, s) {
         if (s.status === '不需複評') return '';  // 初審已通過，複評不用出現
-        const open = team.can_submit && ['待送件', '已退回'].includes(s.status) && team.current_stage === s.key;
+        const open = !s.window?.reason && team.can_submit && ['待送件', '已退回'].includes(s.status) && team.current_stage === s.key;
         const form = open ? `<form onsubmit="Projects.submitStage(event, ${Number(team.id)}, '${esc(s.key)}')" class="space-y-2 rounded border border-sky-200 bg-sky-50/50 p-3">
                 ${s.key === 'recheck' ? `<p class="text-xs text-rose-800 rounded bg-rose-50 border border-rose-200 px-2 py-1.5">初審未通過：請照老師的審查意見修正題目申請單，並填「審查意見回覆表」逐條說明怎麼改，再送複評。</p>` : ''}
                 ${['proposal', 'recheck'].includes(s.key) ? `<label class="block text-sm font-semibold text-slate-700">${s.key === 'recheck' ? '修正後的' : ''}專題題目（4～60 字）<input name="topic" maxlength="60" required value="${esc(s.topic || team.topic)}" class="${inputCls} mt-1"></label>` : ''}
+                ${s.key==='midterm'?MidtermForm.form(team,s):''}
                 ${s.spec.map(f => `<label class="block text-sm font-semibold text-slate-700 min-w-0">${esc(f.label)} <span class="font-normal text-xs text-slate-500">(${f.ext.map(e => e.toUpperCase()).join('、')}，20 MB 內)</span>
                     <input type="file" name="${esc(f.slot)}" required accept="${f.ext.map(e => '.' + e).join(',')}" class="mt-1 block w-full text-sm min-w-0"></label>`).join('')}
                 <button class="${btn} w-full sm:w-auto">${s.status === '已退回' ? '修改後重新送審' : '送出' + esc(s.name)}</button>
             </form>` : '';
         return `<div class="rounded border border-slate-200 p-3 space-y-2 min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-bold text-slate-900">${esc(s.name)}</span>
-                <span class="flex items-center gap-2 text-xs text-slate-500">截止 ${esc(s.due)} ${badge(s.status)}</span></div>
+                <span class="flex items-center gap-2 text-xs text-slate-500">${s.due ? (s.window?.returned?'補件截止 ':'截止 ')+esc(s.due) : '未設定截止日'} ${badge(s.status)}</span></div>
+            ${s.window && ['待送件','已退回'].includes(s.status) ? `<p class="text-sm text-amber-800">${esc(s.window.reason || (s.window.late?'已逾期，仍可送件':''))}</p>`:''}
             ${s.status === '未開放' ? `<p class="text-xs text-slate-500">${s.key === 'recheck' ? '初審被判定「未通過」才需要複評' : '前一階段通過後開放'}。要交：${s.spec.map(f => esc(f.label)).join('、')}</p>` : ''}
             ${s.status === '未通過' ? `<p class="text-xs text-rose-800">初審未通過，請看下面老師的審查意見，到「初審複評」送件。</p>` : ''}
             ${s.submitted_at ? `<div class="text-xs text-slate-500">送件時間 ${esc(s.submitted_at)}</div>` : ''}
-            ${fileLinks(s.files)}${reviewsHtml(s.reviews)}${form}</div>`;
+            ${midtermDetails(s,team.id)}${fileLinks(s.files)}${reviewsHtml(s.reviews)}${form}</div>`;
     }
 
     function resultsBox(results, canAnnounce) {
@@ -353,16 +365,17 @@
                 <button type="button" onclick="Projects.decide(${Number(t.id)}, 'decline')" class="${btnGhost}">婉拒</button></div>` : '';
         const stages = t.stages.filter(s => !['未開放', '不需複評'].includes(s.status)).map(s => {
             const review = t.can_review && s.status === '審查中' ? `<div class="space-y-2 rounded border border-amber-200 bg-amber-50/50 p-2.5">
+                    ${s.key==='midterm'&&!t.demo?MidtermForm.panel(t.id,s.versions.length+1):''}
                     <label class="block text-sm font-semibold text-slate-700">評語（通過可不寫，最多 500 字）
                         <textarea id="projComment-${Number(t.id)}-${esc(s.key)}" rows="2" maxlength="500" class="${inputCls} mt-1 font-normal"></textarea></label>
-                    <div class="flex flex-wrap gap-2"><button type="button" onclick="Projects.review(${Number(t.id)}, '${esc(s.key)}', 'approve')" class="${btn}">通過</button>
+                    <div class="flex flex-wrap gap-2"><button type="button" onclick="Projects.review(${Number(t.id)}, '${esc(s.key)}', 'approve')" class="${btn}">${s.key==='midterm'&&!t.demo?'簽核通過':'通過'}</button>
                     <button type="button" onclick="Projects.review(${Number(t.id)}, '${esc(s.key)}', 'reject')" class="border border-rose-300 text-rose-700 hover:bg-rose-50 text-sm font-bold rounded px-4 py-2">退回修改</button>
                     ${s.key === 'proposal' ? `<button type="button" onclick="Projects.review(${Number(t.id)}, 'proposal', 'fail')" class="border border-rose-500 bg-rose-50 text-rose-800 hover:bg-rose-100 text-sm font-bold rounded px-4 py-2">未通過，送複評</button>` : ''}</div>
                     ${s.key === 'proposal' ? '<p class="text-[11px] text-slate-500">退回修改：改完重送初審；未通過：要照審查意見修正，送「初審複評」</p>' : ''}</div>` : '';
             return `<div class="rounded border border-slate-200 p-2.5 space-y-2 min-w-0">
                 <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-semibold text-slate-900">${esc(s.name)}</span>
                     <span class="flex items-center gap-2 text-xs text-slate-500">${s.submitted_at ? `送件 ${esc(s.submitted_at)}` : ''} ${badge(s.status)}</span></div>
-                ${fileLinks(s.files)}${reviewsHtml(s.reviews)}${review}</div>`;
+                ${midtermDetails(s,t.id)}${fileLinks(s.files)}${reviewsHtml(s.reviews)}${review}</div>`;
         }).join('');
         return `<article class="rounded border border-slate-300 p-3 sm:p-4 space-y-2 min-w-0">${teamHeader(t)}${stepper(t)}${decide}${stages}</article>`;
     }
@@ -474,6 +487,12 @@
             if (!r) return;
             body = { action, comment: r.note, tag: r.tag };
         }
+        if (stage==='midterm' && action==='approve' && document.getElementById('signBox'+id)) {
+            body.signature_token=document.getElementById('signBox'+id).dataset.token;
+            body.score=document.getElementById('score'+id).value;
+            if(!body.signature_token)return toast('請先填分數並完成手寫簽名','error');
+        }
+        if (stage === 'midterm') body.version = state.adv.teams.find(t=>t.id===Number(id)).stages.find(s=>s.key===stage).versions.length+1;
         try { const res = await api(`/api/projects/teams/${Number(id)}/stages/${encodeURIComponent(stage)}/review`, { json: body }); toast(res.message); loadProjects(); if (typeof pollStaffAlerts === 'function') pollStaffAlerts(); }
         catch (e) { toast(e.message, 'error'); }
     }

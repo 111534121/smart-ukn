@@ -44,3 +44,6 @@ tools/import_logs/
 coverage.json
 lighthouse-report/
 badge/
+/instance/
+/output/pdfs/
+/tmp/

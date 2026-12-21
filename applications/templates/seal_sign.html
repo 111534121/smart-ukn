@@ -26,6 +26,12 @@
     .ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
     .err { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
     .done { text-align: center; font-size: 48px; margin: 12px 0 0; }
+@media(orientation:landscape) and (max-height:650px){
+ body,main,.card{width:100%;max-width:none;padding:0;margin:0;border:0}
+ #padArea{padding:6px 12px} #padArea>p{display:none} #padArea h1{font-size:15px;margin:0}
+ canvas{height:calc(100dvh - 108px)} .row{margin-top:6px;align-items:center}
+}
+#brush{width:80px;accent-color:black}
 </style>
 </head>
 <body>
@@ -35,15 +41,16 @@
     {% if valid %}
         <div id="padArea">
             <h1>{{ name }}，請在下方簽名</h1>
-            <p>用手指在框裡簽名。送出後，你在網站上核准申請時就會蓋這個簽名。</p>
+            <p>{% if project %}{{ project }}。本次簽名只適用這份期中申請表。{% else %}建議將手機轉為橫向，在框裡簽名。送出後，你在網站上核准申請時就會蓋這個簽名。{% endif %}</p>
             <div class="pad-wrap">
                 <canvas id="pad" aria-label="簽名區"></canvas>
                 <div class="line"></div>
                 <div class="hint" id="hint">在這裡簽名</div>
             </div>
             <div class="row">
-                <button type="button" class="ghost" id="clearBtn">重簽</button>
-                <button type="button" class="primary" id="sendBtn" disabled>送出簽名</button>
+                <label>筆粗 <input id="brush" type="range" min="1" max="9" value="3"></label>
+                <button type="button" class="ghost" id="clearBtn">清除重寫</button>
+                <button type="button" class="primary" id="sendBtn" disabled>確認送出</button>
             </div>
         </div>
         <div class="msg" id="msg" role="status"></div>
@@ -72,8 +79,10 @@
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.strokeStyle = '#0b1f4d';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#000';
+        const brush = document.getElementById('brush');
+        brush.oninput = () => ctx.lineWidth = Number(brush.value);
+        brush.oninput();
         clearPad();
     }
     function clearPad() {
@@ -142,13 +151,14 @@
                 const res = await fetch(location.pathname, { method: 'POST', body: fd });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.message || `送出失敗 (${res.status})`);
-                document.getElementById('padArea').innerHTML = '<div class="done">✅</div><h1 style="text-align:center">簽名已儲存</h1><p style="text-align:center">可以關掉這個頁面了，電腦上的「我的印章」會自動更新。</p>';
+                document.getElementById('padArea').innerHTML = '<div class="done">✅</div><h1 style="text-align:center">{% if project %}簽名已儲存{% else %}簽名已傳送至電腦{% endif %}</h1><p style="text-align:center">{% if project %}請回到專題審查頁，確認評分後按「簽核通過」。{% else %}可以關掉這個頁面了，電腦上的「我的印章」會自動更新。{% endif %}</p>';
                 msg.className = 'msg';
+                {% if not project %}setTimeout(() => window.close(), 1600);{% endif %}
             } catch (err) {
                 msg.textContent = err.message;
                 msg.className = 'msg err';
                 sendBtn.disabled = false;
-                sendBtn.textContent = '送出簽名';
+                sendBtn.textContent = '確認送出';
             }
         }, 'image/png');
     });

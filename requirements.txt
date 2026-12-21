@@ -18,3 +18,5 @@ pytest>=9.2.0,<10
 # Public hosting and locally generated QR Code
 gunicorn>=23,<24; sys_platform != "win32"
 qrcode>=8.3.1,<9
+pypdf>=6.1,<7
+reportlab>=4.4,<5

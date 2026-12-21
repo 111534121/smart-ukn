@@ -23,7 +23,7 @@ from types import SimpleNamespace
 
 from flask import Blueprint, jsonify, request, send_file, session
 
-bp = Blueprint("im_projects", __name__)
+bp = Blueprint("im_projects", __name__, template_folder="templates")
 deps = SimpleNamespace()
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -102,7 +102,8 @@ def init_app(app, app_deps):
     app.register_blueprint(bp)
     import interaction
     import secure_docs
-    interaction.register_thread("project", _thread_info, lambda team_id: _is_advisor(get_team(team_id)))
+    interaction.register_deadline_source(tracking.deadlines)
+    interaction.register_thread("project", _thread_info, lambda team_id: _is_advisor(get_team(team_id)) or _office_team(get_team(team_id)))
     secure_docs.register_context("internship", lambda sid: _can_view_internship(sid), lambda sid: _can_view_internship(sid))
 
 
@@ -178,6 +179,8 @@ def _semester_start(today):
 
 
 def stage_due(stage, today=None):
+    if stage == "midterm" and tracking.settings()["due"]:
+        return date.fromisoformat(tracking.settings()["due"])
     return _semester_start(today or date.today()) + timedelta(weeks=STAGE_WEEK[stage])
 
 
@@ -218,7 +221,15 @@ def _is_member(team):
 
 
 def _is_advisor(team):
-    return bool(team) and _role() == "老師" and team.get("advisor") == _me_name()
+    return bool(team) and _role() == "老師" and (team["advisor_username"] == session.get("username") if team.get("advisor_username") else team.get("advisor") == _me_name())
+
+
+def _office_team(team):
+    if not team or team.get("demo"):
+        return False
+    stage = team["stages"]["midterm"]
+    return bool(stage.get("submitted_at") and
+                (midterm.office() or (midterm.director() and stage.get("staff_signature"))))
 
 
 def _can_view(team):
@@ -265,7 +276,7 @@ def _thread_info(team_id):
     status = "已完成" if not stage else f"{STAGE_NAME[stage]}：{team['stages'][stage]['status']}"
     adv = _advisor_target(team)
     return {"student_id": team["leader"], "student_ids": _member_ids(team), "title": f"專題：{team['name']}",
-            "status": status, "finished": stage is None, "reviewers": [adv] if adv else [],
+            "status": status, "finished": stage is None, "reviewers": ([adv] if adv else []) + ([{"user": "user:cs"}] if team["stages"]["midterm"]["submitted_at"] else []),
             "link": {"tab": "tab-projects"}, "type": "資管科專題審查", "office": "資訊管理科", "class": team.get("class", "")}
 
 
@@ -282,8 +293,14 @@ def public_team(team, viewer=""):
         st = team["stages"][key]
         stages.append({"key": key, "name": name, "status": st["status"], "topic": st.get("topic", ""),
                        "submitted_at": st.get("submitted_at", ""), "passed_at": st.get("passed_at", ""),
-                       "due": stage_due(key).isoformat(),
-                       "files": [_file_public(f) for f in st["files"]], "reviews": st["reviews"][-10:],
+                       "due": tracking.window(st)["due"] if key == "midterm" else stage_due(key).isoformat(),
+                       "window": tracking.window(st) if key == "midterm" else None,
+                       "files": [_file_public(f) for f in st["files"]], "reviews": st["reviews"] if key == "midterm" else st["reviews"][-10:],
+                       "form": st.get("form"), "committee": st.get("committee"),
+                       "signoffs": midterm.progress(st) if key=="midterm" else [], "signed": bool(st.get("signature")), "score": (st.get("signature") or {}).get("score"),
+                       "paper": st.get("paper"), "office_approved": st.get("office_approved", False),
+                       "versions": [{"at": v["at"], "has_form": bool(v.get("form")), "files": [_file_public(f) for f in v["files"]]}
+                                    for v in st.get("versions", [])],
                        "spec": [{"slot": s, "label": l, "ext": list(e)} for s, l, e in FILE_SPECS[key]]})
     return {"id": team["id"], "name": team["name"], "topic": team.get("topic", ""), "class": team.get("class", ""),
             "members": team["members"], "leader": team["leader"], "advisor": team["advisor"],
@@ -329,7 +346,8 @@ def _save_file(team_id, slot, label, name, ext, data):
 def _find_file(file_id):
     for team in _teams():
         for key, _ in STAGES:
-            for f in team["stages"][key]["files"]:
+            stage = team["stages"][key]
+            for f in stage["files"] + [f for v in stage.get("versions", []) for f in v["files"]]:
                 if f["id"] == file_id:
                     return team, f
     return None, None
@@ -513,7 +531,7 @@ def results():
         group = [t for t in teams if t["stages"]["recheck"]["status"] not in ("未開放", NOT_NEEDED)] if key == "recheck" else teams
         passed = [t for t in group if t["stages"][key]["status"] == "已通過"]
         failed = [t for t in group if t["stages"][key]["status"] == FAILED]
-        reviewing = sum(1 for t in group if t["stages"][key]["status"] == "審查中")
+        reviewing = sum(1 for t in group if t["stages"][key]["status"] in ("審查中","待科助審查","待科主任複審"))
         rows.append({"key": key, "stage": name, "total": len(group), "passed": len(passed), "reviewing": reviewing,
                      "failed": len(failed), "rate": round(len(passed) * 100 / len(group)) if group else 0,
                      "due": stage_due(key).isoformat(),
@@ -534,8 +552,9 @@ def my_project():
         return _error("只有學生可以看自己的專題", 403)
     stu = _student()
     team = team_for_student(session.get("student_id"))
+    active = deps.project_teacher_names()
     return _ok({"eligible": _is_im(stu), "team": public_team(team, "member") if team else None,
-                "advisors": advisors(), "members_min": MEMBERS_MIN, "members_max": MEMBERS_MAX,
+                "advisors": [{**a, "active": a["name"] in active} for a in advisors()], "members_min": MEMBERS_MIN, "members_max": MEMBERS_MAX,
                 "spec": {k: [{"slot": s, "label": l, "ext": list(e)} for s, l, e in FILE_SPECS[k]] for k, _ in STAGES}})
 
 
@@ -561,7 +580,7 @@ def create_team():
             ids.append(x)
     if not MEMBERS_MIN <= len(ids) <= MEMBERS_MAX:
         return _error(f"一組 {MEMBERS_MIN}～{MEMBERS_MAX} 人 (含自己)")
-    if any(not re.fullmatch(r"[A-Z]\d{6,9}", x) for x in ids):
+    if any(not re.fullmatch(r"(?:[A-Z]\d{6,9}|[0-9]{9})", x) for x in ids):
         return _error("學號格式不對，例如 S112002")
     advisor = str(data.get("advisor") or "").strip()
     if advisor not in {a["name"] for a in advisors()}:
@@ -668,6 +687,11 @@ def submit_stage(team_id, stage):
         topic, msg = _text(request.form.get("topic"), TOPIC_MIN, TOPIC_MAX, "專題題目")
         if msg:
             return _error(msg)
+    if stage == "midterm":
+        try:
+            submitted_form = midterm.parse_form(team, request.form)
+        except ValueError as e:
+            return _error(str(e))
     saved = []
     for slot, label, exts in FILE_SPECS[stage]:
         files = [f for f in request.files.getlist(slot) if f and f.filename]
@@ -681,12 +705,31 @@ def submit_stage(team_id, stage):
             return _error(msg)
         saved.append((slot, label, files[0].filename, ext, data))
     with _store().lock:
+        if st["status"] not in ("待送件", "已退回"):
+            return _error("案件狀態已變更，請重新整理", 409)
+        if stage == "midterm":
+            reason = tracking.window(st)["reason"]
+            if reason:
+                return _error(reason, 409)
         old = st["files"]
         st["files"] = [_save_file(team["id"], *x) for x in saved]
+        if stage == "midterm":
+            if old:
+                st.setdefault("versions", []).append({"at": st["submitted_at"], "files": old, "form": st.get("form"), **{k:st.get(k) for k in midterm.KEYS.values()}})
+                old = []
+            for field in (*midterm.KEYS.values(), "pending_stage", "pending_hash", "pending_image", "pending_score"):
+                st.pop(field, None)
+            st["form"] = submitted_form
+            st["reviews"].append({"at": _ts(), "by": session.get("full_name", ""),
+                                  "action": "補件重送" if st["submitted_at"] else "學生送件",
+                                  "comment": "待指導老師審查"})
         st["status"], st["submitted_at"] = "審查中", _ts()
         if topic:
             st["topic"] = team["topic"] = topic
         _save()
+    if stage == "midterm":
+        import interaction
+        interaction._update_thread("project", team_id, lambda t: t.update(need_more=False))
     for f in old:  # 重新送件：舊檔刪掉
         if not f.get("stored"):
             continue
@@ -729,7 +772,15 @@ def review_stage(team_id, stage):
     import interaction
     tag = None
     with _store().lock:
-        if action == "approve":
+        if st["status"] != "審查中" or (data.get("version") is not None and data["version"] != len(st.get("versions", []))+1):
+            return _error("送審版本已變更，請重新整理", 409)
+        if stage == "midterm" and not team.get("demo") and action == "approve":
+            try:
+                midterm.confirm_signature(st, data)
+            except ValueError as e:
+                return _error(str(e))
+            st["status"] = "待科助審查"
+        elif action == "approve":
             st["status"], st["passed_at"] = "已通過", _ts()
             if stage == "proposal" and team["stages"]["recheck"]["status"] == "未開放":
                 team["stages"]["recheck"]["status"] = NOT_NEEDED  # 初審直接通過，不用複評
@@ -744,7 +795,7 @@ def review_stage(team_id, stage):
             st["status"] = "已退回"
             tag = interaction.classify_reason(comment, data.get("tag"))
         st["reviews"].append({"at": _ts(), "by": session.get("full_name", ""),
-                              "action": {"approve": "通過", "reject": "退回", "fail": FAILED}[action],
+                              "action": {"approve": "指導老師通過" if stage=="midterm" else "通過", "reject": "退回", "fail": FAILED}[action],
                               "comment": comment, "tag": tag or ""})
         _save()
     info = _thread_info(team["id"])
@@ -759,8 +810,104 @@ def review_stage(team_id, stage):
         return _ok(public_team(team, "advisor"), "已退回，原因已寫進留言串並通知組員")
     if comment:
         interaction.add_comment("project", team["id"], f"{STAGE_NAME[stage]}評語：{comment}", "reviewer", info, system=True)
+    if stage == "midterm" and not team.get("demo"):
+        _push(_members_targets(team) + [{"user": "user:cs"}], "application",
+              f"期中審查待科助確認：{team['name']}", comment or "指導老師已通過", team)
+        return _ok(public_team(team, "advisor"), "已送交科助審查")
     _push(_members_targets(team), "application", f"專題{STAGE_NAME[stage]}已通過：{team['name']}", comment or "老師已通過", team)
     return _ok(public_team(team, "advisor"), f"「{STAGE_NAME[stage]}」已通過")
+
+
+@bp.get("/api/projects/midterms")
+def office_midterms():
+    if not (midterm.office() or midterm.director()):
+        return _error("限資管科助與主任查詢", 403)
+    with _store().lock:
+        items = []
+        for team in _teams():
+            if team.get("demo"):
+                continue
+            if midterm.director() and not team["stages"]["midterm"].get("staff_signature"):
+                continue
+            public = public_team(team, "office")
+            stage = next(x for x in public["stages"] if x["key"] == "midterm")
+            items.append({**{k: public[k] for k in ("id", "name", "topic", "members", "advisor", "thread")},
+                          "stage": stage, **tracking.summary(team), "submitted": bool(stage["submitted_at"])})
+    response, status = jsonify(status="success",data=items,director=midterm.director(),settings=tracking.settings()), 200
+    response.headers["Cache-Control"] = "private, no-store"
+    return response, status
+
+
+@bp.post("/api/projects/teams/<int:team_id>/midterm/office")
+def office_decision(team_id):
+    import interaction
+    team = get_team(team_id)
+    if not _office_team(team):
+        return _error("沒有此案件權限", 403)
+    data = request.get_json(silent=True) or {}
+    action = data.get("action")
+    note = data.get("comment", "")
+    if action not in ("approve", "reject", "receive", "committee") or not isinstance(note, str):
+        return _error("請選擇審查動作並檢查備註")
+    note = note.strip()
+    if len(note) > COMMENT_MAX or (action == "reject" and not note):
+        return _error("退回必須填寫原因，備註最多 500 字")
+    with _store().lock:
+        st = team["stages"]["midterm"]
+        if data.get("version") != len(st.get("versions", [])) + 1:
+            return _error("附件版本已變更，請重新整理", 409)
+        at, by = _ts(), session.get("full_name") or session["username"]
+        if action in ("committee","receive") and (not midterm.office() or midterm.director()):
+            return _error("限科助登記",403)
+        if action == "committee":
+            if not st.get("office_approved") or st.get("committee"):
+                return _error("尚未核准或已登錄評分", 409)
+            try:
+                points = midterm.score(data.get("score"))
+            except ValueError as e:
+                return _error(str(e))
+            st["committee"] = dict(score=points, by=by, at=at)
+            label = "審查小組評分已登錄"
+        elif action == "receive":
+            if st["status"] != "已通過" or not st.get("office_approved") or st.get("paper"):
+                return _error("尚未核准或已登記收件", 409)
+            if data.get("slides") != 3 or data.get("reports") != 1:
+                return _error("請確認簡報紙本 3 份及書面報告 1 份")
+            st["paper"] = {"at": at, "by": by, "note": note, "slides": 3, "reports": 1}
+            label = "紙本已收件"
+        elif st["status"] not in ("待科助審查","待科主任複審") or not midterm.allowed(team):
+            return _error("目前非您的審查關卡", 409)
+        elif action == "reject":
+            label = midterm.ROLES[st["status"]] + "退回補件"
+            st["status"] = "已退回"
+        else:
+            if not st.get("signature") or (midterm.director() and not st.get("staff_signature")):
+                return _error("缺少前一關簽名")
+            try:
+                midterm.confirm_signature(st, data)
+            except ValueError as e:
+                return _error(str(e))
+            if midterm.director():
+                st.update(status="已通過", passed_at=at, office_approved=True)
+                if team["stages"]["final"]["status"] == "未開放":
+                    team["stages"]["final"]["status"] = "待送件"
+                label = "科主任核准，待繳紙本"
+            else:
+                st["status"] = "待科主任複審"
+                label = "科助初審通過，待科主任複審"
+        st["reviews"].append(dict(at=at, by=by, action=label, comment=note))
+        _save()
+    info = _thread_info(team_id)
+    if action == "reject":
+        interaction.record_rejection("project", team_id, info, note)
+    else:
+        interaction.add_comment("project", team_id, "期中審查 · " + label + " " + note, "reviewer", info, system=True)
+    _push(_members_targets(team) + [t for t in [_advisor_target(team)] if t], "application",
+          f"期中審查 · {label}：{team['name']}", note or label, team)
+    if action == "approve":
+        targets = midterm.directors() if not midterm.director() else {"cs"}
+        _push([{"user":"user:"+u} for u in targets], "application", label, team["name"], team)
+    return _ok(message=label)
 
 
 @bp.route("/api/projects/advising", methods=["GET"])
@@ -769,7 +916,7 @@ def advising():
         return _error("請先登入", 401)
     if _role() == "老師":
         me = _me_name()
-        teams = [t for t in _all_teams() if t["advisor"] == me]
+        teams = [t for t in _all_teams() if _is_advisor(t)]
         return _ok({"scope": f"{me} 老師指導的組別", "teams": [public_team(t, "advisor") for t in teams]})
     if _role() in STAFF_VIEW:
         return _ok({"scope": "全部組別 (只能看，審查由指導老師處理)", "teams": [public_team(t, "staff") for t in _all_teams()]})
@@ -789,7 +936,8 @@ def download_file(file_id):
         return _error("找不到這個檔案", 404)
     ensure_demo()
     team, f = _find_file(file_id)
-    if not team or not _can_view(team):
+    if not team or not (_can_view(team) or (_office_team(team) and
+            (f in team["stages"]["midterm"]["files"] or any(f in v["files"] for v in team["stages"]["midterm"].get("versions", []))))):
         return _error("找不到這個檔案", 404)
     if f.get("demo"):
         src = io.BytesIO(_demo_bytes(team, f))
@@ -1359,7 +1507,7 @@ def pending_alerts():
             elif t.get("advisor_status") == "已確認":
                 for key, stage_name in STAGES:
                     st = t["stages"][key]
-                    if st.get("status") == "審查中":
+                    if st.get("status") in ("審查中","待科助審查","待科主任複審"):
                         out.append({
                             "key": f"proj-stage-{t['id']}-{key}", "type": "專題審查", "goto": "tab-projects",
                             "title": f"專題{stage_name}待審：{t['name']}",
@@ -1384,3 +1532,5 @@ def pending_alerts():
                 "at": str(rec.get("submitted_at") or "")[:16], "due_date": "",
             })
     return out
+
+from . import midterm, tracking
