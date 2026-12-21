@@ -504,3 +504,21 @@ GET,/api/admin/scholarships,/api/admin/scholarships,,後台：獎助學金項目
 POST,/api/admin/scholarships,/api/admin/scholarships,{},後台：新增獎助學金項目,401,403,403,403,403,OK,403,僅限行政人員維護獎助學金目錄
 PUT,/api/admin/scholarships/<int:sch_id>,/api/admin/scholarships/999999,{},後台：修改獎助學金項目,401,403,403,403,403,OK,403,僅限行政人員維護獎助學金目錄
 DELETE,/api/admin/scholarships/<int:sch_id>,/api/admin/scholarships/999999,,後台：刪除獎助學金項目,401,403,403,403,403,OK,403,僅限行政人員維護獎助學金目錄
+GET,/api/im-office/news,/api/im-office/news,,資管科首頁最新消息 (抓 im.ukn.edu.tw 公開消息),OK,OK,OK,OK,OK,OK,OK,公開資料
+GET,/api/im-office/roster,/api/im-office/roster,,資管科科務中心名單,403,403,403,403,403,403,403,只限 IM_PROJECT_STAFF / 本機科助
+GET,/approval/verify/<capability>/document.pdf,/approval/verify/x/document.pdf,,簽核核定本 PDF 查驗,OK,OK,OK,OK,OK,OK,OK,持有 QR 連結即可查驗；假代碼回 404
+GET,/approval/verify/<capability>,/approval/verify/x,,簽核核定本查驗頁,OK,OK,OK,OK,OK,OK,OK,持有 QR 連結即可查驗；假代碼回 404
+GET,/api/approval-pdf/<revision>,/api/approval-pdf/x,,簽核各版 PDF,OK,OK,OK,OK,OK,OK,OK,依版本代碼取得；假代碼回 404
+POST,/api/admin/approval-view,/api/admin/approval-view,{},簽核中心調閱紀錄,401,403,403,403,403,OK,OK,行政與管理員
+GET,/api/campus/class-registrations,/api/campus/class-registrations,,導師查看班級活動報名,401,403,403,403,403,403,403,導師需資料庫確認導師班；查不到就 403
+GET,/api/applications/<int:app_id>/stamped.pdf,/api/applications/1/stamped.pdf,,申請單蓋章 PDF,401,OK,OK,OK,OK,OK,OK,登入後看得到的申請單才有
+DELETE,/api/seals/sign-link/<token>,/api/seals/sign-link/x,,取消手機簽名連結,OK,OK,OK,OK,OK,OK,OK,連結代碼不存在回 404
+GET,/api/projects/midterms,/api/projects/midterms,,專題期中審查清單,403,403,403,403,403,403,403,只限 IM_PROJECT_STAFF / IM_PROJECT_DIRECTORS
+POST,/api/projects/teams/<int:team_id>/midterm/office,/api/projects/teams/1/midterm/office,{},科助期中審查簽核,403,403,403,403,403,403,403,只限 IM_PROJECT_STAFF
+POST,/api/projects/teams/<int:team_id>/midterm/sign-link,/api/projects/teams/1/midterm/sign-link,{},期中審查手機簽名連結,403,403,403,403,403,403,403,指導老師／指定行政帳號
+GET,/projects/sign/<int:team_id>/<token>,/projects/sign/1/x,,期中審查手機簽名頁,OK,OK,OK,OK,OK,OK,OK,連結失效回 410
+POST,/projects/sign/<int:team_id>/<token>,/projects/sign/1/x,{},期中審查手機簽名頁,OK,OK,OK,OK,OK,OK,OK,連結失效回 410
+GET,/api/projects/teams/<int:team_id>/midterm/sign-status/<token>,/api/projects/teams/1/midterm/sign-status/x,,期中審查簽名狀態,403,403,403,403,403,403,403,產生連結的人才能查
+GET,/projects/<int:team_id>/midterm/<int:version>,/projects/1/midterm/1,,期中審查三方簽核 PDF,403,403,403,403,OK,403,403,組員、指導老師、指定行政帳號
+PUT,/api/projects/midterms/settings,/api/projects/midterms/settings,{},期中審查設定,403,403,403,403,403,403,403,只限 IM_PROJECT_STAFF
+POST,/api/projects/midterms/reminders,/api/projects/midterms/reminders,{},期中審查催繳提醒,403,403,403,403,403,403,403,只限 IM_PROJECT_STAFF

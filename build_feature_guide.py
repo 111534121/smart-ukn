@@ -45,7 +45,7 @@ FEATURES = [
 
 def build():
     modules = {}
-    paths = [ROOT / 'app.py', ROOT / 'public_portal.py', ROOT / 'admin_core.py']
+    paths = [ROOT / 'app.py', ROOT / 'public_portal.py', ROOT / 'admin_core.py', ROOT / 'signing.py', ROOT / 'approval_security.py']
     for directory in ('campus', 'faculty', 'assistant', 'anniversary', 'preferences', 'attendance', 'dashboard', 'curriculum', 'moodle_sync', 'school_calendar', 'applications', 'conduct', 'devmap', 'retake', 'scholarship_apply', 'google_login', 'secure_docs', 'interaction', 'insights', 'im_projects', 'learning', 'timetable'):
         paths.extend((ROOT / directory).glob('*.py'))
     for path in sorted(paths):
@@ -102,16 +102,20 @@ def build():
 
     routes = []
     for filename, (source, tree, _) in modules.items():
-        for node in tree.body:
+        # 也找包在註冊函式裡的路由 (signing.py)，以及 @bp.get/post/put/delete 這種簡寫
+        for node in ast.walk(tree):
             if not isinstance(node, ast.FunctionDef):
                 continue
             for dec in node.decorator_list:
-                if not isinstance(dec, ast.Call) or not isinstance(dec.func, ast.Attribute) or dec.func.attr != 'route' or not dec.args or not isinstance(dec.args[0], ast.Constant):
+                if not isinstance(dec, ast.Call) or not isinstance(dec.func, ast.Attribute) or dec.func.attr not in ('route', 'get', 'post', 'put', 'delete', 'patch') or not dec.args or not isinstance(dec.args[0], ast.Constant):
                     continue
                 url = dec.args[0].value
                 if not isinstance(url, str) or not url.startswith('/api/'):
                     continue
-                methods = next((ast.literal_eval(k.value) for k in dec.keywords if k.arg == 'methods'), ['GET'])
+                if dec.func.attr == 'route':
+                    methods = next((ast.literal_eval(k.value) for k in dec.keywords if k.arg == 'methods'), ['GET'])
+                else:
+                    methods = [dec.func.attr.upper()]
                 tables, files, storage = references(filename, node)
                 routes.append(dict(url=url, methods=methods, file=filename, line=node.lineno, function=node.name, tables=tables, files=files, storage=storage))
     features = []

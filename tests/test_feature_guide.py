@@ -33,7 +33,7 @@ def test_guide_evidence_matches_source():
     for feature in data['features']:
         for route in feature['routes']:
             lines = (ROOT / route['file']).read_text(encoding='utf-8-sig').splitlines()
-            assert lines[route['line'] - 1].startswith('def ' + route['function'] + '(')
+            assert lines[route['line'] - 1].lstrip().startswith('def ' + route['function'] + '(')  # signing.py 的路由包在註冊函式裡，有縮排
             for table in route['tables']:
                 assert table['name'] in data['schema']
                 for schema in table['schema']:

@@ -18,5 +18,5 @@ pytest>=9.2.0,<10
 # Public hosting and locally generated QR Code
 gunicorn>=23,<24; sys_platform != "win32"
 qrcode>=8.3.1,<9
-pypdf>=6.1,<7
+pypdf>=7.4.1,<8  # 跟 requirements-dev.txt 一致 (Dependabot 12/21 升到 7)，兩邊不同 pip 會裝不起來
 reportlab>=4.4,<5

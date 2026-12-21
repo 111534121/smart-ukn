@@ -30,6 +30,15 @@ def scoped_role():
 
 
 def scope():
+    """這個人可以看哪些班的報名；資料庫查不到 (例如離線備援的 SQLite 還沒建表) 就當作沒有權限，不要 500"""
+    try:
+        return _scope()
+    except Exception:
+        current_app.logger.exception("查班級報名權限失敗，先當作沒有權限")
+        return [], {}
+
+
+def _scope():
     import admin_db
     if local_assistant():
         rooms = list(ROOMS)
