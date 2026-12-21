@@ -5,3 +5,5 @@ pytest>=9.2.0
 pypdf>=7.4.0,<8
 # 測試覆蓋率 (python -m pytest --cov)
 pytest-cov>=6,<8
+# 檢查 GitHub Actions YAML 設定 (tests/test_automation.py)
+PyYAML>=6.0
