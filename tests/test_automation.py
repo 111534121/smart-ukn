@@ -568,7 +568,7 @@ def test_replaced_links_are_not_checked_again_and_update_only_old_values():
 
 def test_render_deploy_runs_only_after_main_checks_pass():
     """main 推上去、一鍵檢查通過才呼叫 Render Deploy Hook；網址只從 Secrets 讀、不印出"""
-    import yaml
+    yaml = pytest.importorskip("yaml")  # GitHub 上沒裝 PyYAML，跟其他讀 YAML 的測試一樣略過
     text = open(os.path.join(ROOT, ".github", "workflows", "render-deploy.yml"), encoding="utf-8").read()
     data = yaml.safe_load(text)
     run = data[True]["workflow_run"]
