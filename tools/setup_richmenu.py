@@ -49,6 +49,9 @@ import urllib.request
 
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from campus.line_links import fixed_link, links_liff_id  # noqa: E402
+
 try:
     from dotenv import load_dotenv
 except ImportError:
@@ -126,19 +129,23 @@ def build_menus():
     # 「活動報名」「最新公告」「待辦通知」「預約參觀」是我們自己網站的分頁，不是 demo_home (隊友的示範網站)；
     # PUBLIC_SITE_URL/RENDER_EXTERNAL_URL 還沒設定時才退回 demo_home
     own_site = (os.getenv("PUBLIC_SITE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").rstrip("/")
-    events_url = f"{own_site}/#events" if own_site else demo_home
+
+    def page(path):
+        # 有 LINE_LIFF_ID 時用 liff.line.me 固定連結 (campus/line_links.py)，換伺服器只要改 LIFF Endpoint，選單不用換
+        return fixed_link(own_site, path) if own_site or links_liff_id() else demo_home
+    events_url = page("/#events")
     # 連到獨立的 /announcements 頁面 (只顯示公告列表，不是嵌在首頁裡那個還有天氣卡、分頁切換的大區塊)，
     # 不需要登入，一打開就是對的內容，不會有「先看到別的、才跳過去」的感覺
-    announcements_url = f"{own_site}/announcements" if own_site else demo_home
-    search_url = f"{own_site}/#assistant" if own_site else demo_home
-    calendar_url = f"{own_site}/#calendar" if own_site else demo_home
+    announcements_url = page("/announcements")
+    search_url = page("/#assistant")
+    calendar_url = page("/#calendar")
     # 「待辦通知」(老師・行政人員)：有 LIFF 就用 /liff/todo (靠 LINE 綁定直接看，不用登入網站)；
     # 還沒建立 LIFF 時退回網站首頁，首頁一打開就看得到待審案件卡片 (但要先登入網站)
     home_url = own_site if own_site else demo_home
     todo_liff_id = os.getenv("LINE_LIFF_ID_TODO", "")
     todo_url = f"https://liff.line.me/{todo_liff_id}" if todo_liff_id else home_url
     # 「預約參觀」表單藏在首頁訪客歡迎區塊裡的收合區，用 #visit 讓首頁載入後自動展開並捲過去
-    visit_url = f"{own_site}/#visit" if own_site else demo_home
+    visit_url = page("/#visit")
 
     main = {
         "size": {"width": W, "height": H}, "selected": True, "name": "ukn-main",
@@ -278,6 +285,10 @@ def main():
     token = os.getenv("LINE_CHANNEL_ACCESS_TOKEN")
     if not token:
         sys.exit("請先設定環境變數 LINE_CHANNEL_ACCESS_TOKEN")
+    apply_menus(token, menus)
+
+
+def check_images(menus):
     for spec in menus:
         if not os.path.isfile(spec["image"]):
             sys.exit(f"找不到圖片檔案：{spec['image']}")
@@ -285,7 +296,10 @@ def main():
             if im.size != (W, H):
                 sys.exit(f"{spec['image']} 尺寸是 {im.size}，LINE 要求 {W}x{H}，請先換成正確尺寸的圖再執行")
 
-    names = {m["name"] for m in menus}
+
+def apply_menus(token, menus):
+    """刪掉同名的舊選單再重建，最後把 ukn-main 設成預設 (tools/switch_server.py 也用這個)"""
+    check_images(menus)
     print("刪除舊的同名圖文選單與 alias…")
     delete_existing(token, {m["alias"] for m in menus})
 

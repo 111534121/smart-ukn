@@ -27,6 +27,7 @@ def line(client, monkeypatch):
     monkeypatch.setenv("LINE_CHANNEL_SECRET", SECRET)
     monkeypatch.setenv("LINE_CHANNEL_ACCESS_TOKEN", "test-token")
     monkeypatch.setenv("PUBLIC_SITE_URL", SITE)
+    monkeypatch.delenv("LINE_LIFF_ID", raising=False)  # 這裡測網站網址；固定連結在 test_line_links.py
     line_bot._seen_events.clear()
     line_bot._bind_fails.clear()
     sent = []

@@ -8,6 +8,40 @@ Render 網址：`https://smart-ukn-1210.onrender.com`（以下稱「Render 網�
 
 - 已用 `smart-ukn-1210` 這個 Render 服務（main，`db53126`）。Webhook、5 個 LIFF、歡迎訊息、圖文選單都改成 Render 網址。另一個服務 `smart-ukn-liff-demo` 是組員的，不再使用。
 - 下面第 1～5 步是當初切換的做法，之後要重新部署或換回時照著做。
+
+## A/B 兩台互切（12/21 起）
+
+| 代號 | 網址 | 誰的 |
+| --- | --- | --- |
+| A（主要） | `https://smart-ukn-1210.onrender.com` | 我們的 |
+| B（備援） | `https://smart-ukn-liff-demo.onrender.com` | 組員的，也要部署 main 新版 |
+
+在 111534130 的電腦，專案資料夾執行：
+
+```
+python tools/switch_server.py              # 看目前指向哪台
+python tools/switch_server.py --to b       # 預覽：列出要改的內容，並檢查 B 台準備好了沒
+python tools/switch_server.py --to b --yes # 真的切到 B
+```
+
+`--yes` 會一次改好 5 個 LIFF Endpoint、Webhook（改完請 LINE 測試）、圖文選單。B 台不是新版、密鑰沒填、固定連結轉址沒作用時，會列出原因，什麼都不改。中途失敗就修好後再執行同一行。
+
+`.env` 要多一個 `LINE_LOGIN_CHANNEL_SECRET`：LINE Developers → **LINE Login** 頻道（2012863681，LIFF 所在的那個，不是 Messaging API）→ Basic settings → Channel secret。只填在 `.env`，不要貼到聊天室。
+
+### 固定連結
+
+選單、機器人回覆裡的網站連結都改成 `https://liff.line.me/2012863681-oO7EUjem/go/...`，會跟著「設定常用功能」LIFF 的 Endpoint 開到目前那台，所以切換後舊訊息裡的連結也會開到對的那台。歡迎訊息請用：
+
+| 要開 | 連結 |
+| --- | --- |
+| 首頁 | `https://liff.line.me/2012863681-oO7EUjem/go/` |
+| 最新公告 | `https://liff.line.me/2012863681-oO7EUjem/go/announcements` |
+| 智慧搜尋 | `https://liff.line.me/2012863681-oO7EUjem/go/#assistant` |
+| 預約參觀 | `https://liff.line.me/2012863681-oO7EUjem/go/#visit` |
+| 綁定 LINE | `https://liff.line.me/2012863681-oO7EUjem`（設定常用功能頁） |
+
+網站要部署 12/21 以後的 main，固定連結才會轉到網站頁面。
+
 - 閒置後第一次打開要等約 30 秒。LINE 不會等這麼久，所以展示前要先叫醒網站。
 - 在電腦上用 Render 的條件（沒有 MySQL）試過新版：網站、LINE 綁定、四個指令都能用，成績、課表等個人資料是示範資料。校規、表單讀專案裡的 `campus/offline_data.json`，智慧搜尋答得出跟平常一樣的內容，**不用另外架資料庫**。
 - 綁定資料存在各自的網站，**切到 Render 後每個人都要重新綁定 LINE**，做法見下面「重新綁定 LINE」。

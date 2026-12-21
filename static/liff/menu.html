@@ -163,6 +163,8 @@ async function loadMenu() {
 (async () => {
   try {
     await liff.init({ liffId: LIFF_ID });
+    // 固定連結 liff.line.me/{ID}/go/... 會先帶著 liff.state 打開這頁，liff.init 會接著轉到 /liff/menu/go/...，這裡不要再載入選單
+    if (new URLSearchParams(location.search).get('liff.state')) { show('<div class="card msg">開啟中…</div>'); return; }
     if (!liff.isLoggedIn()) { liff.login(); return; }
     idToken = liff.getIDToken();
     if (!idToken) { show('<div class="card msg error">無法取得 LINE 身分權杖，請關閉後重新從選單打開。</div>'); return; }

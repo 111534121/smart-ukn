@@ -26,6 +26,7 @@ from flask import Blueprint, current_app, request
 
 from . import line_binding
 from .common import SCHOOL_STAFF_AND_ADMIN_ROLES, deps, error, ok, store
+from .line_links import fixed_link as site_link
 
 bp = Blueprint("line_bot", __name__)
 
@@ -316,7 +317,7 @@ def reply_notice(ctx):
     if not rows:
         lines.append("目前沒有通知。" if student else "目前沒有待處理的事項。")
     backend = role in STAFF_ROLES and role not in ("管理員", "系統管理員") and not ctx["dorm"]
-    return "\n".join(lines + ["", "到網站看全部：", f"{site}/staff-admin" if backend else f"{site}/#notif-center"])
+    return "\n".join(lines + ["", "到網站看全部：", site_link(site, '/staff-admin') if backend else site_link(site, '/#notif-center')])
 
 
 # ---------- 還差幾學分 ----------
@@ -326,7 +327,7 @@ def reply_credit(ctx):
     if ctx["role"] not in STUDENT_ROLES:
         return "「還差幾學分」是學生和家長用的。\n" + ctx["help"]
     g = get("/api/learning/indicators").get("graduation") or {}
-    lines, link = [f"🎓 {ctx['whose']}的畢業進度"], ["", "看學習指標：", f"{site}/#indicators"]
+    lines, link = [f"🎓 {ctx['whose']}的畢業進度"], ["", "看學習指標：", site_link(site, '/#indicators')]
     if not g.get("available"):
         return "\n".join(lines + ["目前還沒有修課資料。"] + link)
     lines.append(f"已修 {g['earned']} 學分，畢業要 {g['threshold']} 學分")
@@ -372,7 +373,7 @@ def reply_schedule(ctx):
     role, site, today = ctx["role"], ctx["site"], ctx["now"].date()
     if role in STUDENT_ROLES:
         data = ctx["get"]("/api/student/week-schedule")
-        link = f"{site}/#timetable"
+        link = site_link(site, '/#timetable')
         if not data.get("periods"):
             return f"🗓️ 目前查不到課表。\n\n到網站看課表：\n{link}"
         periods, head = data["periods"], f"🗓️ {ctx['whose']}的課表"
@@ -383,7 +384,7 @@ def reply_schedule(ctx):
             return [r for r in week if int(r["weekday"]) == day.isoweekday()]
     elif role == "老師":
         from .facilities import PERIODS
-        periods, head, link = PERIODS, "🗓️ 我的授課", f"{site}/#my-schedule"
+        periods, head, link = PERIODS, "🗓️ 我的授課", site_link(site, '/#my-schedule')
 
         def of(day):
             return line_binding._teacher_today_classes(ctx["user"], day.isoweekday())
@@ -455,7 +456,7 @@ HANDLERS = {CMD_NOTICE: reply_notice, CMD_CREDIT: reply_credit, CMD_SCHEDULE: re
 # ---------- 綁定、歡迎、訪客 ----------
 
 def bind_prompt(site):
-    return (f"請先到網站「全部功能」綁定 LINE：\n{site}/#allservices\n\n"
+    return (f"請先到網站「全部功能」綁定 LINE：\n{site_link(site, '/#allservices')}\n\n"
             "登入網站 → 全部功能 → 綁定 LINE，把 6 位數代碼傳來這裡就完成。")
 
 
@@ -468,25 +469,25 @@ def commands_for(role):
 
 
 def help_text(site, role=None):
-    return f"{help_for(role)}\n\n其他問題用智慧搜尋：\n{site}/#assistant"
+    return f"{help_for(role)}\n\n其他問題用智慧搜尋：\n{site_link(site, '/#assistant')}"
 
 
 def welcome_bound(site, role):
     what = {CMD_NOTICE: "最近 5 則通知" if role in STUDENT_ROLES else "待簽核與提醒", CMD_CREDIT: "畢業進度",
             CMD_SCHEDULE: "今天和明天的課", CMD_APPLY: "進行中的申請到哪一關"}
     lines = ["✅ LINE 綁定完成", "", "按下面的按鈕，或直接輸入："] + [f"・{c}：{what[c]}" for c in commands_for(role)]
-    return "\n".join(lines + ["", "下方選單的「校內人士」也有這些按鈕。", f"其他問題用智慧搜尋：\n{site}/#assistant"])
+    return "\n".join(lines + ["", "下方選單的「校內人士」也有這些按鈕。", f"其他問題用智慧搜尋：\n{site_link(site, '/#assistant')}"])
 
 
 def visitor_reply(key, site):
     """圖文選單「訪客專區」的按鈕會送出這幾個詞，不用綁定就回"""
     from .info import CAMPUS_ADDRESS
-    visit = f"🏫 參觀須知\n平日開放，分上午、下午兩個時段，要先預約；國定假日不開放。\n\n線上預約：\n{site}/#visit"
-    calendar = f"📅 校園行事曆：\n{site}/#calendar"
+    visit = f"🏫 參觀須知\n平日開放，分上午、下午兩個時段，要先預約；國定假日不開放。\n\n線上預約：\n{site_link(site, '/#visit')}"
+    calendar = f"📅 校園行事曆：\n{site_link(site, '/#calendar')}"
     return {
         "訪客": visit, "參觀須知": visit,
-        "交通資訊": f"🚌 康寧大學台北校區\n{CAMPUS_ADDRESS}\n\n公車、捷運與路線：\n{site}/#traffic",
-        "聯絡我們": f"☎️ 學校總機 02-2632-1181\n資管科：分機 282\n\n網站：\n{site}/",
+        "交通資訊": f"🚌 康寧大學台北校區\n{CAMPUS_ADDRESS}\n\n公車、捷運與路線：\n{site_link(site, '/#traffic')}",
+        "聯絡我們": f"☎️ 學校總機 02-2632-1181\n資管科：分機 282\n\n網站：\n{site_link(site, '/')}",
         "行事曆": calendar, "校園行事曆": calendar,
     }.get(key)
 
@@ -528,7 +529,7 @@ def answer(line_user_id, text, site):
             return "代碼輸錯太多次，請 10 分鐘後再試。", ()
         if not line_binding.bind_line_user(line_user_id, key):
             _too_many_fails(line_user_id, add=True)
-            return f"代碼不對或已經過期。請回網站重新按「綁定 LINE」拿新代碼：\n{site}/#allservices", ()
+            return f"代碼不對或已經過期。請回網站重新按「綁定 LINE」拿新代碼：\n{site_link(site, '/#allservices')}", ()
         role = (_load_user(line_user_id) or {}).get("role")
         return welcome_bound(site, role), commands_for(role)
     public = visitor_reply(key, site)
@@ -601,7 +602,7 @@ def handle_event(event, site):
         reply = answer(user_id, text, site)
     except Exception:
         current_app.logger.exception("LINE 指令處理失敗")
-        reply = f"系統忙線中，請稍後再試，或到網站查看：\n{site}/", ()
+        reply = f"系統忙線中，請稍後再試，或到網站查看：\n{site_link(site, '/')}", ()
     send_reply(token, build_message(*reply))
 
 

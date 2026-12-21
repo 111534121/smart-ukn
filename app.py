@@ -1071,6 +1071,13 @@ def serve_liff_todo():
         html = f.read()
     return html.replace("__LIFF_ID__", os.getenv("LINE_LIFF_ID_TODO", ""))
 
+@app.route("/liff/menu/go/", defaults={"rest": ""})
+@app.route("/liff/menu/go/<path:rest>")
+def serve_liff_go(rest):
+    """LINE 固定連結 https://liff.line.me/{LINE_LIFF_ID}/go/... 的最後一站：轉到本站對應頁面 (見 campus/line_links.py)"""
+    from campus.line_links import go_target
+    return redirect(go_target(rest, request.query_string.decode("utf-8", "ignore")), code=302)
+
 
 # ==========================================
 # 4. 身分認證與 Session 管理 API (/api/auth)
