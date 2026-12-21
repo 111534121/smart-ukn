@@ -42,7 +42,8 @@ NAME_MIN, NAME_MAX = 2, 30
 TOPIC_MIN, TOPIC_MAX = 4, 60
 COMMENT_MAX = 500
 MEMBERS_MIN, MEMBERS_MAX = 2, 5
-STAFF_VIEW = ("行政人員", "教職員", "管理員", "系統管理員")  # 教職員是舊身分 (登入時已改成行政人員)
+OFFICE_ROLES = ("行政人員", "教職員", "內容管理人員", "處室承辦", "科助")
+STAFF_VIEW = OFFICE_ROLES + ("管理員", "系統管理員")  # 教職員是舊身分 (登入時已改成行政人員)
 ANNOUNCE_ROLES = ("老師",) + STAFF_VIEW
 DEPT_WORDS = ("資管", "資訊管理")
 
@@ -772,7 +773,7 @@ def _intern():
 
 def _can_view_internship(student_id):
     """履歷 (遮蔽版、申請看原件)：資管科老師、該生導師、行政人員；本人另外由 secure_docs 判斷"""
-    if _role() in ("行政人員", "教職員"):
+    if _role() in OFFICE_ROLES:
         return True
     if _role() == "老師":
         stu = deps.load_student(str(student_id)) or {}
@@ -894,10 +895,12 @@ def internship_overview():
         stu = deps.load_student(sid) or {}
         if _role() == "老師" and not _can_view_internship(sid):
             continue
+        rec = data["choices"].get(sid)
         res = data["resumes"].get(sid)
         doc = secure_docs.get_doc(res["doc"]) if res else None
         rows.append({"student_id": sid, "name": stu.get("full_name", ""), "class": stu.get("class_name", ""),
-                     "choices": [sites[c]["name"] for c in (data["choices"].get(sid) or {}).get("choices", []) if c in sites],
+                     **_flow_public(rec),
+                     "choices": [sites[c]["name"] for c in (rec or {}).get("choices", []) if c in sites],
                      "resume": {**secure_docs.summary(doc), "name": doc["name"]} if doc else None})
     counts = _site_counts()
     return _ok({"students": rows, "sites": [{**s, "first_choice_count": counts.get(s["id"], 0)} for s in _sites()]})
@@ -944,11 +947,13 @@ def _is_im_staff():
     role = _role()
     if role in ("管理員", "系統管理員"):
         return True
-    if role not in ("行政人員", "教職員"):
+    if role not in OFFICE_ROLES:
         return False
     office = str(session.get("office") or "")
     if office:  # 有寫處室的照處室 (教務處、學務處的行政人員不是科助)
         return any(w in office for w in DEPT_WORDS)
+    if role == "科助":
+        return True
     return any(w in str(session.get("dept_name") or "") for w in DEPT_WORDS)
 
 
@@ -1239,3 +1244,50 @@ def internship_summary_csv():
                    + [cell(r["advisor_name"]), cell(r["advisor_comment"]), cell(r["forwarded_at"]), "有" if r["has_resume"] else "沒有"])
     return Response("\ufeff" + buf.getvalue(), mimetype="text/csv; charset=utf-8",
                     headers={"Content-Disposition": "attachment; filename*=UTF-8''internship_summary.csv"})
+
+
+def pending_alerts():
+    """供 /api/staff/alerts 呼叫：回傳目前登入老師待審的專題指導邀請、專題階段審查、導師班實習志願"""
+    if _role() != "老師":
+        return []
+    out = []
+    me = _me_name()
+    if me:
+        for t in _all_teams():
+            if t.get("advisor") != me:
+                continue
+            if t.get("advisor_status") == "待確認":
+                out.append({
+                    "key": f"proj-adv-{t['id']}", "type": "專題審查", "goto": "tab-projects",
+                    "title": f"專題指導邀請：{t['name']}（{len(t.get('members') or [])} 人），等你確認",
+                    "detail": f"{t.get('class', '')} · 分組名單確認".strip(" ·"),
+                    "at": str(t.get("created_at") or "")[:16], "due_date": "",
+                })
+            elif t.get("advisor_status") == "已確認":
+                for key, stage_name in STAGES:
+                    st = t["stages"][key]
+                    if st.get("status") == "審查中":
+                        out.append({
+                            "key": f"proj-stage-{t['id']}-{key}", "type": "專題審查", "goto": "tab-projects",
+                            "title": f"專題{stage_name}待審：{t['name']}",
+                            "detail": (st.get("topic") or t.get("topic") or t.get("class") or ""),
+                            "at": str(st.get("submitted_at") or "")[:16], "due_date": stage_due(key).isoformat(),
+                        })
+    cls = session.get("advised_class")
+    if cls:
+        data = _intern()
+        sites = {x["id"]: x for x in _sites()}
+        for sid in deps.class_student_ids(cls) or []:
+            rec = data["choices"].get(sid)
+            if _flow_status(rec) != "待導師審核":
+                continue
+            stu = deps.load_student(sid) or {}
+            first = (rec.get("choices") or [None])[0]
+            first_name = sites[first]["name"] if first in sites else ""
+            out.append({
+                "key": f"intern-{sid}", "type": "實習志願", "goto": "tab-projects",
+                "title": f"{stu.get('full_name') or sid} 送出實習志願，等你審核",
+                "detail": f"第一志願：{first_name}" if first_name else cls,
+                "at": str(rec.get("submitted_at") or "")[:16], "due_date": "",
+            })
+    return out

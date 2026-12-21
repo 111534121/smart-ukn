@@ -1213,7 +1213,228 @@
         }
     }
 
+    // =========================================================================
+    // 7. 學校公告管理（行政人員新增／修改／下架最新消息）
+    // =========================================================================
+    let _announcementsCache = [];
+
+    async function loadStaffAnnouncements() {
+        const list = document.getElementById('staffAnnouncementsList');
+        if (!list) return;
+        list.innerHTML = '<div class="text-xs text-slate-400 p-4 text-center">載入公告清單中...</div>';
+        try {
+            const res = await _jsonApi('/api/admin/announcements');
+            _announcementsCache = res.data || [];
+            if (!_announcementsCache.length) {
+                list.innerHTML = '<div class="text-xs text-slate-500 p-4 text-center bg-slate-50 rounded border border-dashed border-slate-200">目前尚無公告。</div>';
+                return;
+            }
+            list.innerHTML = _announcementsCache.map(a => `
+                <div class="bg-white border border-slate-200 rounded-lg p-3.5 flex flex-wrap items-start justify-between gap-3">
+                    <div class="space-y-1 min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <span class="px-2 py-0.5 rounded bg-ukn-50 text-ukn-800 font-semibold">${_esc(a.office || '行政處室')}</span>
+                            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600">${_esc(a.target_class || '全校公告')}</span>
+                            <span class="text-slate-400 font-mono">${_esc(a.publish_date || '')}</span>
+                        </div>
+                        <div class="font-bold text-slate-900 text-sm">${_esc(a.title)}</div>
+                        ${a.content ? `<p class="text-xs text-slate-600 whitespace-pre-line">${_esc(a.content)}</p>` : ''}
+                    </div>
+                    <div class="flex gap-1.5 shrink-0">
+                        <button type="button" onclick="editStaffAnnouncement(${Number(a.id)})" class="border border-slate-300 hover:border-ukn-500 text-slate-700 px-2.5 py-1 rounded text-xs">編輯</button>
+                        <button type="button" onclick="deleteStaffAnnouncement(${Number(a.id)})" class="border border-rose-300 text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded text-xs">刪除</button>
+                    </div>
+                </div>`).join('');
+        } catch (e) {
+            list.innerHTML = `<div class="text-xs text-rose-600 p-4">${_esc(e.message)}</div>`;
+        }
+    }
+
+    function resetStaffAnnouncementForm() {
+        const f = document.getElementById('staffAnnouncementForm');
+        if (f) f.reset();
+        const idEl = document.getElementById('annEditId');
+        if (idEl) idEl.value = '';
+        const btn = document.getElementById('annSubmitBtn');
+        if (btn) btn.textContent = '發布公告';
+    }
+
+    function editStaffAnnouncement(id) {
+        const a = _announcementsCache.find(x => Number(x.id) === Number(id));
+        if (!a) return;
+        document.getElementById('annEditId').value = String(a.id);
+        document.getElementById('annTitle').value = a.title || '';
+        document.getElementById('annOffice').value = a.office || '';
+        document.getElementById('annDate').value = String(a.publish_date || '').slice(0, 10);
+        document.getElementById('annTargetClass').value = a.target_class || '';
+        document.getElementById('annUrl').value = a.url && a.url !== '#' ? a.url : '';
+        document.getElementById('annContent').value = a.content || '';
+        const btn = document.getElementById('annSubmitBtn');
+        if (btn) btn.textContent = '儲存修改';
+        document.getElementById('staffAnnouncementForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async function saveStaffAnnouncement(ev) {
+        ev.preventDefault();
+        const id = document.getElementById('annEditId')?.value || '';
+        const payload = {
+            title: document.getElementById('annTitle').value.trim(),
+            office: document.getElementById('annOffice').value.trim(),
+            publish_date: document.getElementById('annDate').value.trim(),
+            target_class: document.getElementById('annTargetClass').value.trim(),
+            url: document.getElementById('annUrl').value.trim() || '#',
+            content: document.getElementById('annContent').value.trim(),
+        };
+        try {
+            const res = await _jsonApi(id ? `/api/admin/announcements/${encodeURIComponent(id)}` : '/api/admin/announcements', {
+                method: id ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            _toast(res.message || '已儲存公告');
+            resetStaffAnnouncementForm();
+            await loadStaffAnnouncements();
+        } catch (e) {
+            _toast(e.message, 'error');
+        }
+    }
+
+    async function deleteStaffAnnouncement(id) {
+        if (!confirm('確定要刪除這則公告嗎？')) return;
+        try {
+            const res = await _jsonApi(`/api/admin/announcements/${encodeURIComponent(id)}`, { method: 'DELETE' });
+            _toast(res.message || '已刪除公告');
+            await loadStaffAnnouncements();
+        } catch (e) {
+            _toast(e.message, 'error');
+        }
+    }
+
+    // =========================================================================
+    // 8. 獎助學金項目管理（行政人員維護獎助學金目錄）
+    // =========================================================================
+    let _scholarshipsCatalogCache = [];
+
+    async function loadStaffScholarshipsCatalog() {
+        const list = document.getElementById('staffScholarshipsCatalogList');
+        if (!list) return;
+        list.innerHTML = '<div class="text-xs text-slate-400 p-4 text-center">載入獎助學金清單中...</div>';
+        try {
+            const res = await _jsonApi('/api/admin/scholarships');
+            _scholarshipsCatalogCache = res.data || [];
+            if (!_scholarshipsCatalogCache.length) {
+                list.innerHTML = '<div class="text-xs text-slate-500 p-4 text-center bg-slate-50 rounded border border-dashed border-slate-200">目前尚無獎助學金項目。</div>';
+                return;
+            }
+            list.innerHTML = _scholarshipsCatalogCache.map(s => `
+                <div class="bg-white border border-slate-200 rounded-lg p-3.5 flex flex-wrap items-start justify-between gap-3">
+                    <div class="space-y-1 min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-semibold">${_esc(s.provider || '校內')}</span>
+                            ${s.amount ? `<span class="font-mono font-bold text-slate-800">NT$ ${Number(s.amount).toLocaleString()}</span>` : ''}
+                            <span class="text-slate-500">截止 ${_esc(s.deadline || '')}</span>
+                            ${s.departments ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">科系：${_esc(s.departments)}</span>` : '<span class="text-slate-400">全校</span>'}
+                        </div>
+                        <div class="font-bold text-slate-900 text-sm">${_esc(s.name)}</div>
+                        ${s.description ? `<p class="text-xs text-slate-600">${_esc(s.description)}</p>` : ''}
+                    </div>
+                    <div class="flex gap-1.5 shrink-0">
+                        <button type="button" onclick="editStaffScholarship(${Number(s.id)})" class="border border-slate-300 hover:border-ukn-500 text-slate-700 px-2.5 py-1 rounded text-xs">編輯</button>
+                        <button type="button" onclick="deleteStaffScholarship(${Number(s.id)})" class="border border-rose-300 text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded text-xs">刪除</button>
+                    </div>
+                </div>`).join('');
+        } catch (e) {
+            list.innerHTML = `<div class="text-xs text-rose-600 p-4">${_esc(e.message)}</div>`;
+        }
+    }
+
+    function resetStaffScholarshipForm() {
+        const f = document.getElementById('staffScholarshipForm');
+        if (f) f.reset();
+        const idEl = document.getElementById('schEditId');
+        if (idEl) idEl.value = '';
+        const btn = document.getElementById('schSubmitBtn');
+        if (btn) btn.textContent = '新增獎助學金';
+    }
+
+    function editStaffScholarship(id) {
+        const s = _scholarshipsCatalogCache.find(x => Number(x.id) === Number(id));
+        if (!s) return;
+        document.getElementById('schEditId').value = String(s.id);
+        document.getElementById('schName').value = s.name || '';
+        document.getElementById('schProvider').value = s.provider || '校內';
+        document.getElementById('schDeadline').value = String(s.deadline || '').slice(0, 10);
+        document.getElementById('schAmount').value = s.amount ?? '';
+        document.getElementById('schMinGrade').value = s.min_grade ?? '';
+        document.getElementById('schMaxGrade').value = s.max_grade ?? '';
+        document.getElementById('schMinGpa').value = s.min_gpa ?? '';
+        document.getElementById('schMinConduct').value = s.min_conduct ?? '';
+        document.getElementById('schNoFail').checked = !!s.no_fail_required;
+        document.getElementById('schDepts').value = s.departments || '';
+        document.getElementById('schIdentity').value = s.identity_required || '';
+        document.getElementById('schApplyUrl').value = s.apply_url || '';
+        document.getElementById('schAnnUrl').value = s.announcement_url || '';
+        document.getElementById('schDesc').value = s.description || '';
+        const btn = document.getElementById('schSubmitBtn');
+        if (btn) btn.textContent = '儲存修改';
+        document.getElementById('staffScholarshipForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async function saveStaffScholarship(ev) {
+        ev.preventDefault();
+        const id = document.getElementById('schEditId')?.value || '';
+        const payload = {
+            name: document.getElementById('schName').value.trim(),
+            provider: document.getElementById('schProvider').value,
+            deadline: document.getElementById('schDeadline').value.trim(),
+            amount: document.getElementById('schAmount').value.trim(),
+            min_grade: document.getElementById('schMinGrade').value.trim(),
+            max_grade: document.getElementById('schMaxGrade').value.trim(),
+            min_gpa: document.getElementById('schMinGpa').value.trim(),
+            min_conduct: document.getElementById('schMinConduct').value.trim(),
+            no_fail_required: document.getElementById('schNoFail').checked ? 1 : 0,
+            departments: document.getElementById('schDepts').value.trim(),
+            identity_required: document.getElementById('schIdentity').value.trim(),
+            apply_url: document.getElementById('schApplyUrl').value.trim(),
+            announcement_url: document.getElementById('schAnnUrl').value.trim(),
+            description: document.getElementById('schDesc').value.trim(),
+        };
+        try {
+            const res = await _jsonApi(id ? `/api/admin/scholarships/${encodeURIComponent(id)}` : '/api/admin/scholarships', {
+                method: id ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            _toast(res.message || '已儲存獎助學金');
+            resetStaffScholarshipForm();
+            await loadStaffScholarshipsCatalog();
+        } catch (e) {
+            _toast(e.message, 'error');
+        }
+    }
+
+    async function deleteStaffScholarship(id) {
+        if (!confirm('確定要刪除這筆獎助學金項目嗎？')) return;
+        try {
+            const res = await _jsonApi(`/api/admin/scholarships/${encodeURIComponent(id)}`, { method: 'DELETE' });
+            _toast(res.message || '已刪除獎助學金項目');
+            await loadStaffScholarshipsCatalog();
+        } catch (e) {
+            _toast(e.message, 'error');
+        }
+    }
+
     // 匯出至全域給 HTML onclick/onsubmit 與 admin-core.js 呼叫
+    window.loadStaffAnnouncements = loadStaffAnnouncements;
+    window.resetStaffAnnouncementForm = resetStaffAnnouncementForm;
+    window.editStaffAnnouncement = editStaffAnnouncement;
+    window.saveStaffAnnouncement = saveStaffAnnouncement;
+    window.deleteStaffAnnouncement = deleteStaffAnnouncement;
+    window.loadStaffScholarshipsCatalog = loadStaffScholarshipsCatalog;
+    window.resetStaffScholarshipForm = resetStaffScholarshipForm;
+    window.editStaffScholarship = editStaffScholarship;
+    window.saveStaffScholarship = saveStaffScholarship;
+    window.deleteStaffScholarship = deleteStaffScholarship;
     window.refreshStaffPendingSummary = refreshStaffPendingSummary;
     window.openStaffApprovals = openStaffApprovals;
     window.switchApprovalSubTab = switchApprovalSubTab;

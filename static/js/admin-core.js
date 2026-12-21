@@ -2151,57 +2151,35 @@ const ADMIN_MAX_PINNED = 12;
 const ADMIN_FAV_EMPTY = '還沒有常用功能。到「全部功能」在想要的功能旁邊按 ☆ 就會放到這裡。';
 
 const SYSADMIN_FEATURES = [
-    // 系統管理
-    { key: 'insights', tab: 'insights', group: '系統管理', icon: '📊', name: '校務統計與決策建議', desc: '全校申請量、審核天數、退件原因與滿意度' },
-    { key: 'internship', tab: 'internship', group: '系統管理', icon: '🏢', name: '實習志願彙整（資管科）', desc: '導師同意後的實習志願彙整、實習單位資料' },
-    { key: 'users', tab: 'users', group: '系統管理', icon: '👤', name: '帳號與權限管理', desc: '建立、編輯或停用帳號與權限' },
-    { key: 'meetings', tab: 'meetings', group: '系統管理', icon: '📅', name: '全校會議與歷史紀錄', desc: '檢視與管理全校線上會議' },
-    { key: 'audit', tab: 'audit', group: '系統管理', icon: '🔍', name: '操作紀錄（稽核日誌）', desc: '查詢各處室與管理員異動紀錄' },
-    { key: 'selfcheck', tab: 'selfcheck', group: '系統管理', icon: '🧪', name: '系統檢測', desc: '檢查資料庫與全站服務狀態' },
-    { key: 'ext-workbench', href: '/admin-workbench', group: '系統管理', icon: '📋', name: '行政案件工作台 ↗', desc: '15 處室跨單位行政案件處理' },
-    { key: 'ext-events', href: '/admin/events', group: '系統管理', icon: '🎟️', name: '活動報名管理 ↗', desc: '管理校園活動與報名名單' },
-    // 校規與搜尋
-    { key: 'rules', tab: 'rules', group: '校規與搜尋', icon: '📜', name: '校規條文', desc: '維護校規與行政規章條文' },
-    { key: 'categories', tab: 'categories', group: '校規與搜尋', icon: '📑', name: '規章分類', desc: '管理規章知識庫分類架構' },
-    { key: 'synonyms', tab: 'synonyms', group: '校規與搜尋', icon: '🔤', name: '同義詞設定', desc: '設定學生口語搜尋對應詞庫' },
-    { key: 'unmatched', tab: 'unmatched', group: '校規與搜尋', icon: '❓', name: '搜尋未命中問題', desc: '檢視學生查無結果的關鍵字' },
-    { key: 'missed', tab: 'missed', group: '校規與搜尋', icon: '🎯', name: '未命中統計', desc: '分析常見未命中搜尋趨勢' },
-    { key: 'feedback', tab: 'feedback', group: '校規與搜尋', icon: '💬', name: '搜尋回饋', desc: '查看使用者對搜尋結果的回饋' },
-    { key: 'issues', tab: 'issues', group: '校規與搜尋', icon: '📝', name: '問題反映與官網異動', desc: '處理使用者回報與官網檔案異動' },
-    { key: 'searchlogs', tab: 'searchlogs', group: '校規與搜尋', icon: '📊', name: '全校搜尋紀錄', desc: '檢視全校智慧搜尋查詢紀錄' },
-    // 申辦與日程
-    { key: 'checklists', tab: 'checklists', group: '申辦與日程', icon: '🏢', name: '申辦資訊管理', desc: '維護各處室申辦流程與表單' },
-    { key: 'calendar', tab: 'calendar', group: '申辦與日程', icon: '🗓️', name: '行事曆管理', desc: '同步與維護學期重要校曆' },
-    { key: 'deadlines', tab: 'deadlines', group: '申辦與日程', icon: '⏳', name: '重要期限管理', desc: '管理各項申請與繳費截止日' },
-    { key: 'anniversary', tab: 'anniversary', group: '申辦與日程', icon: '🎊', name: '校慶跑馬燈', desc: '管理首頁跑馬燈與校慶祝福' },
-    // 教務與公開
-    { key: 'departments', tab: 'departments', group: '教務與公開', icon: '🏛️', name: '科系與學院', desc: '維護全校學院與科系資料' },
-    { key: 'coursemap', tab: 'coursemap', group: '教務與公開', icon: '🗺️', name: '課程與擋修', desc: '維護各系課程地圖與擋修規則' },
-    { key: 'gradreqs', tab: 'gradreqs', group: '教務與公開', icon: '🎓', name: '畢業門檻', desc: '維護各系學分與證照畢業門檻' },
-    { key: 'faculty', tab: 'faculty', group: '教務與公開', icon: '👨‍🏫', name: '老師辦公室與課表', desc: '維護教師專長、辦公室與課表' },
-    { key: 'campus', tab: 'campus', group: '教務與公開', icon: '🏫', name: '校園地圖與教室', desc: '維護校園空間、教室與置物櫃' },
-    { key: 'visitors', tab: 'visitors', group: '教務與公開', icon: '🚶', name: '訪客紀錄', desc: '檢視校外訪客登記與預約' },
-    { key: 'links', tab: 'links', group: '教務與公開', icon: '🔗', name: '學生專區連結', desc: '維護常用系統與外部連結' },
-    // 學籍與獎懲
-    { key: 'conduct', tab: 'conduct', group: '學籍與獎懲', icon: '⚖️', name: '操行計分規則', desc: '維護操行加減分規則與紀錄' },
-    { key: 'credits', tab: 'credits', group: '學籍與獎懲', icon: '📝', name: '學生歷年成績', desc: '查詢學生修課與歷年學分成績' },
-    { key: 'attendance_audit', tab: 'attendance_audit', group: '學籍與獎懲', icon: '⏱️', name: '出缺勤紀錄', desc: '查詢全校學生出缺勤明細' },
-    { key: 'attendance', tab: 'attendance', group: '學籍與獎懲', icon: '📢', name: '缺曠通知', desc: '登記缺曠並發送預警通知' },
-    { key: 'records', tab: 'records', group: '學籍與獎懲', icon: '🎖️', name: '獎懲與幹部', desc: '維護學生獎懲與幹部經歷' },
-    { key: 'scholarwarn', tab: 'scholarwarn', group: '學籍與獎懲', icon: '⚠️', name: '學業與獎助通知', desc: '比對並推播學業預警與獎助學金' }
+    // 系統治理與帳號權限（僅系統管理員，不與行政人員日常業務編修重疊）
+    { key: 'users', tab: 'users', group: '系統治理', icon: '👤', name: '帳號與權限管理', desc: '建立、編輯或停用帳號、處室分派與密碼重設' },
+    { key: 'departments', tab: 'departments', group: '系統治理', icon: '🏛️', name: '科系與學院主檔', desc: '維護全校學院與科系組織架構主檔' },
+    { key: 'meetings', tab: 'meetings', group: '系統治理', icon: '📅', name: '全校會議中控台', desc: '檢視與管理全校線上會議與歷史紀錄' },
+    { key: 'audit', tab: 'audit', group: '系統治理', icon: '🔍', name: '操作紀錄（稽核日誌）', desc: '查詢各處室與管理員完整異動稽核紀錄' },
+    { key: 'selfcheck', tab: 'selfcheck', group: '系統治理', icon: '🧪', name: '系統檢測與維護', desc: '檢查資料庫連線、正規化與全站服務健康狀態' },
+    { key: 'faculty', tab: 'faculty', group: '系統治理', icon: '👨‍🏫', name: '老師名錄審核與課表', desc: '核准行政人員送審之老師辦公室名錄異動' },
+    { key: 'issues', tab: 'issues', group: '系統治理', icon: '📝', name: '問題反映與官網異動', desc: '監控系統問題回報與官網檔案異動' },
+    // 全校唯讀稽核與統計
+    { key: 'insights', tab: 'insights', group: '稽核與統計', icon: '📊', name: '校務統計與決策建議', desc: '全校申請量、審核天數、退件原因與滿意度' },
+    { key: 'searchlogs', tab: 'searchlogs', group: '稽核與統計', icon: '📈', name: '全校搜尋紀錄', desc: '稽核檢視全校智慧搜尋查詢紀錄' },
+    { key: 'credits', tab: 'credits', group: '稽核與統計', icon: '📚', name: '學生歷年成績查詢', desc: '唯讀查詢學生修課與歷年學分成績' },
+    { key: 'attendance_audit', tab: 'attendance_audit', group: '稽核與統計', icon: '⏱️', name: '出缺勤紀錄查詢', desc: '唯讀查詢全校學生出缺勤明細' },
+    { key: 'records', tab: 'records', group: '稽核與統計', icon: '🎖️', name: '獎懲與幹部查詢', desc: '唯讀查核學生獎懲與幹部經歷' }
 ];
 
 const STAFF_FEATURES = [
-    // ① 互動服務：審核、留言、廣播、問題反映
+    // ① 互動服務：審核、公告、廣播、問題反映
     { key: 'approvals', tab: 'approvals', group: '互動服務', icon: '📝', name: '審核簽核中心', desc: '蓋章、獎助學金、假單與證照審核，可和學生留言' },
+    { key: 'announcements', tab: 'announcements', group: '互動服務', icon: '📰', name: '學校公告管理', desc: '新增、修改與下架最新消息與全校／班級公告' },
     { key: 'comms', tab: 'comms', group: '互動服務', icon: '💬', name: '廣播與家長留言', desc: '發布廣播、停調課與回覆家長留言' },
     { key: 'issues', tab: 'issues', group: '互動服務', icon: '📮', name: '問題反映', desc: '處理使用者回報並回覆，回覆會通知反映者' },
     { key: 'ext-workbench', href: '/admin-workbench', group: '互動服務', icon: '📋', name: '行政案件工作台 ↗', desc: '15 處室跨單位行政案件處理' },
-    // ② 校務管理：統計、申辦、日程、學務
+    // ② 校務管理：統計、申辦、獎助學金、日程、學務
     { key: 'insights', tab: 'insights', group: '校務管理', icon: '📊', name: '校務統計與決策建議', desc: '申請量、審核天數、退件原因、滿意度與建議' },
     { key: 'reports', tab: 'reports', group: '校務管理', icon: '📄', name: '報表與文件庫', desc: '管理並下載各處室常用報表與文件' },
-    { key: 'internship', tab: 'internship', group: '校務管理', icon: '🏢', name: '實習志願彙整（資管科）', desc: '導師同意後的實習志願彙整、下載，維護實習單位資料' },
-    { key: 'checklists', tab: 'checklists', group: '校務管理', icon: '🏢', name: '申辦資訊管理', desc: '維護各處室申辦流程與表單' },
+    { key: 'internship', tab: 'internship', group: '校務管理', icon: '🏢', name: '實習與專題總覽（資管科）', desc: '實習志願彙整、單位維護與專題審查進度公告' },
+    { key: 'checklists', tab: 'checklists', group: '校務管理', icon: '🗂️', name: '申辦資訊管理', desc: '維護各處室申辦流程與表單' },
+    { key: 'scholarships', tab: 'scholarships', group: '校務管理', icon: '💰', name: '獎助學金項目管理', desc: '新增、編輯與維護校內外獎助學金與資格條件' },
     { key: 'deadlines', tab: 'deadlines', group: '校務管理', icon: '⏳', name: '重要期限管理', desc: '管理各項申請與繳費截止日' },
     { key: 'calendar', tab: 'calendar', group: '校務管理', icon: '📅', name: '行事曆管理', desc: '同步與維護學期重要校曆' },
     { key: 'scholarwarn', tab: 'scholarwarn', group: '校務管理', icon: '⚠️', name: '學業與獎助通知', desc: '比對並推播學業預警與獎助學金' },
@@ -2227,8 +2205,8 @@ const STAFF_FEATURES = [
 ];
 
 const ADMIN_DEFAULT_PINNED = {
-    sysadmin: ['users', 'rules', 'unmatched', 'audit'],
-    staff: ['approvals', 'insights', 'comms', 'calendar']
+    sysadmin: ['users', 'departments', 'audit', 'selfcheck'],
+    staff: ['approvals', 'announcements', 'synonyms', 'scholarships']
 };
 
 let adminPinnedKeys = [];
@@ -2640,7 +2618,7 @@ function switchAdminCoreTab(tabName) {
     currentAdminTabName = tabName;
 
     const allPanels = [
-        'dashboard', 'allservices', 'approvals', 'comms', 'reports',
+        'dashboard', 'allservices', 'approvals', 'announcements', 'scholarships', 'comms', 'reports',
         'users', 'departments', 'coursemap', 'gradreqs', 'categories', 'synonyms', 'rules',
         'audit', 'searchlogs', 'unmatched', 'visitors', 'credits', 'attendance_audit', 'records',
         'missed', 'checklists', 'deadlines', 'feedback', 'links', 'calendar', 'attendance', 'scholarwarn', 'campus', 'faculty', 'conduct', 'anniversary', 'selfcheck',
@@ -2709,6 +2687,8 @@ function switchAdminCoreTab(tabName) {
         'dashboard': ['總覽中心', '系統數據總覽'],
         'allservices': ['功能目錄', '全部功能'],
         'approvals': ['互動服務', '審核簽核中心'],
+        'announcements': ['互動服務', '學校公告管理'],
+        'scholarships': ['校務管理', '獎助學金項目管理'],
         'comms': ['互動服務', '廣播、停調課與家長留言'],
         'reports': ['校務管理', '報表與文件庫'],
         'insights': ['校務管理', '校務統計與決策建議'],
@@ -2772,6 +2752,8 @@ function switchAdminCoreTab(tabName) {
         if (getAdminPageMode() === 'sysadmin') loadSysAdminTeacherReviews();
     }
     else if (tabName === 'approvals') { if (typeof loadStaffApprovals === 'function') loadStaffApprovals(); }
+    else if (tabName === 'announcements') { if (typeof loadStaffAnnouncements === 'function') loadStaffAnnouncements(); }
+    else if (tabName === 'scholarships') { if (typeof loadStaffScholarshipsCatalog === 'function') loadStaffScholarshipsCatalog(); }
     else if (tabName === 'comms') { if (typeof loadStaffComms === 'function') loadStaffComms(); }
     else if (tabName === 'insights') { const box = document.getElementById('adminInsightsBody'); if (box && window.Insights) Insights.mount(box); }
     else if (tabName === 'internship') { if (window.InternshipAdmin) InternshipAdmin.load(); }

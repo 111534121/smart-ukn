@@ -332,6 +332,8 @@ async function reviewOnlineApp(id, action, nextStage = '') {
         const res = await api(`/api/applications/${id}/review`, { json: { action, note, tag } });
         toast(res.message);
         loadAppReview();
+        if (typeof loadStaffHome === 'function' && isStaff()) loadStaffHome();
+        if (typeof pollStaffAlerts === 'function' && isStaff()) pollStaffAlerts();
         if (currentUser.role === '家長') loadOnlineApps();  // 家長在「我的線上申請」裡簽 (例如實習家長同意書)
     } catch (e) { toast(e.message, 'error'); }
 }

@@ -350,6 +350,16 @@ def review(item_id):
     deps.write_audit_log("certificates", item_id, "修改", before=before,
                          after={**before, "status": item["status"], "review_note": note})
     sync_to_graduation(item)
+    try:
+        import interaction
+        interaction.push(
+            [interaction.student_target(item["student_id"])], "application",
+            f"{item.get('kind', '證照')}審核{item['status']}：{item.get('name', '')}",
+            note or ("已同步計入畢業門檻" if action == "approve" else "請確認原因後補件"),
+            {"tab": "tab-certs"}, f"cert:{item_id}",
+        )
+    except Exception:
+        pass
     return ok(message="已確認" if action == "approve" else "已退回", data=item)
 
 

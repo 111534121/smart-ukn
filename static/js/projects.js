@@ -316,7 +316,7 @@
         return box('實習志願與履歷', `
             <div class="flex flex-wrap gap-1.5">${intern.sites.map(s => `<span class="text-xs rounded border border-slate-200 px-2 py-1 break-words">${esc(s.name)}：第一志願 ${Number(s.first_choice_count)} 人／名額 ${Number(s.slots)}</span>`).join('')}</div>
             ${rows.length ? `<ul class="space-y-2">${rows.map(r => `<li class="rounded border border-slate-200 p-2.5 text-sm min-w-0">
-                <div class="font-semibold text-slate-900 break-words">${esc(r.name)} <span class="font-mono text-xs text-slate-500">${esc(r.student_id)}</span> <span class="text-xs text-slate-500">${esc(r.class)}</span></div>
+                <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-semibold text-slate-900 break-words">${esc(r.name)} <span class="font-mono text-xs text-slate-500">${esc(r.student_id)}</span> <span class="text-xs text-slate-500">${esc(r.class)}</span></span>${flowBadge(r.status)}</div>
                 <ol class="list-decimal list-inside text-xs text-slate-700 break-words">${r.choices.map(c => `<li>${esc(c)}</li>`).join('') || '<li class="list-none text-slate-400">還沒填志願</li>'}</ol>
                 <div class="mt-1 text-xs">${r.resume ? SecureDocs.fileChip(r.resume, '履歷') : '<span class="text-slate-400">沒有履歷</span>'}</div></li>`).join('')}</ul>`
                 : '<p class="text-sm text-slate-500">還沒有學生填志願或上傳履歷。</p>'}`);
@@ -343,7 +343,7 @@
     async function reviewInternship(sid, decision) {
         const comment = (document.getElementById(`internComment-${sid}`)?.value || '').trim();
         if (decision === 'return' && !comment) { toast('退回請寫意見，讓學生知道要改什麼', 'error'); return; }
-        try { const res = await api(`/api/internship/review/${encodeURIComponent(sid)}`, { json: { decision, comment } }); toast(res.message); loadProjects(); }
+        try { const res = await api(`/api/internship/review/${encodeURIComponent(sid)}`, { json: { decision, comment } }); toast(res.message); loadProjects(); if (typeof pollStaffAlerts === 'function') pollStaffAlerts(); }
         catch (e) { toast(e.message, 'error'); }
     }
 
@@ -404,7 +404,7 @@
             note = (prompt('婉拒原因（學生會看到，最多 500 字）') || '').trim();
             if (!note) { toast('婉拒請寫原因', 'error'); return; }
         }
-        try { const res = await api(`/api/projects/teams/${Number(id)}/advisor-decision`, { json: { action, note } }); toast(res.message); loadProjects(); }
+        try { const res = await api(`/api/projects/teams/${Number(id)}/advisor-decision`, { json: { action, note } }); toast(res.message); loadProjects(); if (typeof pollStaffAlerts === 'function') pollStaffAlerts(); }
         catch (e) { toast(e.message, 'error'); }
     }
     async function review(id, stage, action) {
@@ -415,7 +415,7 @@
             if (!r) return;
             body = { action, comment: r.note, tag: r.tag };
         }
-        try { const res = await api(`/api/projects/teams/${Number(id)}/stages/${encodeURIComponent(stage)}/review`, { json: body }); toast(res.message); loadProjects(); }
+        try { const res = await api(`/api/projects/teams/${Number(id)}/stages/${encodeURIComponent(stage)}/review`, { json: body }); toast(res.message); loadProjects(); if (typeof pollStaffAlerts === 'function') pollStaffAlerts(); }
         catch (e) { toast(e.message, 'error'); }
     }
     async function announce(stage, name) {

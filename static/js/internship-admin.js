@@ -24,12 +24,56 @@
         if (!box) return;
         box.innerHTML = '<p class="text-sm text-slate-500">載入中…</p>';
         try {
-            const [sum, st] = await Promise.all([call('/api/internship/summary'), call('/api/internship/sites')]);
+            const [sum, st, projAdv, projRes] = await Promise.all([
+                call('/api/internship/summary'),
+                call('/api/internship/sites'),
+                call('/api/projects/advising').catch(() => ({ data: null })),
+                call('/api/projects/results').catch(() => ({ data: null })),
+            ]);
             sites = st.data.sites;
-            box.innerHTML = summaryHtml(sum.data) + sitesHtml();
+            box.innerHTML = summaryHtml(sum.data) + sitesHtml() + projectsOverviewHtml(projAdv.data, projRes.data);
         } catch (e) {
             box.innerHTML = `<p class="text-sm text-rose-700">${esc(e.message)}</p>`;
         }
+    }
+
+    function projectsOverviewHtml(adv, res) {
+        if (!adv && !res) return '';
+        const tone = { '未開放': 'bg-slate-50 text-slate-500 border-slate-200', '待送件': 'bg-sky-50 text-sky-800 border-sky-200',
+            '審查中': 'bg-amber-50 text-amber-900 border-amber-300', '已通過': 'bg-emerald-50 text-emerald-800 border-emerald-300',
+            '已退回': 'bg-rose-50 text-rose-800 border-rose-300', '待確認': 'bg-amber-50 text-amber-900 border-amber-300',
+            '已確認': 'bg-emerald-50 text-emerald-800 border-emerald-300', '已婉拒': 'bg-rose-50 text-rose-800 border-rose-300' };
+        const chip = s => `<span class="inline-block text-[11px] border rounded px-1.5 py-0.5 ${tone[s] || ''}">${esc(s)}</span>`;
+        const stagesHtml = res ? `<div class="grid grid-cols-1 md:grid-cols-3 gap-2">${res.stages.map(r => `
+            <div class="rounded border border-slate-200 p-3 space-y-1.5">
+                <div class="flex items-center justify-between gap-2 text-sm"><b class="text-slate-900">${esc(r.stage)}</b>
+                    <span class="text-xs text-slate-700">${r.passed}／${r.total} 組通過（${r.rate}%）${r.reviewing ? ` · 審查中 ${r.reviewing}` : ''}</span></div>
+                <div class="h-1.5 rounded bg-slate-100 overflow-hidden"><div class="h-full bg-emerald-600" style="width:${Math.min(100, Number(r.rate) || 0)}%"></div></div>
+                ${res.can_announce ? `<button type="button" onclick="InternshipAdmin.announceProject('${esc(r.key)}', '${esc(r.stage)}')" class="${ghost} text-xs py-1">公告${esc(r.stage)}結果</button>` : ''}
+            </div>`).join('')}</div>` : '';
+        const teams = (adv && adv.teams) || [];
+        const teamsHtml = teams.length ? `<div class="overflow-x-auto"><table class="w-full min-w-[540px] text-xs border-collapse">
+            <thead><tr class="bg-slate-50 text-slate-600"><th class="p-1.5 text-left">組別 / 題目</th><th class="p-1.5 text-left">指導老師</th>
+                <th class="p-1.5">題目初審</th><th class="p-1.5">期中審查</th><th class="p-1.5">期末審查</th></tr></thead>
+            <tbody>${teams.map(t => `<tr class="border-t border-slate-100">
+                <td class="p-1.5"><b class="text-slate-900">${esc(t.name)}</b>${t.topic ? `<div class="text-slate-600">${esc(t.topic)}</div>` : ''}
+                    <div class="text-[11px] text-slate-400">${(t.members || []).map(m => esc(m.name)).join('、')}</div></td>
+                <td class="p-1.5 whitespace-nowrap">${esc(t.advisor)} ${chip(t.advisor_status)}</td>
+                ${(t.stages || []).map(s => `<td class="p-1.5 text-center whitespace-nowrap">${chip(s.status)}</td>`).join('')}
+            </tr>`).join('')}</tbody></table></div>` : '<p class="text-xs text-slate-500">目前還沒有專題組別。</p>';
+        return `<section class="bg-white rounded border border-slate-200 p-4 space-y-3 min-w-0 mt-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-bold text-slate-900">資管科專題審查進度總覽（與老師端即時同步）</h3>
+                <span class="text-xs text-slate-500">共 ${teams.length} 組 · 審查由各組指導老師處理</span>
+            </div>
+            ${stagesHtml}${teamsHtml}
+        </section>`;
+    }
+
+    async function announceProject(stage, name) {
+        if (!confirm(`確定公告「${name}」結果並通知全部專題組員嗎？`)) return;
+        try { const r = await call('/api/projects/results/announce', { method: 'POST', body: { stage } }); toastMsg(r.message); load(); }
+        catch (e) { toastMsg(e.message, 'error'); }
     }
 
     function summaryHtml(d) {
@@ -93,5 +137,5 @@
         catch (e) { toastMsg(e.message, 'error'); }
     }
 
-    window.InternshipAdmin = { load, edit, save, remove };
+    window.InternshipAdmin = { load, edit, save, remove, announceProject };
 })();

@@ -898,8 +898,9 @@ async function loadHomeCertReminder() {
 // ---------- 老師 / 行政人員的待辦通知 (右上角鈴鐺) ----------
 
 let staffAlerts = [];
-const STAFF_ALERT_TONE = { '請假': 'bg-sky-100 text-sky-800', '證照': 'bg-emerald-100 text-emerald-800', '預警': 'bg-rose-100 text-rose-800',
-    '教室借用': 'bg-amber-100 text-amber-900', '宿舍': 'bg-violet-100 text-violet-800' };
+const STAFF_ALERT_TONE = { '線上申辦': 'bg-indigo-100 text-indigo-800', '專題審查': 'bg-teal-100 text-teal-800',
+    '實習志願': 'bg-cyan-100 text-cyan-800', '請假': 'bg-sky-100 text-sky-800', '證照': 'bg-emerald-100 text-emerald-800',
+    '預警': 'bg-rose-100 text-rose-800', '教室借用': 'bg-amber-100 text-amber-900', '宿舍': 'bg-violet-100 text-violet-800' };
 
 async function pollStaffAlerts() {
     try {

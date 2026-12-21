@@ -117,10 +117,17 @@ def owner_targets(info):
     return [student_target(x) for x in owner_ids(info)]
 
 
+OFFICE_STAFF_ROLES = ("行政人員", "教職員", "內容管理人員", "處室承辦", "科助")
+
+
 def _matches(target, who):
     if "user" in target:
         return target["user"] == who["key"]
-    if target.get("role") != who["role"]:
+    target_role = target.get("role")
+    if target_role in ("行政人員", "教職員"):
+        if who["role"] not in OFFICE_STAFF_ROLES:
+            return False
+    elif target_role != who["role"]:
         return False
     return not target.get("class") or target["class"] == who["class"]
 

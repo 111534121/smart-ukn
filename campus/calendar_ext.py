@@ -580,3 +580,119 @@ def list_announcements():
         items.append(a)
     items.sort(key=lambda x: x["publish_date"], reverse=True)
     return ok(data=items)
+
+
+OFFICE_ONLY_ROLES = ("行政人員", "教職員", "內容管理人員", "處室承辦", "科助")
+
+
+def _require_office_staff():
+    u = current_user()
+    if not u:
+        return None, error("請先登入系統", 401)
+    if u.get("role") not in OFFICE_ONLY_ROLES:
+        return None, error("此功能僅限行政人員維護（系統管理員不涉入日常處室公告編修）", 403)
+    return u, None
+
+
+def _clean_announcement_payload(data, default_office=""):
+    if not isinstance(data, dict):
+        return None, "請提供有效的公告資料"
+    title = str(data.get("title") or "").strip()[:200]
+    content = str(data.get("content") or "").strip()[:2000]
+    office = str(data.get("office") or default_office or "教務處").strip()[:50]
+    publish_date = str(data.get("publish_date") or date.today().isoformat()).strip()[:10]
+    target_class = str(data.get("target_class") or "").strip()[:50] or None
+    url = str(data.get("url") or "#").strip()[:500] or "#"
+    if not title:
+        return None, "請填寫公告標題"
+    if not office:
+        return None, "請填寫發布處室"
+    try:
+        date.fromisoformat(publish_date)
+    except ValueError:
+        return None, "發布日期格式須為 YYYY-MM-DD"
+    if url != "#" and not (url.startswith("http://") or url.startswith("https://") or url.startswith("/")):
+        return None, "相關連結須為 http(s)://、站內路徑 / 或 #"
+    return {
+        "title": title, "content": content, "office": office,
+        "publish_date": publish_date, "target_class": target_class, "url": url,
+    }, None
+
+
+def _announcements_use_db():
+    return deps.fetch_db_rows("SELECT COUNT(*) AS n FROM announcements") is not None
+
+
+@bp.route("/api/admin/announcements", methods=["GET", "POST"])
+def admin_announcements():
+    u, denied = _require_office_staff()
+    if denied:
+        return denied
+    from dashboard import demo_data as _demo_dash
+    if request.method == "GET":
+        if _announcements_use_db():
+            rows = deps.fetch_db_rows("SELECT id, title, content, office, publish_date, target_class, url FROM announcements ORDER BY publish_date DESC, id DESC") or []
+        else:
+            rows = sorted((dict(a) for a in _demo_dash.DEMO_ANNOUNCEMENTS), key=lambda x: (str(x.get("publish_date") or ""), int(x.get("id") or 0)), reverse=True)
+        for r in rows:
+            r["publish_date"] = str(r.get("publish_date") or "")[:10]
+        return ok(data=rows)
+
+    fields, err = _clean_announcement_payload(request.get_json(silent=True) or {}, u.get("office") or "")
+    if err:
+        return error(err)
+    if _announcements_use_db():
+        res = deps.db_execute(
+            "INSERT INTO announcements (title, content, office, publish_date, target_class, url) VALUES (%s, %s, %s, %s, %s, %s)",
+            (fields["title"], fields["content"], fields["office"], fields["publish_date"], fields["target_class"], fields["url"]),
+        )
+        if res is None:
+            return error("公告寫入資料庫失敗", 500)
+        saved = {"id": int(res["lastrowid"]), **fields}
+    else:
+        new_id = max((int(a.get("id") or 0) for a in _demo_dash.DEMO_ANNOUNCEMENTS), default=0) + 1
+        saved = {"id": new_id, **fields}
+        _demo_dash.DEMO_ANNOUNCEMENTS.append(saved)
+    deps.write_audit_log("announcements", saved["id"], "新增", after=fields)
+    return ok(message=f"已發布公告：{fields['title']}", data=saved)[0], 201
+
+
+@bp.route("/api/admin/announcements/<int:ann_id>", methods=["PUT", "DELETE"])
+def admin_announcement_item(ann_id):
+    u, denied = _require_office_staff()
+    if denied:
+        return denied
+    from dashboard import demo_data as _demo_dash
+    use_db = _announcements_use_db()
+    if use_db:
+        rows = deps.fetch_db_rows("SELECT id, title, content, office, publish_date, target_class, url FROM announcements WHERE id = %s", (ann_id,)) or []
+        before = dict(rows[0]) if rows else None
+    else:
+        before = next((dict(a) for a in _demo_dash.DEMO_ANNOUNCEMENTS if int(a.get("id") or 0) == ann_id), None)
+    if not before:
+        return error("找不到該筆公告", 404)
+
+    if request.method == "DELETE":
+        if use_db:
+            deps.db_execute("DELETE FROM announcements WHERE id = %s", (ann_id,))
+        else:
+            _demo_dash.DEMO_ANNOUNCEMENTS[:] = [a for a in _demo_dash.DEMO_ANNOUNCEMENTS if int(a.get("id") or 0) != ann_id]
+        deps.write_audit_log("announcements", ann_id, "刪除", before={"title": before.get("title")})
+        return ok(message="已刪除公告")
+
+    merged = {**before, **(request.get_json(silent=True) or {})}
+    fields, err = _clean_announcement_payload(merged, u.get("office") or before.get("office") or "")
+    if err:
+        return error(err)
+    if use_db:
+        deps.db_execute(
+            "UPDATE announcements SET title=%s, content=%s, office=%s, publish_date=%s, target_class=%s, url=%s WHERE id=%s",
+            (fields["title"], fields["content"], fields["office"], fields["publish_date"], fields["target_class"], fields["url"], ann_id),
+        )
+    else:
+        for a in _demo_dash.DEMO_ANNOUNCEMENTS:
+            if int(a.get("id") or 0) == ann_id:
+                a.update(fields)
+                break
+    deps.write_audit_log("announcements", ann_id, "修改", before={"title": before.get("title")}, after=fields)
+    return ok(message="已更新公告", data={"id": ann_id, **fields})
