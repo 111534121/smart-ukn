@@ -1,10 +1,12 @@
-"""把 LINE 官方帳號切到 A 台或 B 台 Render (12/21 備援)。
+"""把 LINE 官方帳號切到筆電 (ngrok)、A 台或 B 台 Render (12/21 備援)。
 
     python tools/switch_server.py                 # 只看目前指向哪台
+    python tools/switch_server.py --to local      # 預覽切到筆電 ngrok (筆電要開著網站和 ngrok)
+    python tools/switch_server.py --to local --yes
     python tools/switch_server.py --to b          # 預覽：列出要改的內容、檢查 B 台準備好了沒，不改任何設定
     python tools/switch_server.py --to b --yes    # 真的切換
 
-A = https://smart-ukn-1210.onrender.com (主要)、B = https://smart-ukn-b.onrender.com (備援)
+LOCAL = https://collected-bottle-citric.ngrok-free.dev (12/21 起為主)、A = https://smart-ukn-1210.onrender.com、B = https://smart-ukn-b.onrender.com (備援)
 
 --yes 會依序改三件事，任何一步失敗就停下來，已改的照印出來；修好後再執行同一行即可 (重複執行沒關係)：
   1. 5 個 LIFF 的 Endpoint URL (LIFF API，用 LINE Login 頻道的 token)
@@ -37,6 +39,7 @@ from setup_richmenu import _request  # noqa: E402
 SERVERS = {
     "a": "https://smart-ukn-1210.onrender.com",
     "b": "https://smart-ukn-b.onrender.com",
+    "local": "https://collected-bottle-citric.ngrok-free.dev",  # 12/21 起以筆電為主：筆電開著網站 (port 8080) 和 ngrok
 }
 WEBHOOK_PATH = "/api/line/webhook"
 WEBHOOK_ENDPOINT = "/v2/bot/channel/webhook/endpoint"
@@ -145,7 +148,7 @@ def show_status(token, ltoken):
         print("LIFF：.env 沒有 LINE Login 頻道的密鑰，看不到 (見檔案開頭說明)")
     menus = _request(token, "GET", "/v2/bot/richmenu/list").get("richmenus", [])
     links = sorted({a["action"].get("uri", "") for m in menus for a in m.get("areas", []) if a["action"].get("uri")})
-    direct = sorted({which(u) for u in links if "onrender.com" in u})
+    direct = sorted({which(u) for u in links if any(u.startswith(b) for b in SERVERS.values())})
     print(f"圖文選單：{len(menus)} 個，連結 {len(links)} 個" + (f"，直接連到 {'、'.join(direct)} 台" if direct else "，網站連結都是固定連結"))
     sides += direct
     known = set(sides)
@@ -153,12 +156,12 @@ def show_status(token, ltoken):
         side = known.pop()
         print(f"\n目前指向：{side} 台 ({SERVERS[side.lower()]})" + ("" if ltoken else "，LIFF 沒檢查"))
     else:
-        print("\n目前指向：沒有全部在同一台，請用 --to a 或 --to b 再切一次")
+        print("\n目前指向：沒有全部在同一台，請用 --to local、--to a 或 --to b 再切一次")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--to", choices=sorted(SERVERS), help="要切到哪台 (a 或 b)；不加就只看目前狀態")
+    parser.add_argument("--to", choices=sorted(SERVERS), help="要切到哪台 (local = 筆電 ngrok、a、b)；不加就只看目前狀態")
     parser.add_argument("--yes", action="store_true", help="真的改設定 (預設只預覽)")
     args = parser.parse_args()
 

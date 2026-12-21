@@ -13,7 +13,8 @@ Render 網址：`https://smart-ukn-1210.onrender.com`（以下稱「Render 網�
 
 | 代號 | 網址 | 誰的 |
 | --- | --- | --- |
-| A（主要） | `https://smart-ukn-1210.onrender.com` | 我們的 |
+| LOCAL（12/21 起為主） | `https://collected-bottle-citric.ngrok-free.dev` | 111534130 的筆電：網站 port 8080 + ngrok，筆電不能睡眠。切換：`python tools/switch_server.py --to local --yes`（`.env` 要先填 12/21 的 LINE_CHANNEL_SECRET 並重啟網站） |
+| A | `https://smart-ukn-1210.onrender.com` | 我們的 Render |
 | B（備援） | `https://smart-ukn-b.onrender.com` | 111534121 的 Render 帳號（Singapore、Free，12/21 開），main 推上後由 RENDER_DEPLOY_HOOK_B 自動部署 |
 
 在 111534130 的電腦，專案資料夾執行：

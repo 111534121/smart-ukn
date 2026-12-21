@@ -71,7 +71,7 @@ def test_bot_replies_and_menu_use_fixed_links(monkeypatch):
 def test_switch_server_knows_both_servers():
     assert switch_server.which("https://smart-ukn-1210.onrender.com/api/line/webhook") == "A"
     assert switch_server.which("https://smart-ukn-b.onrender.com/liff/todo") == "B"
-    assert switch_server.which("https://collected-bottle-citric.ngrok-free.dev/api/line/webhook") == "其他"
+    assert switch_server.which("https://example.ngrok-free.dev/api/line/webhook") == "其他"
 
 
 def test_switch_server_checks_the_target_before_switching(monkeypatch):
@@ -110,3 +110,9 @@ def test_switch_server_never_prints_secrets(monkeypatch, capsys):
     assert "login-token-should-not-print" not in capsys.readouterr().out
     text = open(os.path.join(ROOT, "tools", "switch_server.py"), encoding="utf-8").read()
     assert "print(token" not in text and "print(ltoken" not in text and "print(secret" not in text
+
+
+def test_switch_server_knows_local_ngrok():
+    """12/21 改以筆電 ngrok 為主：--to local 要認得 ngrok 網址"""
+    assert switch_server.SERVERS["local"] == "https://collected-bottle-citric.ngrok-free.dev"
+    assert switch_server.which("https://collected-bottle-citric.ngrok-free.dev/liff/menu") == "LOCAL"
