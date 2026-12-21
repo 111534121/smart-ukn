@@ -17,7 +17,7 @@ import mysql.connector
 
 # 資料目錄
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "data")
+DATA_DIR = os.getenv("MIDTERM_DEMO_DIR") or os.path.join(BASE_DIR, "data")
 os.makedirs(DATA_DIR, exist_ok=True)
 SQLITE_DB_PATH = os.path.join(DATA_DIR, "smart_ukn.sqlite3")
 SEALS_DIR = os.path.join(DATA_DIR, "seals")
@@ -43,7 +43,7 @@ _db_unavailable_until = 0.0
 def _get_mysql_conn():
     """嘗試取得 MySQL 連線；若失敗回傳 None。連線失敗後 _DB_RETRY_SECONDS 內不再重試，避免每次呼叫都卡著等逾時。"""
     global _db_unavailable_until
-    if time.monotonic() < _db_unavailable_until:
+    if os.getenv("MIDTERM_DEMO_DIR") or time.monotonic() < _db_unavailable_until:
         return None
     try:
         conn = mysql.connector.connect(**_DB_CONFIG, connection_timeout=3)

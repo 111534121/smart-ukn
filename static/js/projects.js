@@ -30,13 +30,14 @@
     // 兩個分頁共用同一份資料，各自畫在自己的區塊 (區塊不存在就略過)
     function paint(el, html) { if (el) el.innerHTML = html; }
 
+    let sampleId=0;
     async function loadProjects() {
         const el = root(), elIntern = internRoot();
         if (!el && !elIntern) return;
         [el, elIntern].forEach(x => paint(x, '<p class="text-sm text-slate-500">載入中…</p>'));
         try {
             if (currentUser && currentUser.role === '學生') {
-                const [mine, intern, results, official] = await Promise.all([api('/api/projects/mine'), api('/api/internship/mine'), api('/api/projects/results'),
+                const [mine, intern, results, official] = await Promise.all([api('/api/projects/mine'+(sampleId?'?sample='+sampleId:'')), api('/api/internship/mine'), api('/api/projects/results'),
                     api('/api/projects/official-reviews').catch(() => ({ data: null }))]);
                 state = { mine: mine.data, intern: intern.data, results: results.data, official: official.data, offKind: state.offKind || '初審' };
                 renderStudent();
@@ -107,11 +108,17 @@
         } else if (!mine.team) {
             parts.push(box('① 送分組名單', createForm(mine)));
         } else {
-            parts.push(box('我的專題', teamHeader(mine.team) + stepper(mine.team) + advisorChange(mine) + mine.team.stages.map(s => stageCard(mine.team, s)).join('')));
+            if(mine.samples?.length){
+                parts.push(box('切換期中審查示範案件',`<select id="sampleCase" aria-label="示範案件" class="${inputCls}">${mine.samples.map(t=>
+                    `<option value="${Number(t.id)}" ${t.id===mine.team.id?'selected':''}>${esc(t.name)} · ${esc(t.status)}</option>`).join('')}</select>`));
+            }
+            parts.push(box('我的專題' , teamHeader(mine.team) + stepper(mine.team) + advisorChange(mine) + mine.team.stages.map(s => stageCard(mine.team, s)).join('')));
         }
         parts.push(resultsBox(results, false));
         parts.push(officialBox(state.official));
         paint(root(), parts.join(''));
+        const select=document.getElementById('sampleCase');
+        if(select)select.onchange=()=>{sampleId=Number(select.value);loadProjects()};
         paint(internRoot(), mine.eligible ? internshipBox(intern) : notIm('實習志願系統'));
     }
 

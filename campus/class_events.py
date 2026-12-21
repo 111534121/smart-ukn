@@ -48,7 +48,8 @@ def scope():
         "SELECT student_id,class_name FROM students WHERE class_name IN (" +
         ",".join(["%s"] * len(aliases)) + ")", tuple(aliases))
     ids = {str(r["student_id"]).strip().upper(): room_name(r["class_name"]) for r in rows}
-    path = Path(current_app.root_path) / "data" / "im-5a.json"
+    import os
+    path = Path(os.getenv("MIDTERM_DEMO_DIR") or (Path(current_app.root_path) / "data")) / "im-5a.json"
     if path.exists() and set(rooms).intersection(ROOMS):
         for row in json.loads(path.read_text(encoding="utf-8")):
             sid = str(row["id"]).strip().upper()

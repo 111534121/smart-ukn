@@ -250,7 +250,7 @@ _db_unavailable_until = 0.0
 def get_db_connection():
     """嘗試取得 MySQL 連線，若失敗回傳 None 以供示範模式無縫接管"""
     global _db_unavailable_until
-    if time.monotonic() < _db_unavailable_until:
+    if os.getenv("MIDTERM_DEMO_DIR") or time.monotonic() < _db_unavailable_until:
         return None
     try:
         conn = mysql.connector.connect(**DB_CONFIG, connection_timeout=3)
@@ -1051,8 +1051,18 @@ def im_office_roster():
     from campus.class_events import local_assistant
     if not local_assistant():
         return jsonify(error="請使用本機科助帳號登入"), 403
-    with open(os.path.join(app.root_path, "data", "im-5a.json"), encoding="utf-8") as f:
-        rows = json.load(f)
+    roster_path = os.path.join(app.root_path, "data", "im-5a.json")
+    if os.getenv("MIDTERM_DEMO_DIR") or not os.path.isfile(roster_path):
+        from im_projects.seed_midterm import TAG
+        from campus.common import store
+        members = {m["student_id"]: m["name"] for t in store.data.get("im_project_teams", [])
+                   if t.get("fixture") == TAG for m in t["members"]}
+        rows = [dict(id=sid, name=name) for sid, name in members.items()]
+        if request.args.get("include") == "advisors":
+            return jsonify(students=rows, advisors={"資五忠": [], "資五孝": []}), 200, {"Cache-Control":"private, no-store"}
+    else:
+        with open(roster_path, encoding="utf-8") as f:
+            rows = json.load(f)
     if request.args.get("include") == "advisors":
         import admin_db
         advisors = {"資五忠": [], "資五孝": []}

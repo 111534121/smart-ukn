@@ -79,7 +79,7 @@ async function loadMidterms(initial=false){
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mb-3" id="projectStats">
            ${statuses.map(label=>`<button class="text-left text-sm" data-stage="${label}">${label}<strong class="block text-xl">${count(label)} 組</strong></button>`).join('')}
           </div>
-          <small>僅統計已建立的非展示組別。已核准包含待收紙本及紙本已收件。</small>
+          <small>統計可操作的期中案件。已核准包含待收紙本及紙本已收件。</small>
           <div class="row my-4">${select('midtermFilter',statuses)}
             <input type="search" placeholder="組名、題目、學號、組員或老師" class="flex-1 min-w-0" aria-label="搜尋期中案件">
             <button class="primary" id="bulkReminder">一鍵催繳</button>
