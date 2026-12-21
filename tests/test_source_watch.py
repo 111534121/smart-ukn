@@ -40,3 +40,12 @@ def test_unreachable_page_is_not_treated_as_all_removed():
 def test_students_cannot_see(client, login):
     login("student1")
     assert client.get("/api/admin/source-watch").status_code == 403
+
+
+def test_extract_links_keeps_first_label_for_same_url():
+    """12/21 學校網頁的「English」語言切換連結跟頁面自己同網址，不能把選單上的「校友證件請領」蓋成 English"""
+    from campus.source_watch import extract_links
+    base = "https://daa.ukn.edu.tw/p/405-1021-1342,c533-1.php"
+    html = f'<a href="{base}">校友證件請領</a> <a href="{base}">English</a>'
+    links = extract_links(html, base)
+    assert links[base] == "校友證件請領"

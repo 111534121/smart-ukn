@@ -49,7 +49,8 @@ def extract_links(html, base_url):
         url = urljoin(base_url, unescape(href.strip()))
         if CONTENT_LINK_RE.search(url):
             label = re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", "", text))).strip()
-            links[url] = label[:120] or url
+            # 同一個網址出現好幾次時保留第一次的名稱：學校網頁的「English」語言切換連結跟頁面自己同網址，不能蓋掉選單上的名稱
+            links.setdefault(url, label[:120] or url)
     return links
 
 
