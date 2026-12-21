@@ -114,7 +114,7 @@ def test_staff_checklists_and_deadlines_full_crud(client, login, staff_account, 
         "title": "暑修第一梯次繳費截止",
         "category": "教務處",
         "semester_week": 16,
-        "end_date": "2026-12-20",
+        "end_date": (date.today() + timedelta(days=30)).isoformat(),
         "status_badge": "即將截止",
     })
     assert r_dl.status_code == 201, r_dl.get_json()
@@ -128,7 +128,7 @@ def test_staff_checklists_and_deadlines_full_crud(client, login, staff_account, 
         "title": "暑修第一梯次繳費（延期）",
         "category": "總務處",
         "semester_week": 17,
-        "end_date": "2026-12-28",
+        "end_date": (date.today() + timedelta(days=38)).isoformat(),
         "status_badge": "延長辦理",
     })
     assert r_dl_upd.status_code == 200, r_dl_upd.get_json()

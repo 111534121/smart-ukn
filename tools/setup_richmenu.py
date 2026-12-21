@@ -115,7 +115,7 @@ def message_action(label, text):
 
 
 def build_menus():
-    demo_home = os.getenv("LINE_DEMO_HOME_URL", "https://smart-ukn-liff-demo.onrender.com/")
+    demo_home = os.getenv("LINE_DEMO_HOME_URL", "https://smart-ukn-1210.onrender.com/")
     liff_id = os.getenv("LINE_LIFF_ID", "2012266647-el203x6g")
     # 「我的常用功能」預設連去我們自己的 LIFF 頁面；還沒設定好對應 LIFF 時退回 demo 首頁
     favorites_liff_id = os.getenv("LINE_LIFF_ID_FAVORITES", "")

@@ -2,7 +2,7 @@
 services:
   - type: web
     name: smart-ukn
-    branch: deploy/public-campus-20261021
+    branch: main
     runtime: python
     plan: starter
     region: singapore

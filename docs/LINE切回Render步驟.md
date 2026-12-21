@@ -2,11 +2,12 @@
 
 目的：展示時 LINE 和網站都由 Render 提供，不用開著 111534130 的家用電腦。
 
-Render 網址：`https://smart-ukn-liff-demo.onrender.com`（以下稱「Render 網址」）
+Render 網址：`https://smart-ukn-1210.onrender.com`（以下稱「Render 網址」）
 
-## 先知道（2026/12/20 檢查結果）
+## 目前狀態（2026/12/21 已切換）
 
-- Render 上目前是 10 月的舊版：沒有 LINE 收訊息的功能（`/api/line/webhook` 是 404），也沒有「待辦通知」頁。**沒部署新版前切過去，LINE 不會回覆任何指令。**
+- 已用 `smart-ukn-1210` 這個 Render 服務（main，`db53126`）。Webhook、5 個 LIFF、歡迎訊息、圖文選單都改成 Render 網址。另一個服務 `smart-ukn-liff-demo` 是組員的，不再使用。
+- 下面第 1～5 步是當初切換的做法，之後要重新部署或換回時照著做。
 - 閒置後第一次打開要等約 30 秒。LINE 不會等這麼久，所以展示前要先叫醒網站。
 - 在電腦上用 Render 的條件（沒有 MySQL）試過新版：網站、LINE 綁定、四個指令都能用，成績、課表等個人資料是示範資料。校規、表單讀專案裡的 `campus/offline_data.json`，智慧搜尋答得出跟平常一樣的內容，**不用另外架資料庫**。
 - 綁定資料存在各自的網站，**切到 Render 後每個人都要重新綁定 LINE**，做法見下面「重新綁定 LINE」。
@@ -59,7 +60,7 @@ workers 一定要是 1，不然資料會分散在不同程序，綁定代碼會�
 3. 在電腦執行：
 
    ```
-   curl -s -o NUL -w "%{http_code}" -X POST https://smart-ukn-liff-demo.onrender.com/api/line/webhook
+   curl -s -o NUL -w "%{http_code}" -X POST https://smart-ukn-1210.onrender.com/api/line/webhook
    ```
 
    | 結果 | 意思 |
@@ -88,7 +89,7 @@ LINE Developers Console → **LINE Login** 頻道 → **LIFF**，把 5 個 LIFF 
 
 ```
 python tools/setup_line_webhook.py
-python tools/setup_line_webhook.py --yes --url https://smart-ukn-liff-demo.onrender.com/api/line/webhook
+python tools/setup_line_webhook.py --yes --url https://smart-ukn-1210.onrender.com/api/line/webhook
 ```
 
 第一行只看狀態，**記下「目前指到」的網址**。第二行才會切換，最後要顯示「LINE 測試連線：成功」。失敗時先打開 Render 網址叫醒網站，再執行一次。
@@ -100,7 +101,7 @@ LINE Official Account Manager → 回應設定：Webhook 開、自動回應訊�
 選單按鈕裡有網站網址，所以要用 Render 網址重做一次。在同一台電腦開 PowerShell：
 
 ```
-$env:PUBLIC_SITE_URL = "https://smart-ukn-liff-demo.onrender.com"
+$env:PUBLIC_SITE_URL = "https://smart-ukn-1210.onrender.com"
 python tools/setup_richmenu.py
 python tools/setup_richmenu.py --yes
 Remove-Item Env:PUBLIC_SITE_URL

@@ -27,7 +27,7 @@ jobs:
       - name: 每 10 分鐘打開網站一次
         env:
           HOURS: ${{ inputs.hours }}
-          SITE: https://smart-ukn-liff-demo.onrender.com
+          SITE: https://smart-ukn-1210.onrender.com
         run: |
           end=$(( $(date +%s) + HOURS * 3600 ))
           bad=0
