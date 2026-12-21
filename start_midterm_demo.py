@@ -35,6 +35,10 @@ def main():
     print("登入 http://127.0.0.1:8023/login")
     print("學生 student1 / 指導老師 teacher1 / 科助 cs，測試密碼 123456")
     print("主任 imchair 本次密碼", password, flush=True)
+    import sys
+    if "--ngrok" in sys.argv:
+        from im_projects.demo_gateway import serve
+        return serve(app)
     app.run(host="127.0.0.1", port=8023, debug=False, use_reloader=False)
 
 

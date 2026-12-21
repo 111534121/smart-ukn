@@ -30,7 +30,7 @@ const MidtermReview=(()=>{
             try{
                 const {data}=await api(base+'sign-link',{version});
                 if(!d.open)return;
-                pad.innerHTML=`<img width="184" style="display:block;margin:8px auto" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(data.qr)}" alt="手寫簽名 QR Code">
+                pad.innerHTML=`${data.qr?`<img width="184" style="display:block;margin:8px auto" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(data.qr)}" alt="手寫簽名 QR Code">`:'<p>手機通道未連線，請使用此裝置簽名。</p>'}
                 <a style="color:#004998;text-decoration:underline" target="_blank" rel="noopener" href="${esc(data.path)}">在此裝置簽名 ↗</a><p>等待簽名中，5 分鐘內有效。請勿轉傳。</p>`;
                 timer=setInterval(async()=>{
                     try{

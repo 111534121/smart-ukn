@@ -148,10 +148,12 @@
             const fd = new FormData();
             fd.append('signature', blob, 'signature.png');
             try {
-                const res = await fetch(location.pathname, { method: 'POST', body: fd });
+                const relay=location.pathname.startsWith('/demo-midterm/');
+                const res = await fetch(location.pathname, { method:'POST', body:fd,
+                    ...(relay?{credentials:'omit',headers:{'X-Demo-Sign':location.hash.slice(1)}}:{}) });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.message || `送出失敗 (${res.status})`);
-                document.getElementById('padArea').innerHTML = '<div class="done">✅</div><h1 style="text-align:center">{% if project %}簽名已儲存{% else %}簽名已傳送至電腦{% endif %}</h1><p style="text-align:center">{% if project %}請回到專題審查頁，確認評分後按「簽核通過」。{% else %}可以關掉這個頁面了，電腦上的「我的印章」會自動更新。{% endif %}</p>';
+                document.getElementById('padArea').innerHTML = '<div class="done">✅</div><h1 style="text-align:center">{% if project %}簽名已儲存{% else %}簽名已傳送至電腦{% endif %}</h1><p style="text-align:center">{% if project %}已傳送至電腦。請回到審查頁確認評語並送出簽核。{% else %}可以關掉這個頁面了，電腦上的「我的印章」會自動更新。{% endif %}</p>';
                 msg.className = 'msg';
                 {% if not project %}setTimeout(() => window.close(), 1600);{% endif %}
             } catch (err) {

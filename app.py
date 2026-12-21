@@ -6201,6 +6201,9 @@ insights.init_app(app, SimpleNamespace(
 
 # 資管科「專題審查申請系統」＋實習志願序、履歷上傳 (im_projects 套件，展示版)
 import im_projects
+from im_projects.demo_gateway import register_relay
+if os.getenv("PORT", "8080" if __name__ == "__main__" else "") == "8080" and not os.getenv("MIDTERM_DEMO_DIR"):
+    register_relay(app)
 
 
 def _teacher_username(name):

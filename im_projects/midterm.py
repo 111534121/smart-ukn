@@ -5,7 +5,7 @@ import os
 import secrets
 import time
 
-from flask import request, session, render_template, make_response, send_file
+from flask import current_app, request, session, render_template, make_response, send_file
 from PIL import Image
 from applications import _qr_svg
 from applications.seals import SealStore
@@ -123,7 +123,12 @@ def sign_link(team_id):
         st.pop("pending_image",None)
         _save()
     path=f"/projects/sign/{team_id}/{token}"
-    return _ok({"token":token,"path":path,"qr":_qr_svg(share_base()+path).decode(),"score":points})
+    link = share_base()+path
+    if os.getenv("MIDTERM_DEMO_DIR"):
+        tunnel = current_app.config.get("MIDTERM_TUNNEL")
+        base = tunnel() if tunnel else None
+        link = f"{base}/demo-midterm/{team_id}#{token}" if base else None
+    return _ok({"token":token,"path":path,"qr":_qr_svg(link).decode() if link else None,"score":points})
 
 
 @bp.route("/projects/sign/<int:team_id>/<token>",methods=["GET","POST"])
