@@ -1,6 +1,6 @@
 Flask>=3.1.3,<4
 flask-cors>=6.0.5,<7
-mysql-connector-python>=9.0,<10
+mysql-connector-python>=26.10.0,<27
 Werkzeug>=3.1.9,<4
 python-dotenv>=1.2.4,<2
 # 上傳證件自動遮蔽個資：圖片處理、原件加密、PDF 轉圖片與文字層、OCR (tesseract 程式要另外裝，沒裝會退回只讀 PDF 文字層)
