@@ -1,4 +1,4 @@
-﻿# 筆電當公開網站：開網站 (port 8080) + ngrok 固定網域，掛掉自動重開，定時檢查首頁和 LINE Webhook。
+﻿# 筆電當公開網站：開 MySQL (XAMPP) + 網站 (port 8080) + ngrok 固定網域，掛掉自動重開，定時檢查首頁和 LINE Webhook。
 # 由 start_public.bat 呼叫 (開機登入時從「啟動」資料夾執行)。視窗標題會顯示目前狀態。
 # 紀錄檔在 logs\ (*.log 不會上傳 GitHub)。
 # 只想檢查一次、不開任何東西：powershell -ExecutionPolicy Bypass -File tools\start_public.ps1 -Once
@@ -8,6 +8,8 @@ $ErrorActionPreference = 'Continue'
 $Root = Split-Path -Parent $PSScriptRoot
 $Domain = 'https://collected-bottle-citric.ngrok-free.dev'
 $Port = 8080
+$MySqlDir = 'C:\xampp\mysql'
+$MySqlPort = 3306
 $CheckEvery = 60          # 幾秒檢查一次
 $LogDir = Join-Path $Root 'logs'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
@@ -42,6 +44,20 @@ function Find-Ngrok {
 
 function Site-Listening {
     return [bool](Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+}
+
+function MySql-Listening {
+    return [bool](Get-NetTCPConnection -LocalPort $MySqlPort -State Listen -ErrorAction SilentlyContinue)
+}
+
+# 跟 XAMPP 面板按 Start 用同一個程式和設定檔；已經開著就不會再開，面板也照樣看得到、可以停
+function Start-MySql {
+    $exe = Join-Path $MySqlDir 'bin\mysqld.exe'
+    if (-not (Test-Path $exe)) { Say "找不到 $exe，略過 MySQL (網站會改用示範資料)" 'Yellow'; return }
+    Say "啟動 MySQL (port $MySqlPort)…" 'Cyan'
+    Start-Process -FilePath $exe -ArgumentList "--defaults-file=`"$(Join-Path $MySqlDir 'bin\my.ini')`"", '--standalone' `
+        -WorkingDirectory (Split-Path -Parent $MySqlDir) -WindowStyle Hidden
+    for ($i = 0; $i -lt 30 -and -not (MySql-Listening); $i++) { Start-Sleep 1 }
 }
 
 function Start-Site {
@@ -98,6 +114,7 @@ function Check-All {
     $hook = Http-Status "$Domain/api/line/webhook" 'POST'
     if ($hook -eq 503) { return 'LINE Webhook 回 503：.env 的 LINE_CHANNEL_SECRET 或 LINE_CHANNEL_ACCESS_TOKEN 沒填，填好後網站要重開' }
     if ($hook -ne 401) { return "LINE Webhook 回 $hook (應為 401)" }
+    if (-not (MySql-Listening)) { return "MySQL 沒開 (port $MySqlPort)，網站現在顯示的是示範資料；請開 XAMPP 看 MySQL 的錯誤訊息" }
     return ''
 }
 
@@ -114,7 +131,11 @@ if ($Once) {
 }
 
 $last = $null
+$mySqlTries = 0
 while ($true) {
+    # MySQL 要比網站先開，網站啟動時才會讀到資料庫並套用更新；連開 3 次都失敗就不再試，只回報
+    if (MySql-Listening) { $mySqlTries = 0 }
+    elseif ($mySqlTries -lt 3) { $mySqlTries++; Start-MySql }
     if (-not (Site-Listening)) {
         Start-Site
         for ($i = 0; $i -lt 30 -and -not (Site-Listening); $i++) { Start-Sleep 2 }

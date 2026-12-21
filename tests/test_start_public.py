@@ -23,3 +23,10 @@ def test_watchdog_uses_fixed_domain_and_checks_webhook():
     assert "/api/line/webhook" in ps and "-ne 401" in ps
     assert "Global\\SmartUknStartPublic" in ps  # 重複開只留一個
     assert "$home " not in ps  # $HOME 是 PowerShell 內建唯讀變數
+
+
+def test_watchdog_starts_mysql_before_site():
+    ps = _read("tools/start_public.ps1", "utf-8-sig")
+    loop = ps[ps.index("while ($true)"):]
+    assert loop.index("Start-MySql") < loop.index("Start-Site")
+    assert "--defaults-file=" in ps and "MySQL 沒開" in ps
