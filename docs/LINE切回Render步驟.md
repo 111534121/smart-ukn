@@ -14,7 +14,7 @@ Render 網址：`https://smart-ukn-1210.onrender.com`（以下稱「Render 網�
 | 代號 | 網址 | 誰的 |
 | --- | --- | --- |
 | A（主要） | `https://smart-ukn-1210.onrender.com` | 我們的 |
-| B（備援） | `https://smart-ukn-liff-demo.onrender.com` | 組員的，也要部署 main 新版 |
+| B（備援） | `https://smart-ukn-b.onrender.com` | 111534121 的 Render 帳號（Singapore、Free，12/21 開），main 推上後由 RENDER_DEPLOY_HOOK_B 自動部署 |
 
 在 111534130 的電腦，專案資料夾執行：
 
@@ -23,6 +23,16 @@ python tools/switch_server.py              # 看目前指向哪台
 python tools/switch_server.py --to b       # 預覽：列出要改的內容，並檢查 B 台準備好了沒
 python tools/switch_server.py --to b --yes # 真的切到 B
 ```
+
+試切 B 台再切回 A（照順序做）：
+
+1. 先用瀏覽器打開 `https://smart-ukn-b.onrender.com/healthz` 喚醒 B 台（Free 方案閒置 15 分鐘會休眠，第一次約 30 秒）。
+2. `python tools/switch_server.py --to b`：預覽，最後要顯示 B 台檢查全部通過。
+3. `python tools/switch_server.py --to b --yes`：真的切到 B。
+4. 手機 LINE 測：按選單「我的通知」有回覆、打開「設定常用功能」看得到頁面（網址列是 smart-ukn-b）。
+5. 測完切回 A：`python tools/switch_server.py --to a --yes`，最後要印出「目前指向：A 台」。
+
+注意：綁定 LINE 的代碼只在發代碼的那台有效，切到 B 時要到 B 台網站拿代碼；兩台的綁定資料也不互通。
 
 `--yes` 會一次改好 5 個 LIFF Endpoint、Webhook（改完請 LINE 測試）、圖文選單。B 台不是新版、密鑰沒填、固定連結轉址沒作用時，會列出原因，什麼都不改。中途失敗就修好後再執行同一行。
 

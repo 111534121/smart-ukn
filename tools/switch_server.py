@@ -4,7 +4,7 @@
     python tools/switch_server.py --to b          # 預覽：列出要改的內容、檢查 B 台準備好了沒，不改任何設定
     python tools/switch_server.py --to b --yes    # 真的切換
 
-A = https://smart-ukn-1210.onrender.com (主要)、B = https://smart-ukn-liff-demo.onrender.com (備援)
+A = https://smart-ukn-1210.onrender.com (主要)、B = https://smart-ukn-b.onrender.com (備援)
 
 --yes 會依序改三件事，任何一步失敗就停下來，已改的照印出來；修好後再執行同一行即可 (重複執行沒關係)：
   1. 5 個 LIFF 的 Endpoint URL (LIFF API，用 LINE Login 頻道的 token)
@@ -36,7 +36,7 @@ from setup_richmenu import _request  # noqa: E402
 
 SERVERS = {
     "a": "https://smart-ukn-1210.onrender.com",
-    "b": "https://smart-ukn-liff-demo.onrender.com",
+    "b": "https://smart-ukn-b.onrender.com",
 }
 WEBHOOK_PATH = "/api/line/webhook"
 WEBHOOK_ENDPOINT = "/v2/bot/channel/webhook/endpoint"

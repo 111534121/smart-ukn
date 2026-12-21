@@ -70,7 +70,7 @@ def test_bot_replies_and_menu_use_fixed_links(monkeypatch):
 
 def test_switch_server_knows_both_servers():
     assert switch_server.which("https://smart-ukn-1210.onrender.com/api/line/webhook") == "A"
-    assert switch_server.which("https://smart-ukn-liff-demo.onrender.com/liff/todo") == "B"
+    assert switch_server.which("https://smart-ukn-b.onrender.com/liff/todo") == "B"
     assert switch_server.which("https://collected-bottle-citric.ngrok-free.dev/api/line/webhook") == "其他"
 
 
