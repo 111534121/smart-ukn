@@ -618,13 +618,30 @@ def test_midterm_schedule_and_reminders(client, login):
     assert submit(client,tid,"midterm").status_code==200
 
 
-def test_synthetic_midterm(client,login):
+def test_synthetic_midterm(client,login,monkeypatch,tmp_path):
+    monkeypatch.setenv("MIDTERM_DEMO_DIR",str(tmp_path))
     from im_projects.seed_midterm import seed
-    tid = seed()
-    assert seed() == tid
+    ids = seed()
+    assert len(set(ids)) == 6 and seed() == ids
+    tid = ids[0]
     login("student1")
     team = client.get("/api/projects/mine").json["data"]["team"]
     assert team["id"] == tid and team["current_stage"] == "midterm"
+    statuses = ["審查中","待科助審查","已退回","待科主任複審","紙本已收件","待收紙本"]
+    for i,num in enumerate(ids):
+        data = client.get(f"/api/projects/mine?sample={num}").json["data"]
+        assert [s["status"] for s in data["samples"]] == statuses
+        assert data["team"]["id"] == num
+        response = client.get(f"/projects/{num}/midterm/1?pdf=1")
+        if i < 4:
+            assert response.status_code == 409
+        else:
+            assert response.data.startswith(b"%PDF")
+    assert len(client.get(f"/api/threads/project/{ids[2]}").json["data"]["comments"]) == 3
+    login("student2")
+    assert client.get(f"/api/projects/mine?sample={ids[4]}").json["data"]["team"] is None
+    assert client.get(f"/projects/{ids[4]}/midterm/1?pdf=1").status_code == 403
+    login("student1")
     stage = next(s for s in team["stages"] if s["key"] == "midterm")
     assert not stage["signoffs"] and len(stage["files"]) == 2
     for f in stage["files"]:
@@ -633,3 +650,10 @@ def test_synthetic_midterm(client,login):
     assert review(client,tid,"midterm","approve","測試").status_code == 200
     login("cs")
     assert client.get("/api/projects/midterms").json["data"][0]["stage"]["status"] == "待科助審查"
+    roster=client.get("/api/im-office/roster?include=advisors").json["students"]
+    assert len(roster)==7 and all("虛構" in m["name"] for m in roster)
+    assert seed() == ids
+    assert im_projects.get_team(tid)["stages"]["midterm"]["status"] == "待科助審查"
+    receive = dict(action="receive",version=1,slides=3,reports=1)
+    assert client.post(f"/api/projects/teams/{ids[5]}/midterm/office",json=receive).status_code == 200
+    assert client.post(f"/api/projects/teams/{ids[4]}/midterm/office",json=receive).status_code == 409

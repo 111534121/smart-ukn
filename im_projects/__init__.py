@@ -552,8 +552,18 @@ def my_project():
         return _error("只有學生可以看自己的專題", 403)
     stu = _student()
     team = team_for_student(session.get("student_id"))
+    samples = []
+    if team and team.get("fixture") == "midterm-signoff-v1":
+        for case in _teams():
+            if case.get("fixture") != team["fixture"] or not _is_member(case):
+                continue
+            stage = case["stages"]["midterm"]
+            status = "紙本已收件" if stage.get("paper") else "待收紙本" if stage.get("office_approved") else stage["status"]
+            samples.append(dict(id=case["id"], name=case["name"], status=status))
+            if case["id"] == request.args.get("sample",type=int):
+                team = case
     active = deps.project_teacher_names()
-    return _ok({"eligible": _is_im(stu), "team": public_team(team, "member") if team else None,
+    return _ok({"eligible": _is_im(stu), "samples": samples, "team": public_team(team, "member") if team else None,
                 "advisors": [{**a, "active": a["name"] in active} for a in advisors()], "members_min": MEMBERS_MIN, "members_max": MEMBERS_MAX,
                 "spec": {k: [{"slot": s, "label": l, "ext": list(e)} for s, l, e in FILE_SPECS[k]] for k, _ in STAGES}})
 

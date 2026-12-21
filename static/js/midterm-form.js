@@ -75,7 +75,7 @@ const MidtermForm = (() => {
             const token=data.token;
             box.dataset.pending=token;
             pad.innerHTML=`<a class="underline text-ukn-800" target="_blank" rel="noopener" href="${escape(data.path)}">在此裝置開啟簽名板 ↗</a>
-                <img class="my-2 w-40 h-40" alt="本次手寫簽名 QR Code" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(data.qr)}">
+                ${data.qr?`<img class="my-2 w-40 h-40" alt="本次手寫簽名 QR Code" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(data.qr)}">`:'<p>手機通道未連線，請使用此裝置簽名。</p>'}
                 <small>第 ${version} 版 · ${data.score} 分 · 5 分鐘內有效。請勿轉傳。手機無法連線時請用上方連結。</small>`;
             const timer=setInterval(async()=>{
                 if(!box.isConnected||box.dataset.pending!==token)return clearInterval(timer);

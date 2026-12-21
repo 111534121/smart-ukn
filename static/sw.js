@@ -1,6 +1,6 @@
 // Smart UKN Service Worker：讓網站可加到手機桌面，並在斷線時仍能開啟首頁外殼
 // 更新頁面或靜態檔後請遞增版本號，舊快取會在 activate 時清除
-const CACHE_VERSION = 'smart-ukn-v190';
+const CACHE_VERSION = 'smart-ukn-v191';
 const APP_SHELL = [
     '/',
     '/login',
@@ -37,7 +37,7 @@ const APP_SHELL = [
     '/js/tour.js?v=20261221-split',
     '/js/interaction.js?v=20261214-m',
     '/js/insights.js?v=20261221-m',
-    '/js/projects.js?v=20261221-n',
+    '/js/projects.js?v=20261221-o',
     '/js/im-forms-hub.js?v=20261221-split'
 ];
 
@@ -73,6 +73,8 @@ self.addEventListener('fetch', (event) => {
     const req = event.request;
     if (req.method !== 'GET') return;
     const url = new URL(req.url);
+
+    if (url.pathname.startsWith('/demo-midterm/') || url.pathname.startsWith('/projects/sign/')) return;
 
     // API 含個人資料 (缺曠、成績等)，一律不快取，避免共用裝置上被他人看到
     if (url.origin === self.location.origin && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/uploads/'))) return;
