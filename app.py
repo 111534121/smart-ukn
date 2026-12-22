@@ -172,6 +172,13 @@ def serve_uploaded_file(filename):
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 
+@app.route("/favicon.ico")
+def favicon():
+    """瀏覽器自己來找的網站小圖示 (頁面沒寫 <link rel="icon"> 時)；用首頁同一張圖"""
+    response = send_from_directory(os.path.join(app.static_folder, "img"), "icon-192.png", mimetype="image/png")
+    response.headers["Cache-Control"] = "public, max-age=86400"
+    return response
+
 @app.route("/seals/<path:filename>")
 def serve_seal_file(filename):
     """安全提供教師與行政印章圖檔"""
