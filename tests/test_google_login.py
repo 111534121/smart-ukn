@@ -156,3 +156,64 @@ def test_verified_identity_keeps_hosted_domain(monkeypatch):
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "mine")
     info = {"aud": "mine", "iss": "accounts.google.com", "email_verified": "true", "sub": "1", "email": "a@stu.ukn.edu.tw", "hd": "UKN.edu.tw"}
     assert google_login.verified_identity(info)["hd"] == "ukn.edu.tw"
+
+
+# ---------- 訪客用 Google 登入 (12/22)：任何 Google 帳號都行，但只有訪客身分 ----------
+
+def go_google_visitor(client, code="good"):
+    res = client.get("/auth/google/start?mode=visitor")
+    assert res.status_code == 302 and res.headers["Location"].startswith(google_login.AUTH_URL)
+    q = parse_qs(urlparse(res.headers["Location"]).query)
+    assert q["scope"] == ["openid email profile"]
+    return client.get(f"/auth/google/callback?code={code}&state={q['state'][0]}")
+
+
+def test_google_visitor_login_gives_visitor_role_only(client, google):
+    import app as app_module
+    google["identity"] = {"sub": "g-visitor", "email": "someone.new@gmail.com", "name": "王小明"}
+    res = go_google_visitor(client)
+    assert res.status_code == 302 and res.headers["Location"] == "/"
+    user = client.get("/api/auth/me").get_json()["user"]
+    assert user["role"] == "訪客" and user["visitor_name"] == "王小明" and user["visitor_type"] == "一般訪客"
+    assert user.get("student_id") in (None, "")
+    # 訪客不能看的照樣擋
+    assert client.get("/api/student/retake-recommendations").status_code == 403
+    assert client.get("/api/admin/visitor-logs").status_code == 403
+    # 有記訪客紀錄，信箱遮過、不存 Google 編號
+    row = next(v for v in app_module.DEMO_VISITOR_LOGS if v["visitor_name"] == "王小明")
+    assert "so***@gmail.com" in row["purpose"] and "someone.new" not in str(row) and "g-visitor" not in str(row)
+    # 訪客登入不會順便綁定
+    assert "g-visitor" not in google_login._bindings()
+
+
+def test_google_visitor_with_bound_student_account_is_still_visitor(client, login, google):
+    login("student2")
+    go_google(client, mode="link")
+    client.post("/api/auth/logout")
+    res = go_google_visitor(client)
+    assert res.headers["Location"] == "/"
+    user = client.get("/api/auth/me").get_json()["user"]
+    assert user["role"] == "訪客" and user["username"].startswith("visitor_")
+    assert client.get("/api/student/retake-recommendations").status_code == 403
+
+
+def test_google_visitor_school_mail_is_still_visitor(client, google):
+    google["identity"] = {"sub": "g-school", "email": "s112002@stu.ukn.edu.tw", "hd": "stu.ukn.edu.tw"}
+    go_google_visitor(client)
+    user = client.get("/api/auth/me").get_json()["user"]
+    assert user["role"] == "訪客" and user["visitor_name"] == "s112002"
+
+
+def test_google_visitor_errors_return_to_visitor_tab(client, google):
+    res = go_google_visitor(client, code="bad")
+    loc = res.headers["Location"]
+    assert loc.startswith("/login?tab=visitor&") and "無法向 Google 確認身分" in message(res)
+    assert client.get("/api/auth/me").get_json()["user"] is None
+
+
+def test_google_visitor_blocked_in_maintenance(client, google, monkeypatch):
+    import campus.common as common
+    monkeypatch.setattr(common, "is_maintenance_mode", lambda: True)
+    res = go_google_visitor(client)
+    assert res.headers["Location"].startswith("/login?tab=visitor&")
+    assert client.get("/api/auth/me").get_json()["user"] is None

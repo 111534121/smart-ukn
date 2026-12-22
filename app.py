@@ -1480,6 +1480,18 @@ def register_visitor():
     if is_maintenance_mode():
         return jsonify({"status": "error", "message": maintenance_message()}), 503
 
+    new_id = save_visitor_log(vname, phone, school, purpose, target_dept, visitor_type, ip)
+    start_visitor_session(new_id, vname, visitor_type, target_dept, school)
+
+    return jsonify({
+        "status": "success",
+        "message": f"歡迎蒞臨康寧大學，{vname}！系統已完成入校登記。",
+        "visitor": {"log_id": new_id, "visitor_name": vname, "role": "訪客", "visitor_type": visitor_type, "target_dept": target_dept}
+    }), 201
+
+
+def save_visitor_log(vname, phone, school, purpose, target_dept, visitor_type, ip):
+    """寫一筆訪客紀錄 (visitor_logs)，回傳編號；MySQL 離線時記在記憶體。訪客登記與 Google 訪客登入共用"""
     try:
         saved = db_execute(
             "INSERT INTO visitor_logs (visitor_name, phone, school_from, purpose, target_dept, visitor_type, ip_address) VALUES (%s, %s, %s, %s, %s, %s, %s)",
@@ -1487,15 +1499,18 @@ def register_visitor():
     except Exception:
         saved = None
     if saved:
-        new_id = saved["lastrowid"]
-    else:
-        new_id = max((v["log_id"] for v in DEMO_VISITOR_LOGS), default=0) + 1
-        DEMO_VISITOR_LOGS.insert(0, {
-            "log_id": new_id, "visitor_name": vname, "phone": phone, "school_from": school, "purpose": purpose,
-            "target_dept": target_dept, "visitor_type": visitor_type,
-            "visited_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "ip_address": ip
-        })
+        return saved["lastrowid"]
+    new_id = max((v["log_id"] for v in DEMO_VISITOR_LOGS), default=0) + 1
+    DEMO_VISITOR_LOGS.insert(0, {
+        "log_id": new_id, "visitor_name": vname, "phone": phone, "school_from": school, "purpose": purpose,
+        "target_dept": target_dept, "visitor_type": visitor_type,
+        "visited_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "ip_address": ip
+    })
+    return new_id
 
+
+def start_visitor_session(new_id, vname, visitor_type, target_dept, school):
+    """以「訪客」身分登入：跟訪客登記完全一樣的 session，所以權限跟一般訪客相同 (看不到學生、老師的東西)"""
     if session.get("sign_token"):
         applications.cancel_session_link()
     session.clear()
@@ -1509,11 +1524,23 @@ def register_visitor():
     session["dept_name"] = target_dept
     session["class_name"] = school
 
-    return jsonify({
-        "status": "success",
-        "message": f"歡迎蒞臨康寧大學，{vname}！系統已完成入校登記。",
-        "visitor": {"log_id": new_id, "visitor_name": vname, "role": "訪客", "visitor_type": visitor_type, "target_dept": target_dept}
-    }), 201
+
+GOOGLE_VISITOR_SCHOOL = "（Google 帳號登入）"
+
+
+def start_google_visitor(identity):
+    """訪客分頁的「用 Google 帳號登入」：不管這個 Google 帳號有沒有綁學生／老師帳號，一律只給「訪客」身分。
+    訪客紀錄只存 Google 上的名字 (沒有就用信箱 @ 前面) 跟遮過的信箱，不存 Google 編號。
+    回傳 None 表示成功；系統維護中回傳錯誤訊息"""
+    from campus.common import is_maintenance_mode, maintenance_message
+    if is_maintenance_mode():
+        return maintenance_message()
+    email = str(identity.get("email") or "")
+    vname = (str(identity.get("name") or "").strip() or email.partition("@")[0] or "Google 訪客")[:50]
+    new_id = save_visitor_log(vname, "", GOOGLE_VISITOR_SCHOOL, f"Google 帳號登入（{google_login.mask_email(email)}）"[:100],
+                              "未指定", "一般訪客", request.remote_addr or "127.0.0.1")
+    start_visitor_session(new_id, vname, "一般訪客", "未指定", GOOGLE_VISITOR_SCHOOL)
+    return None
 
 # ==========================================
 # 5. 校曆連動與期限雷達 API (功能 2)
@@ -5987,6 +6014,7 @@ google_login.init_app(app, SimpleNamespace(
     login_blocked_reason=login_blocked_reason,
     start_session=start_login_session,
     write_audit_log=write_audit_log,
+    start_visitor=start_google_visitor,
 ))
 
 # AI 申辦小幫手 (assistant 套件)：先查資料庫，有設定 Claude 時再由 Claude 整理成口語回答

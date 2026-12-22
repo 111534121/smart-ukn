@@ -10,6 +10,8 @@
 2. 個人 Gmail：先用學號／帳號密碼登入，到「全部功能」頁按「綁定 Google 帳號」→ 回到 /auth/google/callback，
    把這個 Google 帳號 (sub，Google 給的固定編號) 綁到目前登入的帳號；之後就能直接用 Google 登入
 3. 沒綁過、也不是學校信箱的 Google 帳號一律不能登入 (不會因為信箱長得像學號就讓人登進別人的帳號)
+4. 訪客 (12/22)：登入頁「訪客」分頁按 Google 登入 (mode=visitor) → 任何 Google 帳號都可以，但一律只是「訪客」身分，
+   跟填訪客登記一樣 (deps.start_visitor)；不查綁定、不對學校帳號，所以不會因此看到學生、老師的資料
 
 安全：
 - state 隨機產生存在 session，回來時比對，防止別人把他的 Google 帳號偷綁到你的帳號 (CSRF)
@@ -154,6 +156,8 @@ def verified_identity(info):
     if str(info.get("email_verified")).lower() != "true" or not info.get("sub"):
         return None
     out = {"sub": str(info["sub"]), "email": str(info.get("email") or "")}
+    if info.get("name"):  # 訪客登入有要 profile 權限才有
+        out["name"] = str(info["name"])[:50]
     if info.get("hd"):  # Google Workspace (學校) 管理的帳號才有
         out["hd"] = str(info["hd"]).lower()
     return out
@@ -186,10 +190,17 @@ def school_record(identity):
 
 # ---------- 路由 ----------
 
+def _back_for(mode):
+    """各模式出錯時回哪裡：綁定回「全部功能」、訪客回登入頁的訪客分頁、一般登入回登入頁"""
+    return {"link": "/#tab-allservices", "visitor": "/login?tab=visitor"}.get(mode, "/login")
+
+
 def _back(path, **params):
     """參數要放在 # 前面：/?google_linked=...#tab-allservices"""
     base, _, frag = path.partition("#")
-    return redirect(base + ("?" + urllib.parse.urlencode(params) if params else "") + (f"#{frag}" if frag else ""))
+    query = "&".join(p for p in (base.partition("?")[2], urllib.parse.urlencode(params)) if p)
+    base = base.partition("?")[0]
+    return redirect(base + ("?" + query if query else "") + (f"#{frag}" if frag else ""))
 
 
 @bp.route("/api/auth/google/status", methods=["GET"])
@@ -202,17 +213,19 @@ def status():
 
 @bp.route("/auth/google/start", methods=["GET"])
 def start():
-    """?mode=login (登入頁) 或 mode=link (登入後綁定)；跳到 Google 同意畫面"""
-    mode = "link" if request.args.get("mode") == "link" else "login"
-    back = "/#tab-allservices" if mode == "link" else "/login"
+    """?mode=login (登入頁)、mode=link (登入後綁定) 或 mode=visitor (登入頁訪客分頁，只給訪客身分)；跳到 Google 同意畫面"""
+    mode = request.args.get("mode") if request.args.get("mode") in ("link", "visitor") else "login"
+    back = _back_for(mode)
     if not enabled():
         return _back(back, google_error="系統還沒設定 Google 登入，請先用學號登入")
     if mode == "link" and "username" not in session:
         return _back("/login", google_error="請先用學號登入，再到「全部功能」綁定 Google 帳號")
     state = secrets.token_urlsafe(24)
     session["google_oauth"] = {"state": state, "mode": mode, "remember": request.args.get("remember") == "1"}
+    # 訪客要顯示名字，多要 profile (只有名字跟大頭照網址，不含其他資料)
     params = {"client_id": client_id(), "redirect_uri": redirect_uri(), "response_type": "code",
-              "scope": "openid email", "state": state, "prompt": "select_account"}
+              "scope": "openid email profile" if mode == "visitor" else "openid email",
+              "state": state, "prompt": "select_account"}
     return redirect(f"{AUTH_URL}?{urllib.parse.urlencode(params)}")
 
 
@@ -220,7 +233,7 @@ def start():
 def callback():
     pending = session.pop("google_oauth", None) or {}
     mode = pending.get("mode", "login")
-    back = "/#tab-allservices" if mode == "link" else "/login"
+    back = _back_for(mode)
     if request.args.get("error"):
         return _back(back, google_error="已取消 Google 登入")
     if not pending or not secrets.compare_digest(str(request.args.get("state", "")), str(pending.get("state", ""))):
@@ -228,6 +241,15 @@ def callback():
     identity = exchange_code(request.args.get("code", ""), redirect_uri()) if request.args.get("code") else None
     if not identity:
         return _back(back, google_error="無法向 Google 確認身分，請稍後再試")
+
+    if mode == "visitor":
+        # 訪客：不查綁定、不對學校帳號，就算這個 Google 帳號綁過學生帳號也只給訪客身分
+        if not hasattr(deps, "start_visitor"):
+            return _back(back, google_error="目前不開放用 Google 帳號以訪客身分登入，請填寫訪客登記")
+        blocked = deps.start_visitor(identity)
+        if blocked:
+            return _back(back, google_error=blocked)
+        return redirect("/")
 
     if mode == "link":
         username = session.get("username")
