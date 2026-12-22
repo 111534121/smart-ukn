@@ -15,14 +15,48 @@ SEMESTER_MIN_CREDITS = 12
 SEMESTER_MAX_CREDITS = 28
 SEMESTERS_TOTAL = 10  # 五專共 10 學期
 CREDIT_LIMITS_BY_GRADE = {1: (20, 32), 2: (20, 32), 3: (20, 32), 4: (12, 28), 5: (12, 28)}
+# 12/22 課務組公告「每學期學分上下限」：學制 → {年級: (下限, 上限)}。超過上限或低於下限只提示，不擋儲存
+CREDIT_LIMITS_BY_PROGRAM = {
+    "五專": CREDIT_LIMITS_BY_GRADE,
+    "二專在職專班": {1: (9, 28), 2: (9, 28)},
+    "大學部": {1: (15, 25), 2: (15, 25), 3: (15, 25), 4: (9, 25)},
+    "進修學士班暨二年制在職專班": {1: (9, 25), 2: (9, 25), 3: (9, 25), 4: (9, 25)},
+}
+FULL_INTERNSHIP_MIN = 9  # 全學期實習：不得少於 9 學分
+FULL_INTERNSHIP_WORDS = ("全學期實習", "學期校外實習", "全學期校外實習")
+LIMIT_SOURCE = "課務組公告"
 
 
-def credit_limits(grade_level):
-    """(下限, 上限)；不知道年級 (未登入) 時用 4-5 年級的 12-28"""
+def program_of(class_name):
+    """班級名稱 → 學制：二專在職、進修學士班／二技在職、大學部 (系、四技)，其他 (資管五忠…) 是五專"""
+    c = str(class_name or "")
+    if "二專" in c:
+        return "二專在職專班"
+    if any(w in c for w in ("進修", "進學", "二技", "在職")):
+        return "進修學士班暨二年制在職專班"
+    if any(w in c for w in ("大學", "四技", "學士", "系")):
+        return "大學部"
+    return "五專"
+
+
+def credit_limits(grade_level, program="五專"):
+    """(下限, 上限)；不知道年級 (未登入) 時用五專 4-5 年級的 12-28；年級超出該學制 (延修) 用該學制最高年級"""
+    table = CREDIT_LIMITS_BY_PROGRAM.get(program) or CREDIT_LIMITS_BY_GRADE
     try:
-        return CREDIT_LIMITS_BY_GRADE.get(int(grade_level), (SEMESTER_MIN_CREDITS, SEMESTER_MAX_CREDITS))
+        g = int(grade_level)
     except (TypeError, ValueError):
         return SEMESTER_MIN_CREDITS, SEMESTER_MAX_CREDITS
+    return (table.get(g) or table[max(table)]) if g > 0 else table[min(table)]
+
+
+def limit_basis(grade_level, program="五專"):
+    """提示用：「五專 4 年級每學期 12～28 學分（課務組公告）」"""
+    lo, hi = credit_limits(grade_level, program)
+    try:
+        who = f"{program} {int(grade_level)} 年級"
+    except (TypeError, ValueError):
+        who = "未登入 (以五專 4～5 年級計)"
+    return f"{who}每學期 {lo}～{hi} 學分（{LIMIT_SOURCE}）"
 
 # 下學期 (115-2) 開課時段 (示範)：同一門課可能有多個班別。
 # 只列資管科修業科目表排在「下學期」的課；時段、老師為示範值，教室代碼依資管五忠真實課表 (class_schedule) 採用的教室
@@ -258,6 +292,25 @@ def student_grade(student_id=None):
     return next((s.get("grade_level") for s in deps.students if s["student_id"] == student_id), None)
 
 
+def student_program(student_id=None):
+    """學生的學制 (看班級名稱)；未登入、查不到當五專"""
+    if student_id is None:
+        u = current_user()
+        if not (u and u["role"] in ("學生", "家長") and u["student_id"]):
+            return "五專"
+        student_id = u["student_id"]
+    rows = deps.fetch_db_rows("SELECT class_name FROM students WHERE student_id = %s", (student_id,))
+    name = rows[0].get("class_name") if rows else next((s.get("class_name") for s in deps.students if s["student_id"] == student_id), "")
+    return program_of(name)
+
+
+def student_limits(student_id=None):
+    """(下限, 上限, 說明)：依學制與年級"""
+    grade, program = student_grade(student_id), student_program(student_id)
+    lo, hi = credit_limits(grade, program)
+    return lo, hi, limit_basis(grade, program)
+
+
 def resolve_student_plan_ids(student_id, offerings=None, passed=None, fixed=None):
     """學生端與老師端共用的「目前實際選課清單」解析（單一資料來源，確保雙方課表同步）：
     若有儲存過選課就以此為基礎，否則為空，再自動補上未排入且不衝堂、不擋修的必修課。"""
@@ -297,8 +350,8 @@ def list_offerings():
     data = [{**o, "blocked": block_reason(o, passed, fixed) if from_record else o.get("off_term")} for o in offerings_with_course()
             if not (from_record and o["course_id"] in passed)]
     grade = student_grade()
-    lo, hi = credit_limits(grade)
-    return ok(data=data, min_credits=lo, max_credits=hi, grade_level=grade,
+    lo, hi, basis = student_limits()
+    return ok(data=data, min_credits=lo, max_credits=hi, limit_basis=basis, grade_level=grade,
               passed_course_ids=sorted(passed) if from_record else None,
               class_schedule=class_timetable() if from_record else [])
 
@@ -328,13 +381,14 @@ def my_plan():
 @bp.route("/api/campus/course-plan/mine", methods=["PUT"])
 @require("學生")
 def save_my_plan():
-    """儲存前再檢查一次：有擋修、已及格、衝堂、同一門課兩班、超過學分上限就不給存"""
+    """儲存前再檢查一次：有擋修、已及格、衝堂、同一門課兩班就不給存；
+    學分超過上限或低於下限 (12/22 課務組公告) 只提示，照樣儲存，回傳 warnings 讓畫面跳出提醒"""
     raw = (request.get_json(silent=True) or {}).get("offering_ids")
     ids = [str(x) for x in raw] if isinstance(raw, list) else []
     if not ids:
         return error("請至少選擇一門課")
     passed, failed, _ = student_passed_ids()
-    result, message = evaluate_plan(ids, passed, failed, credit_limits(student_grade()), fixed_classes())
+    result, message = evaluate_plan(ids, passed, failed, student_limits(), fixed_classes())
     if message:
         return error(message)
     errors = [i for i in result["issues"] if i["level"] == "error"]
@@ -346,7 +400,8 @@ def save_my_plan():
         store.section("course_plans", dict)[sid] = saved
         store.save()
     credits = result["credits"]["selected_total"]
-    return ok(message=f"已儲存，共 {len(saved['offering_ids'])} 門 {credits} 學分", **saved)
+    warnings = [i["message"] for i in result["issues"] if i["type"] in ("under_min", "over_max")]
+    return ok(message=f"已儲存，共 {len(saved['offering_ids'])} 門 {credits} 學分", warnings=warnings, **saved)
 
 
 def planned_schedule_rows(student_id):
@@ -389,7 +444,7 @@ def check_plan():
     if passed is None:
         raw_passed = data.get("passed_course_ids")
         passed = Passed({str(x)[:20] for x in raw_passed[:300]} if isinstance(raw_passed, list) else set())
-    result, message = evaluate_plan(chosen_ids, passed, failed, credit_limits(student_grade()),
+    result, message = evaluate_plan(chosen_ids, passed, failed, student_limits(),
                                     fixed_classes() if from_record else ())
     if message:
         return error(message)
@@ -399,7 +454,9 @@ def check_plan():
 def evaluate_plan(chosen_ids, passed, failed, limits=None, fixed=()):
     """回傳 (檢查結果, None) 或 (None, 錯誤訊息)；check 與儲存共用。limits = (下限, 上限)，依年級；
     fixed = 本學期已排定的課 (fixed_classes())，撞堂算錯誤"""
-    min_credits, max_credits = limits or (SEMESTER_MIN_CREDITS, SEMESTER_MAX_CREDITS)
+    limits = tuple(limits or (SEMESTER_MIN_CREDITS, SEMESTER_MAX_CREDITS))
+    min_credits, max_credits = limits[0], limits[1]
+    basis = limits[2] if len(limits) > 2 else f"每學期 {min_credits}～{max_credits} 學分（{LIMIT_SOURCE}）"
     if len(chosen_ids) > 60:
         return None, "選課數量不合理"
     by_id = {o["offering_id"]: o for o in offerings_with_course()}
@@ -458,12 +515,18 @@ def evaluate_plan(chosen_ids, passed, failed, limits=None, fixed=()):
     planned_credits = sum(o["credits"] for o in unique_counted.values())
     total_selected = sum(o["credits"] for o in chosen)
 
+    # 全學期實習：這學期下限改成不得少於 9 學分
+    internship = next((o for o in chosen if any(w in str(o.get("course_name") or "") for w in FULL_INTERNSHIP_WORDS)), None)
+    if internship:
+        min_credits = FULL_INTERNSHIP_MIN
+        basis = f"有全學期實習（{internship['course_name']}）：不得少於 {FULL_INTERNSHIP_MIN} 學分，上限 {max_credits} 學分（{LIMIT_SOURCE}）"
+    # 12/22：學分上下限只提示、不擋儲存 (level = warn)
     if planned_credits < min_credits:
         issues.append({"type": "under_min", "level": "warn", "offering_ids": [],
-                       "message": f"本學期可採計 {planned_credits} 學分，低於下限 {min_credits} 學分"})
+                       "message": f"本學期可採計 {planned_credits} 學分，低於下限 {min_credits} 學分 ({basis})"})
     if total_selected > max_credits:
-        issues.append({"type": "over_max", "level": "error", "offering_ids": [],
-                       "message": f"選課共 {total_selected} 學分，超過上限 {max_credits} 學分"})
+        issues.append({"type": "over_max", "level": "warn", "offering_ids": [],
+                       "message": f"選課共 {total_selected} 學分，超過上限 {max_credits} 學分 ({basis})"})
 
     threshold = deps.graduation_threshold
     all_courses = {c["course_id"]: c for c in deps.load_course_map()}
@@ -494,6 +557,7 @@ def evaluate_plan(chosen_ids, passed, failed, limits=None, fixed=()):
             "enough": projected >= threshold,
             "min": min_credits,
             "max": max_credits,
+            "limit_basis": basis,
             # 以目前規劃的學分數推估還要幾個學期
             "semesters_needed": (-(-remaining // planned_credits) if planned_credits else None) if remaining else 0,
         },
@@ -614,7 +678,7 @@ def recommend_for(student_id, base_ids):
     passed, failed = passed_ids_for(student_id)
     fixed = fixed_classes(student_id)
     offerings = [{**o, "blocked": block_reason(o, passed, fixed)} for o in offerings_with_course()]
-    lo, hi = credit_limits(student_grade(student_id))
+    lo, hi, _ = student_limits(student_id)
     # 不能超過畢業學分上限 (evaluate_plan 的 over_graduation_cap)：已修 + 本學期 ≤ 畢業學分
     all_courses = {c["course_id"]: c for c in deps.load_course_map()}
     earned = sum(all_courses[c]["credits"] for c in passed if c in all_courses)
@@ -689,7 +753,7 @@ def _check_teacher_student_access(student_id):
 
 
 def _empty_evaluation(passed, limits):
-    lo, hi = limits
+    lo, hi = limits[0], limits[1]
     all_courses = {c["course_id"]: c for c in deps.load_course_map()}
     earned = sum(all_courses[c]["credits"] for c in passed if c in all_courses)
     threshold = deps.graduation_threshold
@@ -709,6 +773,7 @@ def _empty_evaluation(passed, limits):
             "enough": earned >= threshold,
             "min": lo,
             "max": hi,
+            "limit_basis": limits[2] if len(limits) > 2 else f"每學期 {lo}～{hi} 學分（{LIMIT_SOURCE}）",
             "semesters_needed": None if remaining else 0,
         },
         "verdict": "尚未選課",
@@ -721,7 +786,7 @@ def student_course_status(student_id):
     from retake.logic import needs_retake
     stu = find_student(student_id)
     grade = student_grade(student_id)
-    limits = credit_limits(grade)
+    limits = student_limits(student_id)
     passed, failed = passed_ids_for(student_id)
     all_offerings = offerings_with_course()
     fixed = fixed_classes(student_id)
@@ -863,7 +928,7 @@ def teacher_check_student_plan(student_id):
     raw = data.get("offering_ids")
     chosen_ids = [str(x) for x in raw] if isinstance(raw, list) else []
     passed, failed = passed_ids_for(stu["student_id"])
-    limits = credit_limits(student_grade(stu["student_id"]))
+    limits = student_limits(stu["student_id"])
     if not chosen_ids:
         return ok(**_empty_evaluation(passed, limits))
     result, message = evaluate_plan(chosen_ids, passed, failed, limits, fixed_classes(stu["student_id"]))
@@ -896,7 +961,7 @@ def save_teacher_advisory(student_id):
     chosen_ids = []
     if ids:
         passed, failed = passed_ids_for(sid)
-        limits = credit_limits(student_grade(sid))
+        limits = student_limits(sid)
         result, message = evaluate_plan(ids, passed, failed, limits, fixed_classes(sid))
         if message:
             return error(message)

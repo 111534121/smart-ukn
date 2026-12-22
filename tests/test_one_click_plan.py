@@ -91,10 +91,12 @@ def test_api_recommend_rejects_bad_input(client, login):
     assert client.post("/api/campus/course-plan/recommend", json={"offering_ids": "CS102-A"}).status_code == 400
 
 
-def test_save_rejects_over_grade_limit(client, login, monkeypatch):
-    """存檔前跑學分上限：上限調到 3 學分時，選 2 門要被擋"""
+def test_save_over_grade_limit_warns_but_saves(client, login, monkeypatch):
+    """12/22 課務組公告：學分超過上限只提示、不擋儲存 (上限調到 3 學分時選 2 門照樣存，回傳 warnings)"""
     import campus.courses_ext as ce
-    monkeypatch.setattr(ce, "credit_limits", lambda g: (1, 3))
+    monkeypatch.setattr(ce, "student_limits", lambda sid=None: (1, 3, "測試上限 1～3 學分"))
     login("student1")
     res = client.put("/api/campus/course-plan/mine", json={"offering_ids": ["CS102-A", "EN102-B"]})
-    assert res.status_code == 400 and "超過上限" in res.get_json()["message"]
+    body = res.get_json()
+    assert res.status_code == 200, body
+    assert any("超過上限 3 學分" in w and "測試上限" in w for w in body["warnings"])

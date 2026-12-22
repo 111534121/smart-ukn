@@ -504,8 +504,13 @@ async function savePlan() {
     toast(r.message + '，首頁課表已更新');
     planRefreshHome();
     const chosen = planOfferings.filter(o => planChosen.has(o.offering_id));
-    openModal('✅ 選課已選填成功', `
+    // 12/22：學分超過上限或低於下限只提醒，不擋儲存
+    const warnHtml = (r.warnings || []).length ? `<div class="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 space-y-1" role="alert">
+            <div class="font-bold">⚠ 學分數提醒（已照樣儲存）</div>${r.warnings.map(w => `<div class="text-xs break-words">${esc(w)}</div>`).join('')}
+            <div class="text-[11px] text-amber-800">需要超修或低於下限，請先跟導師、課務組確認。</div></div>` : '';
+    openModal((r.warnings || []).length ? '✅ 已儲存（有學分數提醒）' : '✅ 選課已選填成功', `
         <div class="space-y-3 text-sm">
+            ${warnHtml}
             <p>${esc(r.message)}（${esc(r.saved_at)} 儲存）。選好的課已排進首頁課表 (標「智慧選課」，跟自習同一節時以選好的課為準)；之後回來這一頁會自動帶入，想改可以重新勾選再儲存。</p>
             <ul class="divide-y divide-slate-100 border border-slate-200 rounded">${chosen.map(o => `
                 <li class="px-3 py-2 flex justify-between gap-2"><span class="font-semibold">${esc(o.course_name)} <span class="text-[11px] font-normal text-slate-500">${esc(o.offering_id)}</span></span><span class="text-xs text-slate-500">${esc(o.slot)} · ${o.credits} 學分</span></li>`).join('')}</ul>
@@ -566,7 +571,7 @@ async function runPlanCheck() {
             ${warns.map(i => `<div class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5">! ${esc(i.message)}</div>`).join('')}
             ${r.retake.map(o => `<div class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded px-2.5 py-1.5">✓ 有安排重修：${esc(o.course_name)}</div>`).join('')}
             ${!r.issues.length ? '<div class="text-xs text-emerald-700">沒有衝堂、重複修習或擋修問題 👍</div>' : ''}
-            <div class="text-[11px] text-slate-400 pt-1">每學期學分上下限 ${c.min}–${c.max}（請以學則為準）</div>
+            <div class="text-[11px] text-slate-400 pt-1">學分上下限：${esc(c.limit_basis || `每學期 ${c.min}–${c.max} 學分`)}；超過或不足只提醒，仍可儲存</div>
         </div>`;
     renderPlanTimetable(r.timetable);
     if (planPreview) renderPlanPreview();
@@ -767,6 +772,17 @@ async function confirmPlanPreview() {
     renderPlanPreview(); renderPlanSaveBar(); runPlanCheck();
     toast(r.message + '，首頁課表已更新');
     planRefreshHome();
+    if ((r.warnings || []).length) showPlanCreditWarnings(r.warnings);
+}
+
+// 12/22：學分超過上限或低於下限 (課務組公告) 只提醒、不擋儲存
+function showPlanCreditWarnings(warnings) {
+    openModal('⚠ 學分數提醒（已照樣儲存）', `
+        <div class="space-y-3 text-sm" role="alert">
+            ${warnings.map(w => `<div class="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 text-xs break-words">${esc(w)}</div>`).join('')}
+            <p class="text-xs text-slate-600">需要超修或低於下限，請先跟導師、課務組確認。</p>
+            <div class="text-right"><button type="button" onclick="closeModal()" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-4 py-2 text-sm">知道了</button></div>
+        </div>`);
 }
 
 // 12/17：存好選課後，首頁的本週課表、今日課表重新載入，選好的課馬上排進去 (標「智慧選課」)
