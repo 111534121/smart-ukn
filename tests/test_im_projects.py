@@ -38,7 +38,7 @@ def no_demo(monkeypatch):
     monkeypatch.setenv("CAMPUS_DEMO_DATA", "0")
 
 
-def create(client, login, advisor="彭賞鈺", members=("S112002",), name="測試組"):
+def create(client, login, advisor="彭賓鈺", members=("S112002",), name="測試組"):
     login("student1")
     return client.post("/api/projects/teams", json={"name": name, "members": list(members), "advisor": advisor})
 
@@ -87,7 +87,7 @@ def accepted_team(client, login):
 
 def test_create_team_validation(client, login):
     login("student1")
-    post = lambda **kw: client.post("/api/projects/teams", json={"name": "好組名", "members": ["S112002"], "advisor": "彭賞鈺", **kw})
+    post = lambda **kw: client.post("/api/projects/teams", json={"name": "好組名", "members": ["S112002"], "advisor": "彭賓鈺", **kw})
     assert post(name="").status_code == 400
     assert post(name="甲").status_code == 400  # 太短
     assert post(name="字" * 31).status_code == 400
@@ -105,13 +105,13 @@ def test_create_team_validation(client, login):
 def test_student_cannot_join_two_teams(client, login):
     assert create(client, login).status_code == 201
     login("S112004")
-    res = client.post("/api/projects/teams", json={"name": "第二組", "members": ["S112002"], "advisor": "彭賞鈺"})
+    res = client.post("/api/projects/teams", json={"name": "第二組", "members": ["S112002"], "advisor": "彭賓鈺"})
     assert res.status_code == 400 and "已經在別的組" in res.get_json()["message"]
 
 
 def test_only_students_create_and_non_im_blocked(client, login):
     login("teacher1")
-    assert client.post("/api/projects/teams", json={"name": "老師組", "members": ["S112002"], "advisor": "彭賞鈺"}).status_code == 403
+    assert client.post("/api/projects/teams", json={"name": "老師組", "members": ["S112002"], "advisor": "彭賓鈺"}).status_code == 403
     login("parent1")
     assert client.get("/api/projects/mine").status_code == 403
     client.post("/api/auth/logout")
@@ -119,7 +119,7 @@ def test_only_students_create_and_non_im_blocked(client, login):
 
 
 def test_advisor_accept_decline_and_change(client, login):
-    tid = create(client, login, advisor="彭賞鈺").get_json()["data"]["id"]
+    tid = create(client, login, advisor="彭賓鈺").get_json()["data"]["id"]
     login("student2")  # 組員不能自己確認
     assert client.post(f"/api/projects/teams/{tid}/advisor-decision", json={"action": "accept"}).status_code == 404
     login("teacher1")
@@ -131,7 +131,7 @@ def test_advisor_accept_decline_and_change(client, login):
     assert client.put(f"/api/projects/teams/{tid}/advisor", json={"advisor": "亂填"}).status_code == 400
     res = client.put(f"/api/projects/teams/{tid}/advisor", json={"advisor": "周建羽"})
     assert res.status_code == 200 and res.get_json()["data"]["advisor_status"] == "待確認"
-    # 改成別的老師之後，彭賞鈺老師 (teacher1) 就看不到也不能確認了
+    # 改成別的老師之後，彭賓鈺老師 (teacher1) 就看不到也不能確認了
     login("teacher1")
     assert all(t["id"] != tid for t in client.get("/api/projects/advising").get_json()["data"]["teams"])
     assert client.post(f"/api/projects/teams/{tid}/advisor-decision", json={"action": "accept"}).status_code == 404
@@ -248,7 +248,7 @@ def test_only_advisor_reviews_and_file_access(client, login):
 
     # 換一組是 teacher1 指導的，看檔案權限
     login("S112004")
-    res = client.post("/api/projects/teams", json={"name": "檔案組", "members": ["S112005"], "advisor": "彭賞鈺"})
+    res = client.post("/api/projects/teams", json={"name": "檔案組", "members": ["S112005"], "advisor": "彭賓鈺"})
     tid = res.get_json()["data"]["id"]
     login("teacher1")
     client.post(f"/api/projects/teams/{tid}/advisor-decision", json={"action": "accept"})
@@ -305,7 +305,7 @@ def test_demo_teams_are_fictional_and_teacher_scope(client, login, monkeypatch):
     monkeypatch.setenv("CAMPUS_DEMO_DATA", "1")
     login("teacher1")
     teams = client.get("/api/projects/advising").get_json()["data"]["teams"]
-    assert teams and all(t["advisor"] == "彭賞鈺" for t in teams)
+    assert teams and all(t["advisor"] == "彭賓鈺" for t in teams)
     statuses = {s["status"] for t in teams for s in t["stages"]} | {t["advisor_status"] for t in teams}
     assert {"待確認", "審查中", "已退回", "已通過"} <= statuses
     assert all(t["demo"] and all("虛構" in m["name"] and m["student_id"].startswith("D") for m in t["members"]) for t in teams)

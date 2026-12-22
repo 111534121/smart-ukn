@@ -269,7 +269,7 @@ def create_deck():
     team_line2.space_before = Pt(2)
 
     team_line3 = mtf.add_paragraph()
-    team_line3.text = "• 指導教授：彭賞鈺 老師  ｜  學校單位：康寧大學 資訊管理科  ｜  審查日期：115 年 11 月"
+    team_line3.text = "• 指導教授：彭賓鈺 老師  ｜  學校單位：康寧大學 資訊管理科  ｜  審查日期：115 年 11 月"
     team_line3.font.name = FONT_MAIN
     team_line3.font.size = Pt(10.5)
     team_line3.font.color.rgb = RGBColor(148, 163, 184)
@@ -277,7 +277,7 @@ def create_deck():
 
     s1.notes_slide.notes_text_frame.text = (
         "【開場講稿】：\n"
-        "各位評審委員好，我們是 111 級資管科專題組，組員為張晴茹、陳奕臻、王博慶與呂泑禎，指導老師為彭賞鈺老師。\n"
+        "各位評審委員好，我們是 111 級資管科專題組，組員為張晴茹、陳奕臻、王博慶與呂泑禎，指導老師為彭賓鈺老師。\n"
         "今天由我代表全組報告《校園智慧服務平台 (Smart UKN)》。\n"
         "我們以極簡流暢的一站式校園服務為核心，完成了 62 張標準資料表治理、全系統 2,689 項測試通過，並在管理端實作了 AI 決策預警與視訊會議時段衝突排程演算。"
     )
@@ -817,7 +817,7 @@ def create_deck():
 
     thanks_box = s16.shapes.add_textbox(Inches(1.2), Inches(6.35), Inches(10.9), Inches(0.6))
     p_th = thanks_box.text_frame.paragraphs[0]
-    p_th.text = "感謝 指導教授 彭賞鈺 老師 及各位審查委員的悉心指導！ 敬請 批評指教。"
+    p_th.text = "感謝 指導教授 彭賓鈺 老師 及各位審查委員的悉心指導！ 敬請 批評指教。"
     p_th.alignment = PP_ALIGN.CENTER
     p_th.font.name = FONT_MAIN
     p_th.font.size = Pt(13)

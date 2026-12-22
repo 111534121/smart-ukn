@@ -77,7 +77,7 @@ def seed_data():
             (3, 'parent1', student_pw, '家長', 'S112001', '王大明 (小明家長)', None),
             (4, 'staff1', student_pw, '行政人員', None, '周立威 (教務處職員)', None),
             (5, 'admin', admin_pw, '管理員', None, '系統超級管理員', None),
-            (6, 'teacher1', student_pw, '老師', None, '彭賞鈺 老師', '資管五忠'),
+            (6, 'teacher1', student_pw, '老師', None, '彭賓鈺 老師', '資管五忠'),
             (7, 'S112004', student_pw, '學生', 'S112004', '陳冠宇', None),
             (8, 'S112005', student_pw, '學生', 'S112005', '林雨潔', None),
             (9, 'parent2', student_pw, '家長', 'S112002', '李建國 (美華家長)', None),
@@ -383,17 +383,17 @@ def seed_data():
         except mysql.connector.Error:
             print("⚠️ 尚未建立 faculty_profiles，請先執行 init_db.py")
 
-        # 22. 10/08 修正：示範班級「資管四忠」改為「資管五忠」，導師陳雅婷改為彭賞鈺
+        # 22. 10/08 修正：示範班級「資管四忠」改為「資管五忠」，導師陳雅婷改為彭賓鈺
         #     (INSERT IGNORE 不會覆蓋已存在的資料，舊資料庫在這裡更新；每張表分開執行，缺表不影響其他表)
         renames = [
             ("UPDATE `students` SET `class_name` = '資管五忠' WHERE `class_name` = '資管四忠'", ()),
             ("UPDATE `users` SET `advised_class` = '資管五忠' WHERE `advised_class` = '資管四忠'", ()),
-            ("UPDATE `users` SET `full_name` = '彭賞鈺 老師' WHERE `username` = 'teacher1'", ()),
+            ("UPDATE `users` SET `full_name` = '彭賓鈺 老師' WHERE `username` = 'teacher1'", ()),
             ("UPDATE `class_schedule` SET `class_name` = '資管五忠' WHERE `class_name` = '資管四忠'", ()),
-            ("UPDATE `class_schedule` SET `teacher` = '彭賞鈺' WHERE `teacher` = '陳雅婷'", ()),
+            ("UPDATE `class_schedule` SET `teacher` = '彭賓鈺' WHERE `teacher` = '陳雅婷'", ()),
             ("UPDATE `announcements` SET `target_class` = '資管五忠' WHERE `target_class` = '資管四忠'", ()),
             ("UPDATE `assignments` SET `class_name` = '資管五忠' WHERE `class_name` = '資管四忠'", ()),
-            ("UPDATE `faculty_profiles` SET `name` = '彭賞鈺' WHERE `name` = '陳雅婷'", ()),
+            ("UPDATE `faculty_profiles` SET `name` = '彭賓鈺' WHERE `name` = '陳雅婷'", ()),
         ]
         for sql, params in renames:
             try:

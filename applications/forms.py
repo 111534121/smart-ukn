@@ -254,7 +254,7 @@ FORMS = {
             {"key": "project", "label": "專題名稱", "example": "校園失物招領 LINE Bot"},
             {"key": "group", "label": "組別", "example": "資訊軟體開發組", "tip": "資訊軟體開發組或商務網站經營組"},
             {"key": "members", "label": "小組成員 (班級、學號、姓名)", "example": "資管五忠 111534121 陳奕臻；資管五忠 111534130 ○○○", "long": True},
-            {"key": "advisor", "label": "指導老師", "example": "彭賞鈺 老師"},
+            {"key": "advisor", "label": "指導老師", "example": "彭賓鈺 老師"},
             {"key": "comments", "label": "評審意見", "example": "1. 系統架構圖不清楚。2. 缺少測試結果。", "long": True},
             {"key": "changes", "label": "修改說明 (不得少於 300 字)", "example": "1. 已重畫系統架構圖，補上資料流向……", "long": True},
         ],
@@ -272,7 +272,7 @@ FORMS = {
         "fields": [
             {"key": "project", "label": "專題名稱", "example": "校園失物招領 LINE Bot"},
             {"key": "authors", "label": "作者 (全部組員)", "example": "陳奕臻、王小明、林小華"},
-            {"key": "advisor", "label": "指導老師", "example": "彭賞鈺 老師"},
+            {"key": "advisor", "label": "指導老師", "example": "彭賓鈺 老師"},
             {"key": "consent", "label": "授權選擇", "example": "同意",
              "tip": "同意或不同意將專題成果報告、問卷、資料檔、程式等收錄於資管科網路公開傳播"},
         ],

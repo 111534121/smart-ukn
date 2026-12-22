@@ -1,6 +1,6 @@
 """科上通知完整流程與班導 / 行政人員的管理範圍
 
-示範帳號：teacher1 = 彭賞鈺老師，導師班「資管五忠」(student1 王小明、student2 李美華在這班)
+示範帳號：teacher1 = 彭賓鈺老師，導師班「資管五忠」(student1 王小明、student2 李美華在這班)
           staff1 = 教務處職員；student1、student2 = 資管五忠學生；S112004 = 資管四孝學生
 """
 
@@ -100,7 +100,7 @@ def test_students_and_parents_cannot_send(client, login):
 
 
 # ---------------- T09 班級／課程廣播 ----------------
-# 課表 (dashboard/demo_data.py)：彭賞鈺教資管五忠「統計學」「商務智慧數據分析」、資管四孝「資料庫系統概論」；「藥理學」是護理四忠蔡宗翰的課
+# 課表 (dashboard/demo_data.py)：彭賓鈺教資管五忠「統計學」「商務智慧數據分析」、資管四孝「資料庫系統概論」；「藥理學」是護理四忠蔡宗翰的課
 
 def broadcast(client, target_type, target="", **extra):
     body = {"target_type": target_type, "target": target, "title": "期中考教室異動", "content": "改到 E301", **extra}

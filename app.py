@@ -497,7 +497,7 @@ DEMO_USERS = [
     # S112002 尚未開啟家長預警授權 (DEMO_PRIVACY_SETTINGS)，用來示範「家長未授權時系統不會寄信」
     {"user_id": 9, "username": "parent2", "password_hash": _DEMO_PW_123456, "role": "家長", "student_id": "S112002", "full_name": "李建國 (美華家長)"},
     {"user_id": 4, "username": "staff1", "password_hash": _DEMO_PW_123456, "role": "行政人員", "student_id": None, "full_name": "周立威 (教務處職員)"},
-    {"user_id": 6, "username": "teacher1", "password_hash": _DEMO_PW_123456, "role": "老師", "student_id": None, "full_name": "彭賞鈺 老師", "dept_id": "CS", "dept_name": "資訊管理科（五專）", "advised_class": "資管五忠"},
+    {"user_id": 6, "username": "teacher1", "password_hash": _DEMO_PW_123456, "role": "老師", "student_id": None, "full_name": "彭賓鈺 老師", "dept_id": "CS", "dept_name": "資訊管理科（五專）", "advised_class": "資管五忠"},
     {"user_id": 5, "username": "admin", "password_hash": _DEMO_PW_ADMIN123, "role": "管理員", "student_id": None, "full_name": "系統超級管理員"},
     # 示範學號登入帳號 (密碼 123456，與 seed_data.py 一致)
     {"user_id": 7, "username": "S112004", "password_hash": _DEMO_PW_123456, "role": "學生", "student_id": "S112004", "full_name": "陳冠宇"},
@@ -6272,7 +6272,7 @@ if os.getenv("PORT", "8080" if __name__ == "__main__" else "") == "8080" and not
 
 
 def _teacher_username(name):
-    """指導老師姓名 (例「彭賞鈺」) → 老師帳號，用來發通知；資料庫沒有就找示範帳號"""
+    """指導老師姓名 (例「彭賓鈺」) → 老師帳號，用來發通知；資料庫沒有就找示範帳號"""
     names = (name, f"{name} 老師", f"{name}老師")
     rows = fetch_db_rows("SELECT username FROM users WHERE role = '老師' AND full_name IN (%s, %s, %s) LIMIT 1", names)
     if rows:

@@ -88,7 +88,7 @@ def test_only_student_can_submit(client):
     assert submit(client).status_code == 401
     _login(client, "家長", "parent1", "王大明", student_id="S112001")
     assert submit(client).status_code == 403
-    _login(client, "老師", "teacher1", "彭賞鈺 老師", advised_class="資管五忠")
+    _login(client, "老師", "teacher1", "彭賓鈺 老師", advised_class="資管五忠")
     assert submit(client).status_code == 403
 
 

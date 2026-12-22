@@ -151,7 +151,7 @@ def test_synonym_expansion():
     ("長照", "李劭懷"),
     ("多益", "李智偉"),
     ("網頁", "嚴竹華"),
-    ("統計", "彭賞鈺"),
+    ("統計", "彭賓鈺"),
 ])
 def test_search_finds_expert(client, query, expected):
     data = client.get(f"/api/faculty?q={query}").get_json()
@@ -170,7 +170,7 @@ def test_search_filters(client):
 
 def test_hidden_profile_not_searchable(client):
     faculty.DEMO_PROFILES[0]["is_public"] = 0
-    assert all(t["name"] != "彭賞鈺" for t in client.get("/api/faculty").get_json()["data"])
+    assert all(t["name"] != "彭賓鈺" for t in client.get("/api/faculty").get_json()["data"])
 
 
 def test_teacher_edits_own_expertise_only(client, login):
@@ -179,9 +179,9 @@ def test_teacher_edits_own_expertise_only(client, login):
     res = client.put("/api/faculty/me", json={"expertise": "生成式AI、提示工程", "fields": ["人工智慧與資料分析"],
                                               "research_summary": "新方向", "accepts_projects": False, "name": "改名"})
     assert res.status_code == 200
-    assert res.get_json()["data"]["name"] == "彭賞鈺"  # 姓名不能自己改
+    assert res.get_json()["data"]["name"] == "彭賓鈺"  # 姓名不能自己改
     hit = client.get("/api/faculty?q=提示工程").get_json()["data"][0]
-    assert hit["name"] == "彭賞鈺" and hit["accepts_projects"] is False
+    assert hit["name"] == "彭賓鈺" and hit["accepts_projects"] is False
     assert client.put("/api/faculty/me", json={"expertise": "", "fields": []}).status_code == 400
     assert client.put("/api/faculty/me", json={"expertise": "x", "fields": ["不存在的領域"]}).status_code == 400
 
@@ -325,7 +325,7 @@ def test_smart_search_finds_places_on_map(client):
         return client.post("/api/assistant/ask", json={"question": q}).get_json()["places"]
     p = places("註冊組在哪裡")
     assert p and p[0]["name"] == "教務處註冊組" and p[0]["building"] == "A"
-    assert any(x["name"] == "彭賞鈺 老師" for x in places("彭老師辦公室在哪"))   # 只有姓氏也列出可能的老師
+    assert any(x["name"] == "彭賓鈺 老師" for x in places("彭老師辦公室在哪"))   # 只有姓氏也列出可能的老師
     assert places("C305 在哪")[0]["query"] == "C305"
     assert places("C999 在哪") == []                                          # 沒有 9 樓
     assert places("圖書館怎麼去")[0]["type"] == "建築物"

@@ -143,7 +143,7 @@ def _role():
 
 
 def _me_name():
-    """老師的名字 (帳號姓名「彭賞鈺 老師」→「彭賞鈺」)"""
+    """老師的名字 (帳號姓名「彭賓鈺 老師」→「彭賓鈺」)"""
     return re.sub(r"\s*老師\s*$", "", str(session.get("full_name") or "")).strip()
 
 
@@ -404,7 +404,7 @@ RECHECK_DEMO_TOPIC = "校園停車位即時查詢系統"
 
 
 def _ensure_recheck_demo():
-    """展示「初審未通過 → 送複評」：彭賞鈺老師 (teacher1) 名下一組停在「初審複評：審查中」。
+    """展示「初審未通過 → 送複評」：彭賓鈺老師 (teacher1) 名下一組停在「初審複評：審查中」。
     已經建過展示資料的電腦也補得上 (另一個旗標)；組員、題目全部虛構"""
     s = _store()
     if not _demo_on() or s.data.get("im_project_recheck_demo_seeded"):
@@ -418,13 +418,13 @@ def _ensure_recheck_demo():
         members = [{"student_id": f"D11{9000 + tid * 10 + k}", "name": f"{nm}（虛構）", "class": "資管五忠"}
                    for k, nm in enumerate(("周以晴", "蔡宇翔", "鄭可欣"))]
         team = {"id": tid, "name": f"第 {tid} 組", "topic": RECHECK_DEMO_TOPIC, "class": "資管五忠", "members": members,
-                "leader": members[0]["student_id"], "advisor": "彭賞鈺", "advisor_username": None,
+                "leader": members[0]["student_id"], "advisor": "彭賓鈺", "advisor_username": None,
                 "advisor_status": "已確認", "advisor_note": "", "created_at": _ts(datetime.now() - timedelta(days=60)),
                 "stages": _new_stages(), "demo": True}
         p, r = team["stages"]["proposal"], team["stages"]["recheck"]
         p.update(status=FAILED, files=_demo_files(tid, "proposal"), topic="校園停車與交通整合平台",
                  submitted_at=_ts(datetime.now() - timedelta(days=20)))
-        p["reviews"].append({"at": _ts(datetime.now() - timedelta(days=15)), "by": "彭賞鈺 老師", "action": "未通過",
+        p["reviews"].append({"at": _ts(datetime.now() - timedelta(days=15)), "by": "彭賓鈺 老師", "action": "未通過",
                              "comment": "題目涵蓋停車、公車、共享機車，範圍太大且資料來源不明，請聚焦一項並附資料來源後送複評。", "tag": ""})
         r.update(status="審查中", files=_demo_files(tid, "recheck"), topic=RECHECK_DEMO_TOPIC,
                  submitted_at=_ts(datetime.now() - timedelta(days=2)))
@@ -448,11 +448,11 @@ def ensure_demo():
         rng = random.Random("im-projects-demo")
         names = advisors()
         today = date.today()
-        # 彭賞鈺老師 (teacher1) 的組別刻意放在各種狀態，展示審查流程；其他老師的組別湊統計
+        # 彭賓鈺老師 (teacher1) 的組別刻意放在各種狀態，展示審查流程；其他老師的組別湊統計
         plan = ["待確認", "proposal審查中", "midterm審查中", "final審查中", "proposal已退回", "全部通過", "midterm待送件"]
         for i, topic in enumerate(DEMO_TOPICS):
             tid = len(teams) + 1
-            adv = "彭賞鈺" if i < len(plan) else names[(i % (len(names) - 1)) + 1]["name"]
+            adv = "彭賓鈺" if i < len(plan) else names[(i % (len(names) - 1)) + 1]["name"]
             cls = "資管五忠" if i % 2 == 0 else "資管五孝"
             members = []
             for k in range(3 + i % 2):

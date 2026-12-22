@@ -22,7 +22,7 @@ _cache_lock = threading.Lock()
 
 
 def short_course_name(fullname):
-    """康寧 Moodle 課程全名「1151_統計學-五專資訊管理科-2年A班-彭賞鈺」只取課名「統計學」"""
+    """康寧 Moodle 課程全名「1151_統計學-五專資訊管理科-2年A班-彭賓鈺」只取課名「統計學」"""
     m = re.match(r"^\d{3,4}_(.+?)-", fullname or "")
     return m.group(1) if m else (fullname or "")
 

@@ -464,7 +464,7 @@ NOT_COURSES = ("導師時間", "週會", "社團", "自習")  # 課表上不是�
 
 
 def _plain_name(full_name):
-    """「彭賞鈺 老師」→「彭賞鈺」，用來對課表的 teacher 欄位"""
+    """「彭賓鈺 老師」→「彭賓鈺」，用來對課表的 teacher 欄位"""
     return (full_name or "").replace("老師", "").strip()
 
 

@@ -55,7 +55,7 @@ function ttFillList() {
     const type = document.getElementById('ttType').value;
     const list = type === 'class' ? ttOptions.classes.map(c => c.class_name || c.label) : type === 'teacher' ? ttOptions.teachers : ttOptions.rooms;
     document.getElementById('ttList').innerHTML = [...new Set(list)].map(x => `<option value="${escapeHtml(x)}">`).join('');
-    document.getElementById('ttQuery').placeholder = type === 'class' ? '例如 資管五忠' : type === 'teacher' ? '例如 彭賞鈺' : '例如 C4100';
+    document.getElementById('ttQuery').placeholder = type === 'class' ? '例如 資管五忠' : type === 'teacher' ? '例如 彭賓鈺' : '例如 C4100';
 }
 
 async function runTimetableQuery() {

@@ -26,7 +26,7 @@ vm.runInContext(`
         offices: [],
         teachers: [
             { name: '謝樹明', building: 'C', floor: 5, office: '資管科教師研究室', ext: '281' },
-            { name: '彭賞鈺', building: 'C', floor: 5, office: '資管科教師研究室', ext: '282' },
+            { name: '彭賓鈺', building: 'C', floor: 5, office: '資管科教師研究室', ext: '282' },
             { name: '嚴竹華', building: 'C', floor: 5, office: '資管科教師研究室', ext: '283' },
         ],
     };`, ctx);
@@ -40,7 +40,7 @@ const teacherRows = () => (html().match(/ 老師<\/span>/g) || []).length;
     assert.equal(vm.runInContext('mapFloor', ctx), 5);
     assert.equal(teacherRows(), 1, html());
     assert.match(html(), /謝樹明/);
-    assert.doesNotMatch(html(), /彭賞鈺|嚴竹華|C5040/);
+    assert.doesNotMatch(html(), /彭賓鈺|嚴竹華|C5040/);
     assert.match(html(), /只顯示你搜尋的老師/);
     assert.match(html(), /看這層全部/);
 

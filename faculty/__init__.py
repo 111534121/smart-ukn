@@ -26,7 +26,7 @@ PROFILE_FIELDS = ("name", "title", "dept_name", "email", "fields", "expertise", 
 # 康寧大學官網 (ukn.edu.tw / im.ukn.edu.tw 115 年師資結構) 各系科公開真實師資資料；正式上線可由後台「教師專長」持續維護
 DEMO_PROFILES = [
     # 資訊管理科 — 專任教師
-    {"id": 1, "name": "彭賞鈺", "title": "副教授", "dept_name": "資訊管理科", "email": "yfpeng@ukn.edu.tw",
+    {"id": 1, "name": "彭賓鈺", "title": "副教授", "dept_name": "資訊管理科", "email": "yfpeng@ukn.edu.tw",
      "fields": "資訊科技,人工智慧與資料分析", "expertise": "應用數學,統計分析,統計學,資料結構,演算法,商業數學,微積分,資料分析",
      "research_summary": "華梵大學機電工程學系博士、成功大學應用數學所碩士，專長於資料結構、演算法、統計學、商業數學與微積分，教授統計學與商務智慧數據分析。", "accepts_projects": 1, "is_public": 1},
     {"id": 2, "name": "周建羽", "title": "講師兼科副主任", "dept_name": "資訊管理科", "email": "beckchou@ukn.edu.tw",
@@ -222,7 +222,7 @@ def _decorate(profile, schedule, now, offices):
 
 
 def _teacher_name():
-    """登入老師在專長資料中的姓名 (帳號姓名「彭賞鈺 老師」去掉稱謂)"""
+    """登入老師在專長資料中的姓名 (帳號姓名「彭賓鈺 老師」去掉稱謂)"""
     return str(session.get("full_name") or "").replace("老師", "").strip()
 
 

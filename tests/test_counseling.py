@@ -75,7 +75,7 @@ def test_student_sees_notice_but_not_content(client, login):
     data = client.get("/api/campus/counseling/mine").get_json()
     assert data["status"] == "success"
     mine = next(r for r in data["recent_records"] if r["id"] == rid)
-    assert mine["talk_date"] == "2026-10-12" and mine["counselor_name"] == "彭賞鈺 老師"
+    assert mine["talk_date"] == "2026-10-12" and mine["counselor_name"] == "彭賓鈺 老師"
     assert "topic" not in mine and "content" not in mine and "method" not in mine
     assert all("家裡經濟" not in str(r) and "生活" != r.get("topic") for r in data["recent_records"])
 

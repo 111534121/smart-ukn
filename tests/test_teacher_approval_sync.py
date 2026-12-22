@@ -76,7 +76,7 @@ def test_online_application_syncs_between_student_teacher_and_staff_alerts(clien
 
 
 def test_project_advisor_stage_routes_to_named_advisor_across_classes(client, login, monkeypatch):
-    # S112004 (資管五孝) 不是 teacher1 (資管五忠) 的導師班學生，但指定彭賞鈺為指導老師
+    # S112004 (資管五孝) 不是 teacher1 (資管五忠) 的導師班學生，但指定彭賓鈺為指導老師
     fake_item = {
         "item_id": 901, "category_id": 1, "category_name": "資訊管理科",
         "business_name": "資訊管理科 專題審查意見回覆表",
@@ -91,14 +91,14 @@ def test_project_advisor_stage_routes_to_named_advisor_across_classes(client, lo
         "item_id": 901,
         "fields": {
             "phone": "0912-333-444", "project": "智慧校園助手", "group": "資訊軟體開發組",
-            "members": "資管五孝 S112004 陳冠宇", "advisor": "彭賞鈺 老師",
+            "members": "資管五孝 S112004 陳冠宇", "advisor": "彭賓鈺 老師",
             "comments": "補上測試結果", "changes": "已補上完整測試與系統架構圖說明。",
         },
     })
     assert r.status_code == 201, r.get_json()
     app_id = r.get_json()["data"]["id"]
 
-    # 彭賞鈺老師雖非該生班導，仍須看得到並可簽核「指導老師確認」
+    # 彭賓鈺老師雖非該生班導，仍須看得到並可簽核「指導老師確認」
     teacher_alerts = _alerts(client, login, "teacher1")
     assert any(a["key"] == f"app-{app_id}" for a in teacher_alerts)
     pending = client.get("/api/applications/review?status=pending").get_json()["data"]
@@ -127,7 +127,7 @@ def test_project_review_and_internship_sync_with_teacher_alerts_and_assistant_ro
 
     # 1. 專題：學生建立分組 -> 老師待辦出現 -> 同意後消失 -> 送初審 -> 老師待辦出現 -> 通過後消失且科助同步看到
     login("student1")
-    r_team = client.post("/api/projects/teams", json={"name": "同步驗證組", "members": ["S112002"], "advisor": "彭賞鈺"})
+    r_team = client.post("/api/projects/teams", json={"name": "同步驗證組", "members": ["S112002"], "advisor": "彭賓鈺"})
     assert r_team.status_code == 201, r_team.get_json()
     tid = r_team.get_json()["data"]["id"]
 

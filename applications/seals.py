@@ -1,7 +1,7 @@
 """
 老師章 / 承辦人章：老師與行政人員線上核准時蓋的個人印章
 
-- 預設：系統依姓名自動刻一顆紅色方章 (例如「彭賞鈺印」)，不用設定就能蓋
+- 預設：系統依姓名自動刻一顆紅色方章 (例如「彭賓鈺印」)，不用設定就能蓋
 - 也可以上傳自己的印章圖 (PNG / JPG，1 MB 以內，建議去背)
 - 或用手機手寫簽名：電腦上顯示 QR code / 網址，手機打開後在螢幕上簽名，簽好就當成自己的章
   (data/seals/sign_tokens.json 存一次性的簽名連結)
@@ -24,7 +24,7 @@ SEAL_SIGNATURES = {"png": b"\x89PNG", "jpg": b"\xff\xd8\xff", "jpeg": b"\xff\xd8
 
 
 def seal_text(display_name):
-    """「彭賞鈺 老師」「周立威 (研發處)」→「彭賞鈺」"""
+    """「彭賓鈺 老師」「周立威 (研發處)」→「彭賓鈺」"""
     name = re.split(r"[\s(（]", str(display_name or "").strip(), maxsplit=1)[0]
     return name[:4] or "承辦人"
 

@@ -87,7 +87,7 @@ def test_merged_teacher_and_faculty_apis_for_all_roles(client, login):
 
         # 老師登入時應帶出 my_name 且可呼叫 /api/faculty/me
         if cred and cred[0] == "teacher1":
-            assert f_json["my_name"] == "彭賞鈺"
+            assert f_json["my_name"] == "彭賓鈺"
             assert client.get("/api/faculty/me").status_code == 200
         else:
             assert client.get("/api/faculty/me").status_code == 403
@@ -109,7 +109,7 @@ def test_no_duplicate_and_only_real_ukn_teachers(client):
 
     # 確認涵蓋康寧大學官網各科系真實教師，且資訊管理科全數專兼任師資 (9 專任 + 11 兼任) 皆齊全
     expected_im_all = {
-        "彭賞鈺", "周建羽", "謝樹明", "嚴竹華", "朱錦文", "益西曲珍", "李栢松", "楊景琦", "李岳倫",
+        "彭賓鈺", "周建羽", "謝樹明", "嚴竹華", "朱錦文", "益西曲珍", "李栢松", "楊景琦", "李岳倫",
         "朱緯國", "吳宗杰", "謝印展", "洪湘圍", "許惠雅", "羅堅泰", "張丕白", "李春南", "許巧諮", "秦宥林", "孫婉倩",
     }
     expected_other = {"葉美玉", "李惠瀅", "李金瑛", "鍾珮珊", "藍靜義", "陳慧玲", "林蔚荏", "陳秀珍"}

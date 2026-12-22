@@ -133,9 +133,9 @@ def test_dynamic_teacher_schedule_and_office_changes_reflect_in_map_and_teachers
     login("dorm_demo")
     assert client.get("/api/admin/schedules").status_code == 403
 
-    # 管理員查詢課表並修改彭賞鈺老師的一堂課（改班級 + 改教室）
+    # 管理員查詢課表並修改彭賓鈺老師的一堂課（改班級 + 改教室）
     login("admin", "123456")
-    r_list = client.get("/api/admin/schedules?teacher=彭賞鈺")
+    r_list = client.get("/api/admin/schedules?teacher=彭賓鈺")
     assert r_list.status_code == 200
     scheds = r_list.get_json()["data"]
     assert len(scheds) > 0
@@ -155,7 +155,7 @@ def test_dynamic_teacher_schedule_and_office_changes_reflect_in_map_and_teachers
     sim_day = base_mon + datetime.timedelta(days=int(target["weekday"]) - 1)
     sim_hm = PERIOD_TIMES[int(target["period_start"])][0]
     t_res = client.get(f"/api/campus/teachers?at={sim_day.isoformat()}%20{sim_hm}").get_json()["data"]
-    peng = next(t for t in t_res if t["name"] == "彭賞鈺")
+    peng = next(t for t in t_res if t["name"] == "彭賓鈺")
     assert "資管四孝" in peng["classes"]
     assert "E201" in peng["classrooms"]
     assert peng["status"]["state"] == "上課中"
@@ -164,7 +164,7 @@ def test_dynamic_teacher_schedule_and_office_changes_reflect_in_map_and_teachers
 
     # 確認 /api/campus/map 與 /api/campus/map/find 立即反映新班級與新教室
     m_teachers = client.get("/api/campus/map").get_json()["teachers"]
-    m_peng = next(t for t in m_teachers if t["name"] == "彭賞鈺")
+    m_peng = next(t for t in m_teachers if t["name"] == "彭賓鈺")
     assert "資管四孝" in m_peng["classes"]
     assert "E201" in m_peng["classrooms"]
 
@@ -172,14 +172,14 @@ def test_dynamic_teacher_schedule_and_office_changes_reflect_in_map_and_teachers
     assert any("E201" in x["where"] for x in f_cls)
 
     # 確認 /api/faculty 也即時反映新班級與新教室
-    fac_list = client.get("/api/faculty?q=彭賞鈺").get_json()["data"]
-    f_peng = next(t for t in fac_list if t["name"] == "彭賞鈺")
+    fac_list = client.get("/api/faculty?q=彭賓鈺").get_json()["data"]
+    f_peng = next(t for t in fac_list if t["name"] == "彭賓鈺")
     assert "資管四孝" in f_peng["classes"]
     assert "E201" in f_peng["classrooms"]
 
     # 新增一筆課表與刪除一筆課表皆正常
     r_add = client.post("/api/admin/schedules", json={
-        "teacher": "彭賞鈺",
+        "teacher": "彭賓鈺",
         "class_name": "資管三忠",
         "course_name": "智慧校園實作",
         "classroom": "A301",
@@ -193,7 +193,7 @@ def test_dynamic_teacher_schedule_and_office_changes_reflect_in_map_and_teachers
 
     # 系統管理員直接修改老師辦公室位置（立即生效，不需等待審核）
     t_all = client.get("/api/admin/teachers").get_json()["data"]
-    peng_dir = next(t for t in t_all if t["name"] == "彭賞鈺")
+    peng_dir = next(t for t in t_all if t["name"] == "彭賓鈺")
     r_dir_upd = client.put(f"/api/admin/teachers/{peng_dir['id']}", json={
         "name": peng_dir["name"],
         "title": "副教授 / 資管四孝導師",
@@ -207,7 +207,7 @@ def test_dynamic_teacher_schedule_and_office_changes_reflect_in_map_and_teachers
         "office_hours": [{"weekday": 2, "start": "13:20", "end": "15:10"}],
     })
     assert r_dir_upd.status_code == 200
-    m_peng_after = next(t for t in client.get("/api/campus/map").get_json()["teachers"] if t["name"] == "彭賞鈺")
+    m_peng_after = next(t for t in client.get("/api/campus/map").get_json()["teachers"] if t["name"] == "彭賓鈺")
     assert m_peng_after["building"] == "E"
     assert m_peng_after["office"] == "E205"
     assert m_peng_after["ext"] == "分機 888"
