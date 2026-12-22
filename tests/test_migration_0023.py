@@ -96,7 +96,7 @@ def test_official_map_matches_spreadsheet_fixes():
         data = json.load(f)
     t = {x["name"]: x for x in data["teachers"]}
     assert (t["蓋欣玉"]["building"], t["蓋欣玉"]["floor"]) == ("E", 3)
-    assert t["李惠澄"]["floor"] is None and "待核對" in t["李惠澄"]["office"]
+    assert t["李惠瀅"]["floor"] is None and "待核對" in t["李惠瀅"]["office"]  # 12/22 依官網改成李惠瀅
     for name in ("楊景琦", "溫華昇", "潘素卿", "徐偉鈞", "張振華", "王毓祥", "許存惠", "薛惠琪", "李威侃"):
         assert t[name]["uncertain"] is False, name
     a605 = [r for r in data["rooms"] if r["code"] == "A605"]

@@ -108,7 +108,7 @@ OFFICES = [
 # 老師辦公室資料：參考康寧大學官網 (ukn.edu.tw / im.ukn.edu.tw 115 年師資結構與 2026/05 導師名單) 各系科公開師資與臺北校區分機表；
 # teacher_directory 表 (或 JSON 示範模式) 第一次是空的時候灌入，之後由後台「老師辦公室」維護
 TEACHER_OFFICES = [
-    # 資訊管理科 — 專任教師（第一教學大樓 A 棟，科辦分機 282、科助 283）
+    # 資訊管理科 — 專任教師（第一教學大樓 C 棟，科辦分機 282；周建羽 283、益西曲珍 280 / 289 依資管科官網）
     {"name": "彭賓鈺", "title": "副教授 / 資管五忠導師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 284", "email": "yfpeng@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "13:20", "end": "15:10"}, {"weekday": 3, "start": "10:30", "end": "12:20"}]},
     {"name": "周建羽", "title": "講師兼科副主任", "dept": "資訊管理科", "office": "資管科辦公室", "building": "C", "floor": 3, "ext": "分機 283", "email": "beckchou@ukn.edu.tw", "office_hours": [{"weekday": 2, "start": "10:30", "end": "12:20"}, {"weekday": 4, "start": "13:20", "end": "15:10"}]},
     {"name": "謝樹明", "title": "副教授 / 資管五孝導師", "dept": "資訊管理科", "office": "資管科教師研究室", "building": "C", "floor": 4, "ext": "分機 281 / 289", "email": "stanleyh@ukn.edu.tw", "office_hours": [{"weekday": 3, "start": "13:20", "end": "15:10"}, {"weekday": 5, "start": "10:30", "end": "12:20"}]},

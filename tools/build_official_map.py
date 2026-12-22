@@ -29,6 +29,33 @@ TEACHER_TITLE_WORDS = ("教師", "主任", "組長")
 PLACED_BY_REQUEST = {"連章宸", "胡珮高", "杜崇勇"}
 
 
+# 12/22 依各科系官網師資頁修正 (官網為準，試算表寫錯的字)：產生資料時套用，重新匯入試算表也不會改回去
+OFFICIAL_SITE_NAMES = {"李惠澄": "李惠瀅", "王詩鳳": "王詩嵐", "梁可蕙": "梁可憲", "彭賞鈺": "彭賓鈺"}
+OFFICIAL_SITE_EXT = {"周建羽": "分機 283", "益西曲珍": "分機 280 / 289"}  # 資管科官網導師名單
+# 試算表沒有、官網有的老師：徐鵬翔 企管系副教授兼研發長 (研發處在行政大樓，座位待核對)
+OFFICIAL_SITE_EXTRA = [{"name": "徐鵬翔", "building": "A", "floor": None, "office": "研發處（待核對）", "ext": "分機 273 / 107",
+                        "dept": "企業管理學系", "unit": "研發處", "title": "副教授兼研發長", "uncertain": True}]
+
+
+def apply_official_site_fixes(data):
+    """官網師資頁的姓名、分機、補列老師套到地圖資料上；回傳改了幾處 (重跑是 0)"""
+    changed = 0
+    for t in data["teachers"]:
+        new = OFFICIAL_SITE_NAMES.get(t["name"])
+        if new:
+            t["name"] = new
+            changed += 1
+        ext = OFFICIAL_SITE_EXT.get(t["name"])
+        if ext and t.get("ext") != ext:
+            t["ext"] = ext
+            changed += 1
+    names = {t["name"] for t in data["teachers"]}
+    for extra in OFFICIAL_SITE_EXTRA:
+        if extra["name"] not in names:
+            data["teachers"].append(dict(extra))
+            changed += 1
+    return changed
+
 def floor_of(text):
     text = str(text or "").strip().upper()
     if re.fullmatch(r"B\d", text):
@@ -105,7 +132,7 @@ def build(xlsx):
                  "ext": ext_of(r.get("分機")), "dept": dept_of(unit, title), "unit": unit, "title": title,
                  "uncertain": uncertain(note)}
         if "待核對" in note and name not in PLACED_BY_REQUEST:
-            # 備註寫「待核對」(例：A503～A506 現場平面圖沒標、李惠澄不在 A605) → 樓層空白，地圖放「樓層待確認」格；
+            # 備註寫「待核對」(例：A503～A506 現場平面圖沒標、李主任不在 A605) → 樓層空白，地圖放「樓層待確認」格；
             # 房號還是寫出來 (先不要刪)，後面標「待核對」
             entry.update(floor=None, office=office_text(room, re.sub(r"（[^）]*）", "", unit))[:15] + "（待核對）")
         old = teachers.get(name)
@@ -117,8 +144,10 @@ def build(xlsx):
         if (code, key) not in known and (code, slot["unit"]) not in known:
             rooms.append({"building": code, "floor": floor, "code": slot["room"], "name": slot["unit"],
                           "note": "人員：" + "、".join(slot["people"])})
-    return {"source": "康寧大學校規與申辦表單資料.xlsx（校園地圖樓層、大樓樓層數分頁）",
+    data = {"source": "康寧大學校規與申辦表單資料.xlsx（校園地圖樓層、大樓樓層數分頁）",
             "buildings": buildings, "rooms": rooms, "teachers": list(teachers.values())}
+    apply_official_site_fixes(data)
+    return data
 
 
 def main():

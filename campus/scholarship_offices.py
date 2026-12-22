@@ -2,8 +2,8 @@
 
 - 單位照試算表「獎助學金」分頁 B 欄 (scholarship_offices.json)；沒指定哪一種、或試算表沒列的 → 學務處課外活動組
 - 學務處生活輔導組只負責僑生獎助學金
-- 只限某一科的獎學金 → 那一科；資管科 → 資管科科助 (分機 283，不寫姓名)
-- 資管科分機：282 科辦公室 (一般聯絡)、283 科助 (實習志願彙整、科內獎學金、表單送件)；280 是代理主任，不放頁尾與回答卡
+- 只限某一科的獎學金 → 那一科；資管科 → 資管科科助 (不寫姓名；分機 283 待核對)
+- 資管科分機：282 科辦公室 (一般聯絡、申辦項目)；科助 (實習志願彙整、科內獎學金、表單送件) 的分機待核對 (12/22 官網：283 是周建羽主任個人分機)；280 不放頁尾與回答卡
 """
 import json
 import os
@@ -16,7 +16,7 @@ IM_ROOM = "第一教學大樓 3 樓 資管科辦公室（科辦）"  # 12/22 現
 DEFAULT_OFFICE = {"office": "學務處課外活動組", "location": "行政大樓 1 樓 學務處", "phone": f"{MAIN} 分機 420", "hours": "週一至週五 08:00 - 17:30"}
 LIFE_OFFICE = {"office": "學務處生活輔導組", "location": "行政大樓 1 樓 學務處", "phone": f"{MAIN} 分機 464, 412", "hours": "週一至週五 08:00 - 17:30"}
 IM_OFFICE = {"office": "資訊管理科", "location": IM_ROOM, "phone": f"{MAIN} 分機 282", "hours": HOURS}
-IM_ASSISTANT = {"office": "資管科科助", "location": IM_ROOM, "phone": f"{MAIN} 分機 283", "hours": HOURS}
+IM_ASSISTANT = {"office": "資管科科助", "location": IM_ROOM, "phone": f"{MAIN} 分機 283（待核對）", "hours": HOURS}  # 12/22：科助分機先不動，待核對
 # 其他單位：地點、分機同校園地圖 (campus/facilities.py OFFICES)；官網沒寫的只給總機，不編
 OFFICES = {
     "學務處課外活動組": DEFAULT_OFFICE,

@@ -98,8 +98,9 @@ def test_migration_data_matches_official_map():
     for name in ("連章宸", "胡珮高", "杜崇勇"):
         assert moves[name]["new"] == {"building": "C", "floor": 6, "office": "C6100 企管科教師研究室"}
         assert official[name]["floor"] == 6
-    for name, m in moves.items():
-        assert m["new"]["office"] == official[name]["office"]
+    for name, m in moves.items():  # 0024 的資料寫試算表舊名 (李惠澄、梁可蕙)，12/22 地圖改成官網寫法；同一人比對
+        hit = official.get(name) or official_map.find_official(name, list(official.values()))
+        assert m["new"]["office"] == hit["office"]
 
 
 def test_buildings_six_floors_and_spaces():
@@ -125,7 +126,7 @@ def test_im_office_on_third_floor_ext_282():
     for r in facilities.ROOMS:
         assert "C2100" not in json.dumps(r, ensure_ascii=False)
     where, phone = official_map.office_location("資訊管理科")
-    assert "3 樓" in where and phone.endswith("分機 283")  # 申辦送件找科助 283 (處室清單的科辦電話才是 282)
+    assert "3 樓" in where and phone.endswith("分機 282")  # 12/22 官網：申辦項目統一打科辦 282 (283 是周建羽主任個人分機)
 
 
 def test_store_upgrade_1222_only_old_values():

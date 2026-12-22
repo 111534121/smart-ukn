@@ -968,7 +968,7 @@
    "uncertain": false
   },
   {
-   "name": "李惠澄",
+   "name": "李惠瀅",
    "building": "A",
    "floor": null,
    "office": "A605 應用外語科主任室（待核對）",
@@ -1038,7 +1038,7 @@
    "building": "C",
    "floor": 3,
    "office": "資管科辦公室（科辦）",
-   "ext": "分機 280",
+   "ext": "分機 283",
    "dept": "資訊管理科",
    "unit": "資管科辦公室",
    "title": "主任",
@@ -1115,7 +1115,7 @@
    "building": "C",
    "floor": 5,
    "office": "C501 資管科教師研究室",
-   "ext": "分機 289",
+   "ext": "分機 280 / 289",
    "dept": "資訊管理科",
    "unit": "資管科教師研究室",
    "title": "教師",
@@ -1221,7 +1221,7 @@
    "uncertain": true
   },
   {
-   "name": "彭賞鈺",
+   "name": "彭賓鈺",
    "building": "C",
    "floor": 5,
    "office": "C504 資管科教師研究室",
@@ -1320,7 +1320,7 @@
    "uncertain": true
   },
   {
-   "name": "王詩鳳",
+   "name": "王詩嵐",
    "building": "C",
    "floor": 5,
    "office": "C508 視光科教師研究室",
@@ -1562,7 +1562,7 @@
    "uncertain": true
   },
   {
-   "name": "梁可蕙",
+   "name": "梁可憲",
    "building": "CIH",
    "floor": null,
    "office": "嬰保系教師研究室（待核對）",
@@ -1670,6 +1670,17 @@
    "unit": "通識教育中心（華語中心）",
    "title": "主任",
    "uncertain": false
+  },
+  {
+   "name": "徐鵬翔",
+   "building": "A",
+   "floor": null,
+   "office": "研發處（待核對）",
+   "ext": "分機 273 / 107",
+   "dept": "企業管理學系",
+   "unit": "研發處",
+   "title": "副教授兼研發長",
+   "uncertain": true
   }
  ]
 }
