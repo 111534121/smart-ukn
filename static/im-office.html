@@ -508,7 +508,7 @@ function classProgress(room){
 }
 function home(){
  const stats=[
- ['資五忠學生',students.length,'人','go(1)'],['待審案件',waiting(cases),'件','go(2)'],
+ ['資五忠學生',members('資五忠').length,'人','go(1)'],['待審案件',waiting(cases),'件','go(2)'],
  ['未繳資料',jobs.reduce((sum,j)=>sum+pending(j).length,0),'件','go(4)'],
  ['待審證照與競賽',waiting(awards),'件','go(5)'],['專題期中審查',projects.length,'組','go(6)'],['實習彙整與單位維護','','','go(8)'],
  ['最新活動訊息',newsCount(),'','showNews()']]
@@ -659,7 +659,7 @@ async function loadRoster(){
    if(!response.ok)throw Error()
    const {students:rows,advisors:teachers}=await response.json()
    advisors=teachers
-   students.push(...rows.map(({id,name})=>({id,name,grade:'五年級',room:'資五忠'})))
+   students.push(...rows.map(({id,name,room})=>({id,name,grade:'五年級',room:room||'資五忠'})))  // 12/22：班級照名冊 (資五忠／資五孝)
    if(location.hash==='#midterms')go(6)
    else{
      await loadMidterms(true).catch(()=>{})

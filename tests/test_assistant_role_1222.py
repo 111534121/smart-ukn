@@ -57,3 +57,19 @@ def test_admin_page_guard():
 def test_other_department_assistant_goes_to_case_workbench():
     c = client_as("demo_assistant_nur", "科助", 300)
     assert c.get("/").headers["Location"].endswith("/admin-workbench")
+
+
+def test_roster_reads_students_table_when_no_roster_file(monkeypatch):
+    """沒有 data/im-5a.json 時，名冊讀資料庫的資管五忠／五孝 (12/22：以前回 0 人)"""
+    import os
+    monkeypatch.delenv("MIDTERM_DEMO_DIR", raising=False)
+    real_isfile = os.path.isfile
+    monkeypatch.setattr(os.path, "isfile", lambda p: False if str(p).endswith("im-5a.json") else real_isfile(p))
+    monkeypatch.setattr(app_module, "fetch_db_rows", lambda sql, params=(): [
+        {"student_id": "111534130", "full_name": "甲", "class_name": "資管五忠"},
+        {"student_id": "111534999", "full_name": "乙", "class_name": "資管五孝"},
+        {"student_id": "111000001", "full_name": "丙", "class_name": "護理四忠"},
+    ])
+    c = client_as("cs", "科助", 213)
+    rows = c.get("/api/im-office/roster", headers=PUBLIC).get_json()
+    assert rows == [{"id": "111534130", "name": "甲", "room": "資五忠"}, {"id": "111534999", "name": "乙", "room": "資五孝"}]

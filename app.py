@@ -1067,24 +1067,35 @@ def im_news():
 
 @app.get("/api/im-office/roster")
 def im_office_roster():
+    """科助工作台的學生名冊 [{id, name, room}]：
+    測試 (MIDTERM_DEMO_DIR) 用期中審查示範組員；有 data/im-5a.json 就用那份；都沒有就讀資料庫 students 的資管五忠／五孝
+    (12/22：以前沒有 im-5a.json 時只回示範組員，正式環境變成 0 人)"""
     import json
-    from campus.class_events import local_assistant
+    from campus.class_events import local_assistant, room_name, ROOMS
     if "username" not in session:
         return jsonify(error="請先登入"), 401
     if not local_assistant():
         return jsonify(error="這個帳號沒有資管科助權限"), 403
+    no_store = {"Cache-Control": "private, no-store"}
     roster_path = os.path.join(app.root_path, "data", "im-5a.json")
-    if os.getenv("MIDTERM_DEMO_DIR") or not os.path.isfile(roster_path):
+    if os.getenv("MIDTERM_DEMO_DIR"):
         from im_projects.seed_midterm import TAG
         from campus.common import store
         members = {m["student_id"]: m["name"] for t in store.data.get("im_project_teams", [])
                    if t.get("fixture") == TAG for m in t["members"]}
-        rows = [dict(id=sid, name=name) for sid, name in members.items()]
+        rows = [dict(id=sid, name=name, room="資五忠") for sid, name in members.items()]
         if request.args.get("include") == "advisors":
-            return jsonify(students=rows, advisors={"資五忠": [], "資五孝": []}), 200, {"Cache-Control":"private, no-store"}
-    else:
+            return jsonify(students=rows, advisors={"資五忠": [], "資五孝": []}), 200, no_store
+        return jsonify(rows), 200, no_store
+    if os.path.isfile(roster_path):
         with open(roster_path, encoding="utf-8") as f:
-            rows = json.load(f)
+            rows = [dict(r, room=r.get("room") or "資五忠") for r in json.load(f)]
+    else:
+        db_rows = fetch_db_rows(
+            "SELECT student_id, full_name, class_name FROM students WHERE class_name IN (%s, %s, %s, %s) ORDER BY class_name, student_id",
+            ("資管五忠", "資五忠", "資管五孝", "資五孝")) or []
+        rows = [dict(id=str(r["student_id"]), name=r["full_name"], room=room_name(r["class_name"])) for r in db_rows
+                if room_name(r["class_name"]) in ROOMS]
     if request.args.get("include") == "advisors":
         import admin_db
         advisors = {"資五忠": [], "資五孝": []}
@@ -1094,13 +1105,12 @@ def im_office_roster():
                 "AND is_active=1 AND advised_class IN ('資管五忠','資五忠','資管五孝','資五孝')"
             )
             for teacher in teachers:
-                room = teacher["advised_class"].replace("資管五", "資五")
-                advisors[room].append(teacher["full_name"])
+                advisors[room_name(teacher["advised_class"])].append(teacher["full_name"])
         except Exception:
             app.logger.exception("科助名冊無法取得導師資料")
             advisors = None
-        return jsonify(students=rows, advisors=advisors), 200, {"Cache-Control": "private, no-store"}
-    return jsonify(rows), 200, {"Cache-Control": "private, no-store"}
+        return jsonify(students=rows, advisors=advisors), 200, no_store
+    return jsonify(rows), 200, no_store
 
 
 def staff_landing():
