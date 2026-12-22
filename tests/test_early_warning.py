@@ -14,7 +14,7 @@ def test_student_sees_own_warning_from_credits(client, login):
     assert data["risk_level"] == "很嚴重"
     assert [c["course_id"] for c in data["failed_courses"]] == ["CS102"]
     assert data["advisor_session"] == "建議找導師談談"
-    assert data["counselling_office"]["advisor_name"] == "彭賓鈺 老師"
+    assert data["counselling_office"]["advisor_name"] == "彭賞鈺 老師"
 
 
 def test_student_without_failures_is_normal(client, login):

@@ -70,9 +70,9 @@ def demo_changes():
     """示範模式的兩筆資料 (資管五忠，日期跟著今天往後排，展示時一定看得到)"""
     today = date.today()
     tue, thu = _next_weekday(today, 2), _next_weekday(today, 4)
-    base = {"class_name": "資管五忠", "created_by": "彭賓鈺 老師", "created_by_username": "teacher1", "created_at": now_str()}
+    base = {"class_name": "資管五忠", "created_by": "彭賞鈺 老師", "created_by_username": "teacher1", "created_at": now_str()}
     return [
-        {**base, "id": 1, "kind": "停課", "course_name": "統計學", "teacher": "彭賓鈺",
+        {**base, "id": 1, "kind": "停課", "course_name": "統計學", "teacher": "彭賞鈺",
          "orig_date": tue.isoformat(), "orig_periods": "3-4", "orig_room": "C4070",
          "new_date": (thu + timedelta(days=7)).isoformat(), "new_periods": "1-2", "new_room": "C4070",
          "reason": "老師公假出差，下週四第 1-2 節補課"},

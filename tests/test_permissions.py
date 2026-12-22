@@ -44,7 +44,7 @@ SESSIONS = {
              "dept_id": "CS", "dept_name": "資訊管理科（五專）", "class_name": "資管五忠", "advised_class": None},
     "家長": {"user_id": 3, "username": "parent1", "role": "家長", "full_name": "王大明 (小明家長)", "student_id": "S112001",
              "dept_id": "CS", "dept_name": "資訊管理科（五專）", "class_name": "資管五忠", "advised_class": None},
-    "老師": {"user_id": 6, "username": "teacher1", "role": "老師", "full_name": "彭賓鈺 老師", "student_id": None,
+    "老師": {"user_id": 6, "username": "teacher1", "role": "老師", "full_name": "彭賞鈺 老師", "student_id": None,
              "dept_id": "CS", "dept_name": "資訊管理科（五專）", "class_name": "", "advised_class": "資管五忠"},
     "教職員": {"user_id": 4, "username": "staff1", "role": "教職員", "full_name": "周立威 (教務處職員)", "student_id": None,
                "dept_id": "CS", "dept_name": "資訊管理科（五專）", "class_name": "", "advised_class": None},

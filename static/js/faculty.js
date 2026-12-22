@@ -21,7 +21,7 @@ function renderFacultyShell() {
             <div class="flex flex-col md:flex-row flex-wrap gap-2">
                 <label class="flex-1 min-w-[220px] relative">
                     <span class="sr-only">搜尋老師姓名、專長或授課課程</span>
-                    <input id="facultyQuery" type="search" maxlength="50" placeholder="搜尋老師姓名或專長，例如：彭賓鈺、AI、網頁、資安、長照、多益"
+                    <input id="facultyQuery" type="search" maxlength="50" placeholder="搜尋老師姓名或專長，例如：彭賞鈺、AI、網頁、資安、長照、多益"
                         class="w-full border border-slate-300 rounded px-3 py-2 pl-9 text-sm focus:outline-none focus:ring-2 focus:ring-ukn-500">
                     <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
                 </label>

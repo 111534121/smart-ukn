@@ -208,7 +208,7 @@ def test_schedule_for_bound_student(client, login, monkeypatch):
 
 def test_schedule_for_bound_teacher_shows_own_timetable_not_a_student_schedule(client, login, monkeypatch):
     """老師沒有學號，「我的課表」要是自己的授課課表 (teacher_name/timetable)，不是學生那套 (student/schedule)"""
-    login("teacher1")  # 彭賓鈺，示範課表資管五忠「統計學」等課
+    login("teacher1")  # 彭賞鈺，示範課表資管五忠「統計學」等課
     code = client.post("/api/line/bind/start").get_json()["data"]["code"]
     line_user_id = "U" + "8" * 32
     monkeypatch.setattr(line_binding, "verify_line_id_token", _fake_verify(line_user_id))
@@ -218,7 +218,7 @@ def test_schedule_for_bound_teacher_shows_own_timetable_not_a_student_schedule(c
     assert res.status_code == 200
     data = res.get_json()["data"]
     assert data["bound"] is True and data["role"] == "老師"
-    assert data["teacher_name"] == "彭賓鈺"
+    assert data["teacher_name"] == "彭賞鈺"
     assert isinstance(data["timetable"], list) and data["timetable"]
     assert "student" not in data and "schedule" not in data
 
@@ -346,10 +346,10 @@ def test_line_todo_does_not_log_the_browser_into_the_website(client, login, monk
 
 def test_teacher_today_classes_follow_weekday(client):
     """今天的課只列出該老師、該星期的課，依節次排序，並附上節次時間"""
-    teacher = {"full_name": "彭賓鈺 老師"}
+    teacher = {"full_name": "彭賞鈺 老師"}
     with client.application.app_context():
         week = {wd: line_binding._teacher_today_classes(teacher, wd) for wd in range(1, 8)}
-    assert any(week.values()), "示範課表裡彭賓鈺老師應該有課"
+    assert any(week.values()), "示範課表裡彭賞鈺老師應該有課"
     for classes in week.values():
         assert [c["period_start"] for c in classes] == sorted(c["period_start"] for c in classes)
         for c in classes:

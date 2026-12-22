@@ -62,9 +62,9 @@ def test_teacher_list_includes_teachers_only_in_schedule(client, monkeypatch):
     names = {t["name"]: t for t in data["data"]}
     assert "林業師" in names and names["林業師"]["registered"] is False  # 只在課表上、尚未登錄名錄
     assert names["張丕白"]["registered"] is True  # 資管科兼任教師已納入正式名錄
-    assert names["彭賓鈺"]["registered"] and "資訊管理科" in data["depts"] and "通識教育中心" in data["units"]
+    assert names["彭賞鈺"]["registered"] and "資訊管理科" in data["depts"] and "通識教育中心" in data["units"]
     faculty = {t["name"] for t in client.get("/api/faculty").get_json()["data"]}
-    assert {"林業師", "張丕白", "李岳倫", "謝樹明", "益西曲珍", "彭賓鈺"} <= faculty  # 教師專長查詢也列出全部老師
+    assert {"林業師", "張丕白", "李岳倫", "謝樹明", "益西曲珍", "彭賞鈺"} <= faculty  # 教師專長查詢也列出全部老師
 
 
 def test_staff_changes_need_admin_review(client, login, monkeypatch):

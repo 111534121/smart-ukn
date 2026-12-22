@@ -12,7 +12,7 @@ def test_teacher_notice_is_logged_with_ip(client, login):
     res = client.post("/api/campus/notices", json={"class_name": "資管五忠", "title": "AUDIT-通知測試", "content": "內容"})
     assert res.status_code == 200
     hit = next(l for l in logs(client, login, "notices") if l["after_json"]["title"] == "AUDIT-通知測試")
-    assert hit["action"] == "新增" and hit["changed_by"] == "彭賓鈺 老師" and hit["changed_by_role"] == "老師"
+    assert hit["action"] == "新增" and hit["changed_by"] == "彭賞鈺 老師" and hit["changed_by_role"] == "老師"
     assert hit["ip_address"] == "127.0.0.1"
 
 

@@ -97,8 +97,8 @@ def test_query_api(client):
     assert client.get("/api/timetable/query?type=bad&q=x").status_code == 400
     assert client.get("/api/timetable/query?type=class&q=" + "很" * 41).status_code == 400
     assert client.get("/api/timetable/query?type=class&q=不存在的班").status_code == 404
-    t = client.get("/api/timetable/query?type=teacher&q=彭賓鈺").get_json()
-    assert all("彭賓鈺" in x["teachers"] for x in t["data"])
+    t = client.get("/api/timetable/query?type=teacher&q=彭賞鈺").get_json()
+    assert all("彭賞鈺" in x["teachers"] for x in t["data"])
 
 
 def test_makeup_api_permissions_and_validation(client, login):
@@ -112,6 +112,6 @@ def test_makeup_api_permissions_and_validation(client, login):
     assert client.post("/api/timetable/makeup-slots", json={"classes": ["沒有這班"]}).status_code == 400
     assert client.post("/api/timetable/makeup-slots", json={"classes": ["資管五忠"] * 13}).status_code == 400
     r = client.post("/api/timetable/makeup-slots", json={"classes": ["資管五忠", "五專資管3年級忠班"], "teacher": "別人"}).get_json()
-    assert r["status"] == "success" and r["teacher"] == "彭賓鈺"   # 老師只能用自己的課表，帶別人的名字沒用
+    assert r["status"] == "success" and r["teacher"] == "彭賞鈺"   # 老師只能用自己的課表，帶別人的名字沒用
     busy = {(x["weekday"], p) for x in r["teacher_rows"] if not x["soft"] for p in range(x["period_start"], x["period_end"] + 1)}
     assert busy and not busy & {(s["weekday"], s["period"]) for s in r["slots"]}

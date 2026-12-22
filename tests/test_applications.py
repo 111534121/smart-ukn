@@ -99,7 +99,7 @@ def test_approve_stamps_and_forwards_to_next_reviewer(client, login):
     res = client.post(f"/api/applications/{app_id}/review", json={"action": "approve", "note": "同意"}).get_json()
     assert "已蓋章" in res["message"] and "送交下一關「導師簽核」" in res["message"]
     stamp = res["data"]["history"][-1]["stamp"]
-    assert stamp["name"] == "任課教師簽核" and stamp["by"] == "彭賓鈺 老師" and len(stamp["code"]) == 12
+    assert stamp["name"] == "任課教師簽核" and stamp["by"] == "彭賞鈺 老師" and len(stamp["code"]) == 12
     assert res["data"]["stamp_count"] == 1 and res["data"]["next_stage"] == "科主任簽核"
     assert "等待導師班老師蓋章" in res["data"]["summary"]
 
@@ -395,7 +395,7 @@ def test_students_have_no_seal(client, login):
 
 def test_name_seal_layout():
     from applications.seals import name_seal_svg, seal_text
-    assert seal_text("彭賓鈺 老師") == "彭賓鈺" and seal_text("周立威 (研發處)") == "周立威"
+    assert seal_text("彭賞鈺 老師") == "彭賞鈺" and seal_text("周立威 (研發處)") == "周立威"
     svg = str(name_seal_svg("<script>"))
     assert "<script>" not in svg  # 姓名有跳脫
 
@@ -414,7 +414,7 @@ def test_phone_signature_link_flow(client, login):
     # 手機端：沒登入也能開、能簽
     phone = client.application.test_client()
     page = phone.get(f"/seal/sign/{token}").get_data(as_text=True)
-    assert "彭賓鈺，請在下方簽名" in page
+    assert "彭賞鈺，請在下方簽名" in page
     bad = phone.post(f"/seal/sign/{token}", data={"signature": (io.BytesIO(b"not png"), "s.png")}, content_type="multipart/form-data")
     assert bad.status_code == 400  # 不是圖片：連結還能再用
     ok = phone.post(f"/seal/sign/{token}", data={"signature": (io.BytesIO(PNG), "s.png")}, content_type="multipart/form-data")
@@ -600,9 +600,9 @@ def test_named_teacher_outside_advised_class_can_see_and_sign(client, login, mon
         s = original(student_id)
         return {**s, "class_name": "資管一甲"} if s else s
     monkeypatch.setattr(applications.deps, "load_student", other_class)
-    monkeypatch.setattr(applications.deps, "teacher_username", lambda name: "teacher1" if name == "彭賓鈺" else None)
+    monkeypatch.setattr(applications.deps, "teacher_username", lambda name: "teacher1" if name == "彭賞鈺" else None)
     login("student2")
-    app_id = submit(client, fields={**WITHDRAW_FIELDS, "teacher": "彭賓鈺 老師"}).get_json()["data"]["id"]
+    app_id = submit(client, fields={**WITHDRAW_FIELDS, "teacher": "彭賞鈺 老師"}).get_json()["data"]["id"]
     client.post("/api/auth/logout")
     login("teacher1")
     pending = client.get("/api/applications/review").get_json()["data"]
