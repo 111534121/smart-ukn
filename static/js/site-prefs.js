@@ -4,6 +4,10 @@
 // - 翻譯只翻選單、頁首、按鈕、標題等常用字 (字典在 i18n-dict.js)；各功能頁的內容、資料維持中文
 //   做法：整頁掃一次文字，和字典「完全一樣」的才換；之後畫面有新內容 (MutationObserver) 也照樣換
 //   換掉前記住原本的中文，切回中文時還原，不會把資料改掉
+// - 12/22：公告、規章等內容交給瀏覽器翻譯 (Chrome、Edge 的翻譯提示)
+//   <html lang> 一律維持中文 (改掉的話瀏覽器以為整頁已經是那個語言，就不會跳翻譯提示)；我們翻好的元素各自標 lang
+//   系統名稱、學號、分機、電話、單號、網址標 translate="no"，瀏覽器翻譯時不會亂改
+//   選了非中文時，內容區上方提示「公告與規章為中文，可以使用瀏覽器的翻譯功能」，按 ✕ 關掉並記住
 (function () {
     'use strict';
     const THEME_KEY = 'ukn-theme';
@@ -50,8 +54,7 @@
 
     // ---------- 語言 ----------
     let lang = LANGS.some(l => l[0] === store.get(LANG_KEY)) ? store.get(LANG_KEY) : 'zh';
-    root.lang = HTML_LANG[lang];
-    root.dataset.lang = lang;
+    root.dataset.lang = lang;   // <html lang> 不動 (見檔案開頭)
 
     const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE', 'NOSCRIPT', 'TEMPLATE']);
     const ATTRS = ['placeholder', 'title', 'aria-label'];
@@ -85,9 +88,28 @@
         return changed ? out : null;
     }
 
+    // 頁面本來就標了不要翻的 (語言選單等)；我們為了瀏覽器翻譯加的 (data-ukn-keep) 不算
+    function foreignKeep(el) {
+        return (el.getAttribute('translate') === 'no' && !el.hasAttribute('data-ukn-keep')) || el.classList.contains('notranslate');
+    }
+
+    // 我們翻好的字：所在元素標上那個語言 (只有這段字是元素裡唯一的字時才標，避免把旁邊的中文也標錯)
+    const langMarked = new WeakSet();
+    function markLang(el, text) {
+        if (!el || el === document.body) return;
+        if (lang === 'zh') {
+            if (langMarked.has(el)) { el.removeAttribute('lang'); langMarked.delete(el); }
+            return;
+        }
+        if (text != null && el.textContent.trim() !== text.trim()) return;
+        if (el.hasAttribute('lang') && !langMarked.has(el)) return;   // 頁面自己標的不動
+        el.setAttribute('lang', HTML_LANG[lang]);
+        langMarked.add(el);
+    }
+
     function skipElement(el) {
         for (let e = el; e && e !== document.body; e = e.parentElement) {
-            if (SKIP.has(e.tagName) || e.isContentEditable || e.getAttribute('translate') === 'no' || e.classList.contains('notranslate')) return true;
+            if (SKIP.has(e.tagName) || e.isContentEditable || foreignKeep(e)) return true;
         }
         return false;
     }
@@ -100,7 +122,7 @@
             textOrig.delete(node);
         }
         if (lang === 'zh') {
-            if (orig !== undefined) { node.nodeValue = orig; textOrig.delete(node); textMine.delete(node); }
+            if (orig !== undefined) { node.nodeValue = orig; textOrig.delete(node); textMine.delete(node); markLang(node.parentElement); }
             return;
         }
         const base = orig !== undefined ? orig : node.nodeValue;
@@ -109,6 +131,7 @@
         if (orig === undefined) textOrig.set(node, base);
         textMine.set(node, t);
         if (node.nodeValue !== t) node.nodeValue = t;
+        markLang(node.parentElement, t);
     }
 
     function doAttrs(el) {
@@ -119,7 +142,7 @@
             let pair = saved && saved[a];
             if (pair && pair[1] !== cur) pair = null;   // 程式改過屬性
             if (lang === 'zh') {
-                if (pair) { el.setAttribute(a, pair[0]); delete saved[a]; }
+                if (pair) { el.setAttribute(a, pair[0]); delete saved[a]; markLang(el); }
                 return;
             }
             const base = pair ? pair[0] : cur;
@@ -128,6 +151,7 @@
             if (!saved) { saved = {}; attrOrig.set(el, saved); }
             saved[a] = [base, t];
             if (cur !== t) el.setAttribute(a, t);
+            if (!/[一-鿿]/.test(el.textContent || '')) markLang(el);   // 輸入框、圖示按鈕這種沒有中文字的元素
         });
     }
 
@@ -142,7 +166,7 @@
         const tw = document.createTreeWalker(start, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
             acceptNode(n) {
                 if (n.nodeType === 1) {
-                    if (SKIP.has(n.tagName) || n.getAttribute('translate') === 'no' || n.classList.contains('notranslate') || n.isContentEditable) return NodeFilter.FILTER_REJECT;
+                    if (SKIP.has(n.tagName) || foreignKeep(n) || n.isContentEditable) return NodeFilter.FILTER_REJECT;
                     return NodeFilter.FILTER_ACCEPT;
                 }
                 return NodeFilter.FILTER_ACCEPT;
@@ -167,6 +191,7 @@
     function startObserver() {
         if (observer || !document.body) return;
         observer = new MutationObserver(records => {
+            records.forEach(r => { if (r.type === 'childList') r.addedNodes.forEach(protect); });
             if (lang === 'zh' && !records.some(r => r.type === 'characterData')) return;
             records.forEach(r => {
                 if (r.type === 'childList') r.addedNodes.forEach(walk);
@@ -185,13 +210,122 @@
         if (!document.body) return;
         walk(document.body);
         doTitle();
+        showTip();
+    }
+
+    // ---------- 瀏覽器翻譯：不該被翻的字 ----------
+    // 系統名稱 (整個元素就是這個名稱時)；學號、分機、電話、單號、網址 (句子裡的也會包起來)
+    const SYSTEM_NAMES = ['康寧大學資管科智慧校園服務平台', '資管科智慧校園服務平台', '資管科智慧校園', '學生學習與校務服務系統',
+        '學生資訊系統', '學務系統', '諮商申請系統', 'Moodle', 'LINE', 'Smart UKN'];
+    const KEEP_PATTERNS = [
+        /https?:\/\/[^\s<>"'，。、）)]+/g,                       // 網址
+        /\bwww\.[^\s<>"'，。、）)]+/g,
+        /\b0\d{1,2}-\d{3,4}-\d{4}\b/g,                          // 電話 02-2632-1181
+        /分機\s*(\d+(?:\s*(?:[,，、／/]|～|~|-)\s*\d+)*)/g,       // 分機 440～443 (只保護號碼，「分機」照樣翻)
+        /\b[A-Z]\d{6}\b|\b1\d{8}\b/g,                            // 學號 S112001、111534130
+        /#\d+\b|\bUKN-[0-9A-F]{8}\b/g,                            // 單號 #123、簽章碼
+    ];
+    function keepEl(el) {
+        el.setAttribute('translate', 'no');
+        el.setAttribute('data-ukn-keep', '');
+    }
+    function protectText(node) {
+        const text = node.nodeValue;
+        if (!text || text.length < 3 || !/\d|http|www/i.test(text)) return;
+        const parent = node.parentElement;
+        if (!parent || parent.closest('[translate="no"],.notranslate,script,style,textarea,code,pre') || parent.isContentEditable) return;
+        const hits = [];
+        KEEP_PATTERNS.forEach(re => {
+            re.lastIndex = 0;
+            let m;
+            while ((m = re.exec(text))) {
+                const part = m[1] || m[0];
+                const start = m.index + m[0].indexOf(part);
+                hits.push([start, start + part.length]);
+                if (!m[0]) re.lastIndex++;
+            }
+        });
+        if (!hits.length) return;
+        hits.sort((a, b) => a[0] - b[0]);
+        // 整段字都是要保護的 (例如只有學號的格子)：直接標在元素上，不拆字
+        if (hits.length === 1 && text.trim() === text.slice(hits[0][0], hits[0][1]) && parent.childNodes.length === 1) { keepEl(parent); return; }
+        const frag = document.createDocumentFragment();
+        let at = 0;
+        hits.forEach(([a, b]) => {
+            if (a < at) return;   // 重疊 (網址裡的數字)
+            if (a > at) frag.appendChild(document.createTextNode(text.slice(at, a)));
+            const span = document.createElement('span');
+            keepEl(span);
+            span.textContent = text.slice(a, b);
+            frag.appendChild(span);
+            at = b;
+        });
+        if (at < text.length) frag.appendChild(document.createTextNode(text.slice(at)));
+        parent.replaceChild(frag, node);
+    }
+    function protect(start) {
+        if (!start || !document.body) return;
+        if (start.nodeType === 3) {
+            if (!textOrig.has(start)) protectText(start);   // 我們翻過的字不拆 (切回中文要還原)
+            return;
+        }
+        if (start.nodeType !== 1 || start.closest('[translate="no"]')) return;
+        const els = [start, ...start.querySelectorAll('*')];
+        els.forEach(el => {
+            if (el.children.length || el.closest('[translate="no"]')) return;
+            const own = (textOrig.has(el.firstChild) ? textOrig.get(el.firstChild) : el.textContent || '').trim();
+            if (SYSTEM_NAMES.includes(own) || el.classList.contains('font-mono')) keepEl(el);
+        });
+        const tw = document.createTreeWalker(start, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        for (let n = tw.nextNode(); n; n = tw.nextNode()) nodes.push(n);
+        nodes.forEach(n => { if (!textOrig.has(n)) protectText(n); });
+    }
+
+    // ---------- 提示：內容可以用瀏覽器翻譯 ----------
+    const TIP_KEY = 'ukn-translate-tip-closed';
+    const TIP = {
+        en: ['Announcements and regulations are in Chinese. You can use your browser\'s translate feature.', 'Close'],
+        ja: ['お知らせと規則は中国語です。ブラウザの翻訳機能をご利用いただけます。', '閉じる'],
+        ko: ['공지사항과 규정은 중국어로 되어 있습니다. 브라우저의 번역 기능을 이용할 수 있습니다.', '닫기'],
+        vi: ['Thông báo và quy định được viết bằng tiếng Trung. Bạn có thể dùng tính năng dịch của trình duyệt.', 'Đóng'],
+        id: ['Pengumuman dan peraturan ditulis dalam bahasa Mandarin. Anda dapat menggunakan fitur terjemahan browser.', 'Tutup'],
+    };
+    function showTip() {
+        const old = document.getElementById('ukn-translate-tip');
+        if (lang === 'zh' || store.get(TIP_KEY) === '1') { if (old) old.remove(); return; }
+        const main = document.querySelector('main');
+        if (!main) return;
+        const [text, close] = TIP[lang];
+        const tip = old || document.createElement('div');
+        tip.id = 'ukn-translate-tip';
+        tip.setAttribute('role', 'note');
+        tip.setAttribute('translate', 'no');   // 已經是選的語言，瀏覽器不要再翻
+        tip.setAttribute('lang', HTML_LANG[lang]);
+        tip.className = 'ukn-translate-tip';
+        if (!document.getElementById('ukn-translate-tip-style')) {   // 沒有 Tailwind 的頁面也一樣
+            const st = document.createElement('style');
+            st.id = 'ukn-translate-tip-style';
+            st.textContent = '.ukn-translate-tip{display:flex;align-items:flex-start;gap:8px;margin:0 0 12px;border:1px solid #bae6fd;border-radius:8px;background:#f0f9ff;padding:8px 12px;font-size:14px;line-height:1.5;color:#0c4a6e;width:100%;box-sizing:border-box}'
+                + '.ukn-translate-tip>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}'
+                + '.ukn-translate-tip button{border:0;background:transparent;color:inherit;font-size:16px;line-height:1;padding:2px 6px;cursor:pointer;border-radius:4px}'
+                + '.ukn-translate-tip button:focus-visible{outline:2px solid currentColor}'
+                + 'html[data-theme="dark"] .ukn-translate-tip{background:rgba(14,165,233,.12);border-color:rgba(56,189,248,.35);color:#e0f2fe}';
+            document.head.appendChild(st);
+        }
+        tip.innerHTML = '<span aria-hidden="true">🌐</span><span></span><button type="button">✕</button>';
+        tip.children[1].textContent = text;
+        const btn = tip.querySelector('button');
+        btn.setAttribute('aria-label', close);
+        btn.title = close;
+        btn.onclick = () => { store.set(TIP_KEY, '1'); tip.remove(); };
+        if (!old) main.prepend(tip);
     }
 
     function setLang(next) {
         if (!LANGS.some(l => l[0] === next) || next === lang) return;
         lang = next;
         store.set(LANG_KEY, next);
-        root.lang = HTML_LANG[next];
         root.dataset.lang = next;
         translatePage();
         refreshControls();
@@ -212,7 +346,7 @@
         toDark: { zh: '切換成深色 (黑暗模式)', en: 'Switch to dark mode', ja: 'ダークモードに切り替え', ko: '다크 모드로 전환', vi: 'Chuyển sang chế độ tối', id: 'Beralih ke mode gelap' },
         toLight: { zh: '切換成淺色', en: 'Switch to light mode', ja: 'ライトモードに切り替え', ko: '라이트 모드로 전환', vi: 'Chuyển sang chế độ sáng', id: 'Beralih ke mode terang' },
         lang: { zh: '語言', en: 'Language', ja: '言語', ko: '언어', vi: 'Ngôn ngữ', id: 'Bahasa' },
-        langNote: { zh: '選單和按鈕會換成選的語言，內容資料維持中文', en: 'Menus and buttons switch language; page content stays in Chinese', ja: 'メニューとボタンのみ翻訳され、内容は中国語のままです', ko: '메뉴와 버튼만 번역되며 내용은 중국어로 유지됩니다', vi: 'Chỉ menu và nút được dịch; nội dung vẫn bằng tiếng Trung', id: 'Hanya menu dan tombol yang diterjemahkan; konten tetap berbahasa Mandarin' },
+        langNote: { zh: '選單和按鈕會換成選的語言；公告與規章維持中文，可用瀏覽器翻譯', en: 'Menus and buttons switch language; announcements and regulations stay in Chinese (use your browser to translate)', ja: 'メニューとボタンのみ翻訳されます。お知らせと規則は中国語のままです（ブラウザで翻訳できます）', ko: '메뉴와 버튼만 번역됩니다. 공지와 규정은 중국어로 유지됩니다 (브라우저 번역 이용 가능)', vi: 'Chỉ menu và nút được dịch; thông báo và quy định vẫn bằng tiếng Trung (có thể dùng trình duyệt để dịch)', id: 'Hanya menu dan tombol yang diterjemahkan; pengumuman dan peraturan tetap berbahasa Mandarin (gunakan browser untuk menerjemahkan)' },
     };
     const L = key => LABEL[key][lang] || LABEL[key].zh;
     const langOptions = () => LANGS.map(([v, n]) => `<option value="${v}"${v === lang ? ' selected' : ''}>${n}</option>`).join('');
@@ -322,6 +456,7 @@
         bindSelect(document);
         refreshControls();
         if (lang !== 'zh') translatePage();
+        protect(document.body);
         startObserver();
         // 手機選單是 JS 重畫的，重畫後再補按鈕
         const menu = document.getElementById('mobileMenu');

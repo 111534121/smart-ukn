@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const storage = {};
-const root = { dataset: {}, lang: '' };
+const root = { dataset: {}, lang: 'zh-Hant' };   // 頁面寫死的中文
 const events = [];
 const ctx = vm.createContext({
     console,
@@ -26,6 +26,7 @@ const P = ctx.window.UKNPrefs;
 assert.equal(root.dataset.theme, 'light');
 assert.equal(P.lang, 'zh');
 assert.equal(root.lang, 'zh-Hant');
+assert.equal(root.dataset.lang, 'zh');
 assert.equal(P.translate('全部功能'), null, '中文模式不換字');
 
 // 2. 切深色會記住；再按一次回淺色
@@ -38,7 +39,8 @@ assert.equal(root.dataset.theme, 'light');
 // 3. 切英文：字典完全符合才換，前後圖示、▾ 保留，全形冒號換半形
 P.setLang('en');
 assert.equal(storage['ukn-lang'], 'en');
-assert.equal(root.lang, 'en');
+assert.equal(root.lang, 'zh-Hant');   // 12/22：切語言也不改，瀏覽器才會跳翻譯提示
+assert.equal(root.dataset.lang, 'en');
 assert.equal(events.at(-1).detail.lang, 'en');
 assert.equal(P.translate('全部功能'), 'All services');
 assert.equal(P.translate('📣 證照學分抵免提醒'), null, '字典沒有的整句不換');
