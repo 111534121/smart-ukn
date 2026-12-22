@@ -780,6 +780,8 @@ def _place(qtype, ctx, q, places):
     where, _, extra = str(p.get("where") or "").partition(" · ")
     if qtype == "who" and extra.strip():
         first = f"{p['name']}：{extra.strip()}。"
+    elif p.get("type") == "處室" and "分機" in extra:  # 處室順便給分機 (12/22：「資管科辦公室在哪」→ 3 樓，分機 282)
+        first = f"{p['name']}在{where}，{extra.strip()}。"
     else:
         first = f"{p['name']}在{where}。"
     return new_card(t, "who" if qtype == "who" else "where", first, lines=[f"{x['name']}：{x['where']}".rstrip(" ·") for x in places[1:5]],

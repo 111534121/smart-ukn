@@ -138,3 +138,10 @@ def test_store_upgrade_1222_only_old_values():
     assert rooms["C3080"]["apply_at"] == "第一教學大樓 3 樓 資管科辦公室（科辦）"
     assert rooms["C4040"]["apply_at"] == "管理員自己改過"
     assert cfg["offices"][0]["location"] == "第一教學大樓 3 樓"
+
+
+def test_smart_search_im_office_answer():
+    """12/22 交辦：智慧搜尋問「資管科辦公室在哪」要回答：第一教學大樓 3 樓，分機 282"""
+    import app
+    card = app.app.test_client().post("/api/assistant/ask", json={"question": "資管科辦公室在哪"}).get_json()["card"]
+    assert "第一教學大樓 3 樓" in card["first"] and "分機 282" in card["first"] and "C2100" not in card["first"]
