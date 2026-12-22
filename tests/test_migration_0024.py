@@ -125,7 +125,7 @@ def test_im_office_on_third_floor_ext_282():
     for r in facilities.ROOMS:
         assert "C2100" not in json.dumps(r, ensure_ascii=False)
     where, phone = official_map.office_location("資訊管理科")
-    assert "3 樓" in where and phone.endswith("分機 282")
+    assert "3 樓" in where and phone.endswith("分機 283")  # 申辦送件找科助 283 (處室清單的科辦電話才是 282)
 
 
 def test_store_upgrade_1222_only_old_values():
