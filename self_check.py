@@ -622,7 +622,7 @@ def t_attendance_admin(c):
 @check("請假申請", "學生請假、自行取消（正常，含清理）")
 def t_leave_request_cancel(c):
     r = c.student.post("/api/student/leave-requests", json={
-        # 用今天的日期：寫死日期過了 7 天就超過補請假期限，檢測會變失敗
+        # 用今天的日期：寫死日期過了 5 天就超過補請假期限，檢測會變失敗
         "leave_type": "病假", "start_date": _date.today().isoformat(), "end_date": _date.today().isoformat(), "reason": "SELFCHECK 自動檢測",
     })
     data = _j(r)

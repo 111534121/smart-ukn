@@ -3,7 +3,7 @@
 1. 設定 API、空白表單、前端分頁存在
 2. 欄位防呆：學期、銀行、金額 (整數、範圍)、貸款項目、所得級距、電話格式、切結
 3. 對保單、撥款通知書必附；檔頭不符擋下；附件一律存成 secure_docs 遮蔽版
-4. 權限：申請人、綁定家長看得到；別的學生 404；行政人員逐關審核 (課外活動組 → 出納組) 到完成
+4. 權限：申請人、綁定家長看得到；別的學生 404；行政人員審核 (課外活動組審對保單、改繳費單) 到完成
 5. 退回走①互動服務的退件原因與留言串；退回後可重送；審核中不能重複送
 """
 import io
@@ -28,7 +28,7 @@ def _login(client, role, username, full_name, student_id=None, advised_class=Non
 
 def form(**overrides):
     data = {
-        "semester": "115 學年度第 1 學期", "loan_bank": "臺灣銀行", "loan_amount": "45,000",
+        "semester": "115 學年度第 1 學期", "loan_bank": "臺北富邦銀行", "loan_amount": "45,000",
         "loan_items": ["學雜費", "住宿費"], "income_level": "120 萬元以下（全額補貼利息）",
         "phone": "0912-345-678", "guardian_name": "王大明", "guardian_relation": "父親", "guardian_phone": "0911222333",
         "data_confirm": "1", "note": "減免後金額",
@@ -54,8 +54,8 @@ def test_config_form_and_tab(client):
     assert cfg["requires_login"] is True and cfg["can_apply"] is False
     student(client)
     cfg = client.get("/api/applications/student-loan/config").get_json()
-    assert cfg["can_apply"] is True and len(cfg["stages"]) == 4  # 送出 → 課外活動組 → 出納組 → 完成
-    assert "臺灣銀行" in cfg["options"]["banks"]
+    assert cfg["can_apply"] is True and len(cfg["stages"]) == 3  # 送出 → 課外活動組 → 完成
+    assert cfg["options"]["banks"][0] == "臺北富邦銀行" and cfg["phone"].endswith("分機 422")
 
 
 @pytest.mark.parametrize("override, word", [
@@ -122,9 +122,9 @@ def test_end_to_end_secure_docs_review_and_reject(client):
     assert res.status_code == 201
     new_id = res.get_json()["data"]["id"]
 
-    # 兩關都核准 → 完成
+    # 課外組核准 → 完成
     _login(client, "行政人員", "staff1", "周立威")
-    for _ in range(2):
+    for _ in range(1):
         assert client.post(f"/api/applications/{new_id}/review", json={"action": "approve", "note": "OK"}).status_code == 200
     student(client)
     mine = client.get("/api/applications/student-loan/config").get_json()["applications"]

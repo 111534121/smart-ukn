@@ -402,8 +402,8 @@ def _leave(qtype, ctx, q):
     g = ctx.group
     if qtype == "yesno" and re.search(r"補|事後|之後|過了", q) and back:
         return new_card(t, qtype, f"可以，但要在請假日起 {back} 天內補請，超過就不能在線上補，要洽生輔組。",
-                        lines=[f"事假要提前至少 {ahead} 天申請，不能事後補。" if ahead else "",
-                               "病假等臨時狀況才開放補請假。"])
+                        lines=[f"事假、公假要提前至少 {ahead} 天申請，不能事後補。" if ahead else "",
+                               f"學生請假辦法第 2 條：突發或不可抗拒的情況，事後 {back} 日內（含假日）完成請假。"])
     if qtype == "change":
         return new_card(t, qtype, "可以在審核前撤回：送出後還沒有人審核的假單，可以在首頁的請假紀錄按「撤回」；已經審核的就不能改。",
                         lines=["撤回後可以重新請一張正確的假。"])
@@ -806,6 +806,8 @@ def _tuition(qtype, ctx, q):
     if not isinstance(cfg, dict) or cfg.get("status") != "success":
         return None
     contact = contact_for(cfg.get("office") or t["office"], ctx.deps)
+    if contact and cfg.get("phone"):  # 業務專線 (就學貸款是課外組分機 422，不是課外組總分機)
+        contact = {**contact, "phone": cfg["phone"]}
     go = [LOGIN] if ctx.group == "visitor" else ([{"label": f"{name}線上申請", "url": tab, "kind": "link"}] if ctx.group == "student" else [])
     if qtype == "status":
         if ctx.group == "visitor":
@@ -817,6 +819,16 @@ def _tuition(qtype, ctx, q):
     if qtype == "prepare":
         docs = cfg.get("attachments") or []
         return new_card(t, qtype, f"要 {len(docs)} 樣：" + "、".join(re.sub(r"（.*?）", "", d) for d in docs) + "。", lines=docs, contact=contact)
+    if qtype == "who" and contact:
+        return new_card(t, qtype, f"找{contact['office']}，電話 {contact['phone']}。",
+                        lines=[x for x in [f"地點：{contact['location']}" if contact.get("location") else ""] + (cfg.get("notes") or [])[:1] if x],
+                        contact=contact)
+    if qtype in ("how", "only_topic", "what") and cfg.get("flow"):  # 學校實際流程 (就學貸款：銀行 → 對保 → 繳回課外組)
+        flow = cfg["flow"]
+        lead = "這是在校生的申請，" if ctx.group == "visitor" else ""
+        return new_card(t, "how", f"{lead}共 {len(flow)} 步：" + " → ".join(flow) + "。", steps=flow,
+                        lines=([cfg["intro"].split("。")[-2] + "。"] if "本系統" in cfg.get("intro", "") else []) + (cfg.get("notes") or []),
+                        actions=go, contact=contact)
     if qtype in ("how", "only_topic", "what"):
         names = [x["name"] for x in cfg.get("stages") or [] if x.get("name") != "完成"]
         steps = [f"{x['name']}" + (f"（{x['role']}處理）" if x.get("role") else "") for x in cfg.get("stages") or [] if x.get("name") != "完成"]

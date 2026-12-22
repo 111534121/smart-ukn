@@ -1196,7 +1196,7 @@ def _attach_secure(saved, app_id):
 STUDENT_LOAN_FORM_CODE = "student_loan_form"
 STUDENT_LOAN_ITEM_ID = 9002  # 申辦清單沒有這一項時用的編號 (online_applications.item_id 沒有外鍵；用表單代碼分辨)
 LOAN_SEMESTERS = ("115 學年度第 1 學期", "115 學年度第 2 學期", "116 學年度第 1 學期")
-LOAN_BANKS = ("臺灣銀行", "高雄銀行", "臺北富邦銀行")
+LOAN_BANKS = ("臺北富邦銀行", "臺灣銀行", "高雄銀行")  # 學校指定台北富邦 (12/22 學務處查證)，其他兩家保留給已在辦的人
 LOAN_ITEMS = ("學雜費", "住宿費", "書籍費", "生活費", "實習費", "電腦及網路使用費", "學生團體保險費", "海外研修費")
 LOAN_INCOME_LEVELS = ("120 萬元以下（全額補貼利息）", "120～148 萬元（半額補貼利息）", "超過 148 萬元，家中 2 位以上子女就讀高中以上（不補貼利息）")
 LOAN_RELATIONS = ("父親", "母親", "監護人", "配偶", "其他法定代理人")
@@ -1222,7 +1222,7 @@ def student_loan_config():
     return jsonify({
         "status": "success", "form_code": STUDENT_LOAN_FORM_CODE, "title": tpl["title"], "office": tpl["office"],
         "intro": tpl["intro"], "stages": stages_for(tpl), "attachments": tpl["attachments"], "notes": tpl["notes"],
-        "official_url": "https://ukn05.ukn.edu.tw/p/412-1003-858.php?Lang=zh-tw",
+        "official_url": "https://ukn05.ukn.edu.tw/p/412-1003-858.php?Lang=zh-tw", "phone": tpl.get("phone", ""), "flow": tpl.get("flow", []),
         "printable_form_url": f"/forms/{STUDENT_LOAN_FORM_CODE}",
         "options": {"semesters": LOAN_SEMESTERS, "banks": LOAN_BANKS, "items": LOAN_ITEMS, "income_levels": LOAN_INCOME_LEVELS,
                     "relations": LOAN_RELATIONS, "amount_min": LOAN_AMOUNT_MIN, "amount_max": LOAN_AMOUNT_MAX},

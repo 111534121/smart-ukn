@@ -294,3 +294,17 @@ def test_card_points_to_results_below_instead_of_saying_no_data(monkeypatch):
     card = answer_card.build_card("停車證怎麼辦", ctx)
     assert [x["label"] for x in card["suggest"]] == ["115-1 汽機車停車線上申請（新會員）", "汽機車停車申請異動單"]
     assert card["first"].startswith("你可能想找") and "沒有這項資料" not in card["first"]
+
+
+def test_student_loan_who_and_flow_follow_verified_info(client):
+    """12/22 學務處查證：承辦課外組分機 422；台北富邦線上申請 → 對保 → 對保單繳回課外組改繳費單"""
+    who = ask(client, "就學貸款找誰", STUDENT)
+    assert "課外活動組" in who["first"] and "分機 422" in who["first"]
+    how = ask(client, "就學貸款怎麼申請", STUDENT)
+    assert how["first"].startswith("共 4 步") and "台北富邦" in how["first"] and "改繳費單" in how["first"]
+    assert any("會計室只負責繳費單" in x for x in how["lines"])
+
+
+def test_counseling_center_location_and_phone(client):
+    card = ask(client, "學生輔導中心在哪", STUDENT)
+    assert "行政大樓 1 樓" in card["first"] and "學務處" not in card["first"]

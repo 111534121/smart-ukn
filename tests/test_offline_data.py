@@ -18,7 +18,7 @@ DATA = offline_data.load()
 # 12/22、12/29 展示的 5 題：測試環境就是沒有 MySQL 的模式
 @pytest.mark.parametrize("user", [None, "S112001"])
 @pytest.mark.parametrize("q,expected", [
-    ("獎學金", "可以申請"), ("請假可以事後補嗎", "7 天內"), ("實習志願送出後可以改嗎", "導師審核前"),
+    ("獎學金", "可以申請"), ("請假可以事後補嗎", "5 天內"), ("實習志願送出後可以改嗎", "導師審核前"),
     ("學生證掉了怎麼辦", "註冊組"), ("兵役緩徵怎麼辦", "兵役業務作業程序")])
 def test_demo_questions_are_answered_without_mysql(client, user, q, expected):
     if user:

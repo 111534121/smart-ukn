@@ -12,7 +12,8 @@
 "0018_dead_links.py",
 "0019_paper_forms_not_online.py",
 "0020_intern_weekly_system_link.py",
-"0021_im_projects_internship_split.py"
+"0021_im_projects_internship_split.py",
+"0022_counseling_center_phone.py"
 ],
 "checklist_items": [
 {
@@ -2297,7 +2298,7 @@
 "required_docs": "申請方式：紙本（下載列印）\n另有 ODT／DOC 版\n來源：https://ukn05.ukn.edu.tw/p/450-1003-38642,c0.php?Lang=zh-tw",
 "office_hours": "週一至週五 08:30 - 17:00",
 "office_location": "行政大樓 1 樓 學生輔導中心",
-"contact_phone": "02-2632-1181 分機 432, 442",
+"contact_phone": "02-2632-1181 分機 440～443（主任 440、心理師 432／442）",
 "form_download_url": "https://ukn05.ukn.edu.tw/var/file/3/1003/img/277459849.pdf",
 "system_url": null,
 "deadline_week_info": null,
@@ -2316,7 +2317,7 @@
 "required_docs": "申請方式：紙本（下載列印）\n另有 ODT／DOC 版\n來源：https://ukn05.ukn.edu.tw/p/450-1003-38642,c0.php?Lang=zh-tw",
 "office_hours": "週一至週五 08:30 - 17:00",
 "office_location": "行政大樓 1 樓 學生輔導中心",
-"contact_phone": "02-2632-1181 分機 432, 442",
+"contact_phone": "02-2632-1181 分機 440～443（主任 440、心理師 432／442）",
 "form_download_url": "https://ukn05.ukn.edu.tw/var/file/3/1003/img/312/215795017.pdf",
 "system_url": null,
 "deadline_week_info": null,
@@ -2335,7 +2336,7 @@
 "required_docs": "申請方式：紙本（下載列印）\n另有 ODT／DOC 版\n來源：https://ukn05.ukn.edu.tw/p/450-1003-38642,c0.php?Lang=zh-tw",
 "office_hours": "週一至週五 08:30 - 17:00",
 "office_location": "行政大樓 1 樓 學生輔導中心",
-"contact_phone": "02-2632-1181 分機 432, 442",
+"contact_phone": "02-2632-1181 分機 440～443（主任 440、心理師 432／442）",
 "form_download_url": "https://ukn05.ukn.edu.tw/var/file/3/1003/img/312/393507097.pdf",
 "system_url": null,
 "deadline_week_info": null,
@@ -2354,7 +2355,7 @@
 "required_docs": "申請方式：紙本（下載列印）\n另有 ODT 版\n來源：https://ukn05.ukn.edu.tw/p/450-1003-38642,c0.php?Lang=zh-tw",
 "office_hours": "週一至週五 08:30 - 17:00",
 "office_location": "行政大樓 1 樓 學生輔導中心",
-"contact_phone": "02-2632-1181 分機 432, 442",
+"contact_phone": "02-2632-1181 分機 440～443（主任 440、心理師 432／442）",
 "form_download_url": "https://ukn05.ukn.edu.tw/var/file/3/1003/img/437102764.pdf",
 "system_url": null,
 "deadline_week_info": null,

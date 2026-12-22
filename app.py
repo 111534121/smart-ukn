@@ -979,7 +979,7 @@ CAMPUS_CONTACT_DIRECTORY = [
     {"office": "教務處註冊組", "location": "行政大樓 2 樓 教務處", "phone": "02-2632-1181 分機 324, 312, 313", "business": "學籍、成績單、學分抵免、畢業審查、休退學"},
     {"office": "學務處生活輔導組", "location": "行政大樓 1 樓 學務處", "phone": "02-2632-1181 分機 464, 412", "business": "學生請假、獎懲、宿舍"},
     {"office": "學務處課外活動組", "location": "行政大樓 1 樓 學務處", "phone": "02-2632-1181 分機 420", "business": "獎助學金、就學貸款、學雜費減免、社團活動"},
-    {"office": "學生輔導中心", "location": "行政大樓 1 樓", "phone": "02-2632-1181 分機 432, 442", "business": "心理諮商、學習與生涯輔導"},
+    {"office": "學生輔導中心", "location": "行政大樓 1 樓", "phone": "02-2632-1181 分機 440～443（主任 440、心理師 432／442）", "business": "心理諮商、學習與生涯輔導；預約：學生資訊系統 → 學務系統 → 諮商申請系統"},
     {"office": "通識教育中心", "location": "通識教育中心", "phone": "02-2632-1181 分機 592, 598", "business": "通識課程、外語抵免"},
     {"office": "研究發展處", "location": "研究發展處", "phone": "02-2632-1181 分機 107, 113", "business": "專業證照獎勵 (先送科辦初審)、產學合作"}
 ]
@@ -5484,7 +5484,8 @@ import secure_docs  # noqa: E402 (下面註冊「請假附件」的看檔權限)
 secure_docs.register_context("leave", lambda ref: _leave_attachment_visible(ref),
                              lambda ref: _leave_attachment_visible(ref, original=True))
 LEAVE_MAX_DAYS_AHEAD = 90  # 防呆：擋「請 3 年後的假」這種打錯的日期
-LEAVE_BACKFILL_DAYS = 7  # 病假等臨時假別：開始日期最早可回溯幾天補請 (智慧搜尋回答卡也引用)
+LEAVE_BACKFILL_DAYS = 5  # 學生請假辦法 (110/7/5 修正) 第 2 條：突發或不可抗拒因素，事後 5 日內 (含假日) 完成 (智慧搜尋回答卡也引用)
+LEAVE_AHEAD_TYPES = ("事假", "公假")  # 要事先請，不能事後補
 LEAVE_PERSONAL_AHEAD_DAYS = 1  # 事假至少提前幾天申請
 LEAVE_MAX_SPAN_DAYS = 30  # 單次請假最多幾天
 
@@ -5556,12 +5557,12 @@ def submit_leave_request():
         end = datetime.strptime(end_date, "%Y-%m-%d").date()
     except ValueError:
         return jsonify({"status": "error", "message": "日期格式須為 YYYY-MM-DD"}), 400
-    # 事假須提前規劃，至少要提前一天申請，且不開放事後補請（需跑實體流程）；
-    # 其他假別(病假等)屬於臨時狀況，開放補請假，開始日期最早可回溯 7 天
-    if leave_type == "事假":
+    # 事假、公假要事先請，至少提前一天，不開放事後補請 (需跑實體流程)；
+    # 其他假別 (病假等) 屬於突發狀況，依請假辦法事後 5 日內 (含假日) 補請
+    if leave_type in LEAVE_AHEAD_TYPES:
         earliest_start = date.today() + timedelta(days=LEAVE_PERSONAL_AHEAD_DAYS)
         if start < earliest_start:
-            return jsonify({"status": "error", "message": "事假須提前至少一天申請，開始日期最早只能選明天；過去的事假請洽生輔組跑實體補假流程"}), 400
+            return jsonify({"status": "error", "message": f"{leave_type}須提前至少一天申請，開始日期最早只能選明天；過去的{leave_type}請洽生輔組跑實體補假流程"}), 400
     else:
         earliest_start = date.today() - timedelta(days=LEAVE_BACKFILL_DAYS)
         if start < earliest_start:

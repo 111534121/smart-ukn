@@ -74,7 +74,7 @@ OFFICES = [
     {"id": 1, "name": "教務處課程與教學組 (課務組)", "building": "A", "location": "行政大樓 2 樓 教務處", "phone": "分機 323, 325"},
     {"id": 2, "name": "教務處註冊組", "building": "A", "location": "行政大樓 2 樓 教務處", "phone": "分機 324, 312, 313"},
     {"id": 3, "name": "學務處生活輔導組", "building": "A", "location": "行政大樓 1 樓 學務處", "phone": "分機 464, 412"},
-    {"id": 4, "name": "學生輔導中心", "building": "A", "location": "行政大樓 1 樓 學務處", "phone": "分機 432, 442"},
+    {"id": 4, "name": "學生輔導中心", "building": "A", "location": "行政大樓 1 樓", "phone": "分機 440～443（主任 440、心理師 432／442）；預約：學生資訊系統 → 學務系統 → 諮商申請系統"},
     {"id": 5, "name": "宿舍 (生輔組舍監)", "building": "CIH", "location": "慈暉樓 學生宿舍", "phone": "分機 480, 481"},
     {"id": 6, "name": "總務處", "building": "A", "location": "行政大樓 1 樓（出納組、事務組、保管組）", "phone": "總機 02-2632-1181"},
     {"id": 7, "name": "軍訓室", "building": "A", "location": "行政大樓 1 樓", "phone": "總機 02-2632-1181"},
@@ -233,6 +233,10 @@ def _map_config():
     for o in cfg["offices"]:
         if o.get("id") == 11 and o.get("phone") == "分機 280, 283":
             o["phone"] = next(x["phone"] for x in OFFICES if x["id"] == 11)
+            store.save()
+        # 12/22：學生輔導中心位置與分機 (學務處查證)；同樣只換舊值
+        if o.get("id") == 4 and (o.get("location"), o.get("phone")) == ("行政大樓 1 樓 學務處", "分機 432, 442"):
+            o.update({k: v for k, v in next(x for x in OFFICES if x["id"] == 4).items() if k in ("location", "phone")})
             store.save()
     return cfg
 

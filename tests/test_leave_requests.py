@@ -34,7 +34,7 @@ def test_submit_rejects_past_start_date_for_personal_leave(client, login):
 
 
 def test_submit_allows_retroactive_leave_within_a_week(client, login):
-    """病假等假別可以事後補請，開始日期最早可回溯 7 天"""
+    """病假等假別可以事後補請，依請假辦法 5 日內 (含假日)"""
     login("student1")
     five_days_ago = (date.today() - timedelta(days=5)).isoformat()
     res = submit(client, start_date=five_days_ago, end_date=five_days_ago)
@@ -43,8 +43,10 @@ def test_submit_allows_retroactive_leave_within_a_week(client, login):
 
 def test_submit_rejects_start_date_beyond_retroactive_window(client, login):
     login("student1")
-    eight_days_ago = (date.today() - timedelta(days=8)).isoformat()
-    assert submit(client, start_date=eight_days_ago, end_date=eight_days_ago).status_code == 400
+    six_days_ago = (date.today() - timedelta(days=6)).isoformat()
+    assert submit(client, start_date=six_days_ago, end_date=six_days_ago).status_code == 400
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    assert submit(client, leave_type="公假", start_date=yesterday, end_date=yesterday).status_code == 400  # 公假要事先請
 
 
 def test_only_sick_leave_can_start_today(client, login, offline_db):
@@ -268,7 +270,7 @@ def test_multiday_leave_rejected_at_any_stage_finalizes(client, login):
     assert res.get_json()["data"]["status"] == "已退回"
 
 
-def test_leave_attachment_goes_through_secure_docs(client, login):
+def test_leave_attachment_goes_through_secure_docs(client, login, monkeypatch):
     """診斷證明有身分證字號、病歷號：附件走證件遮蔽，審核看遮蔽版、看原件要驗證碼；別班導師、別的學生看不到"""
     import io
 
@@ -303,6 +305,7 @@ def test_leave_attachment_goes_through_secure_docs(client, login):
     buf = io.BytesIO()
     Image.open(io.BytesIO(make_png())).save(buf, "WEBP")
     login("student1")
+    monkeypatch.setattr("campus.calendar_ext.is_no_class_day", lambda day: (False, None))  # 3 天後可能剛好放假 (例：12/22 → 12/25)
     later = (date.today() + timedelta(days=3)).isoformat()
     res = client.post("/api/student/leave-requests", data={**LEAVE, "start_date": later, "end_date": later,
                                                          "attachment": (io.BytesIO(buf.getvalue()), "證明.webp")},
