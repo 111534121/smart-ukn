@@ -132,8 +132,9 @@ async function loadWeekSchedule() {
             if (!c) { html += `<td class="p-1 ${today === d ? TODAY_CELL : ''}"></td>`; continue; }
             const span = c.end - c.start + 1;
             const overlap = c.courses.length > 1;
-            html += `<td rowspan="${span}" class="p-1 align-top ${today === d ? TODAY_CELL : ''}">
-                <div class="h-full rounded border ${today === d ? 'border-amber-300' : 'border-ukn-100'} bg-white px-1.5 py-1 leading-snug space-y-1">
+            // 連堂 (例如 3-8 節) 卡片要撐滿合併後的每一節：td 給 height:1px，裡面的 h-full 才算得出高度 (不然只有文字那麼高，下面幾節看起來像空堂)
+            html += `<td rowspan="${span}" style="height:1px" class="p-1 align-top ${today === d ? TODAY_CELL : ''}">
+                <div class="h-full box-border rounded border ${today === d ? 'border-amber-300' : 'border-ukn-100'} bg-white px-1.5 py-1 leading-snug space-y-1">
                     ${c.courses.map(x => `<div>
                         <div class="font-semibold text-slate-900 break-words">${escapeHtml(x.course_name || '')}${weekPlannedTag(x)}</div>
                         <div class="text-[11px] text-slate-600">${overlap ? `第 ${x.period_start}${x.period_end > x.period_start ? `-${x.period_end}` : ''} 節 · ` : ''}${escapeHtml(x.classroom || '')}${x.teacher ? ` · ${escapeHtml(x.teacher)}` : ''}</div>
