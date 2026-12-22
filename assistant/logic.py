@@ -33,6 +33,7 @@ STOP_BIGRAMS = {
 
 MAX_QUESTION_LEN = 200
 MIN_SCORE = 20
+STRONG_RULE, WEAK_FLOW = 90, 40  # 規章 90 分以上、流程不到 1/3 且低於 40 分：流程只是零星字詞對到
 # 盡量把所有可能相關的都列出來：流程最多 5 筆、規章最多 5 筆、本站功能最多 5 筆
 TOP_FLOWS, TOP_RULES, TOP_FEATURES = 5, 5, 5
 
@@ -66,9 +67,14 @@ def fuzzy_in(kw, q):
     if n < 3:
         return False
     for i in range(len(q) - n + 1):
-        if sum(a != b for a, b in zip(kw, q[i:i + n])) <= 1:
+        pairs = list(zip(kw, q[i:i + n]))
+        # 對上的字至少要有 2 個不是「不、了、的…」這種虛字：「不修了」不能當成「不見了」打錯一個字
+        if sum(a != b for a, b in pairs) <= 1 and sum(a == b and a not in WEAK_CHARS for a, b in pairs) >= 2:
             return True
     return False
+
+
+WEAK_CHARS = set("不了的嗎呢吧啊我你他要是有在就也都很")
 
 
 # 兩個字的詞打錯字時 fuzzy_in 不會比對 (太容易誤判)，常見的同音錯字直接改回來
@@ -247,6 +253,11 @@ def retrieve(question, flows, rules, synonyms):
         scored_flows.append((s, f))
     scored_flows = sorted(scored_flows, key=lambda x: -x[0])
     scored_flows = [(s, f) for s, f in scored_flows if s >= MIN_SCORE][:TOP_FLOWS]
+    # 規章明顯更貼近 (例：「學生證不見了」→ 規章「補、換發學生證」96 分，流程只有「課程停修申請」30 分靠零星字詞對到)：
+    # 只靠零星字詞的流程拿掉，回答才會先講那條規章，不會叫人去辦不相干的流程
+    top_rule = max((s for s, r in scored_rules if not r.get("feature")), default=0)
+    if scored_flows and top_rule >= STRONG_RULE and scored_flows[0][0] * 3 <= top_rule:
+        scored_flows = [(s, f) for s, f in scored_flows if s >= WEAK_FLOW or f.get("related_kb_id") in matched_rule_ids]
     fallback = False
     if not scored_flows and not scored_rules and core and len(core) <= 3:
         # 最後一層 (只給 1～3 個字的短關鍵字)：名稱裡「每個字都有」就列出來，順序不用一樣。
@@ -280,6 +291,22 @@ def keyword_sentence(content, question):
     return ""
 
 
+def rule_name(r):
+    return str(r.get("official_term") or r.get("keyword") or "")
+
+
+def common_run(a, b):
+    """a、b 最長的連續相同字數"""
+    best = 0
+    for i in range(len(a)):
+        for j in range(i + best + 1, len(a) + 1):
+            if a[i:j] in b:
+                best = j - i
+            else:
+                break
+    return best
+
+
 def local_answer(flows, rules, question=""):
     """沒有 Claude 時的回答：直接整理檢索結果"""
     if not flows and not rules:
@@ -308,7 +335,13 @@ def local_answer(flows, rules, question=""):
     regs = [r for r in rules if not r.get("feature")]
     features = [r for r in rules if r.get("feature")]
     if not flows and regs:
-        # 沒有對應的申辦流程時，直接把最相關的規定講出來
+        # 沒有對應的申辦流程時，直接把最相關的規定講出來；前三條裡名稱跟問題連續相同 4 個字以上、而且比第一條長的先講
+        # (「休學證明書要多久」→「修業、休學證明書」，不是「休學與復學規定」)
+        qn = normalize(fix_typos(question)) if question else ""
+        best = max(regs[:3], key=lambda r: common_run(qn, normalize(rule_name(r))))
+        if common_run(qn, normalize(rule_name(best))) >= 4 and \
+                common_run(qn, normalize(rule_name(best))) > common_run(qn, normalize(rule_name(regs[0]))):
+            regs = [best] + [r for r in regs if r is not best]
         main = regs[0]
         content = str(main.get("content") or "")
         title = main.get("official_term") or main.get("keyword") or ""

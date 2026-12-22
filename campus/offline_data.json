@@ -14,7 +14,8 @@
 "0020_intern_weekly_system_link.py",
 "0021_im_projects_internship_split.py",
 "0022_counseling_center_phone.py",
-"0024_campus_map_1222.py"
+"0024_campus_map_1222.py",
+"0025_registry_answers_1222.py"
 ],
 "checklist_items": [
 {
@@ -9438,11 +9439,11 @@
 "subcategory": "證明文件",
 "keyword": "在學證明書",
 "official_term": "在學證明書",
-"content": "每份10元，持收據至註冊組，現場領。「在學證明書」由教務處 註冊組受理，適用在校生。",
+"content": "要先完成當學期註冊。紙本每份 10 元：先到行政大樓 2 樓電梯旁的繳費機繳費，再把申請單和收據投進申請文件投遞箱；也可以拿學生證影本請註冊組加蓋戳章，免費。領件時間每天 11:20～14:00 (假日不開放)；10:30 前投件當天可領，10:30 後投件隔天領。（承辦：教務處註冊組（行政大樓 2F））",
 "doc_name": "在學證明書",
 "page": 1,
 "url": "https://daa.ukn.edu.tw/p/405-1021-1343,c533.php?Lang=zh-tw",
-"updated_at": "2026-12-10 16:19:10"
+"updated_at": "2026-12-22 14:25:58"
 },
 {
 "id": 11,
@@ -9450,11 +9451,11 @@
 "subcategory": "證明文件",
 "keyword": "補、換發學生證",
 "official_term": "補、換發學生證",
-"content": "每份200元，收據＋申請書＋二吋照片一張，二週後領。紙本辦理（學生專區沒有線上補發系統）「補、換發學生證」由教務處 註冊組受理，適用在校生。",
+"content": "學生證補發 200 元：填 2 號表單，帶 2 吋相片 1 張和繳費收據；新證做好前可以先換一張臨時證。紙本辦理（學生專區沒有線上補發系統）。（承辦：教務處註冊組（行政大樓 2F））",
 "doc_name": "補、換發學生證",
 "page": 1,
 "url": "https://daa.ukn.edu.tw/p/405-1021-1343,c533.php?Lang=zh-tw",
-"updated_at": "2026-12-10 16:19:10"
+"updated_at": "2026-12-22 14:25:58"
 },
 {
 "id": 12,
@@ -9462,11 +9463,11 @@
 "subcategory": "證明文件",
 "keyword": "修業、休學證明書",
 "official_term": "修業、休學證明書",
-"content": "首次免費，補發每份50元，附身分證正反影本，一週後領。「修業、休學證明書」由教務處 註冊組受理，適用休退學生。",
+"content": "休學／修業證明書：中文首次免費，之後每份 50 元；英文每份 100 元；約 7 個工作天。（承辦：教務處註冊組（行政大樓 2F））",
 "doc_name": "修業、休學證明書",
 "page": 1,
 "url": "https://daa.ukn.edu.tw/p/405-1021-1343,c533.php?Lang=zh-tw",
-"updated_at": "2026-12-10 16:19:10"
+"updated_at": "2026-12-22 14:25:58"
 },
 {
 "id": 13,
@@ -14214,11 +14215,11 @@
 "subcategory": "證件",
 "keyword": "如何申請在學證明？",
 "official_term": "如何申請在學證明？",
-"content": "須先完成當學期註冊繳費，再投件並依時間領件。（承辦：教務處 註冊組）",
+"content": "要先完成註冊。紙本每份 10 元，先到行政大樓 2 樓電梯旁的繳費機繳費，再投進申請文件投遞箱；也可以拿學生證影本請註冊組加蓋戳章，免費。領件時間每天 11:20～14:00 (假日不開放)；10:30 前投件當天可領，10:30 後投件隔天領。（承辦：教務處註冊組（行政大樓 2F））",
 "doc_name": "常見問答：如何申請在學證明？",
 "page": 1,
 "url": "https://daa.ukn.edu.tw/p/412-1021-565.php?Lang=zh-tw",
-"updated_at": "2026-12-10 16:19:10"
+"updated_at": "2026-12-22 14:25:58"
 },
 {
 "id": 409,
@@ -17603,6 +17604,54 @@
 "page": 1,
 "url": "https://www.examservice.com.tw/Home/preindex?setStoreID=B6160",
 "updated_at": "2026-12-12 23:32:27"
+},
+{
+"id": 691,
+"category_id": 1,
+"subcategory": "證明文件",
+"keyword": "註冊組領件時間",
+"official_term": "註冊組領件時間",
+"content": "註冊組領件時間每天 11:20～14:00 (假日不開放)；10:30 前投件當天可領，10:30 後投件隔天領。（承辦：教務處註冊組（行政大樓 2F））",
+"doc_name": "常見問答：註冊組什麼時候可以領件？",
+"page": 1,
+"url": "https://daa.ukn.edu.tw/p/412-1021-565.php?Lang=zh-tw",
+"updated_at": "2026-12-22 14:25:58"
+},
+{
+"id": 692,
+"category_id": 1,
+"subcategory": "學籍資料",
+"keyword": "更改姓名或身分證字號",
+"official_term": "更改姓名或身分證字號",
+"content": "改姓名或身分證字號：填 3 號表單，附戶籍謄本和身分證影本，免費。（承辦：教務處註冊組（行政大樓 2F））",
+"doc_name": "常見問答：改姓名、身分證字號怎麼辦？",
+"page": 1,
+"url": "https://daa.ukn.edu.tw/p/412-1021-565.php?Lang=zh-tw",
+"updated_at": "2026-12-22 14:25:58"
+},
+{
+"id": 693,
+"category_id": 1,
+"subcategory": "學籍資料",
+"keyword": "更改地址",
+"official_term": "更改地址",
+"content": "改地址：填 4 號表單，要家長和導師簽名，免費。（承辦：教務處註冊組（行政大樓 2F））",
+"doc_name": "常見問答：改地址怎麼辦？",
+"page": 1,
+"url": "https://daa.ukn.edu.tw/p/412-1021-565.php?Lang=zh-tw",
+"updated_at": "2026-12-22 14:25:58"
+},
+{
+"id": 694,
+"category_id": 1,
+"subcategory": "選課",
+"keyword": "紙本選課",
+"official_term": "紙本選課",
+"content": "一定要用紙本選課的：三、四年級體育選項、跨科及跨學制課程、護理科分級英文課程、延修生。其他都用網路選課（學校網頁 → 學生專區 → 學生資訊系統 → 網路選課系統）。（承辦：教務處註冊組（行政大樓 2F））",
+"doc_name": "常見問答：哪些課要用紙本選課？",
+"page": 1,
+"url": "https://daa.ukn.edu.tw/p/412-1021-565.php?Lang=zh-tw",
+"updated_at": "2026-12-22 14:25:58"
 }
 ],
 "knowledge_categories": [
@@ -17733,6 +17782,120 @@
 "category_id": 1,
 "user_keyword": "暑修",
 "official_term": "暑期開班授課規定"
+},
+{
+"synonym_id": 15,
+"category_id": 1,
+"user_keyword": "領件",
+"official_term": "註冊組領件時間"
+},
+{
+"synonym_id": 16,
+"category_id": 1,
+"user_keyword": "領件時間",
+"official_term": "註冊組領件時間"
+},
+{
+"synonym_id": 17,
+"category_id": 1,
+"user_keyword": "什麼時候可以領",
+"official_term": "註冊組領件時間"
+},
+{
+"synonym_id": 18,
+"category_id": 1,
+"user_keyword": "在學證明",
+"official_term": "在學證明書"
+},
+{
+"synonym_id": 19,
+"category_id": 1,
+"user_keyword": "補學生證",
+"official_term": "補、換發學生證"
+},
+{
+"synonym_id": 20,
+"category_id": 1,
+"user_keyword": "學生證補發",
+"official_term": "補、換發學生證"
+},
+{
+"synonym_id": 21,
+"category_id": 1,
+"user_keyword": "學生證不見",
+"official_term": "補、換發學生證"
+},
+{
+"synonym_id": 22,
+"category_id": 1,
+"user_keyword": "臨時證",
+"official_term": "補、換發學生證"
+},
+{
+"synonym_id": 23,
+"category_id": 1,
+"user_keyword": "休學證明",
+"official_term": "修業、休學證明書"
+},
+{
+"synonym_id": 24,
+"category_id": 1,
+"user_keyword": "修業證明",
+"official_term": "修業、休學證明書"
+},
+{
+"synonym_id": 25,
+"category_id": 1,
+"user_keyword": "改名字",
+"official_term": "更改姓名或身分證字號"
+},
+{
+"synonym_id": 26,
+"category_id": 1,
+"user_keyword": "改姓名",
+"official_term": "更改姓名或身分證字號"
+},
+{
+"synonym_id": 27,
+"category_id": 1,
+"user_keyword": "改身分證字號",
+"official_term": "更改姓名或身分證字號"
+},
+{
+"synonym_id": 28,
+"category_id": 1,
+"user_keyword": "改地址",
+"official_term": "更改地址"
+},
+{
+"synonym_id": 29,
+"category_id": 1,
+"user_keyword": "搬家改地址",
+"official_term": "更改地址"
+},
+{
+"synonym_id": 30,
+"category_id": 1,
+"user_keyword": "紙本選課",
+"official_term": "紙本選課"
+},
+{
+"synonym_id": 31,
+"category_id": 1,
+"user_keyword": "人工選課",
+"official_term": "紙本選課"
+},
+{
+"synonym_id": 32,
+"category_id": 1,
+"user_keyword": "體育選項選課",
+"official_term": "紙本選課"
+},
+{
+"synonym_id": 33,
+"category_id": 1,
+"user_keyword": "延修生選課",
+"official_term": "紙本選課"
 }
 ],
 "online_systems": [

@@ -21,14 +21,14 @@ from campus import scholarship_offices
 QUESTION_TYPES = [
     ("status", "我的狀態", 1, ("我的", "進度", "審核到哪", "通過了嗎", "還差", "我還缺"), ()),
     ("consequence", "後果", 2, ("會怎樣", "會被", "會不會被", "超過", "沒交", "逾期"), ()),
-    ("trouble", "出狀況", 3, ("掉了", "遺失", "壞了", "錯了", "忘記", "被退件", "退件", "被退回", "沒通過"), ()),
+    ("trouble", "出狀況", 3, ("掉了", "不見", "遺失", "壞了", "錯了", "忘記", "被退件", "退件", "被退回", "沒通過"), ()),
     # 不用單一個「退」(免得「退件」被判成這類)；「改善」不算
     ("change", "取消／修改", 4, ("取消", "撤回", "修改", "更改", "改", "換", "退選", "退出"), ("改善",)),
     ("eligibility", "資格", 5, ("符合", "資格", "條件", "能申請", "可以申請", "能不能申請", "可不可以申請"), ()),
     ("compare", "比較", 6, ("差別", "差在哪", "哪個好", "哪一個", "還是", "比較", "不同"), ()),
     ("when", "什麼時候", 7, ("何時", "什麼時候", "期限", "截止", "幾號", "哪天"), ()),
     ("hours", "開放時間", 8, ("幾點", "開到", "營業", "開放時間"), ()),
-    ("amount", "多少", 9, ("多少", "金額", "幾學分", "幾天", "幾次", "要錢", "費用", "收費", "免費"), ()),
+    ("amount", "多少", 9, ("多少", "多久", "金額", "幾學分", "幾天", "幾次", "要錢", "費用", "收費", "免費"), ()),
     ("prepare", "要準備什麼", 10, ("準備", "文件", "帶什麼", "附件", "要帶"), ()),
     ("form", "下載表單", 11, ("表單", "申請書", "下載", "哪裡拿", "格式", "範本"), ()),
     ("who", "找誰", 12, ("找誰", "誰負責", "承辦", "電話", "分機", "誰簽"), ()),
@@ -868,6 +868,13 @@ def generic(topic, qtype, ctx, q, flows, rules, dates, places):
                                 actions=[{"label": "我的申請", "url": "/#checklist", "kind": "link"}])
             return new_card(topic, qtype, f"你目前沒有「{topic['title']}」的線上申請。")
         return None
+    # 學生的說法在同義詞字典裡直接對到這一條 (例：「改名字」→「更改姓名或身分證字號」、「領件」→「註冊組領件時間」)：
+    # 這條就是在回答這件事，直接引用整段 (不只第一句)；「什麼時候」「多少」類要內容有數字才算答到
+    mapped = rule if rule and rule_title(rule) in (ctx.found.get("terms") or ()) else None
+    if mapped and qtype in ("when", "amount", "change", "yesno", "eligibility") and not (qtype == "when" and dates) and \
+            (qtype not in ("when", "amount") or re.search(r"\d", str(mapped.get("content")))):
+        body = re.sub(r"\s+", " ", str(mapped["content"])).strip()
+        return new_card(topic, qtype, body if len(body) <= 200 else body[:200] + "…", source=rule_source(mapped), contact=contact)
     if qtype == "when":
         if dates:
             d = dates[0]
@@ -1159,6 +1166,11 @@ def build_card(question, ctx, places=(), dates=(), depth=0):
                 return done(card)
     if places:
         return done(_place("where", ctx, q, places))
+    # 問法沒有類型詞 (「哪些課要紙本選課」)，但同義詞字典直接對到某一條規定：就用那條回答，不要只列「你可能想找」
+    if rules and rule_title(rules[0]) in (found.get("terms") or ()):
+        r = rules[0]
+        body = re.sub(r"\s+", " ", str(r["content"])).strip()
+        return done(new_card(None, "how", body if len(body) <= 200 else body[:200] + "…", source=rule_source(r), contact=rule_contact(r, ctx)))
     near = [{"label": re.sub(r"^\d{1,2}[.-]\s*", "", x), "q": x} for x in  # 拿掉編號「1-」，保留學期「115-1」
             [rule_title(r) for r in rules[:2]] + [name_of(f) for f in (pool or flows)[:2]]]  # 下面有列結果，就不說「沒有這項資料」
     near += [{"label": t["title"], "q": "LINE" if t["key"] == "line" else t["triggers"][0]} for t in suggest_topics(q)]
