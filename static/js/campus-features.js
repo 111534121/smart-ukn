@@ -280,6 +280,7 @@ let planOfferings = [], planChosen = new Set(), planManualPassed = new Set(), pl
 let planSaved = null;          // 學生存過的選課 {offering_ids, saved_at, synced_by}；沒存過為 null
 let planAdvisory = null;       // 導師選課建議 {offering_ids, note, teacher_name, updated_at}
 let planLastCheck = null;      // 最近一次 /check 的結果 (儲存按鈕要知道有沒有錯誤)
+let planClassRows = [];        // 12/22 班級課表 (跟「課表」頁一樣)：kind = flexible 可排課 / event 全校固定活動 / course 正式課程
 const PLAN_AUTO_TYPE = '專業必修';
 const PLAN_PASSED = '已經及格，不用再修';  // 跟後端 campus/courses_ext.py 的 block_reason() 同一句  // 這類課一進來自動排進課表；共同必修 (英文等) 由行政人員安排，不自動加
 
@@ -293,6 +294,7 @@ async function loadPlan() {
         const [off, courses, mineRes] = await Promise.all([api('/api/campus/course-plan/offerings'), api('/api/courses'),
             isStudentLoggedIn() ? api('/api/campus/course-plan/mine').catch(() => null) : Promise.resolve(null)]);
         planOfferings = off.data;
+        planClassRows = off.class_schedule || [];
         planCourses = courses.data;
         mine = mineRes;
         planSaved = mine && mine.offering_ids ? { offering_ids: mine.offering_ids, saved_at: mine.saved_at, synced_by: mine.synced_by } : null;
@@ -569,27 +571,59 @@ async function runPlanCheck() {
     if (planPreview) renderPlanPreview();
 }
 
-function buildPlanTimetableHtml(items, recommendedSet = null) {
+// 12/22：班級課表的三種時段 (後端 campus/courses_ext.py 的 slot_kind)
+const PLAN_SLOT_KIND = {
+    flexible: { label: '可排課', tone: 'bg-white text-slate-500 border-2 border-dashed border-slate-300' },
+    event: { label: '全校活動・固定', tone: 'bg-slate-300 text-slate-800' },
+    course: { label: '已有課程・固定', tone: 'bg-slate-100 text-slate-500' },
+};
+function planShortName(name) { return String(name || '').startsWith('自習') ? '自習' : String(name || ''); }
+
+// items = 選的課 (/check 的 timetable)；classRows = 班級課表 (沒登入或老師端舊資料就沒有)
+function buildPlanTimetableHtml(items, recommendedSet = null, classRows = []) {
     const periods = [1, 2, 3, 4, 5, 6, 7, 8, 9];
     const rec = recommendedSet || new Set();
+    const rows = classRows || [];
+    const days = [1, 2, 3, 4, 5, ...[6, 7].filter(d => rows.some(r => r.weekday === d && r.period_start <= 9) || items.some(t => t.weekday === d))];
     const cell = (wd, p) => {
         const hits = items.filter(t => t.weekday === wd && t.period_start <= p && t.period_end >= p);
-        if (!hits.length) return '<td class="border border-slate-100 h-8"></td>';
-        const conflict = hits.length > 1 || hits.some(h => h.conflict);
+        const base = rows.find(r => r.weekday === wd && r.period_start <= p && r.period_end >= p);
+        const kind = base ? PLAN_SLOT_KIND[base.kind] || PLAN_SLOT_KIND.course : null;
+        if (!hits.length) {
+            if (!base) return '<td class="border border-slate-100 h-8"></td>';
+            // 第一節、或前一節被選的課佔掉 (自習剩下的節次) 才寫字
+            const first = base.period_start === p || items.some(t => t.weekday === wd && t.period_start <= p - 1 && t.period_end >= p - 1);
+            return `<td class="border border-slate-100 h-8 px-1 text-[10px] leading-tight ${kind.tone}" title="${esc(base.course_name)}（${kind.label}）">${first ? `${esc(planShortName(base.course_name))}<span class="block text-[9px] opacity-80">${kind.label}</span>` : ''}</td>`;
+        }
+        // 排在固定時段 (全校活動、已有課程) 算衝堂；排在可排課的自習就取代它
+        const onFixed = base && base.kind !== 'flexible';
+        const conflict = hits.length > 1 || hits.some(h => h.conflict) || onFixed;
         const isRec = hits.some(h => rec.has(h.offering_id));
-        const tone = conflict ? 'bg-rose-100 text-rose-800 font-bold' : isRec ? 'bg-amber-100 text-amber-900 ring-1 ring-inset ring-amber-400' : 'bg-ukn-100 text-ukn-900';
-        return `<td class="border border-slate-100 h-8 px-1 text-[10px] leading-tight ${tone}">${isRec && hits[0].period_start === p ? '<span class="block text-[9px] font-bold text-amber-700">推薦</span>' : ''}${hits.map(h => esc(h.course_name)).join(' / ')}</td>`;
+        const tone = conflict ? 'bg-rose-100 text-rose-800 font-bold' : isRec ? 'bg-amber-100 text-amber-900 font-semibold ring-1 ring-inset ring-amber-400' : 'bg-ukn-700 text-white font-semibold';
+        const first = hits.some(h => h.period_start === p);
+        const replaced = base && base.kind === 'flexible' && first ? `<span class="block text-[9px] font-normal opacity-70 line-through" title="原本的${esc(planShortName(base.course_name))}，已被這門課取代">${esc(planShortName(base.course_name))}</span>` : '';
+        const clashed = onFixed && first ? `<span class="block text-[9px]">撞到 ${esc(base.course_name)}</span>` : '';
+        return `<td class="border border-slate-100 h-8 px-1 text-[10px] leading-tight ${tone}">${isRec && first ? '<span class="block text-[9px] font-bold text-amber-700">推薦</span>' : ''}${replaced}${hits.map(h => esc(h.course_name)).join(' / ')}${clashed}</td>`;
     };
+    const legend = rows.length ? `
+        <div class="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-[11px] text-slate-600" data-plan-legend>
+            <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-ukn-700"></span>選的課</span>
+            ${rec.size ? '<span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-amber-100 ring-1 ring-amber-400"></span>推薦</span>' : ''}
+            <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm border-2 border-dashed border-slate-300"></span>自習等・可排課（排進去後劃掉，表示被取代）</span>
+            <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-slate-300"></span>校部週會、社團活動・固定</span>
+            <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-slate-100 border border-slate-200"></span>已有課程・固定</span>
+            <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm border border-slate-200"></span>空堂</span>
+        </div>` : '';
     return `
         <table class="w-full min-w-[520px] table-fixed text-center border-collapse text-xs">
-            <thead><tr class="text-slate-500"><th class="w-10"></th>${[1, 2, 3, 4, 5].map(d => `<th class="font-semibold py-1">週${WEEKDAY_TEXT[d]}</th>`).join('')}</tr></thead>
-            <tbody>${periods.map(p => `<tr><td class="text-slate-400 text-[10px]">${p}</td>${[1, 2, 3, 4, 5].map(d => cell(d, p)).join('')}</tr>`).join('')}</tbody>
-        </table>`;
+            <thead><tr class="text-slate-500"><th class="w-10"></th>${days.map(d => `<th class="font-semibold py-1">週${WEEKDAY_TEXT[d]}</th>`).join('')}</tr></thead>
+            <tbody>${periods.map(p => `<tr><td class="text-slate-400 text-[10px]">${p}</td>${days.map(d => cell(d, p)).join('')}</tr>`).join('')}</tbody>
+        </table>${legend}`;
 }
 
 function renderPlanTimetable(items) {
     const el = document.getElementById('planTimetable');
-    if (el) el.innerHTML = buildPlanTimetableHtml(items, planPreview ? planPreview.recommended : null);
+    if (el) el.innerHTML = buildPlanTimetableHtml(items, planPreview ? planPreview.recommended : null, planClassRows);
 }
 
 // ---------- 下載選課單 (12/17)：選的課 + 學分 + 週課表，存成 CSV (Excel 直接開)，拿去學校網路選課系統對照 ----------
@@ -1790,7 +1824,7 @@ async function openStudentCard(studentId) {
             </div>` : ''}
             <details class="rounded border border-slate-200 bg-white p-2.5" open>
                 <summary class="cursor-pointer text-xs font-bold text-slate-700">同步課表（與學生「選課檢查」完全一致）</summary>
-                <div class="mt-2 overflow-x-auto">${buildPlanTimetableHtml(ev.timetable)}</div>
+                <div class="mt-2 overflow-x-auto">${buildPlanTimetableHtml(ev.timetable, null, cp.class_schedule)}</div>
             </details>
         </div>`;
     })() : empty('無法讀取選課資料');
@@ -1873,7 +1907,7 @@ async function checkAdvisorPlan() {
         </div>
         ${errors.map(i => `<div class="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded px-2.5 py-1">✕ ${esc(i.message)}</div>`).join('')}
         ${warns.map(i => `<div class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded px-2.5 py-1">! ${esc(i.message)}</div>`).join('')}`;
-    tt.innerHTML = buildPlanTimetableHtml(r.timetable);
+    tt.innerHTML = buildPlanTimetableHtml(r.timetable, advisorState.rec ? new Set(advisorState.rec.recommended || []) : null, advisorState.data?.class_schedule);
 }
 
 function renderStudentCourseAdvisor() {

@@ -174,12 +174,26 @@ def student_passed_ids():
 
 
 SELF_STUDY_WORD = "自習"
+# 12/22 班級課表的三種時段：
+# - 可以被推薦覆蓋 (flexible)：「自習／班週會／教師諮詢時間／證照輔導」這類時段，推薦的課可以排進去
+# - 固定、不能排：全校固定活動 (event：校部週會、社團活動) 跟已經有的正式課程 (course：實務專題、投資管理…)
+# - 完全空堂：班級課表沒有這格，照常可以排
+FLEXIBLE_WORDS = (SELF_STUDY_WORD, "班週會", "教師諮詢", "證照輔導")
+SCHOOL_EVENT_WORDS = ("校部週會", "社團活動")
 
 
-def fixed_classes(student_id=None):
-    """12/17：學生本學期已經排定的課 (不含自習／班週會那格、也不含智慧選課存的課)；
-    智慧選課的課跟這些撞堂就不能選。跟自習同一節可以選 (自習時段可以拿來上課)。
-    沒傳學號就用登入學生 (家長看子女)；老師幫導師班學生排課時傳該生學號"""
+def slot_kind(course_name):
+    """班級課表一格是哪一種：flexible (可排課)、event (全校固定活動)、course (正式課程)"""
+    name = str(course_name or "")
+    if any(w in name for w in FLEXIBLE_WORDS):
+        return "flexible"
+    if any(w in name for w in SCHOOL_EVENT_WORDS):
+        return "event"
+    return "course"
+
+
+def _class_rows(student_id=None):
+    """這位學生本學期的班級課表 (不含智慧選課存的課)；沒傳學號就用登入學生 (家長看子女)"""
     if student_id is None:
         u = current_user()
         student_id = u["student_id"] if u and u["role"] in ("學生", "家長") else None
@@ -189,7 +203,31 @@ def fixed_classes(student_id=None):
         rows = deps.fixed_schedule(student_id) or []
     except Exception:  # 課表讀不到就不比對，不影響其他檢查
         return []
-    return [r for r in rows if SELF_STUDY_WORD not in str(r.get("course_name") or "") and not r.get("planned")]
+    return [r for r in rows if not r.get("planned")]
+
+
+def fixed_classes(student_id=None):
+    """12/17：學生本學期已經排定、不能排課的時段 (正式課程與校部週會、社團活動)；不含可以被覆蓋的
+    自習／班週會／教師諮詢時間／證照輔導，也不含智慧選課存的課。智慧選課的課跟這些撞堂就不能選。
+    沒傳學號就用登入學生 (家長看子女)；老師幫導師班學生排課時傳該生學號"""
+    return [r for r in _class_rows(student_id) if slot_kind(r.get("course_name")) != "flexible"]
+
+
+def class_timetable(student_id=None):
+    """12/22：選課頁的課表要把整份班級課表帶進來 (跟「課表」頁一樣)，每格標 kind 給畫面分三種顏色；
+    同一格重複的列 (例如實務專題 5 位老師各一列) 只留一筆"""
+    out, seen = [], set()
+    for r in _class_rows(student_id):
+        try:
+            key = (int(r["weekday"]), int(r["period_start"]), int(r["period_end"]), str(r.get("course_name") or ""))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({"weekday": key[0], "period_start": key[1], "period_end": key[2], "course_name": key[3],
+                    "classroom": r.get("classroom") or "", "kind": slot_kind(key[3])})
+    return sorted(out, key=lambda x: (x["weekday"], x["period_start"]))
 
 
 def fixed_clash(o, fixed):
@@ -261,7 +299,8 @@ def list_offerings():
     grade = student_grade()
     lo, hi = credit_limits(grade)
     return ok(data=data, min_credits=lo, max_credits=hi, grade_level=grade,
-              passed_course_ids=sorted(passed) if from_record else None)
+              passed_course_ids=sorted(passed) if from_record else None,
+              class_schedule=class_timetable() if from_record else [])
 
 
 # ---------- 儲存選課 (學生本人)：存在 data/campus_store.json 的 course_plans，不用改資料庫 ----------
@@ -376,7 +415,7 @@ def evaluate_plan(chosen_ids, passed, failed, limits=None, fixed=()):
             if a["weekday"] == b["weekday"] and a["period_start"] <= b["period_end"] and b["period_start"] <= a["period_end"]:
                 issues.append({"type": "time_conflict", "level": "error", "offering_ids": [a["offering_id"], b["offering_id"]],
                                "message": f"衝堂：{a['course_name']}（{a['slot']}）與 {b['course_name']}（{b['slot']}）時間重疊"})
-    # 1b. 跟本學期已經排定的課撞堂 (自習那格不算，自習時段可以上課)
+    # 1b. 跟本學期已經排定的課撞堂 (自習／班週會／教師諮詢／證照輔導那格不算，可以排課；校部週會、社團活動、正式課程要擋)
     for o in chosen:
         clash = fixed_clash(o, fixed)
         if clash:
@@ -810,7 +849,7 @@ def teacher_student_course_plan(student_id):
     stu, err = _check_teacher_student_access(student_id)
     if err:
         return error(err[0], err[1])
-    return ok(**student_course_status(stu["student_id"]))
+    return ok(**student_course_status(stu["student_id"]), class_schedule=class_timetable(stu["student_id"]))
 
 
 @bp.route("/api/campus/course-plan/student/<student_id>/check", methods=["POST"])
