@@ -305,7 +305,8 @@ async function loadPlan() {
         ? mine.effective_offering_ids
         : (planSaved ? planSaved.offering_ids : []);
     planChosen = new Set(initIds.filter(id => planOfferings.some(o => o.offering_id === id)));
-    if (!mine || !Array.isArray(mine.effective_offering_ids)) {
+    // 12/22：訪客、未登入沒有課，一打開是空的 (自己勾才會排進去)；只有學生／家長讀不到後端清單時才自己補必修
+    if (isStudentLoggedIn() && (!mine || !Array.isArray(mine.effective_offering_ids))) {
         planOfferings.filter(o => planIsRequired(o)).forEach(o => {
             const has = [...planChosen].some(id => planOfferings.find(x => x.offering_id === id)?.course_id === o.course_id);
             if (!has && !planBlockReason(o)) planChosen.add(o.offering_id);
@@ -427,7 +428,7 @@ function refreshPlanBlocks() {
         const passed = reason === PLAN_PASSED;
         card.classList.toggle('hidden', passed && !chosen);
         const blocked = !!reason && !chosen;
-        const lockedRequired = chosen && !reason && planIsRequired(o);  // 必修不能取消，只能換班
+        const lockedRequired = chosen && !reason && planIsRequired(o) && isStudentLoggedIn();  // 學生的必修不能取消，只能換班；訪客試排可以取消
         input.checked = chosen;
         input.disabled = blocked || lockedRequired;
         card.classList.toggle('border-rose-400', !!reason);
@@ -446,7 +447,7 @@ function refreshPlanBlocks() {
 
 function togglePlanOffering(id, on) {
     const o = planOfferings.find(x => x.offering_id === id);
-    if (!on && o && planIsRequired(o)) { refreshPlanBlocks(); toast('必修課不能取消', 'error'); return; }
+    if (!on && o && planIsRequired(o) && isStudentLoggedIn()) { refreshPlanBlocks(); toast('必修課不能取消', 'error'); return; }
     if (on && o && planBlockReason(o)) { refreshPlanBlocks(); toast(planBlockReason(o), 'error'); return; }
     if (on && o && planIsRequired(o)) {  // 必修換班：取消同一門課的另一班
         planOfferings.filter(x => x.course_id === o.course_id && x.offering_id !== id).forEach(x => planChosen.delete(x.offering_id));
