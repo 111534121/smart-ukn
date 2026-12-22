@@ -28,7 +28,7 @@ OFFICE_LOCATIONS = [  # (承辦單位開頭, 地點, 電話)；越精確的放�
     ("總務處", "行政大樓 1 樓 總務處", MAIN_PHONE),
     ("人事室", "行政大樓 3 樓 人事室", MAIN_PHONE),
     ("會計室", "行政大樓 3 樓 會計室", MAIN_PHONE),
-    ("資訊管理科", "第一教學大樓 2 樓 C2100 資管科辦公室", f"{MAIN_PHONE} 分機 283"),
+    ("資訊管理科", "第一教學大樓 3 樓 資管科辦公室（科辦）", f"{MAIN_PHONE} 分機 282"),
     ("資訊暨圖書中心", "第一教學大樓 2 樓 C2040 資圖中心", MAIN_PHONE),
     ("圖書館", "克明樓（圖書館）1 樓", MAIN_PHONE),
     ("推廣教育中心", "慈暉樓 B1 產學營運暨推廣教育處", MAIN_PHONE),
@@ -80,7 +80,7 @@ def location_fields(t):
 
 
 def leftover_fix(row):
-    """官方資料沒列到的老師：舊示範資料的「B 棟」改成第二教學大樓 E；資管科辦公室在 C 棟 2 樓 C2100"""
+    """官方資料沒列到的老師：舊示範資料的「B 棟」改成第二教學大樓 E；資管科辦公室在 C 棟 3 樓 (12/22 現場確認，沒有房號；以前寫的 C2100 是錯的)"""
     fix = {}
     if row.get("building") == "LIB":  # 舊示範的圖書館代碼；圖書館是克明樓 D
         fix["building"] = "D"
@@ -89,7 +89,7 @@ def leftover_fix(row):
         if str(row.get("office") or "").startswith("B"):
             fix["office"] = "E" + str(row["office"])[1:]
     if row.get("office") == "資管科辦公室":
-        fix.update(building="C", floor=2, office="C2100 資管科辦公室")
+        fix.update(building="C", floor=3, office="資管科辦公室（科辦）")
     return fix
 
 

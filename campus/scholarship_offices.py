@@ -11,7 +11,7 @@ import re
 
 MAIN = "02-2632-1181"
 HOURS = "週一至週五 08:30 - 17:00"
-IM_ROOM = "第一教學大樓 2 樓 C2100"
+IM_ROOM = "第一教學大樓 3 樓 資管科辦公室（科辦）"  # 12/22 現場確認在 3 樓、沒有房號 (以前寫的 C2100 是錯的)
 
 DEFAULT_OFFICE = {"office": "學務處課外活動組", "location": "行政大樓 1 樓 學務處", "phone": f"{MAIN} 分機 420", "hours": "週一至週五 08:00 - 17:30"}
 LIFE_OFFICE = {"office": "學務處生活輔導組", "location": "行政大樓 1 樓 學務處", "phone": f"{MAIN} 分機 464, 412", "hours": "週一至週五 08:00 - 17:30"}

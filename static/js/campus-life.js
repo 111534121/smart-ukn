@@ -937,19 +937,21 @@ function selectBuilding(code, floor = null, opts = {}) {
     const allRooms = mapData.rooms.filter(r => r.building === code);
     const allOffices = mapData.offices.filter(o => o.building === code).map(o => ({ ...o, floor: o.floor ?? floorFromText(o.location) }));
     const allTeachers = mapData.teachers.filter(t => t.building === code);
+    // 12/22 試算表「校園地圖樓層」的其他空間 (教室、實驗室、會談室…)：處室清單、可借用教室沒有的才列
+    const allSpaces = (mapData.spaces || []).filter(s => s.building === code);
     const bName = mapMarkHtml(x.name);  // 搜尋大樓時把打的字標黃
     const buildingLabel = x.hide_code ? `${bName}（${x.floors} 層）` : `${bName}（${esc(x.code)} 棟，${x.floors} 層）`;
 
     // 樓層：地下室 (B1…) ~ 建築物樓高，再加上資料裡出現、但超出樓高的樓層；由高往低排，看起來像大樓剖面
     const floorSet = new Set(Array.from({ length: Math.max(x.floors || 1, 1) }, (_, i) => i + 1));
     for (let i = 1; i <= (x.basements || 0); i++) floorSet.add(-i);
-    [...allRooms, ...allOffices, ...allTeachers].forEach(i => { if (Number.isFinite(Number(i.floor)) && i.floor !== null) floorSet.add(Number(i.floor)); });
+    [...allRooms, ...allOffices, ...allTeachers, ...allSpaces].forEach(i => { if (Number.isFinite(Number(i.floor)) && i.floor !== null) floorSet.add(Number(i.floor)); });
     // 還沒確認在幾樓的老師、處室 (試算表寫「樓層待核對」)：不屬於任何一層，另外放在剖面圖最下面一格
     const noFloor = i => i.floor === null || i.floor === undefined || i.floor === '' || !Number.isFinite(Number(i.floor));
-    const hasUnknown = [...allRooms, ...allOffices, ...allTeachers].some(noFloor);
+    const hasUnknown = [...allRooms, ...allOffices, ...allTeachers, ...allSpaces].some(noFloor);
     const floors = [...[...floorSet].sort((a, b) => b - a), ...(hasUnknown ? [UNKNOWN_FLOOR] : [])];
     const onFloor = (list, f) => list.filter(i => (f === UNKNOWN_FLOOR ? noFloor(i) : !noFloor(i) && Number(i.floor) === f));
-    const isOutdoor = (x.floors || 1) < 2 && !allRooms.length && !allOffices.length && !allTeachers.length;
+    const isOutdoor = (x.floors || 1) < 2 && !allRooms.length && !allOffices.length && !allTeachers.length && !allSpaces.length;
     if (mapFloor !== null && !floors.includes(mapFloor)) mapFloor = null;
 
     const chip = (n, label, tone) => n ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${tone}">${label} ${n}</span>` : '';
@@ -958,8 +960,8 @@ function selectBuilding(code, floor = null, opts = {}) {
             <div class="text-xs font-bold text-slate-600 mb-1">樓層（點一層看裡面有什麼）</div>
             <div class="border-2 border-ukn-700/60 rounded-t-lg overflow-hidden bg-white" role="list" aria-label="${esc(x.name)} 樓層">
                 ${floors.map(f => {
-                    const r = onFloor(allRooms, f).length, o = onFloor(allOffices, f).length, t = onFloor(allTeachers, f).length;
-                    const on = mapFloor === f, empty = !r && !o && !t;
+                    const r = onFloor(allRooms, f).length, o = onFloor(allOffices, f).length, t = onFloor(allTeachers, f).length, s = onFloor(allSpaces, f).length;
+                    const on = mapFloor === f, empty = !r && !o && !t && !s;
                     const arg = f === UNKNOWN_FLOOR ? `'${UNKNOWN_FLOOR}'` : f;
                     return `<button type="button" role="listitem" onclick="selectBuilding('${esc(code)}', ${arg})" aria-pressed="${on}"
                         class="w-full flex items-center gap-2 px-2 py-2 border-b last:border-b-0 border-slate-200 text-left transition
@@ -969,7 +971,8 @@ function selectBuilding(code, floor = null, opts = {}) {
                             ${empty ? `<span class="text-[11px] ${on ? 'text-white/90' : 'text-slate-400'}">沒有登錄的教室或辦公室</span>` :
                                 chip(o, '處室', on ? 'bg-white/25 text-white' : 'bg-amber-100 text-amber-800') +
                                 chip(r, '教室', on ? 'bg-white/25 text-white' : 'bg-sky-100 text-sky-800') +
-                                chip(t, '老師', on ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-800')}
+                                chip(t, '老師', on ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-800') +
+                                chip(s, '空間', on ? 'bg-white/25 text-white' : 'bg-violet-100 text-violet-800')}
                         </span>
                         <span class="text-xs ${on ? 'text-white' : 'text-slate-400'}">${on ? '▾' : '▸'}</span>
                     </button>`;
@@ -983,12 +986,13 @@ function selectBuilding(code, floor = null, opts = {}) {
     const rooms = focusT ? [] : mapFloor === null ? allRooms : onFloor(allRooms, mapFloor);
     const offices = focusT ? [] : mapFloor === null ? allOffices : onFloor(allOffices, mapFloor);
     const teachers = focusT ? [focusT] : mapFloor === null ? allTeachers : onFloor(allTeachers, mapFloor);
+    const spaces = focusT ? [] : mapFloor === null ? allSpaces : onFloor(allSpaces, mapFloor);
     const scopeName = mapFloor === UNKNOWN_FLOOR ? '樓層待確認的' : `${floorLabel(mapFloor)} 有什麼`;
     const floorArg = mapFloor === UNKNOWN_FLOOR ? `'${UNKNOWN_FLOOR}'` : mapFloor;
     const scope = focusT ? `<div class="flex flex-wrap items-center justify-between gap-2"><div class="text-sm font-bold text-accent-500">只顯示你搜尋的老師</div>
             <button type="button" onclick="mapShowWholeFloor('${esc(code)}', ${floorArg})" class="text-[11px] text-ukn-700 hover:underline">看${mapFloor === null ? '整棟' : '這層'}全部</button></div>`
         : mapFloor === null ? '' : `<div class="flex items-center justify-between"><div class="text-sm font-bold text-accent-500">${scopeName}</div><button type="button" onclick="selectBuilding('${esc(code)}', ${mapFloor === UNKNOWN_FLOOR ? `'${UNKNOWN_FLOOR}'` : mapFloor})" class="text-[11px] text-ukn-700 hover:underline">看整棟</button></div>`;
-    const nothing = mapFloor !== null && !rooms.length && !offices.length && !teachers.length
+    const nothing = mapFloor !== null && !rooms.length && !offices.length && !teachers.length && !spaces.length
         ? `<div class="text-sm text-slate-500">${floorLabel(mapFloor)} 目前沒有登錄的教室、處室或老師研究室。</div>` : '';
     renderMap(`
         <div class="rounded border border-accent-500/40 bg-accent-50 p-3"><div class="font-bold text-slate-900">${buildingLabel}</div><div class="text-xs text-slate-600 mt-1">${esc(x.desc)}</div></div>
@@ -996,6 +1000,7 @@ function selectBuilding(code, floor = null, opts = {}) {
         ${scope}${nothing}
         ${offices.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">處室</div>${offices.map(o => `<div class="text-sm ${mapIsTarget(o.name) ? 'map-target bg-yellow-100 ring-1 ring-yellow-300 rounded px-1' : ''}">${mapMarkName(o.name, mapIsTarget(o.name))}<span class="text-xs text-slate-500"> · ${esc(o.location)}${o.phone ? ` · ${esc(o.phone)}` : ''}</span></div>`).join('')}</div>` : ''}
         ${rooms.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">教室（${rooms.length}）</div>${rooms.map(r => `<div class="text-sm ${mapIsTarget(r.room_id, r.name) ? 'map-target bg-yellow-100 ring-1 ring-yellow-300 rounded px-1' : ''}">${mapMarkName(r.name, mapIsTarget(r.room_id, r.name))}<span class="text-xs text-slate-500"> · ${floorLabel(r.floor)} · ${r.capacity || 0}人${r.desc ? ` · ${esc(r.desc)}` : ''}</span></div>`).join('')}</div>` : ''}
+        ${spaces.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">其他空間（${spaces.length}）</div><div class="space-y-0.5 max-h-56 overflow-y-auto pr-1">${spaces.map(s => `<div class="text-sm break-words ${mapIsTarget(s.code, s.name) ? 'map-target bg-yellow-100 ring-1 ring-yellow-300 rounded px-1' : ''}">${s.code ? `<span class="font-semibold text-slate-900">${esc(s.code.split('/').join('、'))}</span> ` : ''}${mapMarkName(s.name, mapIsTarget(s.code, s.name))}<span class="text-xs text-slate-500">${mapFloor === null && !noFloor(s) ? ` · ${floorLabel(Number(s.floor))}` : ''}${s.note ? ` · ${esc(s.note)}` : ''}</span></div>`).join('')}</div></div>` : ''}
         ${teachers.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1">老師研究室${focusT ? '' : `（${teachers.length}）`}</div><div class="space-y-1.5 max-h-64 overflow-y-auto pr-1">${teachers.map(t => {
             const safeName = JSON.stringify(t.name).replace(/"/g, '&quot;');
             const roomInfo = (t.classrooms && t.classrooms.length) ? `<span class="text-[11px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">教室：${esc(t.classrooms.join('、'))}</span>` : '';

@@ -33,7 +33,7 @@ MAP_DATA_VERSION = 3  # 改了官方資料就 +1；v2→v3 只補欄位與新處
 CAMPUS_BUILDINGS = [
 
     {"code": "GRD", "name": "警衛室", "x": 3, "y": 28, "w": 8, "h": 10, "floors": 1, "desc": "校門口警衛室，門禁與訪客登記"},
-    {"code": "A", "name": "行政大樓", "x": 13, "y": 5, "w": 17, "h": 15, "floors": 6, "basements": 1, "desc": "1F 學務處、總務處、軍訓室；2F 教務處、先雲廳；3F 會計室、人事室、康寧廳；5～6F 護理科、應外科教師研究室"},
+    {"code": "A", "name": "行政大樓", "x": 13, "y": 5, "w": 17, "h": 15, "floors": 6, "basements": 1, "desc": "1F 學務處、總務處、軍訓室；2F 教務處、先雲廳；3F 會計室、人事室、康寧廳；5F 校長室、副校長室、秘書室；6F 護理科、研發處、通識教育中心、國際暨兩岸事務處"},
     {"code": "KNP", "name": "康寧廣場", "x": 32, "y": 6, "w": 13, "h": 16, "floors": 1, "desc": "戶外廣場，升旗台所在，校慶與社團活動常用場地"},
     {"code": "CIH", "name": "慈暉樓", "x": 47, "y": 3, "w": 42, "h": 18, "floors": 5, "basements": 1, "desc": "企業管理科、學生宿舍、學生餐廳；B1 產學營運暨推廣教育處"},
     {"code": "PRK", "name": "停車場", "x": 3, "y": 8, "w": 8, "h": 8, "floors": 1, "desc": "校門口旁停車場；第二教學大樓地下二樓也有停車場"},
@@ -41,7 +41,7 @@ CAMPUS_BUILDINGS = [
     {"code": "E", "name": "第二教學大樓", "x": 30, "y": 27, "w": 16, "h": 18, "floors": 5, "basements": 3, "desc": "應外科、長照系、嬰保系、數位影視動畫科；地下二樓停車場"},
     {"code": "D", "name": "克明樓（圖書館）", "x": 48, "y": 23, "w": 18, "h": 19, "floors": 5, "desc": "1F 閱覽室、視聽中心；2F 閱覽室、自學室；3～5F 書庫及閱覽室", "hide_code": True},
     {"code": "YSP", "name": "于斆廣場", "x": 68, "y": 25, "w": 10, "h": 10, "floors": 1, "desc": "戶外廣場，鄰近野聲館"},
-    {"code": "C", "name": "第一教學大樓", "x": 30, "y": 47, "w": 18, "h": 15, "floors": 5, "basements": 1, "desc": "教室、實驗室；2F 資管科辦公室 C2100、資圖中心；5F 資管、視光、長照、護理教師研究室"},
+    {"code": "C", "name": "第一教學大樓", "x": 30, "y": 47, "w": 18, "h": 15, "floors": 6, "basements": 1, "desc": "教室、實驗室；2F 資圖中心；3F 資管科辦公室、視光科辦公室；5F 資管、視光、長照、護理教師研究室；6F 教室、企管科教師研究室"},
     {"code": "SAC", "name": "野聲館", "x": 50, "y": 44, "w": 20, "h": 18, "floors": 2, "basements": 1, "desc": "體育組辦公室、舞蹈教室、體適能中心"},
     {"code": "BBC", "name": "籃球場", "x": 72, "y": 44, "w": 20, "h": 18, "floors": 1, "desc": "戶外籃球場"},
 
@@ -51,11 +51,11 @@ GATE = {"name": "大門 (康寧路三段十五巷)", "x": 2, "y": 40}
 # 教室：房間代碼與用途依試算表「校園地圖樓層」；容量與設備是示範值，開放借用與否以管理單位為準
 ROOMS = [
 
-    {"room_id": "C3080", "building": "C", "floor": 3, "name": "C3080 電腦教室", "capacity": 48, "equipment": ["電腦", "廣播教學系統"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 2 樓 C2100 資管科辦公室", "rentable": True, "desc": "電腦教室，資訊相關課程與體驗營上機"},
-    {"room_id": "C4040", "building": "C", "floor": 4, "name": "C4040 電腦教室", "capacity": 48, "equipment": ["電腦", "投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 2 樓 C2100 資管科辦公室", "rentable": True, "desc": "電腦教室"},
-    {"room_id": "C4050", "building": "C", "floor": 4, "name": "C4050 資管科學生專題會議室", "capacity": 12, "equipment": ["白板", "大螢幕"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 2 樓 C2100 資管科辦公室", "rentable": True, "desc": "資管科學生專題討論、與指導老師開會"},
-    {"room_id": "C5040", "building": "C", "floor": 5, "name": "C5040 一般教室", "capacity": 60, "equipment": ["投影機", "麥克風"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 2 樓 C2100 資管科辦公室", "rentable": True, "desc": "一般授課教室，可借用辦講座或小型活動"},
-    {"room_id": "C5080", "building": "C", "floor": 5, "name": "C5080 電腦教室", "capacity": 48, "equipment": ["電腦", "投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 2 樓 C2100 資管科辦公室", "rentable": True, "desc": "電腦教室"},
+    {"room_id": "C3080", "building": "C", "floor": 3, "name": "C3080 教室", "capacity": 48, "equipment": ["投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 資管科辦公室（科辦）", "rentable": True, "desc": "一般教室（12/22 現場樓層牌；電腦教室是 C3050、C3060）"},
+    {"room_id": "C4040", "building": "C", "floor": 4, "name": "C4040 電腦教室", "capacity": 48, "equipment": ["電腦", "投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 資管科辦公室（科辦）", "rentable": True, "desc": "電腦教室"},
+    {"room_id": "C4050", "building": "C", "floor": 4, "name": "C4050 資管科學生專題會議室", "capacity": 12, "equipment": ["白板", "大螢幕"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 資管科辦公室（科辦）", "rentable": True, "desc": "資管科學生專題討論、與指導老師開會"},
+    {"room_id": "C5040", "building": "C", "floor": 5, "name": "C5040 磨片實驗室", "capacity": 60, "equipment": [], "managed_by": "視光科辦公室", "apply_at": "第一教學大樓 3 樓 視光科辦公室", "rentable": False, "desc": "視光科磨片實驗室（12/22 現場樓層牌），不開放借用"},
+    {"room_id": "C5080", "building": "C", "floor": 5, "name": "C5080 教室", "capacity": 48, "equipment": ["投影機"], "managed_by": "資管科辦公室", "apply_at": "第一教學大樓 3 樓 資管科辦公室（科辦）", "rentable": True, "desc": "一般教室（12/22 現場樓層牌）"},
     {"room_id": "C3010", "building": "C", "floor": 3, "name": "C3010 自學中心", "capacity": 30, "equipment": ["電腦"], "managed_by": "資訊暨圖書中心", "apply_at": "第一教學大樓 2 樓 C2040 資圖中心", "rentable": False, "desc": "自學中心，開放自習"},
     {"room_id": "A2-先雲廳", "building": "A", "floor": 2, "name": "先雲廳", "capacity": 177, "equipment": ["視訊設備", "投影機", "音響"], "managed_by": "總務處", "apply_at": "行政大樓 1 樓 總務處", "rentable": True, "desc": "可容納 177 人，有視訊設備，適合講座、說明會"},
     {"room_id": "A3-康寧廳", "building": "A", "floor": 3, "name": "康寧廳", "capacity": 96, "equipment": ["視訊設備", "投影機"], "managed_by": "總務處", "apply_at": "行政大樓 1 樓 總務處", "rentable": True, "desc": "可容納 96 人，有視訊設備"},
@@ -80,15 +80,15 @@ OFFICES = [
     {"id": 7, "name": "軍訓室", "building": "A", "location": "行政大樓 1 樓", "phone": "總機 02-2632-1181"},
     {"id": 8, "name": "會計室", "building": "A", "location": "行政大樓 3 樓", "phone": "總機 02-2632-1181"},
     {"id": 9, "name": "人事室", "building": "A", "location": "行政大樓 3 樓", "phone": "總機 02-2632-1181"},
-    {"id": 10, "name": "秘書室", "building": "A", "location": "行政大樓（樓層待核對）", "phone": "分機 104"},
-    {"id": 11, "name": "資管科辦公室", "building": "C", "location": "第一教學大樓 2 樓 C2100", "phone": "分機 282（科助 283）"},
+    {"id": 10, "name": "秘書室", "building": "A", "location": "行政大樓 5 樓", "phone": "分機 104"},
+    {"id": 11, "name": "資管科辦公室（科辦）", "building": "C", "location": "第一教學大樓 3 樓", "phone": "分機 282"},
     {"id": 12, "name": "資訊暨圖書中心", "building": "C", "location": "第一教學大樓 2 樓 C2040", "phone": "總機 02-2632-1181"},
     {"id": 13, "name": "圖書館（服務台、閱覽室、視聽中心）", "building": "D", "floor": 1, "location": "克明樓 1 樓", "phone": "總機 02-2632-1181"},
     {"id": 14, "name": "護理科辦公室", "building": "A", "location": "行政大樓 6 樓", "phone": "分機 200, 202"},
     {"id": 15, "name": "應用外語科辦公室（外語中心）", "building": "E", "location": "第二教學大樓 2 樓 E203", "phone": "分機 561, 566"},
     {"id": 16, "name": "長期照護學系辦公室", "building": "E", "location": "第二教學大樓 3 樓 E300", "phone": "分機 683, 685"},
     {"id": 17, "name": "數位影視動畫科辦公室", "building": "E", "location": "第二教學大樓 4 樓 E403", "phone": "分機 240, 241"},
-    {"id": 18, "name": "視光科辦公室", "building": "C", "location": "第一教學大樓（樓層待核對）", "phone": "分機 585, 587"},
+    {"id": 18, "name": "視光科辦公室", "building": "C", "location": "第一教學大樓 3 樓", "phone": "分機 585, 587"},
     {"id": 19, "name": "嬰幼兒保育學系辦公室", "building": "CIH", "location": "慈暉樓（位置待核對）", "phone": "分機 220"},
     {"id": 20, "name": "企業管理科辦公室", "building": "CIH", "location": "慈暉樓（樓層待核對）", "phone": "分機 270, 272"},
     {"id": 21, "name": "產學營運暨推廣教育處", "building": "CIH", "floor": -1, "location": "慈暉樓 B1", "phone": "總機 02-2632-1181"},
@@ -100,8 +100,8 @@ OFFICES = [
     {"id": 26, "name": "圖書館（書庫及閱覽室）", "building": "D", "floor": 5, "location": "克明樓 5 樓", "phone": ""},
     {"id": 27, "name": "第一、第二舞蹈教室、體適能中心", "building": "SAC", "location": "野聲館（樓層待核對）", "phone": ""},
     {"id": 28, "name": "幼保資源中心（嬰保系）", "building": "CIH", "location": "慈暉樓（樓層待核對）", "phone": ""},
-    # 12/22 試算表 rev176：A605 是通識中心教研室 (總務處行政單位分機表)，不是應外科主任室
-    {"id": 29, "name": "通識中心教研室（華語中心）", "building": "A", "floor": 6, "location": "行政大樓 6 樓 A605", "phone": "分機 592（李威侃主任、曾瑞好）"},
+    # 12/22 試算表：A605 是通識教育中心 (行政單位分機表、現場平面圖)，不是應外科主任室
+    {"id": 29, "name": "通識教育中心（華語中心）", "building": "A", "floor": 6, "location": "行政大樓 6 樓 A605", "phone": "分機 592（李威侃主任、曾瑞好）"},
 
 ]
 
@@ -194,6 +194,47 @@ def _default_map_config():
     }
 
 
+# 12/22 現場照片更新 (試算表「校園地圖樓層」「大樓樓層數」)：本機已經存好的地圖設定，還是舊值的欄位才換成新值，後台改過的不動
+MAP_FIXES_1222 = [
+    ('buildings', 'code', 'A', 'desc', "1F 學務處、總務處、軍訓室；2F 教務處、先雲廳；3F 會計室、人事室、康寧廳；5～6F 護理科、應外科教師研究室", "1F 學務處、總務處、軍訓室；2F 教務處、先雲廳；3F 會計室、人事室、康寧廳；5F 校長室、副校長室、秘書室；6F 護理科、研發處、通識教育中心、國際暨兩岸事務處"),
+    ('buildings', 'code', 'C', 'desc', "教室、實驗室；2F 資管科辦公室 C2100、資圖中心；5F 資管、視光、長照、護理教師研究室", "教室、實驗室；2F 資圖中心；3F 資管科辦公室、視光科辦公室；5F 資管、視光、長照、護理教師研究室；6F 教室、企管科教師研究室"),
+    ('buildings', 'code', 'C', 'floors', 5, 6),
+    ('rooms', 'room_id', 'C3080', 'apply_at', "第一教學大樓 2 樓 C2100 資管科辦公室", "第一教學大樓 3 樓 資管科辦公室（科辦）"),
+    ('rooms', 'room_id', 'C4040', 'apply_at', "第一教學大樓 2 樓 C2100 資管科辦公室", "第一教學大樓 3 樓 資管科辦公室（科辦）"),
+    ('rooms', 'room_id', 'C4050', 'apply_at', "第一教學大樓 2 樓 C2100 資管科辦公室", "第一教學大樓 3 樓 資管科辦公室（科辦）"),
+    ('rooms', 'room_id', 'C5040', 'apply_at', "第一教學大樓 2 樓 C2100 資管科辦公室", "第一教學大樓 3 樓 資管科辦公室（科辦）"),
+    ('rooms', 'room_id', 'C5080', 'apply_at', "第一教學大樓 2 樓 C2100 資管科辦公室", "第一教學大樓 3 樓 資管科辦公室（科辦）"),
+    ('rooms', 'room_id', 'C3080', 'name', "C3080 電腦教室", "C3080 教室"),
+    ('rooms', 'room_id', 'C3080', 'equipment', ["電腦", "廣播教學系統"], ["投影機"]),
+    ('rooms', 'room_id', 'C3080', 'desc', "電腦教室，資訊相關課程與體驗營上機", "一般教室（12/22 現場樓層牌；電腦教室是 C3050、C3060）"),
+    ('rooms', 'room_id', 'C5080', 'name', "C5080 電腦教室", "C5080 教室"),
+    ('rooms', 'room_id', 'C5080', 'equipment', ["電腦", "投影機"], ["投影機"]),
+    ('rooms', 'room_id', 'C5080', 'desc', "電腦教室", "一般教室（12/22 現場樓層牌）"),
+    ('rooms', 'room_id', 'C5040', 'name', "C5040 一般教室", "C5040 磨片實驗室"),
+    ('rooms', 'room_id', 'C5040', 'equipment', ["投影機", "麥克風"], []),
+    ('rooms', 'room_id', 'C5040', 'desc', "一般授課教室，可借用辦講座或小型活動", "視光科磨片實驗室（12/22 現場樓層牌），不開放借用"),
+    ('rooms', 'room_id', 'C5040', 'managed_by', "資管科辦公室", "視光科辦公室"),
+    ('rooms', 'room_id', 'C5040', 'rentable', True, False),
+    ('offices', 'id', 10, 'location', "行政大樓（樓層待核對）", "行政大樓 5 樓"),
+    ('offices', 'id', 11, 'name', "資管科辦公室", "資管科辦公室（科辦）"),
+    ('offices', 'id', 11, 'location', "第一教學大樓 2 樓 C2100", "第一教學大樓 3 樓"),
+    ('offices', 'id', 11, 'phone', "分機 282（科助 283）", "分機 282"),
+    ('offices', 'id', 18, 'location', "第一教學大樓（樓層待核對）", "第一教學大樓 3 樓"),
+    ('offices', 'id', 29, 'name', "通識中心教研室（華語中心）", "通識教育中心（華語中心）"),
+]
+
+
+def _apply_fixes_1222(cfg):
+    """套用 MAP_FIXES_1222：(區塊, 鍵欄位, 鍵值, 欄位, 舊值, 新值)；只換還是舊值的"""
+    changed = False
+    for section, key, value, field, old, new in MAP_FIXES_1222:
+        for item in cfg.get(section) or []:
+            if item.get(key) == value and item.get(field) == old:
+                item[field] = new
+                changed = True
+    return changed
+
+
 def _upgrade_map_config(cfg):
     """v2 → v3 (12/13 待辦「校園地圖：慈暉樓、野聲館、克明樓樓層是空的／放錯層」)：只補資料，不蓋掉後台改過的內容
     - 大樓補上地下樓層數 (basements)，樓層剖面圖才畫得出 B1
@@ -240,6 +281,11 @@ def _map_config():
         if o.get("id") == 4 and (o.get("location"), o.get("phone")) == ("行政大樓 1 樓 學務處", "分機 432, 442"):
             o.update({k: v for k, v in next(x for x in OFFICES if x["id"] == 4).items() if k in ("location", "phone")})
             store.save()
+    # 12/22 現場照片：大樓樓層 (第一教學大樓 6 層)、資管科辦公室改 3 樓、秘書室 5 樓、視光科辦公室 3 樓…只換舊值、只做一次
+    if not cfg.get("rev1222"):
+        _apply_fixes_1222(cfg)
+        cfg["rev1222"] = True
+        store.save()
     # 12/22 試算表 rev176：補上 A605 通識中心教研室 (只補一次；之後後台刪掉就不會再冒出來)
     if not cfg.get("rev176"):
         if not any(o.get("id") == 29 for o in cfg["offices"]):
@@ -350,7 +396,32 @@ def campus_map():
             "classrooms": sorted({s["classroom"] for s in t_sched if s.get("classroom")}),
             "courses": sorted({s["course_name"] for s in t_sched if s.get("course_name")}),
         })
-    return ok(buildings=buildings, gate=gate, rooms=rooms, offices=offices, teachers=map_teachers)
+    return ok(buildings=buildings, gate=gate, rooms=rooms, offices=offices, teachers=map_teachers,
+              spaces=map_spaces(offices, rooms))
+
+
+def _core_name(text):
+    """比對用：去掉括號說明與空白 (「通識教育中心（華語中心）」→「通識教育中心」)"""
+    return re.sub(r"[（(][^）)]*[）)]", "", str(text or "")).replace(" ", "")
+
+
+def map_spaces(offices, rooms):
+    """12/22：試算表「校園地圖樓層」的空間 (教室、實驗室、處室…) 也放上樓層剖面圖。
+    處室清單、可借用教室已經有的不重複列；備註寫「待核對」的 floor 是 None (地圖放「樓層待確認」格)"""
+    office_names = [_core_name(o.get("name")) for o in offices]
+    office_text = " ".join(f"{o.get('name', '')} {o.get('location', '')}" for o in offices)
+    room_ids = {str(r.get("room_id") or "") for r in rooms}
+    out = []
+    for r in official_map.load().get("rooms", []):
+        name, code = str(r.get("name") or ""), str(r.get("code") or "")
+        core = _core_name(name)
+        if core and any(core == n or (len(core) >= 4 and core in n) for n in office_names):  # 「教室」這種短詞不算重複
+            continue
+        codes = [c for c in code.split("/") if c]
+        if codes and (all(c in room_ids for c in codes) or any(c in office_text for c in codes if len(codes) == 1)):
+            continue
+        out.append({"building": r["building"], "floor": r.get("floor"), "code": code, "name": name, "note": r.get("note") or ""})
+    return out
 
 
 @bp.route("/api/campus/map/find", methods=["GET"])

@@ -31,7 +31,7 @@ def test_paper_scholarship_lists_procedure_and_office():
     assert a["location"] and a["phone"]
     # 資管科限定的獎學金送到資管科辦公室
     im = scholarship_apply_info({"departments": "CS", "deadline": "2027-03-15"})
-    assert im["office"] == "資管科科助" and "C2100" in im["location"] and im["phone"].endswith("283")
+    assert im["office"] == "資管科科助" and "3 樓" in im["location"] and "C2100" not in im["location"] and im["phone"].endswith("283")
 
 
 def test_match_lists_only_what_student_can_apply_with_channel(client, login):

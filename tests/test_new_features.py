@@ -333,7 +333,8 @@ def test_smart_search_finds_places_on_map(client):
     # 只打大樓、處室、科辦的名字 (不加「在哪」) 也要找得到 (12/12 待辦：只打「停車」回答空白)
     assert places("停車")[0]["name"] == "停車場"
     assert places("總務處")[0]["name"] == "總務處"
-    assert any(x["name"] == "資管科辦公室" and x["building"] == "C" for x in places("資管科辦公室在哪"))
+    im = [x for x in places("資管科辦公室在哪") if x["name"] == "資管科辦公室（科辦）" and x["building"] == "C"]
+    assert im and "3 樓" in im[0]["where"] and "分機 282" in im[0]["where"]  # 12/22 現場確認：3 樓、沒有房號
     assert places("宿舍")[0]["building"] == "CIH"                              # 宿舍在慈暉樓
 
 
