@@ -1082,7 +1082,7 @@ def im_office_roster():
 
 
 def staff_landing():
-    if session.get("role") == "科助" and session.get("username") == "demo_assistant_cs":
+    if session.get("role") == "科助" and session.get("username") in ("cs", "demo_assistant_cs"):  # cs：12/22 建成資料庫帳號，公開網址也能登入
         return "/im-office.html"
     return "/staff-admin"
 

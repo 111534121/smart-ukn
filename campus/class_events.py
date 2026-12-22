@@ -21,12 +21,12 @@ def local_assistant():
             and not request.headers.get("Forwarded")
             and request.headers.get("Sec-Fetch-Site", "same-origin") == "same-origin"
             and (session.get("username"), session.get("role")) in
-            {("cs", "科助示範"), ("demo_assistant_cs", "科助")})
+            {("cs", "科助示範"), ("cs", "科助"), ("demo_assistant_cs", "科助")})
 
 
 def scoped_role():
     return session.get("role") in ("老師", "科助示範") or (
-        session.get("role") == "科助" and session.get("username") == "demo_assistant_cs")
+        session.get("role") == "科助" and session.get("username") in ("cs", "demo_assistant_cs"))
 
 
 def scope():

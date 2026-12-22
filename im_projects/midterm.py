@@ -78,7 +78,7 @@ def office():
     from campus.class_events import local_assistant
     from signing import configured
     return local_assistant() or (session.get("role") in {"科助","行政人員","處室承辦"} and
-                                 session.get("username") in configured("IM_PROJECT_STAFF"))
+                                 session.get("username") in (configured("IM_PROJECT_STAFF") or {"cs"}))  # 沒設定時預設科助帳號 cs (跟 imchair 同樣做法)
 
 
 def allowed(team):
