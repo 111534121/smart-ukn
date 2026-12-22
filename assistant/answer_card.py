@@ -780,7 +780,7 @@ def _place(qtype, ctx, q, places):
     where, _, extra = str(p.get("where") or "").partition(" · ")
     if qtype == "who" and extra.strip():
         first = f"{p['name']}：{extra.strip()}。"
-    elif p.get("type") == "處室" and "分機" in extra:  # 處室順便給分機 (12/22：「資管科辦公室在哪」→ 3 樓，分機 282)
+    elif p.get("type") in ("處室", "老師") and "分機" in extra:  # 處室、老師順便給分機 (12/22：「資管科辦公室在哪」→ 3 樓，分機 282)
         first = f"{p['name']}在{where}，{extra.strip()}。"
     else:
         first = f"{p['name']}在{where}。"
@@ -1182,12 +1182,6 @@ def build_card(question, ctx, places=(), dates=(), depth=0):
     return done(card)
 
 
-def drop_280(text):
-    """拿掉分機 280 (代理主任)；只剩它時改給科辦 282。例：「分機 280 / 289」→「分機 289」"""
-    text = re.sub(r"(?<!\d)280\s{0,3}[,/、]\s{0,3}(?=\d)|\s{0,3}[,/、]\s{0,3}280(?!\d)", "", str(text or "")) if "分機" in str(text or "") else str(text or "")
-    return re.sub(r"分機\s{0,3}280(?!\d)", "分機 282", text)
-
-
 def _finish(card, ctx, depth, types):
     card["asked"] = types[0] if types else "only_topic"
     card["also"] = [TYPE_LABEL[k] for k in types[1:]]
@@ -1197,9 +1191,6 @@ def _finish(card, ctx, depth, types):
     topic = TOPIC_BY_KEY.get(card.get("topic"))
     if not card.get("contact") and topic and topic.get("office"):
         card["contact"] = contact_for(topic["office"], ctx.deps)
-    if card.get("contact"):  # 280 是代理主任分機，不放回答卡
-        card["contact"] = {**card["contact"], "phone": drop_280(card["contact"].get("phone"))}
-    card["first"], card["lines"] = drop_280(card["first"]), [drop_280(x) for x in card["lines"]]
     if depth == 0 and topic:
         card["followups"] = [{"label": lbl, "q": fq} for lbl, fq in followups_for(topic, ctx.group) if fq][:MAX_FOLLOWUPS]
     return card

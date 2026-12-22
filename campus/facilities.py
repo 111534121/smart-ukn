@@ -272,7 +272,7 @@ def _map_config():
                          ("offices", lambda: copy.deepcopy(OFFICES))):
         if key not in cfg or cfg[key] is None:
             cfg[key] = factory()
-    # 12/20：資管科辦公室電話是 282 (280 是代理主任)；已存檔的舊值才換，後台改過的不動
+    # 12/20：資管科辦公室電話是 282；已存檔的舊值才換，後台改過的不動
     for o in cfg["offices"]:
         if o.get("id") == 11 and o.get("phone") == "分機 280, 283":
             o["phone"] = next(x["phone"] for x in OFFICES if x["id"] == 11)
@@ -453,7 +453,10 @@ def find_place():
             _add({"type": "處室", "name": o["name"], "where": o["location"], "building": o["building"]})
     for t in published_teachers(schedule):
         if t["building"] in b and (q in t["name"].upper() or q in str(t.get("office") or "").upper()):
-            _add({"type": "老師", "name": f"{t['name']} 老師", "where": f"{b[t['building']]['name']} {t['office']}", "building": t["building"]})
+            # 辦公室沒有房號 (例：研究發展處、資管科辦公室) 時補上樓層，房號本身已經看得出樓層 (C501) 就不重複
+            floor = t.get("floor")
+            at = f"{floor} 樓 " if floor and not re.match(r"[A-Z]\d", str(t.get("office") or "")) else ""
+            _add({"type": "老師", "name": f"{t['name']} 老師", "where": f"{b[t['building']]['name']} {at}{t['office']}", "building": t["building"]})
     for s in schedule:
         cname = str(s.get("class_name") or "").upper()
         course = str(s.get("course_name") or "").upper()
@@ -499,6 +502,12 @@ def _where(bname, floor, extra=""):
     return " ".join(x for x in (bname, _floor_text(floor), extra) if x)
 
 
+def _teacher_where(b, t):
+    """智慧搜尋的老師位置；有分機就接在後面 (12/22：分機照官網全部顯示，例：益西曲珍 分機 280 / 289)"""
+    where = _where(b[t["building"]]["name"], t.get("floor"), t.get("office") or "")
+    return f"{where} · {t['ext']}" if t.get("ext") else where
+
+
 def search_places(text, cue_required=True):
     """智慧搜尋用：從一句話找出提到的地點 (大樓、教室、處室、老師)，回傳所有可能的結果。
     直接講到大樓、處室、教室的名字 (例如只打「停車」「總務處」「圖書館」) 不用加「在哪」也會找；
@@ -538,7 +547,7 @@ def search_places(text, cue_required=True):
     partial = name_part if re.fullmatch(r"[\u4e00-\u9fff]{1,3}|[A-Za-z]{2,20}", name_part or "") else ""
     for t in teachers:
         if t["name"] in q or (partial and partial.upper() in t["name"].upper()):
-            add("老師", f"{t['name']} 老師", _where(b[t["building"]]["name"], t.get("floor"), t.get("office") or ""), t["building"], t["name"])
+            add("老師", f"{t['name']} 老師", _teacher_where(b, t), t["building"], t["name"])
     for x in buildings:
         if named(re.sub(r"[（(].*", "", x["name"])) or named(x["name"]):
             add("建築物", x["name"], x["desc"], x["code"], x["name"])
@@ -560,7 +569,7 @@ def search_places(text, cue_required=True):
     for surname in re.findall(r"(.)老師", q):
         for t in teachers:
             if t["name"].startswith(surname):
-                add("老師", f"{t['name']} 老師", _where(b[t["building"]]["name"], t.get("floor"), t.get("office") or ""), t["building"], t["name"])
+                add("老師", f"{t['name']} 老師", _teacher_where(b, t), t["building"], t["name"])
     return found
 
 

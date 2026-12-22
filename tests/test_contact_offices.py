@@ -1,11 +1,10 @@
-"""12/20 使用者確認：每種獎學金的承辦單位、資管科分機 282／283 的用途、280 不出現在頁尾與回答卡"""
+"""12/20 使用者確認：每種獎學金的承辦單位、資管科分機 282／283 的用途；12/22 起 280 照官網顯示 (不再藏)"""
 import importlib.util
 import os
 
 import pytest
 
 import app as app_module
-from assistant.answer_card import drop_280
 from campus import facilities, official_map, scholarship_offices as so
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -47,7 +46,6 @@ def test_life_office_only_handles_overseas_students():
 def test_answer_card_contact(client, q, office, phone):
     card = ask(client, q)
     assert card["contact"]["office"] == office and phone in card["contact"]["phone"]
-    assert "280" not in card["contact"]["phone"]
 
 
 def test_named_scholarship_is_not_answered_with_the_general_list(client):
@@ -55,20 +53,17 @@ def test_named_scholarship_is_not_answered_with_the_general_list(client):
     assert "冠淳" in card["first"] and "申請書" in card["first"]
 
 
-def test_drop_280():
-    assert drop_280("分機 280, 283") == "分機 283"
-    assert drop_280("分機 280 / 289") == "分機 289"
-    assert drop_280("分機 281 / 280") == "分機 281"
-    assert drop_280("分機 280") == "分機 282"
-    assert drop_280("每年 280 人") == "每年 280 人"
-
-
-def test_280_is_not_in_public_office_lists():
-    for text in (str(app_module.CAMPUS_CONTACT_DIRECTORY), str(facilities.OFFICES), str(official_map.OFFICE_LOCATIONS)):
-        assert "280" not in text
-    for page in ("index.html", "admin.html", "staff-admin.html", "privacy.html", "accessibility.html"):
-        html = open(os.path.join(ROOT, "static", page), encoding="utf-8").read()
-        assert "分機 280" not in html and "轉 280" not in html
+def test_280_is_no_longer_hidden():
+    """12/22 拿掉「280 不放回答卡」的規則：益西曲珍照官網 280 / 289，回答卡、名錄、地圖一致"""
+    import assistant.answer_card as ac
+    assert not hasattr(ac, "drop_280")
+    yi = next(t for t in official_map.load()["teachers"] if t["name"] == "益西曲珍")
+    assert yi["ext"] == "分機 280 / 289"
+    card = {"first": "益西曲珍老師分機 280 / 289", "lines": ["分機 280 / 289"], "actions": [], "contact": {"phone": "分機 280 / 289"}}
+    out = ac._finish(card, type("Ctx", (), {"deps": None, "group": None})(), 1, [])
+    assert out["first"].endswith("280 / 289") and out["lines"] == ["分機 280 / 289"] and out["contact"]["phone"] == "分機 280 / 289"
+    # 資管科辦公室 (科辦) 本身的電話還是 282
+    assert next(o for o in facilities.OFFICES if o["id"] == 11)["phone"] == "分機 282"
 
 
 def test_saved_map_phone_is_updated_but_edited_one_is_kept(client):
@@ -114,3 +109,11 @@ def test_migration_only_touches_old_values():
     m.run(conn)
     assert conn.committed and len(sqls) == 4
     assert all(s.startswith("UPDATE") and " WHERE " in s for s in sqls)
+
+
+def test_teacher_place_card_shows_full_extension(client):
+    """12/22：回答卡照官網顯示老師分機，280 不再藏 (益西曲珍 280 / 289)；徐鵬翔在行政大樓 6 樓研究發展處"""
+    card = ask(client, "益西曲珍在哪")
+    assert "C501" in card["first"] and "分機 280 / 289" in card["first"]
+    card = ask(client, "徐鵬翔在哪")
+    assert "行政大樓 6 樓 研究發展處" in card["first"] and "分機 273 / 107" in card["first"]

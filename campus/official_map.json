@@ -1674,11 +1674,11 @@
   {
    "name": "徐鵬翔",
    "building": "A",
-   "floor": null,
-   "office": "研發處（待核對）",
+   "floor": 6,
+   "office": "研究發展處（研究室位置待核對）",
    "ext": "分機 273 / 107",
    "dept": "企業管理學系",
-   "unit": "研發處",
+   "unit": "研究發展處",
    "title": "副教授兼研發長",
    "uncertain": true
   }

@@ -52,14 +52,11 @@ def test_seal_file_name_only_uses_known_extension(tmp_path):
 
 
 def test_email_and_extension_patterns_stay_fast_and_correct():
-    from assistant.answer_card import drop_280
     from campus.events import EMAIL_RE
     assert all(EMAIL_RE.match(x) for x in ("a@b.com", "a.b+c@mail.ukn.edu.tw"))
     assert not any(EMAIL_RE.match(x) for x in ("a@b", "a@b..com", "a@.com", "a b@c.com", "a@b.com ", "@b.com"))
-    assert drop_280("分機 280 / 289") == "分機 289" and drop_280("分機 282、280") == "分機 282" and drop_280("分機 280") == "分機 282"
     start = time.perf_counter()
     EMAIL_RE.match("!@!." + "!." * 50000)
-    drop_280("分機" + " " * 100000 + "x")
     assert time.perf_counter() - start < 1
 
 

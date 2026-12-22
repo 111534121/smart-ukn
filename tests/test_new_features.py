@@ -397,9 +397,11 @@ def test_leave_blocked_during_calendar_break(client, login, monkeypatch):
     assert res2.status_code == 400
     assert "寒假" in res2.get_json()["message"]
 
+    from campus.calendar_ext import is_no_class_day
     # 範圍外的平常上課日不受影響 (請假最多只能請 90 天內，挑一個不在寒假裡的平日)
     normal_day = next(d.isoformat() for d in (date.today() + timedelta(days=n) for n in range(2, 90))
-                      if d.isoweekday() <= 5 and not ("2027-01-18" <= d.isoformat() <= "2027-02-21"))
+                      if d.isoweekday() <= 5 and not ("2027-01-18" <= d.isoformat() <= "2027-02-21")
+                      and not is_no_class_day(d.isoformat())[0])  # 國定假日也會擋 (12/23 跑時挑到 12/25)
     res3 = client.post("/api/student/leave-requests", json={
         "leave_type": "事假", "start_date": normal_day, "end_date": normal_day, "reason": "測試正常請假"})
     assert res3.status_code == 201
