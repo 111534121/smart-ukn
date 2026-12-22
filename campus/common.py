@@ -135,7 +135,7 @@ def require(*roles):
                 if expanded & ADMIN_ROLES:
                     expanded.update(ADMIN_ROLES)
                 if "教職員" in expanded or "行政人員" in expanded:
-                    expanded.update(OFFICE_STAFF_ROLES)
+                    expanded.update(OFFICE_STAFF_ROLES - {"科助"})  # 12/22：科助要自己列，不自動算行政人員
                 if u["role"] not in expanded:
                     return error("權限不足，僅限特定身分使用", 403)
             return f(*args, **kwargs)

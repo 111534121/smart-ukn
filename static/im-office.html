@@ -306,6 +306,8 @@ dialog.drawer{margin:0 0 0 auto;width:min(86vw,380px);height:100dvh;max-height:1
 #view #homeDashboard{padding:1.5rem}
 #dashStats .summary{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:#f8fafc;border:1px solid #e2e8f0;padding:.75rem;color:#475569;font-size:.75rem;line-height:1rem}
 #dashStats strong{font-size:1.5rem;line-height:2rem;color:#0f172a;font-weight:600}
+/* 12/22 實習彙整 (internship-admin.js 用 Tailwind 排版)：不套本頁的大字 b、表格留白 */
+#adminInternshipBody b{display:inline;font-size:inherit;color:inherit}#adminInternshipBody td,#adminInternshipBody th{padding:6px;white-space:normal}#adminInternshipBody table{margin-top:4px}
 #dashStats .summary:nth-child(3){background:#fffbeb;border-color:#fcd34d;color:#92400e}
 #dashStats .summary:nth-child(3) strong{color:inherit}
 #dashStats .summary:hover{border-color:#003377}
@@ -376,6 +378,8 @@ dialog.drawer{margin:0 0 0 auto;width:min(86vw,380px);height:100dvh;max-height:1
 <script src="/js/midterm-review.js?v=5"></script>
 <script src="/js/midterm-office.js?v=4"></script>
 <script src="/js/class-registrations.js"></script>
+<script>window.escapeHtml=window.escapeHtml||(v=>String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;"))</script>
+<script src="/js/internship-admin.js?v=20261222-a"></script>
 <script>
 const LINE_ICONS = {
     compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
@@ -405,7 +409,7 @@ function paintLineIcons(root = document) {
 paintLineIcons();document.querySelector('#bell').innerHTML=lineIcon('bell','w-5 h-5')
 const $=s=>document.querySelector(s),modal=$('dialog'),view=$('#view')
 
-const titles=['科務首頁','學生資料管理','申請案件管理','科內公告管理','資料收繳管理','證照與競賽管理','專題管理','活動與比賽報名']
+const titles=['科務首頁','學生資料管理','申請案件管理','科內公告管理','資料收繳管理','證照與競賽管理','專題管理','活動與比賽報名','實習彙整與實習單位維護']
 const students=[]
 let advisors=null
 function advisorText(room){
@@ -449,6 +453,7 @@ function go(n,message=''){
  if(!n)return home()
  const box=$('#view section')
  if(n===7)return showClassRegistrations(box)
+ if(n===8){box.innerHTML='<div id="adminInternshipBody"></div>';return InternshipAdmin.load()}  // 12/22：實習志願彙整、實習單位新增／修改／刪除 (internship-admin.js)
  if(n===1){
  box.innerHTML='<div class="row">'+select('group',groups)+'<input aria-label="姓名或學號" placeholder="搜尋姓名或學號"></div><div id="results"></div>'
  box.insertAdjacentHTML('afterbegin',`<h2 class="ukn-title">班級與導師</h2>
@@ -505,7 +510,7 @@ function home(){
  const stats=[
  ['資五忠學生',students.length,'人','go(1)'],['待審案件',waiting(cases),'件','go(2)'],
  ['未繳資料',jobs.reduce((sum,j)=>sum+pending(j).length,0),'件','go(4)'],
- ['待審證照與競賽',waiting(awards),'件','go(5)'],['專題期中審查',projects.length,'組','go(6)'],
+ ['待審證照與競賽',waiting(awards),'件','go(5)'],['專題期中審查',projects.length,'組','go(6)'],['實習彙整與單位維護','','','go(8)'],
  ['最新活動訊息',newsCount(),'','showNews()']]
  const now=new Date(),greeting=now.getHours()<12?'早安':now.getHours()<18?'午安':'晚安'
  const date=now.toLocaleDateString('zh-TW',{month:'numeric',day:'numeric',weekday:'long'})
@@ -521,7 +526,7 @@ function home(){
  <p class="text-xs text-slate-500 mb-5">${date} · 資訊管理科</p>
  <div id="dashStats">${stats.map(([label,count,unit,action])=>`<button class="summary" onclick="${action}"><span>${label}</span><strong ${action==='showNews()'?'id="newsCount"':''}>${count} ${unit}</strong></button>`).join('')}</div></section>
  <section><h2 class="ukn-title">今日待辦事項</h2>${tasks.join('')||'目前沒有待辦事項'}</section>
- <section><h2 class="ukn-title">常用功能</h2><div id="quickLinks">${['學生名冊','案件審核','發布公告','資料收繳','證照審核','專題管理','活動與比賽報名'].map((t,i)=>btn(t,i===2?'go(3);createItem()':'go('+(i+1)+')')).join('')}</div></section>
+ <section><h2 class="ukn-title">常用功能</h2><div id="quickLinks">${['學生名冊','案件審核','發布公告','資料收繳','證照審核','專題管理','活動與比賽報名','實習彙整與單位維護'].map((t,i)=>btn(t,i===2?'go(3);createItem()':'go('+(i+1)+')')).join('')}</div></section>
  <section><h2 class="ukn-title">資料收繳進度</h2>${groups.slice(1).map(classProgress).join('')}</section>`
 }
 function popup(title,body,action,label='確認'){
@@ -572,7 +577,7 @@ function downloadStats(){
 }
 
 function openMenu(common=false){
- const ids=common?[7,2,4,5]:titles.map((_,i)=>i)
+ const ids=common?[8,6,7,2]:titles.map((_,i)=>i)
  popup(common?'常用功能':'資管科科務中心','<div id="links">'+ids.map(i=>btn(titles[i],'go('+i+')')).join('')+'</div><a class="block my-4 text-ukn-800" href="/logout">登出系統</a>')
  modal.classList.add('drawer')
  $('#mobileMenuBtn').setAttribute('aria-expanded','true')
@@ -649,7 +654,8 @@ document.addEventListener('keydown',e=>{
 async function loadRoster(){
  try{
    const response=await fetch('/api/im-office/roster?include=advisors',{cache:'no-store'})
-   if(response.status===403){location.replace('/login');return}
+   if(response.status===401){location.replace('/login');return}
+   if(response.status===403){view.innerHTML='<section><p>這個帳號沒有資管科助權限，請改用科助帳號登入。</p><a class="text-ukn-800 underline" href="/logout">切換帳號</a></section>';return}  // 不要默默跳回登入頁 (12/22)
    if(!response.ok)throw Error()
    const {students:rows,advisors:teachers}=await response.json()
    advisors=teachers

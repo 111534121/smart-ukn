@@ -293,6 +293,8 @@ OFFICE_STAFF_ROLES = {"教職員", "行政人員", "內容管理人員", "處室
 STAFF_AND_ADMIN_ROLES = ADMIN_ROLES | OFFICE_STAFF_ROLES
 TEACHER_AND_STAFF_ROLES = STAFF_AND_ADMIN_ROLES | {"老師"}
 DIRECT_STAFF_BACKEND_ROLES = ("行政人員", "內容管理人員", "處室承辦", "科助")
+# 12/22：科助只進科助工作台，不再自動算成行政人員 (要給科助用的 API 自己列「科助」)
+AUTO_OFFICE_ROLES = OFFICE_STAFF_ROLES - {"科助"}
 
 def _expand_roles(roles):
     """將包含任一管理員或行政人員角色的身分集合自動展開為同等角色"""
@@ -300,7 +302,7 @@ def _expand_roles(roles):
     if s & ADMIN_ROLES:
         s.update(ADMIN_ROLES)
     if "教職員" in s or "行政人員" in s:
-        s.update(OFFICE_STAFF_ROLES)
+        s.update(AUTO_OFFICE_ROLES)
     return s
 
 def login_required(f):
@@ -1015,9 +1017,20 @@ def serve_index():
 def serve_login():
     return html_page("login.html")
 
+def _admin_page_guard():
+    """系統管理後台只給系統管理員／管理員：沒登入去登入頁；其他身分回自己的首頁 (12/22：科助開 /admin 會看到系統管理後台的外框)"""
+    role = session.get("role")
+    if not role:
+        return redirect("/login")
+    if role not in ADMIN_ROLES:
+        return redirect(staff_landing() if role in DIRECT_STAFF_BACKEND_ROLES else "/")
+    return None
+
+
 @app.route("/admin")
 def serve_admin():
-    return app.send_static_file("admin.html")
+    blocked = _admin_page_guard()
+    return blocked or app.send_static_file("admin.html")
 
 _im_news_cache = (0, [], False)
 _im_news_lock = threading.Lock()
@@ -1056,8 +1069,10 @@ def im_news():
 def im_office_roster():
     import json
     from campus.class_events import local_assistant
+    if "username" not in session:
+        return jsonify(error="請先登入"), 401
     if not local_assistant():
-        return jsonify(error="請使用本機科助帳號登入"), 403
+        return jsonify(error="這個帳號沒有資管科助權限"), 403
     roster_path = os.path.join(app.root_path, "data", "im-5a.json")
     if os.getenv("MIDTERM_DEMO_DIR") or not os.path.isfile(roster_path):
         from im_projects.seed_midterm import TAG
@@ -1089,18 +1104,22 @@ def im_office_roster():
 
 
 def staff_landing():
-    if session.get("role") == "科助" and session.get("username") in ("cs", "demo_assistant_cs"):  # cs：12/22 建成資料庫帳號，公開網址也能登入
-        return "/im-office.html"
+    if session.get("role") == "科助":
+        # 資管科助 cs → 科助工作台 (實習彙整、實習單位維護、期中審查)；其他科的科助 → 行政案件工作台
+        return "/im-office.html" if session.get("username") in ("cs", "demo_assistant_cs") else "/admin-workbench"
     return "/staff-admin"
 
 
 @app.route("/staff-admin")
 def serve_staff_admin():
+    if session.get("role") == "科助":  # 12/22：科助不進行政人員後台，回自己的工作台
+        return redirect(staff_landing())
     return app.send_static_file("staff-admin.html")
 
 @app.route("/admin-core")
 def serve_admin_core():
-    return app.send_static_file("admin-core.html")
+    blocked = _admin_page_guard()
+    return blocked or app.send_static_file("admin-core.html")
 
 @app.route("/announcements")
 def serve_announcements():

@@ -506,7 +506,7 @@ POST,/api/admin/scholarships,/api/admin/scholarships,{},後台：新增獎助學
 PUT,/api/admin/scholarships/<int:sch_id>,/api/admin/scholarships/999999,{},後台：修改獎助學金項目,401,403,403,403,403,OK,403,僅限行政人員維護獎助學金目錄
 DELETE,/api/admin/scholarships/<int:sch_id>,/api/admin/scholarships/999999,,後台：刪除獎助學金項目,401,403,403,403,403,OK,403,僅限行政人員維護獎助學金目錄
 GET,/api/im-office/news,/api/im-office/news,,資管科首頁最新消息 (抓 im.ukn.edu.tw 公開消息),OK,OK,OK,OK,OK,OK,OK,公開資料
-GET,/api/im-office/roster,/api/im-office/roster,,資管科科務中心名單,403,403,403,403,403,403,403,只限 IM_PROJECT_STAFF / 本機科助
+GET,/api/im-office/roster,/api/im-office/roster,,資管科科務中心名單,401,403,403,403,403,403,403,只限資管科助 (資料庫帳號 cs，或本機科助)；未登入 401
 GET,/approval/verify/<capability>/document.pdf,/approval/verify/x/document.pdf,,簽核核定本 PDF 查驗,OK,OK,OK,OK,OK,OK,OK,持有 QR 連結即可查驗；假代碼回 404
 GET,/approval/verify/<capability>,/approval/verify/x,,簽核核定本查驗頁,OK,OK,OK,OK,OK,OK,OK,持有 QR 連結即可查驗；假代碼回 404
 GET,/api/approval-pdf/<revision>,/api/approval-pdf/x,,簽核各版 PDF,OK,OK,OK,OK,OK,OK,OK,依版本代碼取得；假代碼回 404

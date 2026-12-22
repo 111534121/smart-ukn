@@ -15,6 +15,10 @@ def room_name(value):
 
 
 def local_assistant():
+    """資管科助：本機的科助帳號；或資料庫帳號 cs (12/22 用 set_password.py 建好、密碼本人設定，公開網址也能進科助工作台)。
+    示範用的「科助示範」(免密碼) 和 demo_assistant_cs (預設密碼) 仍只限本機"""
+    if (session.get("username"), session.get("role")) == ("cs", "科助") and int(session.get("user_id") or 0) > 0:
+        return True
     return (request.remote_addr == "127.0.0.1"
             and request.host.split(":")[0] in ("127.0.0.1", "localhost")
             and not request.headers.get("X-Forwarded-For")
