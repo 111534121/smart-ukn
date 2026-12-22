@@ -44,7 +44,7 @@
    "floor": 1,
    "code": "",
    "name": "學務處（課外組、生輔組、衛生保健組、學輔中心）",
-   "note": "手冊年份較舊，待核對"
+   "note": "學輔中心 12/21 已確認在行政大樓 1 樓（分機 440～443）；其他單位位置依手冊"
   },
   {
    "building": "A",
@@ -121,7 +121,7 @@
    "floor": 1,
    "code": "C1050",
    "name": "嬰幼兒營養調膳教室",
-   "note": ""
+   "note": "115-1 課表沒有排這間；嬰保系網站寫調膳教室在 C1090，這間用途待核對"
   },
   {
    "building": "C",
@@ -141,8 +141,8 @@
    "building": "C",
    "floor": 1,
    "code": "C1090",
-   "name": "MINI-OSCE",
-   "note": ""
+   "name": "幼兒營養調膳教室（嬰保系專業教室）",
+   "note": "原手冊寫 MINI-OSCE；115-1 課表在這間上嬰幼兒餐點設計、幼兒點心烘焙"
   },
   {
    "building": "C",
@@ -218,8 +218,8 @@
    "building": "C",
    "floor": 3,
    "code": "C3130",
-   "name": "視光科專業教室",
-   "note": ""
+   "name": "托育人員考照模擬教室（嬰保系專業教室）",
+   "note": "原手冊寫視光科專業教室；115-1 課表是幼保科在用"
   },
   {
    "building": "C",
@@ -338,7 +338,7 @@
    "floor": -1,
    "code": "",
    "name": "產學營運暨推廣教育處",
-   "note": ""
+   "note": "12/21 行政單位分機表確認：慈暉樓B1辦公室（朱啟辰 345、黃詩海 344）"
   },
   {
    "building": "CIH",
@@ -401,7 +401,77 @@
    "floor": -2,
    "code": "",
    "name": "地下二樓停車場",
-   "note": "原圖只寫「地下二樓停車場」，因只有第二教學大樓有地下3層而推斷，待核對"
+   "note": "原圖只寫「地下二樓停車場」，推斷在第二教學大樓，待核對。12/21：總務處舊網址已失效，新頁 https://ga.ukn.edu.tw/p/412-1022-1878.php 只剩照片、沒有平面圖"
+  },
+  {
+   "building": "C",
+   "floor": 3,
+   "code": "C3140",
+   "name": "托育人員考照模擬教室（嬰保系專業教室）",
+   "note": "樓層依代碼推斷（C3xxx＝3 樓）"
+  },
+  {
+   "building": "E",
+   "floor": 1,
+   "code": "E104",
+   "name": "音樂教室",
+   "note": "樓層依代碼推斷；115-1 課表上音樂、琴法、幼兒音樂教學"
+  },
+  {
+   "building": "A",
+   "floor": 1,
+   "code": "A103",
+   "name": "地板教室",
+   "note": "樓層依代碼推斷；115-1 課表上幼兒律動"
+  },
+  {
+   "building": "CIH",
+   "floor": null,
+   "code": "",
+   "name": "幼保資源中心（嬰保系）",
+   "note": "網站只寫在慈暉樓，樓層待核對"
+  },
+  {
+   "building": "CIH",
+   "floor": null,
+   "code": "",
+   "name": "嬰保系辦公室（系辦）",
+   "note": "220 是系主任分機；系辦分機依嬰保系網站「聯絡我們」；樓層待核對"
+  },
+  {
+   "building": "A",
+   "floor": 5,
+   "code": "A502",
+   "name": "護理科",
+   "note": "人員：林宛萱（實習組長） 分機 205/201"
+  },
+  {
+   "building": "A",
+   "floor": 6,
+   "code": "A612",
+   "name": "外語中心",
+   "note": "人員：陳建智（教師） 分機 565"
+  },
+  {
+   "building": "E",
+   "floor": 3,
+   "code": "E300",
+   "name": "長照系辦公室（原高齡社會健康管理科）",
+   "note": "人員：陳秀珍（主任） 分機 683、王思燕（組員） 分機 685"
+  },
+  {
+   "building": "E",
+   "floor": 4,
+   "code": "E403",
+   "name": "數位影視動畫科辦公室",
+   "note": "人員：藍靜義（主任） 分機 240"
+  },
+  {
+   "building": "A",
+   "floor": 6,
+   "code": "A605",
+   "name": "通識中心教研室（華語中心）",
+   "note": "人員：李威侃（主任） 分機 592、曾瑞好（組員） 分機 592"
   }
  ],
  "teachers": [
@@ -606,13 +676,13 @@
   {
    "name": "李惠澄",
    "building": "A",
-   "floor": 6,
-   "office": "A605 應用外語科主任室",
+   "floor": null,
+   "office": "應用外語科主任室（待核對）",
    "ext": "分機 560 / 595",
    "dept": "應用外語科",
    "unit": "應用外語科主任室",
    "title": "主任（兼外語中心主任）",
-   "uncertain": false
+   "uncertain": true
   },
   {
    "name": "洪信惠",
@@ -766,7 +836,7 @@
    "dept": "資訊管理科",
    "unit": "資管科教師研究室",
    "title": "教師",
-   "uncertain": true
+   "uncertain": false
   },
   {
    "name": "王彰勳",
@@ -814,14 +884,14 @@
   },
   {
    "name": "蓋欣玉",
-   "building": "C",
-   "floor": 5,
-   "office": "C502 視光科教師研究室",
+   "building": "E",
+   "floor": 3,
+   "office": "視光科教師研究室",
    "ext": "分機 589",
    "dept": "視光科",
    "unit": "視光科教師研究室",
    "title": "教師",
-   "uncertain": true
+   "uncertain": false
   },
   {
    "name": "李智偉",
@@ -909,7 +979,7 @@
    "dept": "護理科",
    "unit": "護理科教師研究室",
    "title": "教師",
-   "uncertain": true
+   "uncertain": false
   },
   {
    "name": "徐偉鈞",
@@ -920,7 +990,7 @@
    "dept": "護理科",
    "unit": "護理科教師研究室",
    "title": "教師",
-   "uncertain": true
+   "uncertain": false
   },
   {
    "name": "張振華",
@@ -931,7 +1001,7 @@
    "dept": "護理科",
    "unit": "護理科教師研究室",
    "title": "教師",
-   "uncertain": true
+   "uncertain": false
   },
   {
    "name": "溫華昇",
@@ -942,7 +1012,7 @@
    "dept": "護理科",
    "unit": "護理科教師研究室",
    "title": "教師",
-   "uncertain": true
+   "uncertain": false
   },
   {
    "name": "江彥穎",
@@ -986,7 +1056,7 @@
    "dept": "視光科",
    "unit": "視光科教師研究室",
    "title": "教師",
-   "uncertain": true
+   "uncertain": false
   },
   {
    "name": "林蔚荏",
@@ -1212,7 +1282,7 @@
    "name": "陳慧玲",
    "building": "CIH",
    "floor": null,
-   "office": "嬰保系辦公室",
+   "office": "嬰保系辦公室（待核對）",
    "ext": "分機 220",
    "dept": "嬰幼兒保育學系",
    "unit": "嬰保系辦公室",
@@ -1294,6 +1364,17 @@
    "dept": "",
    "unit": "體育組辦公室",
    "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "李威侃",
+   "building": "A",
+   "floor": 6,
+   "office": "A605 通識中心教研室（華語中心）",
+   "ext": "分機 592",
+   "dept": "",
+   "unit": "通識中心教研室（華語中心）",
+   "title": "主任",
    "uncertain": false
   }
  ]

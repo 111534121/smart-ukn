@@ -47,6 +47,16 @@ def ext_of(raw):
     return f"分機 {raw.replace('/', ' / ')}" if raw else ""
 
 
+def uncertain(note):
+    """備註寫「待核對」一定標；只寫「樓層依代碼推斷」的，若同一句已經寫了「確認」或「依…分機表」就不標
+    (房間代碼 C501 這種第一碼就是樓層，分機表確認房間後樓層也跟著確定)。"""
+    if "待核對" in note:
+        return True
+    if "推斷" in note:
+        return not ("確認" in note or re.search(r"依.{0,8}分機表", note))
+    return False
+
+
 def build(xlsx):
     wb = dict(read_workbook(xlsx))
     buildings = {}
@@ -55,7 +65,7 @@ def build(xlsx):
         buildings[BUILDING_CODES[name]] = {"floors": int(r["地上樓層"] or 1), "basements": int(r["地下樓層"] or 0),
                                            "use": r["主要用途"] or "", "note": r["備註"] or ""}
 
-    teachers, rooms = {}, []
+    teachers, rooms, staff = {}, [], {}
     for r in wb["校園地圖樓層"]:
         bname = str(r.get("大樓") or "").strip()
         code = BUILDING_CODES.get(bname)
@@ -70,16 +80,29 @@ def build(xlsx):
         if not name:
             rooms.append({"building": code, "floor": floor, "code": room, "name": unit, "note": note})
             continue
+        if room and not unit.endswith(("研究室", "主任室")):
+            # 有房間代碼的辦公空間 (例如 A605 通識中心教研室)：當成空間列出，備註寫有哪些人、分機
+            who = name if not title or title in name else f"{name}（{title}）"
+            slot = staff.setdefault((code, floor, room.split("/")[0]), {"unit": unit, "people": []})
+            slot["people"].append(who + (f" 分機 {r.get('分機')}" if r.get("分機") else ""))
         if not any(w in title for w in TEACHER_TITLE_WORDS):
             continue  # 約聘人員、組員、書記：不是老師
         entry = {"name": name, "building": code, "floor": floor,
                  "office": (f"{room.split('/')[0]} {unit}" if room else unit)[:20],
                  "ext": ext_of(r.get("分機")), "dept": dept_of(unit, title), "unit": unit, "title": title,
-                 "uncertain": "待核對" in note or "推斷" in note}
+                 "uncertain": uncertain(note)}
+        if "位置待核對" in note:
+            # 例：A605 其實是通識中心教研室，李惠澄在哪還不確定 → 樓層空白 (地圖放「樓層待核對」格)
+            entry.update(floor=None, office=f"{unit}（待核對）"[:20])
         old = teachers.get(name)
         # 同一個人出現兩次 (例如研究室＋科辦)：有房間代碼的比較精確
         if not old or (room and not old["office"][:1].isalpha()):
             teachers[name] = entry
+    known = {(r["building"], r["code"]) for r in rooms if r["code"]}
+    for (code, floor, room), slot in staff.items():
+        if (code, room) not in known:
+            rooms.append({"building": code, "floor": floor, "code": room, "name": slot["unit"],
+                          "note": "人員：" + "、".join(slot["people"])})
     return {"source": "康寧大學校規與申辦表單資料.xlsx（校園地圖樓層、大樓樓層數分頁）",
             "buildings": buildings, "rooms": rooms, "teachers": list(teachers.values())}
 

@@ -152,7 +152,7 @@ UPLOAD_FORM_FIELDS = {
                     {"key": "people", "label": "預計人數", "example": "40 人"},
                     {**_REASON, "label": "活動內容", "example": "分組實作校園服務小程式，下午成果發表。"}],
                    ["活動企劃書", "經費預算表"]),
-    "venue": ([{"key": "place", "label": "借用場地 / 器材", "example": "活動中心 2 樓、無線麥克風 2 支"},
+    "venue": ([{"key": "place", "label": "借用場地 / 器材", "example": "野聲館 2 樓、無線麥克風 2 支"},
                {"key": "time", "label": "借用時間", "example": "2026-12-12 08:30-17:30"},
                {**_REASON, "label": "借用用途", "example": "資訊研究社期末黑客松。"}],
               []),

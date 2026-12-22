@@ -100,6 +100,8 @@ OFFICES = [
     {"id": 26, "name": "圖書館（書庫及閱覽室）", "building": "D", "floor": 5, "location": "克明樓 5 樓", "phone": ""},
     {"id": 27, "name": "第一、第二舞蹈教室、體適能中心", "building": "SAC", "location": "野聲館（樓層待核對）", "phone": ""},
     {"id": 28, "name": "幼保資源中心（嬰保系）", "building": "CIH", "location": "慈暉樓（樓層待核對）", "phone": ""},
+    # 12/22 試算表 rev176：A605 是通識中心教研室 (總務處行政單位分機表)，不是應外科主任室
+    {"id": 29, "name": "通識中心教研室（華語中心）", "building": "A", "floor": 6, "location": "行政大樓 6 樓 A605", "phone": "分機 592（李威侃主任、曾瑞好）"},
 
 ]
 
@@ -238,6 +240,12 @@ def _map_config():
         if o.get("id") == 4 and (o.get("location"), o.get("phone")) == ("行政大樓 1 樓 學務處", "分機 432, 442"):
             o.update({k: v for k, v in next(x for x in OFFICES if x["id"] == 4).items() if k in ("location", "phone")})
             store.save()
+    # 12/22 試算表 rev176：補上 A605 通識中心教研室 (只補一次；之後後台刪掉就不會再冒出來)
+    if not cfg.get("rev176"):
+        if not any(o.get("id") == 29 for o in cfg["offices"]):
+            cfg["offices"].append(copy.deepcopy(next(x for x in OFFICES if x["id"] == 29)))
+        cfg["rev176"] = True
+        store.save()
     return cfg
 
 
