@@ -115,7 +115,9 @@ def login_token():
         with urllib.request.urlopen(req, timeout=20) as r:
             return json.loads(r.read()).get("access_token", "")
     except urllib.error.HTTPError as e:
-        sys.exit(f"LINE Login 頻道換 token 失敗 ({e.code})：請確認 LINE_LOGIN_CHANNEL_ID / LINE_LOGIN_CHANNEL_SECRET")
+        print(f"⚠ LINE Login 頻道換 token 失敗 ({e.code})：LIFF 看不到也改不了，請確認 .env 的 LINE_LOGIN_CHANNEL_SECRET "
+              "是 LINE Login 頻道 (不是 Messaging API) 的 Channel secret；Webhook 和圖文選單照常處理\n")
+        return ""
 
 
 def liff_apps(token):
