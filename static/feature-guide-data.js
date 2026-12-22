@@ -217,13 +217,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "google_login/__init__.py",
-          "line": 207,
+          "line": 208,
           "function": "status",
           "tables": [],
           "files": [
             {
               "file": "google_login/__init__.py",
-              "line": 207,
+              "line": 208,
               "function": "status"
             },
             {
@@ -267,7 +267,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "google_login/__init__.py",
-          "line": 285,
+          "line": 286,
           "function": "unlink",
           "tables": [
             {
@@ -312,7 +312,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "google_login/__init__.py",
-              "line": 285,
+              "line": 286,
               "function": "unlink"
             },
             {

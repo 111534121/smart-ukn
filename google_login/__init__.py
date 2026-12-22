@@ -175,7 +175,8 @@ def school_record(identity):
     if not local or not domain or identity.get("hd") not in hd_ok:
         return None
     if domain in _domains("GOOGLE_STUDENT_DOMAINS", "stu.ukn.edu.tw"):
-        if not re.fullmatch(r"[a-z]\d{6,9}", local):
+        # 學號：康寧是 9 碼數字 (111534130)；示範帳號是英文字母開頭 (S112001)
+        if not re.fullmatch(r"[a-z]?\d{6,9}", local):
             return None
         record = deps.find_student_user(local.upper()) if hasattr(deps, "find_student_user") else None
         return record if record and record.get("role") == "學生" else None

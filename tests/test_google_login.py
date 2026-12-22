@@ -217,3 +217,25 @@ def test_google_visitor_blocked_in_maintenance(client, google, monkeypatch):
     res = go_google_visitor(client)
     assert res.headers["Location"].startswith("/login?tab=visitor&")
     assert client.get("/api/auth/me").get_json()["user"] is None
+
+
+def test_school_mail_with_numeric_student_id_logs_in_directly(client, google, monkeypatch):
+    """12/22：康寧學號是 9 碼數字，學號@stu.ukn.edu.tw 要能直接登入 (以前只認英文字母開頭的學號)"""
+    import app as app_module
+    record = app_module.load_login_user("student2")
+    seen = {}
+
+    def find(sid):
+        seen["sid"] = sid
+        return record if sid == "111534130" else None
+    monkeypatch.setattr(google_login.deps, "find_student_user", find)
+    google["identity"] = {"sub": "g-num", "email": "111534130@stu.ukn.edu.tw", "hd": "stu.ukn.edu.tw"}
+    res = go_google(client)
+    assert seen["sid"] == "111534130"
+    assert res.status_code == 302 and res.headers["Location"] == "/", res.headers["Location"]
+    assert client.get("/api/auth/me").get_json()["user"]["username"] == "student2"
+
+
+def test_school_mail_rejects_non_student_id_local_part(client, google):
+    google["identity"] = {"sub": "g-x", "email": "someone@stu.ukn.edu.tw", "hd": "stu.ukn.edu.tw"}
+    assert "還沒綁定" in message(go_google(client))
