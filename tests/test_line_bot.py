@@ -222,7 +222,7 @@ def test_student_applications_show_current_stage():
             {"business_name": "休學", "status": "已退回", "current_stage": 0, "stages": [{"name": "送出"}],
              "summary": "在「導師」被退回：家裡經濟因素"}]},
         "/api/student/dashboard": {"leave": {"items": [
-            {"status": "待審核", "start_date": "2026-12-02", "end_date": "2026-12-04", "stage_label": "導師", "reason": "看身心科"}]}},
+            {"status": "待審核", "start_date": "2026-12-02", "end_date": "2026-12-04", "stage_label": "導師", "reason": "看身心科"}]}},  # 固定日期
         "/api/internship/mine": {"data": {"status": "待導師審核"}},
     }
     text = "\n".join(line_bot.collect_applications(lambda p: data.get(p, {}), "學生"))

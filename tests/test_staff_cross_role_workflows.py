@@ -141,10 +141,8 @@ def test_staff_checklists_and_deadlines_full_crud(client, login, staff_account, 
 
 
 def test_student_leave_cert_app_and_scholarship_reviewed_by_staff(client, login, staff_account, isolated_uploads):
-    # 兩天後起第一個不是行事曆放假的平日 (12/23 跑時兩天後是 12/25 行憲紀念日，會被擋)
-    from campus.calendar_ext import is_no_class_day
-    tomorrow = next(d.isoformat() for d in (date.today() + timedelta(days=n) for n in range(2, 60))
-                    if d.isoweekday() <= 5 and not is_no_class_day(d.isoformat())[0])
+    from school_days import next_school_day
+    tomorrow = next_school_day(2)  # 兩天後起第一個上課日 (12/23 跑時兩天後是 12/25 行憲紀念日，會被擋)
 
     # --- 1. 學生送出請假單、證照、線上申請表、獎助學金申請 ---
     login("student1")

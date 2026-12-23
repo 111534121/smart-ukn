@@ -26,7 +26,7 @@ class Conn:
                     name = sql.split("'")[1]
                     self._rows = db.execute("SELECT name FROM sqlite_master WHERE name = ?", (name,)).fetchall()
                     return
-                c = db.execute(sql.replace("%s", "?").replace("NOW()", "'2026-12-22'"), params)
+                c = db.execute(sql.replace("%s", "?").replace("NOW()", "'2026-12-22'"), params)  # 固定日期
                 self.rowcount = c.rowcount
                 self._rows = c.fetchall()
 

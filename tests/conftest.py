@@ -121,3 +121,11 @@ def open_demo_scholarships(monkeypatch):
     for s in app_module.DEMO_SCHOLARSHIPS:
         if s["id"] == 10:
             monkeypatch.setitem(s, "deadline", "2099-12-31")
+
+
+
+@pytest.fixture
+def no_calendar_block(monkeypatch):
+    """補請 (過去 5 天內)、當天請病假這種日期一定是「今天／過去幾天」的測試：跑的那天碰到國定假日也不該失敗，
+    這裡關掉「行事曆沒有課就不能請假」的檢查 (Issue #28)；要挑未來上課日的用 tests/school_days.py"""
+    monkeypatch.setattr("campus.calendar_ext.is_no_class_day", lambda day: (False, None))

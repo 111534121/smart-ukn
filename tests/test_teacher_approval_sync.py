@@ -182,8 +182,8 @@ def test_project_review_and_internship_sync_with_teacher_alerts_and_assistant_ro
 
 
 def test_multiday_leave_disappears_from_teacher_alerts_after_stage1(client, login):
-    start = (date.today() + timedelta(days=5)).isoformat()
-    end = (date.today() + timedelta(days=8)).isoformat()  # 4 天 -> 導師 + 生輔組多關審核
+    from school_days import leave_range
+    start, end = leave_range(5, 3)  # 4 天 -> 導師 + 生輔組多關審核；開始日挑上課日 (Issue #28)
     login("student1")
     r = client.post("/api/student/leave-requests", json={
         "leave_type": "事假", "start_date": start, "end_date": end, "periods": "1-8", "reason": "多日請假同步測試",

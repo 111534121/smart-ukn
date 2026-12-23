@@ -79,9 +79,9 @@ def test_saved_map_phone_is_updated_but_edited_one_is_kept(client):
 def test_old_stamp_still_verifies_after_office_change():
     import scholarship_apply as sa
     app = {"id": 1, "student_id": "S112001", "scholarship_id": 1, "scholarship_name": "清寒助學金", "files": []}
-    old = sa.make_stamp(app, "承辦", "2026-12-01 10:00", "學務處生活輔導組")
+    old = sa.make_stamp(app, "承辦", "2026-12-01 10:00", "學務處生活輔導組")  # 固定日期
     assert sa.make_stamp(app, old["by"], old["at"], old["office"])["code"] == old["code"]
-    assert sa.make_stamp(app, "承辦", "2026-12-20 10:00")["office"] == "學務處課外活動組"
+    assert sa.make_stamp(app, "承辦", "2026-12-20 10:00")["office"] == "學務處課外活動組"  # 固定日期
 
 
 def test_migration_only_touches_old_values():

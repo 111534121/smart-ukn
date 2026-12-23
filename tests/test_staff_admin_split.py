@@ -346,7 +346,7 @@ def test_add_user_modal_roles_and_new_administrative_staff_end_to_end(client):
     assert r_chk.status_code == 201, r_chk.get_json()
 
     r_dl = client.post("/api/deadlines", json={
-        "title": "行政測試期限", "start_date": "2026-12-01", "end_date": "2026-12-31", "semester_week": 12
+        "title": "行政測試期限", "start_date": "2026-12-01", "end_date": "2026-12-31", "semester_week": 12  # 固定日期：只檢查結束不早於開始
     })
     assert r_dl.status_code == 201, r_dl.get_json()
 

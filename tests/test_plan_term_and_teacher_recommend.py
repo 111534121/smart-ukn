@@ -70,7 +70,7 @@ def test_percent_matches_formula(client, login):
 def test_saved_off_term_course_not_on_home_timetable(client, login):
     from campus.common import store
     with store.lock:
-        store.section("course_plans", dict)["S112001"] = {"offering_ids": ["CS401-A", "EN102-A"], "saved_at": "2026-12-17 10:00"}
+        store.section("course_plans", dict)["S112001"] = {"offering_ids": ["CS401-A", "EN102-A"], "saved_at": "2026-12-17 10:00"}  # 固定日期
     rows = courses_ext.planned_schedule_rows("S112001")
     assert [r["course_name"] for r in rows] == ["英文(二)"]
 

@@ -98,11 +98,11 @@ def test_announcements_new_changed_missing_and_pushed_out():
     first = [(n, f"公告{n}", "") for n in range(109, 99, -1)]
     assert usd.update_announcements(FakeFetcher({page["url"]: news(first)}), page, snapshot, date(2026, 12, 14)) == []
     # 新增 110 與 111 (有日期)、105 改標題、104 不見了；100、101 被擠到第二頁，不算找不到
-    second = [(111, "公告111", "<span>2026-12-18</span>"), (110, "公告110", "")] + [(n, "改過的標題" if n == 105 else f"公告{n}", "") for n in range(109, 101, -1) if n != 104]
+    second = [(111, "公告111", "<span>2026-12-18</span>"), (110, "公告110", "")] + [(n, "改過的標題" if n == 105 else f"公告{n}", "") for n in range(109, 101, -1) if n != 104]  # 固定日期
     changes = usd.update_announcements(FakeFetcher({page["url"]: news(second)}), page, snapshot, date(2026, 12, 21))
     assert sorted((c["kind"], c["name"]) for c in changes) == [("修改", "改過的標題"), ("官網已找不到", "公告104"), ("新增", "公告110"), ("新增", "公告111")]
     when = {c["name"]: c["before"] for c in changes}
-    assert when["公告111"] == "2026-12-18" and "2026/12/21 抓到" in when["公告110"]
+    assert when["公告111"] == "2026-12-18" and "2026/12/21 抓到" in when["公告110"]  # 固定日期
     assert "104" not in snapshot["announcements"] and "100" in snapshot["announcements"]
     with pytest.raises(usd.Suspect):
         usd.update_announcements(FakeFetcher({page["url"]: "<p>改版</p>"}), page, snapshot, date(2026, 12, 28))
@@ -110,8 +110,8 @@ def test_announcements_new_changed_missing_and_pushed_out():
 
 def test_calendar_compare():
     e = lambda t, a, b=None: {"title": t, "start_date": a, "end_date": b or a}
-    old = [e("期中考", "2026-11-09", "2026-11-13"), e("校慶", "2026-11-01"), e("停修截止", "2026-12-04")]
-    new = [e("期中考", "2026-11-16", "2026-11-20"), e("校慶", "2026-11-01"), e("畢業考", "2027-05-10")]
+    old = [e("期中考", "2026-11-09", "2026-11-13"), e("校慶", "2026-11-01"), e("停修截止", "2026-12-04")]  # 固定日期
+    new = [e("期中考", "2026-11-16", "2026-11-20"), e("校慶", "2026-11-01"), e("畢業考", "2027-05-10")]  # 固定日期：比較兩份行事曆內容
     got = [(c["kind"], c["name"]) for c in usd.compare_events(old, new)]
     assert usd.compare_events([e("115 學年度第 1 學期開始", "2026-08-01")], [e("115學年度第 1學期開始", "2026-08-01")]) == []
     assert got == [("修改", "期中考"), ("新增", "畢業考"), ("官網已找不到", "停修截止")]
@@ -166,7 +166,7 @@ def test_new_semester_with_courses_is_saved(tmp_path):
     changes, published = usd.update_timetable(FakeFetcher({page["url"]: schedule_server(True)}), page, folder, date(2027, 1, 18))
     saved = json.loads((tmp_path / "class_schedule_1152.json").read_text(encoding="utf-8"))
     assert published == [1152] and saved["semester"] == "115-2" and len(saved["rows"]) == 6
-    assert usd.pr_title({"date": "2027-01-18", "changes": changes}).startswith("【新學期課表】")
+    assert usd.pr_title({"date": "2027-01-18", "changes": changes}).startswith("【新學期課表】")  # 固定日期：只看標題文字
     assert usd.update_timetable(FakeFetcher({page["url"]: schedule_server(True)}), page, folder, date(2027, 1, 25)) == ([], [])  # 已經有了不再抓
 
 
@@ -209,7 +209,7 @@ def run_once(tmp_path, pages, today=date(2026, 12, 21)):
     folder = tmp_path / "tt"
     folder.mkdir(exist_ok=True)
     make_timetable_folder(folder, 6)
-    return usd.run(FakeFetcher(pages), today, "2026-12-21 08:00", str(tmp_path / "snap.json"), str(cal), str(folder), pages=conf,
+    return usd.run(FakeFetcher(pages), today, "2026-12-21 08:00", str(tmp_path / "snap.json"), str(cal), str(folder), pages=conf,  # 固定日期：today 由參數傳入 (2026-12-21)，跟真正的今天無關
                    uses={"https://a.ukn.edu.tw/p/405-2.php": [{"file": "links.json", "where": "第 1 筆", "name": "B"}]})
 
 
@@ -311,13 +311,13 @@ def test_pull_request_gets_reviewers(github):
 
 def test_same_changes_do_not_open_second_pull(github, monkeypatch):
     change = {"kind": "新增", "name": "表單", "url": "https://a.ukn.edu.tw/1", "before": "", "unit": "教務處", "source": "s", "group": "表單與法規"}
-    result = {"date": "2026-12-21", "changes": [change], "suspects": [], "errors": [], "timetable_down": False, "new_semesters": [], "twotech_year": 0}
+    result = {"date": "2026-12-21", "changes": [change], "suspects": [], "errors": [], "timetable_down": False, "new_semesters": [], "twotech_year": 0}  # 固定日期：結果的日期只是標籤
     opened = []
     monkeypatch.setattr(notify, "open_pull", lambda *a, tag="", **k: opened.append(tag) or "link")
     monkeypatch.setattr(notify, "list_all", lambda path: [])
     usd.publish(result, "data-update-20261221", "main")
     monkeypatch.setattr(notify, "list_all", lambda path: [{"number": 5, "html_url": "u", "body": "x" + opened[0], "head": {"ref": "data-update-20261221"}}] if "pulls" in path else [])
-    usd.publish({**result, "date": "2026-12-28"}, "data-update-20261228", "main")
+    usd.publish({**result, "date": "2026-12-28"}, "data-update-20261228", "main")  # 固定日期
     assert len(opened) == 1 and ("DELETE", "/git/refs/heads/data-update-20261228", None) in github.calls
 
 
@@ -441,7 +441,7 @@ def test_links_report_tells_file_and_record():
 
 def test_expired_dates_only_flags_dates_that_were_in_the_future_when_written():
     today, wrote = date(2026, 12, 20), date(2026, 12, 1)
-    lines = [("t.py", 1, wrote, "d = '2026-12-10'"), ("t.py", 2, wrote, "d = '2026-11-10'"), ("t.py", 3, wrote, "d = '2027-01-10'"),
+    lines = [("t.py", 1, wrote, "d = '2026-12-10'"), ("t.py", 2, wrote, "d = '2026-11-10'"), ("t.py", 3, wrote, "d = '2027-01-10'"),  # 固定日期：測 expired() 本身，today 固定 12/20
              ("t.py", 4, wrote, "d = '2026-12-10'  # 固定日期"), ("t.py", 5, wrote, "d = '2026-13-40'")]
     assert [f["line"] for f in nightly_check.expired(lines, today)] == [1]
 

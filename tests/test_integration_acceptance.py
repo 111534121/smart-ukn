@@ -2,7 +2,9 @@ from datetime import date, timedelta
 
 from attendance.policy import summarize_attendance
 
-_TOMORROW = (date.today() + timedelta(days=1)).isoformat()
+from school_days import next_school_day
+
+_TOMORROW = next_school_day(1)  # 明天起第一個上課日 (明天剛好放假會被擋，Issue #28)
 
 
 def test_exam_ban_boundaries_and_nonabsence_types():

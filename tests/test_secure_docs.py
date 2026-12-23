@@ -111,7 +111,7 @@ def test_detects_pii_formats(text, kind):
 
 @pytest.mark.parametrize("text", [
     "學號 111534130", "發證日期 2024/09/01", "臺北市立南港高級中學", "成績 85 分，GPA 3.6",
-    "申請日期 2026-12-14", "康寧大學資訊管理科",
+    "申請日期 2026-12-14", "康寧大學資訊管理科",  # 固定日期
 ])
 def test_does_not_mask_normal_text(text):
     assert detect.find_spans("".join(text.split())) == []

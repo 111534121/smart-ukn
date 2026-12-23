@@ -1,7 +1,9 @@
 """老師 / 行政人員的待辦通知 (右上角鈴鐺)：有事要處理時出現，處理完自動消失"""
 from datetime import date, timedelta
 
-_TOMORROW = (date.today() + timedelta(days=1)).isoformat()
+from school_days import next_school_day
+
+_TOMORROW = next_school_day(1)  # 明天起第一個上課日 (明天剛好放假會被擋，Issue #28)
 LEAVE = {"leave_type": "病假", "start_date": _TOMORROW, "end_date": _TOMORROW, "periods": "1-2", "reason": "ALERT-看醫生"}
 
 

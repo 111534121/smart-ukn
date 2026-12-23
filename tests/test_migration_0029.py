@@ -29,7 +29,7 @@ class Conn:
                     table, col = sql.split("`")[1], sql.split("'")[1]
                     self._rows = [r for r in db.execute(f"PRAGMA table_info({table})").fetchall() if r[1] == col]
                     return
-                c = db.execute(sql.replace("%s", "?").replace("NOW()", "'2026-12-22'"), params)
+                c = db.execute(sql.replace("%s", "?").replace("NOW()", "'2026-12-22'"), params)  # 固定日期
                 self.rowcount = c.rowcount
                 self._rows = c.fetchall() if sql.lstrip().upper().startswith("SELECT") else []
 

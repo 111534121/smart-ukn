@@ -374,7 +374,7 @@ def test_every_menu_feature_is_searchable():
 def test_leave_day_schedule_flags_calendar_holiday(client, login):
     """請假表單選日期時要連上行事曆：放假日要提醒，一般上課日不顯示提醒"""
     login("student1")
-    res = client.get("/api/student/leave-requests/day-schedule?date=2026-12-25").get_json()
+    res = client.get("/api/student/leave-requests/day-schedule?date=2026-12-25").get_json()  # 固定日期：查行事曆上的行憲紀念日，跟今天無關
     assert res["holiday_info"] and res["holiday_info"]["name"] == "行憲紀念日" and res["holiday_info"]["is_holiday"]
 
     res2 = client.get("/api/student/leave-requests/day-schedule?date=2026-12-02").get_json()  # 固定日期，跟今天無關
@@ -384,24 +384,26 @@ def test_leave_day_schedule_flags_calendar_holiday(client, login):
 def test_leave_blocked_during_calendar_break(client, login, monkeypatch):
     """寒暑假等行事曆上的放假區間 (多天) 也不能請假，不是只有國定假日單天才擋"""
     from campus.common import store
+    # 寒假區間用「今天 + 天數」：寫死 2027-01 的日期，過了那天就超出可請假範圍 (Issue #28)
+    def later(n):
+        return (date.today() + timedelta(days=n)).isoformat()
     monkeypatch.setitem(store.data, "ukn_ics_events", [
-        {"uid": "winter-break", "title": "寒假", "start_date": "2027-01-20", "end_date": "2027-02-20", "category": "放假"},
+        {"uid": "winter-break", "title": "寒假", "start_date": later(30), "end_date": later(60), "category": "放假"},
     ])
     login("student1")
+    in_break = later(35)
 
-    res = client.get("/api/student/leave-requests/day-schedule?date=2027-01-25").get_json()
+    res = client.get(f"/api/student/leave-requests/day-schedule?date={in_break}").get_json()
     assert res["holiday_info"] == {"name": "寒假", "is_holiday": True}
 
     res2 = client.post("/api/student/leave-requests", json={
-        "leave_type": "事假", "start_date": "2027-01-25", "end_date": "2027-01-25", "reason": "測試寒假擋請假"})
+        "leave_type": "事假", "start_date": in_break, "end_date": in_break, "reason": "測試寒假擋請假"})
     assert res2.status_code == 400
     assert "寒假" in res2.get_json()["message"]
 
-    from campus.calendar_ext import is_no_class_day
-    # 範圍外的平常上課日不受影響 (請假最多只能請 90 天內，挑一個不在寒假裡的平日)
-    normal_day = next(d.isoformat() for d in (date.today() + timedelta(days=n) for n in range(2, 90))
-                      if d.isoweekday() <= 5 and not ("2027-01-18" <= d.isoformat() <= "2027-02-21")
-                      and not is_no_class_day(d.isoformat())[0])  # 國定假日也會擋 (12/23 跑時挑到 12/25)
+    # 範圍外的平常上課日不受影響 (共用工具挑上課日，會照上面設定的寒假避開)
+    from school_days import next_school_day
+    normal_day = next_school_day(2)
     res3 = client.post("/api/student/leave-requests", json={
         "leave_type": "事假", "start_date": normal_day, "end_date": normal_day, "reason": "測試正常請假"})
     assert res3.status_code == 201
@@ -517,10 +519,10 @@ def test_smart_search_lists_upcoming_dates():
     L = assistant_logic
     today = date(2026, 12, 14)
     items = [
-        {"title": "就學貸款申請、學雜費減免收件截止", "start_date": "2027-02-01", "end_date": "2027-02-23"},
+        {"title": "就學貸款申請、學雜費減免收件截止", "start_date": "2027-02-01", "end_date": "2027-02-23"},  # 固定日期：today 固定 12/14
         {"title": "就學貸款申請、學雜費減免收件", "start_date": "2026-09-14", "end_date": "2026-09-15"},  # 已過
-        {"title": "申請下學期轉系(科)、輔系及雙主修", "start_date": "2026-11-09", "end_date": "2027-01-08"},
-        {"title": "期末考試", "start_date": "2027-01-09", "end_date": "2027-01-15"},
+        {"title": "申請下學期轉系(科)、輔系及雙主修", "start_date": "2026-11-09", "end_date": "2027-01-08"},  # 固定日期
+        {"title": "期末考試", "start_date": "2027-01-09", "end_date": "2027-01-15"},  # 固定日期
     ]
     for q in ("就學貸款", "就貸", "學貸怎麼申請"):
         terms = L.retrieve(q, [], [], {})["terms"]

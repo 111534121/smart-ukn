@@ -38,7 +38,7 @@ def _valid_form_data(**overrides):
         "phone": "0912-345-678",
         "cert_issuer": "臺北市內湖區公所",
         "cert_no": "北市內社字第 1150098765 號",
-        "cert_valid_until": "2026-12-31",
+        "cert_valid_until": "2026-12-31",  # 固定日期：只是表單欄位內容，系統不拿來跟今天比
         "dorm_waiver": "是（同時申請校內免住宿費）",
         "guardian_name": "王大明",
         "guardian_relation": "父親",

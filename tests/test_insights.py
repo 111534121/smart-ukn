@@ -49,7 +49,7 @@ PROJECTS = [{"team": i, "class": "資管五忠", "stages": {
 def test_counts_and_rates_for_month():
     s = stats.compute(fixed_records(), ISSUES, PROJECTS, TODAY, "month")
     k = s["kpi"]
-    assert s["start"] == "2026-12-01"
+    assert s["start"] == "2026-12-01"  # 固定日期
     assert k["submitted"] == 8                 # 12/1 之後送的 (40 天前、20 天前撤回的不算)
     assert k["pending"] == 2 and k["overdue"] == 1
     assert k["finished_n"] == 6 and k["rejected"] == 2
@@ -70,7 +70,7 @@ def test_by_type_rows():
 
 def test_week_period_and_top_reasons():
     s = stats.compute(fixed_records(), today=TODAY, period="week")
-    assert s["start"] == "2026-12-14" and s["kpi"]["submitted"] == 2
+    assert s["start"] == "2026-12-14" and s["kpi"]["submitted"] == 2  # 固定日期
     semester = stats.compute(fixed_records(), today=TODAY, period="semester")
     assert semester["start"] == "2026-08-01"
     assert semester["reject_reasons"] == [{"tag": "缺少附件", "count": 2, "pct": 67}, {"tag": "逾期申請", "count": 1, "pct": 33}]

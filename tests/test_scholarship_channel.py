@@ -16,21 +16,21 @@ def profiles(monkeypatch):
 
 
 def test_online_scholarship_links_to_school_system():
-    a = scholarship_apply_info({"apply_url": "https://ec2.ukn.edu.tw/WebRemit/login.aspx", "deadline": "2027-03-08"})
+    a = scholarship_apply_info({"apply_url": "https://ec2.ukn.edu.tw/WebRemit/login.aspx", "deadline": "2027-03-08"})  # 固定日期：截止日只是顯示文字
     assert a["mode"] == "線上" and a["url"].startswith("https://ec2.ukn.edu.tw")
     assert a["label"] == "學雜費減免暨弱勢助學金申請系統"
-    assert any("2027-03-08" in s for s in a["steps"])
+    assert any("2027-03-08" in s for s in a["steps"])  # 固定日期：截止日只是顯示文字
 
 
 def test_paper_scholarship_lists_procedure_and_office():
-    a = scholarship_apply_info({"apply_url": None, "announcement_url": "https://sa.ukn.edu.tw/x", "deadline": "2027-03-25"},
+    a = scholarship_apply_info({"apply_url": None, "announcement_url": "https://sa.ukn.edu.tw/x", "deadline": "2027-03-25"},  # 固定日期：截止日只是顯示文字
                                ["成績單", "申請表"])
     assert a["mode"] == "紙本"
     text = " ".join(a["steps"])
-    assert "下載申請表" in text and "成績單、申請表" in text and "2027-03-25" in text and "學務處課外活動組" in text
+    assert "下載申請表" in text and "成績單、申請表" in text and "2027-03-25" in text and "學務處課外活動組" in text  # 固定日期：截止日只是顯示文字
     assert a["location"] and a["phone"]
     # 資管科限定的獎學金送到資管科辦公室
-    im = scholarship_apply_info({"departments": "CS", "deadline": "2027-03-15"})
+    im = scholarship_apply_info({"departments": "CS", "deadline": "2027-03-15"})  # 固定日期：截止日只是顯示文字
     assert im["office"] == "資管科科助" and "3 樓" in im["location"] and "C2100" not in im["location"] and "分機 283" in im["phone"]  # 科助分機 12/22 起標待核對
 
 

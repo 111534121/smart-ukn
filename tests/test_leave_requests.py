@@ -1,6 +1,8 @@
 from datetime import date, timedelta
 
-_TOMORROW = (date.today() + timedelta(days=1)).isoformat()
+from school_days import leave_range, next_school_day
+
+_TOMORROW = next_school_day(1)  # 明天起第一個上課日 (明天剛好放假會被擋，Issue #28)
 LEAVE = {"leave_type": "病假", "start_date": _TOMORROW, "end_date": _TOMORROW, "periods": "3-4", "reason": "發燒就醫"}
 
 
@@ -33,7 +35,7 @@ def test_submit_rejects_past_start_date_for_personal_leave(client, login):
     assert submit(client, leave_type="事假", start_date=yesterday, end_date=yesterday).status_code == 400
 
 
-def test_submit_allows_retroactive_leave_within_a_week(client, login):
+def test_submit_allows_retroactive_leave_within_a_week(client, login, no_calendar_block):
     """病假等假別可以事後補請，依請假辦法 5 日內 (含假日)"""
     login("student1")
     five_days_ago = (date.today() - timedelta(days=5)).isoformat()
@@ -49,7 +51,7 @@ def test_submit_rejects_start_date_beyond_retroactive_window(client, login):
     assert submit(client, leave_type="公假", start_date=yesterday, end_date=yesterday).status_code == 400  # 公假要事先請
 
 
-def test_only_sick_leave_can_start_today(client, login, offline_db):
+def test_only_sick_leave_can_start_today(client, login, offline_db, no_calendar_block):
     login("student1")
     today = date.today().isoformat()
     res = submit(client, leave_type="病假", start_date=today, end_date=today)
@@ -75,17 +77,14 @@ def test_submit_rejects_overlapping_dates(client, login):
     # 完全重疊同一天
     assert submit(client).status_code == 400
     # 部分重疊 (涵蓋同一天的更大範圍)
-    end = (date.today() + timedelta(days=2)).isoformat()
+    end = (date.fromisoformat(_TOMORROW) + timedelta(days=1)).isoformat()
     res = submit(client, start_date=_TOMORROW, end_date=end)
     assert res.status_code == 400
     assert "不能重複請同樣的日期" in res.get_json()["message"]
     # 日期完全不重疊，可以另外送
-    # 往後找一天有上課的日子：固定 +60 天可能剛好碰到寒暑假或春節 (例如 12/8 跑 → 2027-02-06 春節)，會被擋成「學校沒有課」
-    for days in range(14, 120):
-        later_start = (date.today() + timedelta(days=days)).isoformat()
-        later = submit(client, start_date=later_start, end_date=later_start)
-        if later.status_code != 400 or "學校沒有課" not in later.get_json()["message"]:
-            break
+    # 往後找一天有上課的日子 (固定天數可能碰到寒暑假或春節，會被擋成「學校沒有課」)
+    later_start = next_school_day(14, unique=True)
+    later = submit(client, start_date=later_start, end_date=later_start)
     assert later.status_code == 201, later.get_json()
     client.delete(f"/api/student/leave-requests/{later.get_json()['data']['id']}")
 
@@ -119,10 +118,8 @@ def test_only_students_can_submit(client, login):
 def test_submit_review_and_notify(client, login, offline_db):
     """核准後無法撤回，是永久紀錄；用專屬日期避免跟其他測試的假單日期重疊"""
     login("student1")
-    # 往後 20 天起找第一個平日、不是國定假日也不在寒假 (原本固定 +20 天，12/12 跑剛好是元旦會被擋)
-    own_date = next(d.isoformat() for d in (date.today() + timedelta(days=n) for n in range(20, 80))
-                    if d.isoweekday() <= 5 and d.strftime("%m-%d") != "01-01"
-                    and not ("2027-01-18" <= d.isoformat() <= "2027-02-21"))
+    # 往後 20 天起第一個上課日 (原本固定 +20 天，12/12 跑剛好是元旦會被擋)
+    own_date = next_school_day(20, unique=True)
     res = submit(client, start_date=own_date, end_date=own_date)
     assert res.status_code == 201
     leave_id = res.get_json()["data"]["id"]
@@ -179,8 +176,7 @@ def test_multiday_leave_escalates_through_approval_ladder(client, login, offline
     """3 天的事假依規定要老師過一關、行政人員再過一關才算核准 (對應學校請假辦法的逐級核准)
     核准後無法撤回，是永久紀錄；用專屬日期避免跟其他測試的假單日期重疊"""
     login("student1")
-    start = (date.today() + timedelta(days=25)).isoformat()
-    end = (date.today() + timedelta(days=27)).isoformat()
+    start, end = leave_range(25, 2)
     res = submit(client, leave_type="事假", start_date=start, end_date=end)
     assert res.status_code == 201
     assert "行政人員" in res.get_json()["message"]  # 送出時就提示要走幾關
@@ -216,8 +212,7 @@ def test_long_leave_still_caps_at_two_stages(client, login):
     較高層級身分 (如管理員) 仍可代替任一關直接核准定案
     核准後無法撤回，是永久紀錄；用專屬日期避免跟其他測試的假單日期重疊"""
     login("student1")
-    start = (date.today() + timedelta(days=35)).isoformat()
-    end = (date.today() + timedelta(days=45)).isoformat()  # 刻意拉長天數，確認不會多出第 3 關
+    start, end = leave_range(35, 10)  # 刻意拉長天數，確認不會多出第 3 關
     res = submit(client, leave_type="事假", start_date=start, end_date=end)
     assert res.status_code == 201
     assert "系統管理員" not in res.get_json()["message"]
@@ -245,11 +240,9 @@ def test_higher_rank_can_override_and_finalize_immediately(client, login):
     """行政人員層級比老師高，1 天的假 (本來只要老師過) 行政人員也能直接核准定案
     核准後無法撤回，是永久紀錄；用專屬日期避免跟其他測試的假單日期重疊"""
     login("student1")
-    for offset in range(50, 80):  # 今天 +50 天可能剛好是寒暑假、春節 (行事曆沒課會被擋)，往後找第一個有課的日子
-        own_date = (date.today() + timedelta(days=offset)).isoformat()
-        res = submit(client, start_date=own_date, end_date=own_date)
-        if res.status_code == 200 or "沒有課" not in (res.get_json() or {}).get("message", ""):
-            break
+    own_date = next_school_day(50, unique=True)  # 今天 +50 天可能剛好是寒暑假、春節 (行事曆沒課會被擋)
+    res = submit(client, start_date=own_date, end_date=own_date)
+    assert res.status_code == 201, res.get_json()
     leave_id = res.get_json()["data"]["id"]
     login("staff1")
     res = client.post(f"/api/leave-requests/{leave_id}/review", json={"status": "已核准", "review_note": "ok"})
@@ -260,8 +253,7 @@ def test_higher_rank_can_override_and_finalize_immediately(client, login):
 def test_multiday_leave_rejected_at_any_stage_finalizes(client, login):
     """多關卡的假單在任何一關被退回就直接結案，不會跑完所有關卡"""
     login("student1")
-    start = _TOMORROW
-    end = (date.today() + timedelta(days=3)).isoformat()
+    start, end = leave_range(1, 2)
     leave_id = submit(client, leave_type="事假", start_date=start, end_date=end).get_json()["data"]["id"]
 
     login("teacher1")
@@ -305,8 +297,7 @@ def test_leave_attachment_goes_through_secure_docs(client, login, monkeypatch):
     buf = io.BytesIO()
     Image.open(io.BytesIO(make_png())).save(buf, "WEBP")
     login("student1")
-    monkeypatch.setattr("campus.calendar_ext.is_no_class_day", lambda day: (False, None))  # 3 天後可能剛好放假 (例：12/22 → 12/25)
-    later = (date.today() + timedelta(days=3)).isoformat()
+    later = next_school_day(3, unique=True)  # 3 天後可能剛好放假 (例：12/22 → 12/25)
     res = client.post("/api/student/leave-requests", data={**LEAVE, "start_date": later, "end_date": later,
                                                          "attachment": (io.BytesIO(buf.getvalue()), "證明.webp")},
                       content_type="multipart/form-data")

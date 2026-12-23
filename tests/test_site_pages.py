@@ -91,8 +91,8 @@ def test_data_dates_are_real_and_every_label_has_a_source(client):
 
 def test_data_date_comes_from_database_when_available(monkeypatch):
     seen = []
-    monkeypatch.setattr(site_pages.deps, "fetch_db_rows", lambda sql, *a: seen.append(sql) or [{"d": "2026-12-12 23:32:27"}])
-    assert site_pages.data_dates()["rules"] == "2026-12-12"
+    monkeypatch.setattr(site_pages.deps, "fetch_db_rows", lambda sql, *a: seen.append(sql) or [{"d": "2026-12-12 23:32:27"}])  # 固定日期
+    assert site_pages.data_dates()["rules"] == "2026-12-12"  # 固定日期
     assert any("knowledge_base" in s for s in seen)
 
 
