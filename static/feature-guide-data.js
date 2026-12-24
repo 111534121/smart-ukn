@@ -23234,13 +23234,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/office_hours.py",
-          "line": 134,
+          "line": 143,
           "function": "list_hosts",
           "tables": [],
           "files": [
             {
               "file": "campus/office_hours.py",
-              "line": 134,
+              "line": 143,
               "function": "list_hosts"
             },
             {
@@ -23262,13 +23262,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/office_hours.py",
-          "line": 141,
+          "line": 150,
           "function": "list_slots",
           "tables": [],
           "files": [
             {
               "file": "campus/office_hours.py",
-              "line": 141,
+              "line": 150,
               "function": "list_slots"
             },
             {
@@ -23312,7 +23312,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/office_hours.py",
-          "line": 150,
+          "line": 159,
           "function": "book",
           "tables": [
             {
@@ -23372,7 +23372,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/office_hours.py",
-              "line": 150,
+              "line": 159,
               "function": "book"
             },
             {
@@ -23446,13 +23446,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/office_hours.py",
-          "line": 190,
+          "line": 199,
           "function": "mine",
           "tables": [],
           "files": [
             {
               "file": "campus/office_hours.py",
-              "line": 190,
+              "line": 199,
               "function": "mine"
             },
             {
@@ -23477,6 +23477,11 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/office_hours.py",
+              "line": 136,
+              "function": "_calendar_key"
+            },
+            {
+              "file": "campus/office_hours.py",
               "line": 35,
               "function": "bookings"
             }
@@ -23491,7 +23496,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/office_hours.py",
-          "line": 199,
+          "line": 208,
           "function": "update",
           "tables": [
             {
@@ -23551,7 +23556,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/office_hours.py",
-              "line": 199,
+              "line": 208,
               "function": "update"
             },
             {
@@ -23596,6 +23601,11 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/office_hours.py",
+              "line": 136,
+              "function": "_calendar_key"
+            },
+            {
+              "file": "campus/office_hours.py",
               "line": 119,
               "function": "_notify"
             },
@@ -23608,6 +23618,51 @@ window.FEATURE_GUIDE = {
               "file": "app.py",
               "line": 359,
               "function": "client_ip"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → office_hour_bookings"
+          ]
+        },
+        {
+          "url": "/api/campus/office-hours/<int:booking_id>/calendar",
+          "methods": [
+            "POST"
+          ],
+          "file": "campus/office_hours.py",
+          "line": 249,
+          "function": "add_to_calendar",
+          "tables": [],
+          "files": [
+            {
+              "file": "campus/office_hours.py",
+              "line": 249,
+              "function": "add_to_calendar"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 108,
+              "function": "can_handle"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 104,
+              "function": "teacher_name"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 93,
+              "function": "counseling_staff"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 35,
+              "function": "bookings"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 136,
+              "function": "_calendar_key"
             }
           ],
           "storage": [
@@ -23662,23 +23717,27 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2172
+          "line": 2173
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2179
+          "line": 2180
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2211
+          "line": 2212
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2228
+          "line": 2229
         },
         {
           "file": "static/js/campus-life.js",
           "line": 2235
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 2241
         },
         {
           "file": "static/js/campus-shell.js",
@@ -26703,19 +26762,19 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2345
+          "line": 2351
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2406
+          "line": 2412
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2413
+          "line": 2419
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2421
+          "line": 2427
         },
         {
           "file": "static/js/campus-shell.js",
@@ -28366,15 +28425,11 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/js/campus-life.js",
-          "line": 2285
+          "line": 2291
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2313
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 2323
+          "line": 2319
         },
         {
           "file": "static/js/campus-life.js",
@@ -28383,6 +28438,10 @@ window.FEATURE_GUIDE = {
         {
           "file": "static/js/campus-life.js",
           "line": 2335
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 2341
         }
       ]
     },
@@ -51781,7 +51840,7 @@ window.FEATURE_GUIDE = {
       "frontend": []
     }
   ],
-  "routeCount": 451,
+  "routeCount": 452,
   "schemaCount": 66,
   "schema": {
     "academic_calendar": [

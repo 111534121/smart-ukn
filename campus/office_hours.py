@@ -126,7 +126,16 @@ def _notify(targets, title, body):
 
 def public(item, user):
     """學生只看自己的；處理者看得到學生姓名與備註"""
-    return {**item, "can_handle": can_handle(item, user), "is_mine": item["student_id"] == user.get("student_id")}
+    out = {**item, "can_handle": can_handle(item, user), "is_mine": item["student_id"] == user.get("student_id")}
+    if item["status"] == "已確認" and (out["can_handle"] or out["is_mine"]):
+        from .calendar_ext import list_my_events
+        out["in_calendar"] = f"office-hour-{item['id']}" in {e.get("source") for e in list_my_events(_calendar_key(user))}
+    return out
+
+
+def _calendar_key(user):
+    from .common import user_key
+    return user_key()
 
 
 @bp.route("/api/campus/office-hours/hosts", methods=["GET"])
@@ -232,3 +241,23 @@ def update(booking_id):
         _notify([interaction.student_target(item["student_id"])], f"Office Hour 預約{item['status']}：{item['date']} {item['start']}",
                 f"{item['host_name']}" + (f"：{reply}" if reply else ""))
     return ok(data=public(item, u))
+
+
+# 預約確認後一鍵加入個人行事曆：沿用停調課「加入行事曆」的同一套個人行程 (calendar_ext.add_event)，不另做匯出檔
+@bp.route("/api/campus/office-hours/<int:booking_id>/calendar", methods=["POST"])
+@require()
+def add_to_calendar(booking_id):
+    from .calendar_ext import add_event, list_my_events
+    u = current_user()
+    item = next((b for b in bookings() if b["id"] == booking_id), None)
+    if not item or not (u["role"] == "學生" and item["student_id"] == u.get("student_id") or can_handle(item, u)):
+        return error("找不到這筆預約", 404)
+    if item["status"] != "已確認":
+        return error("對方確認後才能加入行事曆", 409)
+    key, source = _calendar_key(u), f"office-hour-{item['id']}"
+    if source in {e.get("source") for e in list_my_events(key)}:
+        return error("已經加入過你的行事曆了", 409)
+    who = item["student_name"] if u["role"] != "學生" else (item["host_name"] if item["host_kind"] == "counselor" else f"{item['host_name']} 老師")
+    add_event(key, {"title": f"📅 Office Hour：{who} {item['start']}–{item['end']}", "start_date": item["date"], "end_date": item["date"],
+                    "note": f"地點：{item.get('location') or '—'}\n想談：{item['topic']}", "source": source, "created_at": now_str()})
+    return ok(message="已加入行事曆")

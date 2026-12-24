@@ -55,9 +55,22 @@ def test_student_books_teacher_confirms(client, login, monkeypatch):
     assert [r["id"] for r in rows] == [bid] and rows[0]["can_handle"]
     assert client.post(f"/api/campus/office-hours/{bid}", json={"action": "decline"}).status_code == 400
     assert client.post(f"/api/campus/office-hours/{bid}", json={"action": "confirm"}).get_json()["data"]["status"] == "已確認"
+
+    # 確認後老師可以一鍵加入行事曆 (沿用停調課的個人行程)，重複加會擋
+    r = client.post(f"/api/campus/office-hours/{bid}/calendar", json={})
+    assert r.status_code == 200, r.get_json()
+    assert client.post(f"/api/campus/office-hours/{bid}/calendar", json={}).status_code == 409
+    assert client.get("/api/campus/office-hours/mine").get_json()["data"][0]["in_calendar"] is True
+    client.post("/api/auth/logout")
+
+    login("student2")
+    assert client.post(f"/api/campus/office-hours/{bid}/calendar", json={}).status_code == 404
     client.post("/api/auth/logout")
 
     login("student1")
+    assert client.post(f"/api/campus/office-hours/{bid}/calendar", json={}).status_code == 200
+    from campus.calendar_ext import list_my_events
+    assert any(e.get("source") == f"office-hour-{bid}" for e in list_my_events("S112001"))
     assert client.post(f"/api/campus/office-hours/{bid}", json={"action": "confirm"}).status_code == 403
     assert client.post(f"/api/campus/office-hours/{bid}", json={"action": "cancel"}).get_json()["data"]["status"] == "已取消"
     assert client.post(f"/api/campus/office-hours/{bid}", json={"action": "cancel"}).status_code == 409

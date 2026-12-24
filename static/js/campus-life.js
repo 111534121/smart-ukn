@@ -2155,6 +2155,7 @@ function ohBookingCard(b) {
         </div>
         <div class="text-xs text-slate-500 break-words">📍 ${esc(b.location || '')} · 想談：${esc(b.topic)}${b.note ? ` · ${esc(b.note)}` : ''}</div>
         ${b.reply ? `<div class="text-xs text-slate-600 break-words">回覆：${esc(b.reply)}${b.handled_by ? `（${esc(b.handled_by)}）` : ''}</div>` : ''}
+        ${b.status === '已確認' && 'in_calendar' in b ? `<div class="text-right">${b.in_calendar ? '<span class="text-xs text-emerald-700">✓ 已在行事曆</span>' : `<button type="button" onclick="ohCalendar(${b.id})" class="text-xs border border-ukn-300 text-ukn-800 rounded px-2 py-1">📅 加入行事曆</button>`}</div>` : ''}
         ${active && b.is_mine ? `<div class="text-right"><button type="button" onclick="ohAction(${b.id}, 'cancel')" class="text-xs border border-slate-300 text-slate-600 rounded px-2 py-1">取消預約</button></div>` : ''}
         ${active && b.can_handle ? `<form onsubmit="ohHandle(event, ${b.id})" class="flex flex-wrap gap-2 items-center pt-1">
             <input name="reply" maxlength="200" placeholder="回覆 (婉拒必填，可寫建議時間)" class="flex-1 min-w-0 border border-slate-300 rounded px-2 py-1 text-xs">
@@ -2228,6 +2229,11 @@ async function submitOfficeHour(event) {
     try { const r = await api('/api/campus/office-hours/book', { json: { host_id: f.host_id, date: day, start, topic: f.topic, note: f.note } }); toast(r.message); loadOfficeHourBooking(); }
     catch (e) { toast(e.message, 'error'); }
     finally { if (btn) btn.disabled = false; }
+}
+
+async function ohCalendar(id) {
+    try { const r = await api(`/api/campus/office-hours/${id}/calendar`, { json: {} }); toast(r.message); loadOfficeHourBooking(); }
+    catch (e) { toast(e.message, 'error'); }
 }
 
 async function ohAction(id, action, reply = '') {
