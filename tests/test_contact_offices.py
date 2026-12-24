@@ -117,3 +117,10 @@ def test_teacher_place_card_shows_full_extension(client):
     assert "C501" in card["first"] and "分機 280 / 289" in card["first"]
     card = ask(client, "徐鵬翔在哪")
     assert "行政大樓 6 樓 研究發展處" in card["first"] and "分機 273 / 107" in card["first"]
+
+
+def test_im_assistant_ext_283_confirmed(client):
+    # 12/24 資管科官網首頁聯絡人：資管科助理蘇渝婷分機 283 → 不再標「待核對」
+    assert so.IM_ASSISTANT["phone"] == "02-2632-1181 分機 283"
+    card = ask(client, "實習志願怎麼申請")
+    assert "283" in card["contact"]["phone"] and "待核對" not in card["contact"]["phone"]
