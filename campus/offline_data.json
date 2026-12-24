@@ -19,7 +19,8 @@
 "0026_im_flows_ext_283.py",
 "0029_official_faculty_fix_1222.py",
 "0031_cert_exemption_online.py",
-"0033_parking_permit_online.py"
+"0033_parking_permit_online.py",
+"0036_sick_leave_five_days.py"
 ],
 "checklist_items": [
 {
@@ -9356,7 +9357,7 @@
 "doc_name": "康寧大學學生請假規則.pdf",
 "page": 5,
 "url": "https://www.ukn.edu.tw/p/412-1000-382.php?Lang=zh-tw",
-"updated_at": "2026-11-26 09:31:43"
+"updated_at": "2026-12-24 12:21:52"
 },
 {
 "id": 3,
