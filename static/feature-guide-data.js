@@ -389,7 +389,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/admin-workbench.js",
-          "line": 314
+          "line": 315
         },
         {
           "file": "static/js/campus-shell.js",
@@ -23135,7 +23135,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/admin-workbench.js",
-          "line": 172
+          "line": 173
         },
         {
           "file": "static/js/campus-life.js",
@@ -31047,13 +31047,13 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "campus/admin_cases.py",
-          "line": 290,
+          "line": 300,
           "function": "config",
           "tables": [
             {
               "name": "admin_cases",
               "file": "campus/admin_cases.py",
-              "line": 97,
+              "line": 105,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31064,7 +31064,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "admin_cases",
               "file": "campus/admin_cases.py",
-              "line": 74,
+              "line": 82,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31075,7 +31075,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "users",
               "file": "campus/admin_cases.py",
-              "line": 33,
+              "line": 41,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31129,22 +31129,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/admin_cases.py",
-              "line": 290,
+              "line": 300,
               "function": "config"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 62,
+              "line": 70,
               "function": "assignments"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 94,
+              "line": 102,
               "function": "cases"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 77,
+              "line": 85,
               "function": "_decode_case"
             },
             {
@@ -31159,27 +31159,27 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 73,
+              "line": 81,
               "function": "use_db"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 154,
+              "line": 162,
               "function": "offices"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 253,
+              "line": 263,
               "function": "validate_workflow"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 32,
+              "line": 40,
               "function": "accounts"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 158,
+              "line": 166,
               "function": "workflows"
             },
             {
@@ -31191,6 +31191,11 @@ window.FEATURE_GUIDE = {
               "file": "app.py",
               "line": 359,
               "function": "client_ip"
+            },
+            {
+              "file": "campus/admin_cases.py",
+              "line": 28,
+              "function": "teacher_only"
             }
           ],
           "storage": [
@@ -31207,13 +31212,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/admin_cases.py",
-          "line": 347,
+          "line": 362,
           "function": "collection",
           "tables": [
             {
               "name": "admin_cases",
               "file": "campus/admin_cases.py",
-              "line": 97,
+              "line": 105,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31224,18 +31229,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "admin_cases",
               "file": "campus/admin_cases.py",
-              "line": 74,
-              "schema": [
-                {
-                  "file": "smart_ukn.sql",
-                  "line": 59
-                }
-              ]
-            },
-            {
-              "name": "admin_cases",
-              "file": "campus/admin_cases.py",
-              "line": 117,
+              "line": 82,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31253,52 +31247,68 @@ window.FEATURE_GUIDE = {
                   "line": 59
                 }
               ]
+            },
+            {
+              "name": "admin_cases",
+              "file": "campus/admin_cases.py",
+              "line": 133,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 59
+                }
+              ]
             }
           ],
           "files": [
             {
               "file": "campus/admin_cases.py",
-              "line": 347,
+              "line": 362,
               "function": "collection"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 24,
+              "line": 32,
               "function": "today"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 158,
+              "line": 166,
               "function": "workflows"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 185,
+              "line": 193,
               "function": "visible"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 169,
-              "function": "can_manage"
-            },
-            {
-              "file": "campus/admin_cases.py",
-              "line": 62,
-              "function": "assignments"
-            },
-            {
-              "file": "campus/admin_cases.py",
-              "line": 163,
+              "line": 171,
               "function": "owns"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 94,
+              "line": 177,
+              "function": "can_manage"
+            },
+            {
+              "file": "campus/admin_cases.py",
+              "line": 70,
+              "function": "assignments"
+            },
+            {
+              "file": "campus/admin_cases.py",
+              "line": 28,
+              "function": "teacher_only"
+            },
+            {
+              "file": "campus/admin_cases.py",
+              "line": 102,
               "function": "cases"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 77,
+              "line": 85,
               "function": "_decode_case"
             },
             {
@@ -31313,27 +31323,27 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 73,
+              "line": 81,
               "function": "use_db"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 190,
+              "line": 200,
               "function": "payload"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 28,
+              "line": 36,
               "function": "stamp"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 246,
+              "line": 256,
               "function": "text"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 113,
+              "line": 121,
               "function": "insert_case"
             },
             {
@@ -31343,27 +31353,27 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 201,
+              "line": 211,
               "function": "history"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 232,
+              "line": 242,
               "function": "save_files"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 210,
+              "line": 220,
               "function": "upload_root"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 214,
+              "line": 224,
               "function": "read_uploads"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 239,
+              "line": 249,
               "function": "form_data"
             }
           ],
@@ -31380,13 +31390,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/admin_cases.py",
-          "line": 397,
+          "line": 415,
           "function": "case_detail",
           "tables": [
             {
               "name": "users",
               "file": "campus/admin_cases.py",
-              "line": 33,
+              "line": 41,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31401,7 +31411,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "admin_cases",
               "file": "campus/admin_cases.py",
-              "line": 139,
+              "line": 147,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31412,7 +31422,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "admin_cases",
               "file": "campus/admin_cases.py",
-              "line": 74,
+              "line": 82,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31461,7 +31471,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "admin_cases",
               "file": "campus/admin_cases.py",
-              "line": 106,
+              "line": 114,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31473,22 +31483,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/admin_cases.py",
-              "line": 397,
+              "line": 415,
               "function": "case_detail"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 24,
+              "line": 32,
               "function": "today"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 62,
+              "line": 70,
               "function": "assignments"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 32,
+              "line": 40,
               "function": "accounts"
             },
             {
@@ -31503,37 +31513,37 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 154,
+              "line": 162,
               "function": "offices"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 246,
+              "line": 256,
               "function": "text"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 28,
+              "line": 36,
               "function": "stamp"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 190,
+              "line": 200,
               "function": "payload"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 163,
+              "line": 171,
               "function": "owns"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 169,
+              "line": 177,
               "function": "can_manage"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 136,
+              "line": 144,
               "function": "save_case"
             },
             {
@@ -31543,28 +31553,33 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 73,
+              "line": 81,
               "function": "use_db"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 232,
+              "line": 242,
               "function": "save_files"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 210,
+              "line": 220,
               "function": "upload_root"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 214,
+              "line": 224,
               "function": "read_uploads"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 185,
+              "line": 193,
               "function": "visible"
+            },
+            {
+              "file": "campus/admin_cases.py",
+              "line": 28,
+              "function": "teacher_only"
             },
             {
               "file": "app.py",
@@ -31578,22 +31593,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 201,
+              "line": 211,
               "function": "history"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 239,
+              "line": 249,
               "function": "form_data"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 103,
+              "line": 111,
               "function": "get_case"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 77,
+              "line": 85,
               "function": "_decode_case"
             }
           ],
@@ -31609,13 +31624,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/admin_cases.py",
-          "line": 497,
+          "line": 515,
           "function": "download",
           "tables": [
             {
               "name": "admin_cases",
               "file": "campus/admin_cases.py",
-              "line": 106,
+              "line": 114,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31626,7 +31641,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "admin_cases",
               "file": "campus/admin_cases.py",
-              "line": 74,
+              "line": 82,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -31638,42 +31653,47 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/admin_cases.py",
-              "line": 497,
+              "line": 515,
               "function": "download"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 185,
+              "line": 193,
               "function": "visible"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 169,
-              "function": "can_manage"
-            },
-            {
-              "file": "campus/admin_cases.py",
-              "line": 62,
-              "function": "assignments"
-            },
-            {
-              "file": "campus/admin_cases.py",
-              "line": 163,
+              "line": 171,
               "function": "owns"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 210,
+              "line": 177,
+              "function": "can_manage"
+            },
+            {
+              "file": "campus/admin_cases.py",
+              "line": 70,
+              "function": "assignments"
+            },
+            {
+              "file": "campus/admin_cases.py",
+              "line": 28,
+              "function": "teacher_only"
+            },
+            {
+              "file": "campus/admin_cases.py",
+              "line": 220,
               "function": "upload_root"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 103,
+              "line": 111,
               "function": "get_case"
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 77,
+              "line": 85,
               "function": "_decode_case"
             },
             {
@@ -31688,7 +31708,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/admin_cases.py",
-              "line": 73,
+              "line": 81,
               "function": "use_db"
             }
           ],
@@ -31721,15 +31741,15 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/admin-workbench.js",
-          "line": 262
+          "line": 263
         },
         {
           "file": "static/js/admin-workbench.js",
-          "line": 299
+          "line": 300
         },
         {
           "file": "static/js/admin-workbench.js",
-          "line": 308
+          "line": 309
         },
         {
           "file": "static/js/staff-hub.js",
@@ -42703,13 +42723,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/admin_cases.py",
-          "line": 516,
+          "line": 534,
           "function": "assistant_students",
           "tables": [],
           "files": [
             {
               "file": "campus/admin_cases.py",
-              "line": 516,
+              "line": 534,
               "function": "assistant_students"
             }
           ],

@@ -79,10 +79,11 @@ def test_private_cases_and_attachments(client, login, username):
     url = f"{BASE}/{item['id']}/files/{item['files'][0]['id']}"
     assert client.get(url).data == b'original evidence'
     login(username)
-    expected = 403 if username in ('parent1', 'teacher1') else 404
+    # 12/24 起老師可進工作台 (只開放設備報修)，看別人的案件跟其他學生一樣是 404
+    expected = 403 if username == 'parent1' else 404
     assert client.get(f"{BASE}/{item['id']}").status_code == expected
     assert client.get(url).status_code == expected
-    if username in ('student2', 'dorm_demo'):
+    if username in ('student2', 'dorm_demo', 'teacher1'):
         assert client.get(BASE).get_json()['data'] == []
 
 

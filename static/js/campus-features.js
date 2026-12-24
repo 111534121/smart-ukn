@@ -2135,6 +2135,7 @@ async function loadStaffHome() {
 
     if (isTeacher && lineDemo?.ready) parts.push(`<section class="bg-white rounded border border-ukn-200 p-4 flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold text-ukn-900">LINE 專題測試</h2><p class="text-xs text-slate-600">只發送一則假資料訊息到預設的測試帳號。</p></div><button id="lineDemoSend" type="button" onclick="sendLineDemo()" class="bg-ukn-800 text-white rounded px-4 py-2 text-sm disabled:opacity-50">傳送測試通知 →</button></section>`);
 
+    if (isTeacher) parts.push(`<section class="bg-white rounded border border-ukn-200 p-4 flex flex-wrap items-center justify-between gap-3"><div class="min-w-0"><h2 class="font-semibold text-ukn-900">🛠 校園報修</h2><p class="text-xs text-slate-600">教室投影機、冷氣、電燈或公共設備壞了，選大樓樓層教室送出，總務處事務組受理；進度在「我的報修」看得到。</p></div><a href="/admin-workbench?kind=${encodeURIComponent('設備報修申請（事務組）')}" class="inline-block bg-ukn-800 text-white rounded px-4 py-2 text-sm whitespace-nowrap">我要報修 →</a></section>`);
     if (!isTeacher) parts.push(`<section class="bg-white rounded border border-ukn-200 p-5 space-y-3"><h2 class="text-lg font-bold">${dormStaff ? '住宿行政案件' : '行政人員工作台'}</h2><p class="text-sm text-slate-600">${dormStaff ? '查看住宿異動、設備報修與補件案件。' : '查看所屬處室案件、分派承辦人、要求補件與完成結案。'}</p><a href="/admin-workbench" class="inline-block bg-ukn-800 text-white rounded px-4 py-2">${dormStaff ? '查看住宿案件' : '開啟行政案件工作台'} →</a></section>`);
     // 1. 今天的課
     if (isTeacher && teachers) {

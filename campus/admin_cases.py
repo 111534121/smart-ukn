@@ -19,6 +19,14 @@ EXTENSIONS = {'.pdf', '.png', '.jpg', '.jpeg', '.docx', '.xlsx', '.txt'}
 MAX_FILE = 10 * 1024 * 1024
 WORK_ROLES = catalog.WORK_ROLES
 ACCESS_ROLES = ('學生', *WORK_ROLES)
+# 12/24：老師只開放「設備報修申請（事務組）」(全校報修)，只能送出與查看自己的報修，其他行政案件仍不開放
+TEACHER_ROLE = '老師'
+TEACHER_KINDS = ('設備報修申請（事務組）',)
+PORTAL_ROLES = (*ACCESS_ROLES, TEACHER_ROLE)
+
+
+def teacher_only(user=None):
+    return (user or current_user())['role'] == TEACHER_ROLE
 
 
 def today():
@@ -184,6 +192,8 @@ def is_dorm_staff(user=None):
 
 def visible(item, user=None):
     u = user or current_user()
+    if teacher_only(u):
+        return item.get('kind') in TEACHER_KINDS and owns(item, u)
     return owns(item, u) or can_manage(item, u)
 
 
@@ -280,13 +290,13 @@ def validate_workflow(name, spec, unit_names):
 
 
 @bp.route('/admin-workbench')
-@require(*ACCESS_ROLES)
+@require(*PORTAL_ROLES)
 def page():
     return current_app.send_static_file('admin-workbench.html')
 
 
 @bp.route('/api/campus/admin-cases/config', methods=['GET', 'PUT'])
-@require(*ACCESS_ROLES)
+@require(*PORTAL_ROLES)
 def config():
     u = current_user()
     if request.method == 'PUT':
@@ -334,6 +344,11 @@ def config():
     if u['role'] in WORK_ROLES and u['role'] not in ('管理員', '系統管理員'):
         people = [a for a in people if members.get(a['username']) == members.get(u['username'])
                   and members.get(u['username'])]
+    if teacher_only(u):
+        configured = {k: v for k, v in configured.items() if k in TEACHER_KINDS}
+        return ok(offices=list(offices()), kinds={k: v['office'] for k, v in configured.items()}, workflows=configured,
+                  source=catalog.SOURCE, demo_accounts=[], office=None, assistant_departments={},
+                  departments=deps.departments, members={}, accounts=[], teacher_kinds=list(TEACHER_KINDS))
     return ok(offices=list(offices()), kinds={k: v['office'] for k, v in configured.items()}, workflows=configured,
               source=catalog.SOURCE, demo_accounts=catalog.demo_accounts(), office=members.get(u['username']),
               assistant_departments=deepcopy(store.data.get('admin_assistant_departments', {})) if u['role'] in ('管理員', '系統管理員') else {},
@@ -343,7 +358,7 @@ def config():
 
 
 @bp.route('/api/campus/admin-cases', methods=['GET', 'POST'])
-@require(*ACCESS_ROLES)
+@require(*PORTAL_ROLES)
 def collection():
     u = current_user()
     if request.method == 'POST':
@@ -353,7 +368,10 @@ def collection():
             spec = deepcopy(workflows().get(kind))
             if not title or not detail or (not spec and kind not in KINDS):
                 return error('請填寫案件標題、申請說明並選擇類別')
-            if u['role'] not in (spec['roles'] if spec else ['學生']):
+            if teacher_only(u):
+                if kind not in TEACHER_KINDS or not spec:
+                    return error('老師目前只能送出設備報修', 403)
+            elif u['role'] not in (spec['roles'] if spec else ['學生']):
                 return error('此申辦類型不適用目前身分', 403)
             if spec and u['role'] == '學生':
                 target_dept = next((code for code,name in catalog.DEPARTMENTS if spec['office'] == name+'／科辦公室'), None)
@@ -393,7 +411,7 @@ def collection():
 
 
 @bp.route('/api/campus/admin-cases/<int:case_id>', methods=['GET', 'POST'])
-@require(*ACCESS_ROLES)
+@require(*PORTAL_ROLES)
 def case_detail(case_id):
     with store.lock:
         item = get_case(case_id)
@@ -493,7 +511,7 @@ def case_detail(case_id):
 
 
 @bp.route('/api/campus/admin-cases/<int:case_id>/files/<file_id>')
-@require(*ACCESS_ROLES)
+@require(*PORTAL_ROLES)
 def download(case_id, file_id):
     with store.lock:
         found = get_case(case_id)

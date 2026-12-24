@@ -113,14 +113,15 @@
         if (!me.is_authenticated) throw new Error('請先返回校務首頁登入');
         user = me.user;
         config = await api('/api/campus/admin-cases/config');
-        const student = user.role === '學生';
+        const teacher = user.role === '老師';  // 12/24：老師只開放設備報修，畫面比照學生只看自己的
+        const student = user.role === '學生' || teacher;
         const isAdmin = ['管理員', '系統管理員'].includes(user.role);
         const dormStaff = (user.role === '住宿管理員' || (['教職員', '行政人員'].includes(user.role) && user.can_manage_dorm)) && config.office === '學生事務處／住宿管理';
         $('identity').textContent = `${user.full_name} · ${user.role}`;
-        $('heading').textContent = student ? '我的行政申請' : isAdmin ? '全校處室工作台' : config.office ? config.office + '工作台' : '行政人員工作台';
-        $('intro').textContent = student ? '送出申請、追蹤進度，補齊資料後直接重新送審。' : '先處理待辦，再把每一件申請穩穩往前推進。';
-        $('scope').textContent = student ? '僅顯示自己的申請與處理紀錄。' : isAdmin ? '管理員可查看全處室案件。' : config.office ? `可查看 ${config.office} 案件與自己提出的申請。` : '尚未指定處室，請聯絡管理員設定後再重新整理。';
-        $('newRequest').hidden = dormStaff; $('shortcuts').hidden = student || dormStaff; if ($('staffAdminLink')) $('staffAdminLink').hidden = student || dormStaff;
+        $('heading').textContent = teacher ? '我的報修' : student ? '我的行政申請' : isAdmin ? '全校處室工作台' : config.office ? config.office + '工作台' : '行政人員工作台';
+        $('intro').textContent = teacher ? '教室、設備、公共空間壞了在這裡報修，總務處事務組受理、派工、驗收。' : student ? '送出申請、追蹤進度，補齊資料後直接重新送審。' : '先處理待辦，再把每一件申請穩穩往前推進。';
+        $('scope').textContent = teacher ? '僅顯示自己送出的報修與處理紀錄。' : student ? '僅顯示自己的申請與處理紀錄。' : isAdmin ? '管理員可查看全處室案件。' : config.office ? `可查看 ${config.office} 案件與自己提出的申請。` : '尚未指定處室，請聯絡管理員設定後再重新整理。';
+        $('newRequest').hidden = dormStaff; if (teacher && $('demoTools')) $('demoTools').hidden = true; if (teacher && $('officePortal')) $('officePortal').hidden = true; $('shortcuts').hidden = student || dormStaff; if ($('staffAdminLink')) $('staffAdminLink').hidden = student || dormStaff;
         const directStaff = ['行政人員', '內容管理人員', '處室承辦', '科助', '教職員'].includes(user.role) && !dormStaff;
         if (directStaff) {
             if ($('homeLink')) { $('homeLink').href = '/staff-admin'; $('homeLink').textContent = '返回行政人員後台'; }
@@ -128,7 +129,7 @@
             if ($('shortcutDorm')) $('shortcutDorm').hidden = !user.can_manage_dorm;
         }
         $('mine').parentElement.hidden = student;
-        $('kind').innerHTML = option('', '請選擇申請類別') + Object.entries(config.workflows).filter(([,v]) => v.roles.includes(user.role)).map(([k,v]) => option(k, `${v.office} · ${k}`)).join('');
+        $('kind').innerHTML = option('', '請選擇申請類別') + Object.entries(config.workflows).filter(([,v]) => teacher || v.roles.includes(user.role)).map(([k,v]) => option(k, `${v.office} · ${k}`)).join('');
         $('requestFields').innerHTML = ''; $('requestGuide').innerHTML = '';
         // 從校務首頁「校園報修」連過來：?kind=設備報修申請（事務組） → 直接打開新增申請並選好類別
         const presetKind = new URLSearchParams(location.search).get('kind');
