@@ -2,7 +2,8 @@
 線上申辦與進度追蹤、申請表單下載
 
 - 學生在「行政申請流程」挑一項申辦，線上填表送出 → 依表單的簽核關卡逐關審核 → 完成 (或退回)
-- 每一關誰能審：關卡 role 為「老師」時，導師班老師可簽 (教職員/管理員也可代為處理)；「教職員」關卡限教職員/管理員
+- 每一關誰能審：關卡 role 為「老師」時只有那位老師本人能簽 (導師關卡 = 該生班導、任課 / 指導老師 = 指定的老師)，
+  處室 / 科辦不能代簽老師關卡；唯一例外是科主任關卡且主任沒有系統帳號 → 由科辦代為送簽。「教職員」關卡限教職員/管理員
 - 學生、家長看得到每一關目前跑到哪；退回時附上原因，學生可修改後重新送出
 - /forms/<code>：可列印的空白表單、?example=1 填寫範例、?download=doc 下載 Word 檔
   舊網址 /forms/xxx.pdf 會轉到新的表單頁；static/forms 內放了真正的檔案時直接下載該檔
@@ -484,8 +485,11 @@ def can_review(app, student_class=None):
     if role == "家長" or stage.get("role") == "家長":  # 家長關卡只有該生綁定的家長能簽 (處室、老師不能代簽)
         return role == "家長" and stage.get("role") == "家長" and session.get("student_id") == app["student_id"]
     if role in OFFICE_ADMIN_ROLES:
-        # 老師關卡處室可代為處理；處室關卡只能蓋自己處室的
-        return stage.get("role") == "老師" or office_may_sign(stage)
+        # 12/24：老師關卡只有老師本人能簽，處室 / 科辦不能代簽；
+        # 唯一例外：科主任關卡且主任沒有系統帳號 → 科辦代為送簽。處室關卡只能蓋自己處室的
+        if stage.get("role") == "老師":
+            return _chair_by_office(app, stage)
+        return office_may_sign(stage)
     return stage.get("role") == "老師" and _teacher_may_sign(app, stage, student_class)
 
 
@@ -1531,6 +1535,10 @@ def review_application(app_id):
     app = get_application(app_id)
     student = deps.load_student(app["student_id"]) if app else None
     if not app or not can_review(app, (student or {}).get("class_name")):
+        if (app and app["status"] == STATUS_RUNNING and session.get("role") in OFFICE_ADMIN_ROLES
+                and app["stages"][app["current_stage"]].get("role") == "老師"):
+            # 處室看得到這張，但目前是老師關卡：明確告訴他不能代簽 (不是找不到)
+            return _error("目前這一關要由老師本人簽，處室不能代簽", 403)
         return _error("找不到這張申請，或目前這一關不是由你審核", 404)
     data = request.get_json(silent=True) or {}
     action = data.get("action")

@@ -128,7 +128,7 @@ def test_reject_does_not_stamp(client, login):
     login("student2")
     app_id = submit(client).get_json()["data"]["id"]
     client.post("/api/auth/logout")
-    login("staff1")
+    login("teacher1")  # 第 1 關是老師關卡，只有老師本人 (這裡落到班導) 能審，處室不能代簽
     res = client.post(f"/api/applications/{app_id}/review", json={"action": "reject", "note": "缺附件"}).get_json()
     assert "stamp" not in res["data"]["history"][-1] and res["data"]["stamp_count"] == 0
 
@@ -157,7 +157,7 @@ def test_reject_then_withdraw_rules(client, login):
     login("student2")
     app_id = submit(client).get_json()["data"]["id"]
     client.post("/api/auth/logout")
-    login("staff1")
+    login("teacher1")
     res = client.post(f"/api/applications/{app_id}/review", json={"action": "reject", "note": "成績單沒附"}).get_json()
     assert res["data"]["status"] == "已退回" and res["data"]["steps"][1]["state"] == "rejected"
 

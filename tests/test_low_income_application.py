@@ -156,7 +156,8 @@ def test_low_income_rejection_and_resubmit_and_smart_search(client):
     assert r_sub.status_code == 201
     app_id = r_sub.get_json()["data"]["id"]
 
-    _login(client, "行政人員", "staff_lowinc", "陳承辦")
+    # 第 1 關「導師初審確認」只有班導本人能退回 (處室不能代簽老師關卡)
+    _login(client, "老師", "teacher_lowinc", "彭賓鈺", advised_class="資管五忠")
     r_rej = client.post(f"/api/applications/{app_id}/review", json={"action": "reject", "note": "戶籍謄本缺少詳細記事，請補件"})
     assert r_rej.status_code == 200
     assert r_rej.get_json()["data"]["status"] == "已退回"

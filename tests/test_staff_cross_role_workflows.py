@@ -180,6 +180,12 @@ def test_student_leave_cert_app_and_scholarship_reviewed_by_staff(client, login,
     assert r_sch.status_code == 201, r_sch.get_json()
     sch_id = r_sch.get_json()["data"]["id"]
 
+    # 停修單前兩關 (任課教師、導師) 是老師關卡：只有老師本人能簽，先由班導 teacher1 簽完 (任課老師沒有帳號 → 班導)
+    login("teacher1")
+    for _ in range(2):
+        r_t = client.post(f"/api/applications/{app_id}/review", json={"action": "approve"})
+        assert r_t.status_code == 200, r_t.get_json()
+
     # --- 2. 行政人員在 /staff-admin 待辦與審核簽核中心一次看見並完成核准 ---
     login(*staff_account)
 
