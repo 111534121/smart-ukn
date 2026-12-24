@@ -5592,7 +5592,7 @@ import secure_docs  # noqa: E402 (下面註冊「請假附件」的看檔權限)
 secure_docs.register_context("leave", lambda ref: _leave_attachment_visible(ref),
                              lambda ref: _leave_attachment_visible(ref, original=True))
 LEAVE_MAX_DAYS_AHEAD = 90  # 防呆：擋「請 3 年後的假」這種打錯的日期
-LEAVE_BACKFILL_DAYS = 5  # 學生請假辦法 (110/7/5 修正) 第 2 條：突發或不可抗拒因素，事後 5 日內 (含假日) 完成 (智慧搜尋回答卡也引用)
+LEAVE_BACKFILL_DAYS = 5  # 學生請假辦法 (115.01.08 修正) 第 2 條：突發或不可抗拒因素，事後 5 日內 (含假日) 完成 (智慧搜尋回答卡也引用)
 LEAVE_AHEAD_TYPES = ("事假", "公假")  # 要事先請，不能事後補
 LEAVE_PERSONAL_AHEAD_DAYS = 1  # 事假至少提前幾天申請
 LEAVE_MAX_SPAN_DAYS = 30  # 單次請假最多幾天
@@ -5671,12 +5671,11 @@ def submit_leave_request():
         earliest_start = date.today() + timedelta(days=LEAVE_PERSONAL_AHEAD_DAYS)
         if start < earliest_start:
             return jsonify({"status": "error", "message": f"{leave_type}須提前至少一天申請，開始日期最早只能選明天；過去的{leave_type}請洽生輔組跑實體補假流程"}), 400
-    else:
-        earliest_start = date.today() - timedelta(days=LEAVE_BACKFILL_DAYS)
-        if start < earliest_start:
-            return jsonify({"status": "error", "message": f"開始日期最早只能回溯 {LEAVE_BACKFILL_DAYS} 天內補請假，更早的請洽生輔組"}), 400
     if end < start:
         return jsonify({"status": "error", "message": "結束日期不可早於開始日期"}), 400
+    # 辦法寫「事後 5 日內」：從請假的最後一天起算，不是從開始日
+    if end < date.today() - timedelta(days=LEAVE_BACKFILL_DAYS):
+        return jsonify({"status": "error", "message": f"已超過事後 {LEAVE_BACKFILL_DAYS} 日內（含假日，從請假最後一天起算）的補請期限，請洽生輔組"}), 400
     if (end - start).days > LEAVE_MAX_SPAN_DAYS:
         return jsonify({"status": "error", "message": "單次請假不可超過 30 天，長期請假請洽生輔組"}), 400
     if start > date.today() + timedelta(days=LEAVE_MAX_DAYS_AHEAD):

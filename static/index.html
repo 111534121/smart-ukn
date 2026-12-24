@@ -2977,37 +2977,41 @@
         function openLeaveModal() {
             document.getElementById('leaveModal').classList.remove('hidden');
             const startInput = document.getElementById('leaveStart'), endInput = document.getElementById('leaveEnd');
-            const min = leaveMinStartDate();
-            startInput.min = min;
-            endInput.min = min;
+            syncLeaveDateLimits();
             if (!startInput.value) {
-                startInput.value = min;
+                startInput.value = leaveDay(isLeaveAheadType() ? 1 : 0);
                 onLeaveStartChange();
             }
         }
         function closeLeaveModal() {
             document.getElementById('leaveModal').classList.add('hidden');
         }
-        // 事假、公假要提前一天；其他假別可回溯 5 天補請 (跟後端的檢查規則一致)
-        function leaveMinStartDate() {
-            const base = new Date();
-            if (['事假', '公假'].includes(document.getElementById('leaveType').value)) base.setDate(base.getDate() + 1);
-            else base.setDate(base.getDate() - 5);
-            return base.toLocaleDateString('sv-SE');
+        // 事假、公假要提前一天；其他假別可在請假最後一天起 5 日內補請 (跟後端的檢查規則一致)
+        const LEAVE_MAX_SPAN_DAYS = 30;
+        let leaveBackfillDays = 5;
+        const isLeaveAheadType = () => ['事假', '公假'].includes(document.getElementById('leaveType').value);
+        function leaveDay(offset) {
+            const d = new Date();
+            d.setDate(d.getDate() + offset);
+            return d.toLocaleDateString('sv-SE');
+        }
+        function syncLeaveDateLimits() {
+            const startInput = document.getElementById('leaveStart'), endInput = document.getElementById('leaveEnd');
+            startInput.min = leaveDay(isLeaveAheadType() ? 1 : -(leaveBackfillDays + LEAVE_MAX_SPAN_DAYS));
+            const endMin = leaveDay(-leaveBackfillDays);
+            endInput.min = startInput.value > endMin ? startInput.value : endMin;
         }
         function onLeaveTypeChange() {
             const startInput = document.getElementById('leaveStart');
-            const min = leaveMinStartDate();
-            startInput.min = min;
-            if (startInput.value && startInput.value < min) {
-                startInput.value = min;
+            syncLeaveDateLimits();
+            if (startInput.value && startInput.value < startInput.min) {
+                startInput.value = startInput.min;
                 onLeaveStartChange();
             }
         }
         // 開始日期一選：結束日期的最小值跟著變 (不能選比開始日期更早的結束日期)，並重新抓那天的課表給他勾節次
         async function onLeaveStartChange() {
-            const startInput = document.getElementById('leaveStart'), endInput = document.getElementById('leaveEnd');
-            endInput.min = startInput.value || endInput.min;
+            syncLeaveDateLimits();
             await loadLeavePeriodPicker();
         }
         async function loadLeavePeriodPicker() {

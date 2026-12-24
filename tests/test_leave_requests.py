@@ -51,6 +51,17 @@ def test_submit_rejects_start_date_beyond_retroactive_window(client, login):
     assert submit(client, leave_type="公假", start_date=yesterday, end_date=yesterday).status_code == 400  # 公假要事先請
 
 
+def test_deadline_counts_from_the_last_day_of_leave(client, login, no_calendar_block):
+    """辦法寫「事後 5 日內」：7 天前請到昨天的病假還在期限內"""
+    login("student1")
+    day = lambda n: (date.today() - timedelta(days=n)).isoformat()  # noqa: E731
+    res = submit(client, start_date=day(7), end_date=day(1))
+    assert res.status_code == 201, res.get_json()
+    client.delete(f"/api/student/leave-requests/{res.get_json()['data']['id']}")
+    res = submit(client, start_date=day(8), end_date=day(6))
+    assert res.status_code == 400 and "最後一天起算" in res.get_json()["message"] and "生輔組" in res.get_json()["message"]
+
+
 def test_only_sick_leave_can_start_today(client, login, offline_db, no_calendar_block):
     login("student1")
     today = date.today().isoformat()
