@@ -544,3 +544,5 @@ POST,/api/campus/class-meetings,/api/campus/class-meetings,,班級幹部填寫�
 PUT,/api/campus/class-meetings/<int:item_id>,/api/campus/class-meetings/999999,,幹部修改自己的班會紀錄 (未核閱或被退回),401,403,OK,403,403,403,403,
 DELETE,/api/campus/class-meetings/<int:item_id>,/api/campus/class-meetings/999999,,幹部刪除自己未核閱的班會紀錄,401,403,OK,403,403,403,403,
 POST,/api/campus/class-meetings/<int:item_id>/review,/api/campus/class-meetings/999999/review,,班導核閱或退回班會紀錄,401,403,403,403,OK,403,403,
+GET,/api/courses/curriculum-map,/api/courses/curriculum-map,,課程地圖 (資管科 111 學年度入學修業科目表；學生登入標出已通過),OK,OK,OK,OK,OK,OK,OK,
+GET,/api/courses/syllabus,/api/courses/syllabus?name=會計學,,課程大綱 (官網沒公開的欄位標待補),OK,OK,OK,OK,OK,OK,OK,

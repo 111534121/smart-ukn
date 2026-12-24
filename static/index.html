@@ -38,7 +38,7 @@
     <!-- 黑暗模式、介面語言 (site-prefs.js 要早載入，深色才不會閃白) -->
     <link rel="stylesheet" href="/css/theme-dark.css?v=20261220-a">
     <script src="/js/site-prefs.js?v=20261222-a"></script>
-    <script src="/js/i18n-dict.js?v=20261224-meet" defer></script>
+    <script src="/js/i18n-dict.js?v=20261224-cmap2" defer></script>
     <script>
         tailwind.config = {
             theme: {
@@ -623,7 +623,7 @@
     <link rel="stylesheet" href="/css/home-portal.css?v=50">
     <link rel="stylesheet" href="/css/campus-access.css?v=49">
 <link rel="stylesheet" href="/css/page-kit.css?v=20261224">
-<script src="/js/page-kit.js?v=20261224-meet"></script>
+<script src="/js/page-kit.js?v=20261224-cmap2"></script>
 </head>
 
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-ukn-700 selection:text-white">
@@ -1566,6 +1566,14 @@
                     </div>
                 </section>
             </div>
+            <!-- 課程地圖 (campus-features.js loadCurriculumMap；資管科官網 111 學年度入學五專修業科目表) -->
+            <section id="curriculumMapSection" class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-4">
+                <div class="border-b border-slate-100 pb-3">
+                    <h2 class="ukn-title text-xl font-bold text-slate-900">課程地圖</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">資管科五專 111 學年度入學：每學期該修哪些課、必修選修與模組，點課名看大綱。</p>
+                </div>
+                <div id="curriculumMapBody" class="space-y-3"></div>
+            </section>
         </div>
 
         <!-- ======================================================== -->
@@ -5299,7 +5307,7 @@
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=54"></script>
     <script src="/js/class-registrations.js"></script>
-    <script src="/js/campus-features.js?v=20261224-meet"></script>
+    <script src="/js/campus-features.js?v=20261224-cmap2"></script>
     <script src="/js/learning.js?v=20261220-kit"></script>
     <script src="/js/timetable.js?v=20261220-kit"></script>
     <script src="/js/secure-docs.js?v=20261214-3"></script>
@@ -5307,11 +5315,11 @@
     <script src="/js/insights.js?v=20261221-m"></script>
     <script src="/js/midterm-form.js?v=5"></script>
     <script src="/js/projects.js?v=20261221-o"></script>
-    <script src="/js/campus-life.js?v=20261224-meet"></script>
+    <script src="/js/campus-life.js?v=20261224-cmap2"></script>
     <script src="/js/im-forms-hub.js?v=20261221-split"></script>
-    <script src="/js/faculty.js?v=20261224-meet"></script>
+    <script src="/js/faculty.js?v=20261224-cmap2"></script>
     <script src="/js/reports.js"></script>
-    <script src="/js/applications.js?v=20261224-meet"></script>
+    <script src="/js/applications.js?v=20261224-cmap2"></script>
     <script src="/js/student-loan.js?v=20261214-sl"></script>
     <script src="/js/conduct.js?v=20261203-rules"></script>
     <script src="/js/retake.js?v=20261109"></script>

@@ -10,6 +10,7 @@ function campusFeaturesInit() {
         'tab-home': () => { if (isStaff()) { loadStaffHome(); loadLeaveReview(); if (typeof loadAppReview === 'function') loadAppReview(); } },
         'tab-calendar': () => calendarShift(0),
         'tab-plan': loadPlan,
+        'tab-graduation': () => loadCurriculumMap(),
         'tab-certs': loadCerts,
         'tab-scholarship': () => { loadScholarshipMatch(); loadScholarships(); loadScholarshipApps(); },
         'tab-services': () => { loadDorm(); loadDormLeaves(); loadAffairs(); },
@@ -331,7 +332,7 @@ async function loadPlan() {
                                 <input type="checkbox" class="mt-1" ${planChosen.has(o.offering_id) ? 'checked' : ''} onchange="togglePlanOffering('${esc(o.offering_id)}', this.checked)">
                                 <span class="min-w-0">
                                     <span class="block text-sm font-semibold text-slate-900">${esc(o.course_name)} <span class="text-[11px] font-normal text-slate-500">${esc(o.offering_id)} · ${o.credits} 學分</span>${planIsRequired(o) ? ' <span class="text-[10px] font-bold text-ukn-700 border border-ukn-200 rounded px-1">必修・推薦</span>' : ''}</span>
-                                    <span class="block text-[11px] text-slate-500">${esc(o.slot)} · ${esc(o.classroom)} · ${esc(o.teacher)}${o.prerequisite_name ? ` · 先修：${esc(o.prerequisite_name)}` : ''}</span>
+                                    <span class="block text-[11px] text-slate-500">${esc(o.slot)} · ${esc(o.classroom)} · ${esc(o.teacher)}${o.prerequisite_name ? ` · 先修：${esc(o.prerequisite_name)}` : ''} · <button type="button" data-name="${esc(o.course_name)}" data-cid="${esc(o.course_id || '')}" onclick="openSyllabus(event, this)" class="text-ukn-700 font-semibold hover:underline">看大綱</button></span>
                                     <span data-plan-block class="block"></span>
                                     <span data-plan-flag class="block"></span>
                                 </span>
@@ -2230,4 +2231,58 @@ function staffReceiptsHtml(receipts) {
     return `<section class="bg-white border rounded p-5 space-y-3"><h2 class="font-bold text-lg">通知回條 · 尚有 ${pending.length} 則未收齊</h2>
         ${pending.length ? pending.slice(0, 6).map(n => `<div class="border rounded p-3"><b>${esc(n.title)}</b><p class="text-sm mt-1">已讀 ${n.read_count} / ${n.total} · 已回覆 ${n.reply_count} / ${n.total}${n.due_date ? ' · 期限 ' + esc(n.due_date) : ''}</p></div>`).join('') : '<p class="text-sm text-slate-500">目前沒有待收回條。</p>'}
         <button type="button" onclick="switchTab('tab-notices')" class="text-ukn-700 text-sm">查看回覆與提醒學生 ➔</button></section>`;
+}
+// ---------- 課程大綱與課程地圖 (campus/curriculum.py；資料來源：資管科官網 111 學年度入學五專修業科目表) ----------
+async function openSyllabus(ev, el) {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    const name = el.dataset.name, cid = el.dataset.cid || '', mid = el.dataset.mid || '';
+    try {
+        const d = (await api(`/api/courses/syllabus?name=${encodeURIComponent(name)}&course_id=${encodeURIComponent(cid)}&map_id=${encodeURIComponent(mid)}`)).data;
+        const row = (k, v) => `<div class="grid grid-cols-[6.5rem_1fr] gap-2 py-1.5 border-b border-slate-100"><dt class="text-slate-500">${k}</dt><dd class="text-slate-900 break-words ${v === '待補' ? 'text-amber-700' : ''}">${esc(v ?? '待補')}</dd></div>`;
+        openModal(`課程大綱：${d.name}`, `
+            <dl class="text-sm">
+                ${d.en ? row('英文名稱', d.en) : ''}
+                ${row('學分', d.credits ?? '待補')}
+                ${row('類別', [d.category, d.kind, d.module].filter(Boolean).join('・'))}
+                ${row('建議修課', d.semesters)}
+                ${d.note ? row('備註', d.note) : ''}
+                ${row('課程目標', d.objectives)}${row('每週進度', d.weekly_plan)}${row('評分方式', d.grading)}${row('教科書', d.textbook)}
+            </dl>
+            <p class="text-xs text-slate-500 mt-3">${d.found ? `學分與學期依「${esc(d.source_name)}」。` : '這門課不在資管科 111 學年度入學的修業科目表裡，資料待補。'}學校目前沒有公開各科大綱，「待補」的欄位請看任課老師第一週發的教學計畫。</p>
+            <div class="flex flex-wrap gap-3 text-xs mt-2"><a href="${esc(d.source_url)}" target="_blank" rel="noopener" class="text-ukn-700 font-semibold hover:underline">官網修業科目表 (PDF) ↗</a>
+                <a href="${esc(d.open_courses_url)}" target="_blank" rel="noopener" class="text-ukn-700 font-semibold hover:underline">當學期開設課程 ↗</a></div>`);
+    } catch (e) { toast(e.message, 'error'); }
+}
+
+let curriculumFilter = 'all';
+async function loadCurriculumMap() {
+    const body = document.getElementById('curriculumMapBody');
+    if (!body) return;
+    try {
+        const r = await api('/api/courses/curriculum-map');
+        const keep = c => curriculumFilter === 'all' || (curriculumFilter === 'required' ? c.required : curriculumFilter === 'elective' ? !c.required : c.module === curriculumFilter);
+        const list = r.data.filter(keep);
+        const chip = (c, sem) => `<button type="button" data-name="${esc(c.name.replace(/ \((專業|選修)\)$/, ''))}" data-mid="${esc(c.id)}" onclick="openSyllabus(event, this)" class="text-left w-full rounded border px-2.5 py-1.5 text-xs ${c.status === 'passed' ? 'border-emerald-200 bg-emerald-50' : c.status === 'failed' ? 'border-rose-300 bg-rose-50' : c.required ? 'border-slate-200 bg-white' : 'border-dashed border-slate-300 bg-slate-50'} hover:border-ukn-400">
+                <span class="font-semibold text-slate-900 break-words">${c.status === 'passed' ? '✓ ' : c.status === 'failed' ? '✗ ' : ''}${esc(c.name)}</span>
+                <span class="block text-[11px] text-slate-500">${sem && c.credits !== c.semesters[sem] ? `${c.semesters[sem]} 學分 (全課程 ${c.credits})` : `${c.credits} 學分`}・${c.required ? '必修' : '選修'}${c.module ? '・' + esc(c.module) : ''}${c.note ? '・' + esc(c.note) : ''}</span></button>`;
+        const years = [1, 2, 3, 4, 5].map(y => {
+            const cols = ['上', '下'].map(h => {
+                const sem = `${y}${h}`, items = list.filter(c => sem in c.semesters);
+                const cr = items.reduce((a, c) => a + (c.semesters[sem] || 0), 0);
+                return `<div class="space-y-1.5"><div class="text-xs font-bold text-slate-600">${h}學期 <span class="font-normal text-slate-500">${items.length} 門・${cr} 學分</span></div>
+                    ${items.length ? items.map(c => chip(c, sem)).join('') : '<div class="text-xs text-slate-400">—</div>'}</div>`;
+            }).join('');
+            return `<details class="rounded border border-slate-200 p-3" ${y === 1 ? 'open' : ''}><summary class="cursor-pointer font-bold text-slate-900 text-sm">${y} 年級</summary>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">${cols}</div></details>`;
+        }).join('');
+        const micro = list.filter(c => !Object.keys(c.semesters).length);
+        const btn = (k, label) => `<button type="button" onclick="curriculumFilter='${k}'; loadCurriculumMap()" class="px-3 py-1 rounded border text-xs ${curriculumFilter === k ? 'bg-ukn-800 border-ukn-800 text-white font-bold' : 'bg-white border-slate-300 text-slate-700'}">${label}</button>`;
+        body.innerHTML = `
+            <div class="flex flex-wrap gap-1.5">${btn('all', '全部')}${btn('required', '必修')}${btn('elective', '選修')}${btn('商務網站經營模組', '商務網站經營模組')}${btn('資訊軟體開發模組', '資訊軟體開發模組')}${btn('校外實習', '校外實習')}</div>
+            <div class="text-xs text-slate-600">${r.personalized ? `已比對你的成績：<span class="text-emerald-700 font-semibold">✓ 已通過</span>・<span class="text-rose-700 font-semibold">✗ 未通過</span>・沒標記是還沒修 (分學期的課通過其中一段就會標通過，實際學分以畢業門檻為準)。` : '學生登入會標出已通過、未通過的課。'} 點課名看大綱。總畢業 ${r.totals.total} 學分 (必修 ${r.totals.required}、選修 ${r.totals.elective})。</div>
+            <div class="space-y-2">${years}</div>
+            ${micro.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1.5">不限學期</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${micro.map(c => chip(c)).join('')}</div></div>` : ''}
+            <details class="text-xs text-slate-600"><summary class="cursor-pointer font-semibold">教務規定</summary><ul class="list-disc pl-5 mt-1 space-y-0.5">${r.rules.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
+            <p class="text-[11px] text-slate-500">資料來源：<a href="${esc(r.source.url)}" target="_blank" rel="noopener" class="text-ukn-700 hover:underline">${esc(r.source.name)}</a>；其他入學年度請看 <a href="${esc(r.source.page)}" target="_blank" rel="noopener" class="text-ukn-700 hover:underline">資管科官網修業科目表</a>。</p>`;
+    } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`; }
 }

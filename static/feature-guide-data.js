@@ -349,15 +349,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 2532
+          "line": 2540
         },
         {
           "file": "static/index.html",
-          "line": 3069
+          "line": 3077
         },
         {
           "file": "static/index.html",
-          "line": 3254
+          "line": 3262
         },
         {
           "file": "static/login.html",
@@ -3068,31 +3068,31 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 2922
+          "line": 2930
         },
         {
           "file": "static/index.html",
-          "line": 2946
+          "line": 2954
         },
         {
           "file": "static/index.html",
-          "line": 3013
+          "line": 3021
         },
         {
           "file": "static/index.html",
-          "line": 3065
+          "line": 3073
         },
         {
           "file": "static/index.html",
-          "line": 3091
+          "line": 3099
         },
         {
           "file": "static/index.html",
-          "line": 3102
+          "line": 3110
         },
         {
           "file": "static/index.html",
-          "line": 3139
+          "line": 3147
         },
         {
           "file": "static/js/approval-queue.js",
@@ -3108,7 +3108,7 @@ window.FEATURE_GUIDE = {
       "id": "course",
       "name": "修業進度與擋修",
       "group": "學習",
-      "summary": "比對已修科目與先修規則，計算修業進度與擋修影響。",
+      "summary": "比對已修科目與先修規則，計算修業進度與擋修影響；課程地圖 (curriculum-map) 與課程大綱 (syllabus) 資料依資管科官網修業科目表。",
       "routes": [
         {
           "url": "/api/courses",
@@ -3309,24 +3309,149 @@ window.FEATURE_GUIDE = {
             }
           ],
           "storage": []
+        },
+        {
+          "url": "/api/courses/syllabus",
+          "methods": [
+            "GET"
+          ],
+          "file": "campus/curriculum.py",
+          "line": 220,
+          "function": "course_syllabus",
+          "tables": [],
+          "files": [
+            {
+              "file": "campus/curriculum.py",
+              "line": 220,
+              "function": "course_syllabus"
+            },
+            {
+              "file": "campus/curriculum.py",
+              "line": 190,
+              "function": "syllabus"
+            },
+            {
+              "file": "app.py",
+              "line": 2555,
+              "function": "load_course_map"
+            },
+            {
+              "file": "app.py",
+              "line": 2038,
+              "function": "fetch_db_rows"
+            },
+            {
+              "file": "app.py",
+              "line": 257,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "campus/curriculum.py",
+              "line": 178,
+              "function": "find_course"
+            },
+            {
+              "file": "campus/curriculum.py",
+              "line": 165,
+              "function": "norm"
+            }
+          ],
+          "storage": []
+        },
+        {
+          "url": "/api/courses/curriculum-map",
+          "methods": [
+            "GET"
+          ],
+          "file": "campus/curriculum.py",
+          "line": 228,
+          "function": "curriculum_map",
+          "tables": [
+            {
+              "name": "student_credits",
+              "file": "app.py",
+              "line": 2564,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 2454
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 104
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/curriculum.py",
+              "line": 228,
+              "function": "curriculum_map"
+            },
+            {
+              "file": "campus/curriculum.py",
+              "line": 165,
+              "function": "norm"
+            },
+            {
+              "file": "campus/curriculum.py",
+              "line": 210,
+              "function": "passed_names"
+            },
+            {
+              "file": "app.py",
+              "line": 2555,
+              "function": "load_course_map"
+            },
+            {
+              "file": "app.py",
+              "line": 2038,
+              "function": "fetch_db_rows"
+            },
+            {
+              "file": "app.py",
+              "line": 257,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "app.py",
+              "line": 2561,
+              "function": "load_student_credits"
+            },
+            {
+              "file": "app.py",
+              "line": 2588,
+              "function": "summarize_credits"
+            }
+          ],
+          "storage": []
         }
       ],
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 3331
+          "line": 3339
         },
         {
           "file": "static/index.html",
-          "line": 3332
+          "line": 3340
         },
         {
           "file": "static/index.html",
-          "line": 4391
+          "line": 4399
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 295
+          "line": 296
+        },
+        {
+          "file": "static/js/campus-features.js",
+          "line": 2240
+        },
+        {
+          "file": "static/js/campus-features.js",
+          "line": 2262
         }
       ]
     },
@@ -3566,7 +3691,7 @@ window.FEATURE_GUIDE = {
       "id": "plan",
       "name": "選課檢查",
       "group": "學習",
-      "summary": "讀取開課資料，檢查所選課程的限制與衝突。",
+      "summary": "讀取開課資料，檢查所選課程的限制與衝突；每門課可以看大綱 (依資管科官網修業科目表，沒公開的欄位標待補)。",
       "routes": [
         {
           "url": "/api/campus/course-plan/offerings",
@@ -6919,47 +7044,47 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/js/campus-features.js",
-          "line": 295
-        },
-        {
-          "file": "static/js/campus-features.js",
           "line": 296
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 500
+          "line": 297
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 536
+          "line": 501
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 690
+          "line": 537
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 769
+          "line": 691
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1769
+          "line": 770
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1894
+          "line": 1770
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1931
+          "line": 1895
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 2042
+          "line": 1932
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 2055
+          "line": 2043
+        },
+        {
+          "file": "static/js/campus-features.js",
+          "line": 2056
         }
       ]
     },
@@ -8045,7 +8170,7 @@ window.FEATURE_GUIDE = {
       "id": "graduation",
       "name": "畢業門檻",
       "group": "學習",
-      "summary": "彙整學分與證照，計算畢業門檻達成情形。",
+      "summary": "彙整學分與證照，計算畢業門檻達成情形；下方課程地圖列出資管科 111 學年度入學每學期的課並標出已通過。",
       "routes": [
         {
           "url": "/api/student/graduation-audit",
@@ -9126,23 +9251,23 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 4276
+          "line": 4284
         },
         {
           "file": "static/index.html",
-          "line": 4825
+          "line": 4833
         },
         {
           "file": "static/index.html",
-          "line": 4853
+          "line": 4861
         },
         {
           "file": "static/index.html",
-          "line": 5027
+          "line": 5035
         },
         {
           "file": "static/index.html",
-          "line": 5123
+          "line": 5131
         }
       ]
     },
@@ -10265,11 +10390,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 1576
+          "line": 1584
         },
         {
           "file": "static/index.html",
-          "line": 3179
+          "line": 3187
         },
         {
           "file": "static/staff-admin.html",
@@ -10289,11 +10414,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1335
+          "line": 1336
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1349
+          "line": 1350
         }
       ]
     },
@@ -11275,23 +11400,23 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/js/campus-features.js",
-          "line": 1615
+          "line": 1616
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1634
+          "line": 1635
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1755
+          "line": 1756
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1768
+          "line": 1769
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 2130
+          "line": 2131
         }
       ]
     },
@@ -11960,39 +12085,39 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 3234
+          "line": 3242
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1451
+          "line": 1452
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1472
+          "line": 1473
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1484
+          "line": 1485
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1592
+          "line": 1593
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1594
+          "line": 1595
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1604
+          "line": 1605
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1610
+          "line": 1611
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 2131
+          "line": 2132
         }
       ]
     },
@@ -12145,15 +12270,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 5072
+          "line": 5080
         },
         {
           "file": "static/index.html",
-          "line": 5096
+          "line": 5104
         },
         {
           "file": "static/index.html",
-          "line": 5101
+          "line": 5109
         }
       ]
     },
@@ -13675,39 +13800,39 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 867
+          "line": 868
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 934
+          "line": 935
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 954
+          "line": 955
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1028
+          "line": 1029
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1045
+          "line": 1046
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1165
+          "line": 1166
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1226
+          "line": 1227
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1252
+          "line": 1253
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1263
+          "line": 1264
         },
         {
           "file": "static/js/campus-shell.js",
@@ -15306,15 +15431,15 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1286
+          "line": 1287
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1292
+          "line": 1293
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 2128
+          "line": 2129
         },
         {
           "file": "static/js/campus-life.js",
@@ -16419,31 +16544,31 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 4441
+          "line": 4449
         },
         {
           "file": "static/index.html",
-          "line": 4443
+          "line": 4451
         },
         {
           "file": "static/index.html",
-          "line": 4469
+          "line": 4477
         },
         {
           "file": "static/index.html",
-          "line": 4473
+          "line": 4481
         },
         {
           "file": "static/index.html",
-          "line": 4694
+          "line": 4702
         },
         {
           "file": "static/index.html",
-          "line": 4734
+          "line": 4742
         },
         {
           "file": "static/index.html",
-          "line": 4776
+          "line": 4784
         },
         {
           "file": "static/staff-admin.html",
@@ -16459,11 +16584,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 252
+          "line": 253
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 271
+          "line": 272
         },
         {
           "file": "static/js/forms-finder.js",
@@ -18110,27 +18235,27 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 1716
+          "line": 1724
         },
         {
           "file": "static/index.html",
-          "line": 2715
+          "line": 2723
         },
         {
           "file": "static/index.html",
-          "line": 3309
+          "line": 3317
         },
         {
           "file": "static/index.html",
-          "line": 3542
+          "line": 3550
         },
         {
           "file": "static/index.html",
-          "line": 3579
+          "line": 3587
         },
         {
           "file": "static/index.html",
-          "line": 5219
+          "line": 5227
         },
         {
           "file": "static/staff-admin.html",
@@ -18170,15 +18295,15 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 95
+          "line": 96
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 229
+          "line": 230
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 241
+          "line": 242
         },
         {
           "file": "static/js/campus-shell.js",
@@ -19975,7 +20100,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 1931
+          "line": 1939
         },
         {
           "file": "static/staff-admin.html",
@@ -23826,11 +23951,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 2201
+          "line": 2209
         },
         {
           "file": "static/index.html",
-          "line": 2638
+          "line": 2646
         },
         {
           "file": "static/staff-admin.html",
@@ -26494,43 +26619,43 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/js/campus-features.js",
-          "line": 901
+          "line": 902
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 905
+          "line": 906
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1335
+          "line": 1336
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1441
+          "line": 1442
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1691
+          "line": 1692
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1697
+          "line": 1698
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1733
+          "line": 1734
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1735
+          "line": 1736
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1742
+          "line": 1743
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 2132
+          "line": 2133
         },
         {
           "file": "static/js/campus-life.js",
@@ -27015,15 +27140,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 5174
+          "line": 5182
         },
         {
           "file": "static/index.html",
-          "line": 5183
+          "line": 5191
         },
         {
           "file": "static/index.html",
-          "line": 5198
+          "line": 5206
         },
         {
           "file": "static/js/campus-shell.js",
@@ -28613,11 +28738,11 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 4186
+          "line": 4194
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 1046
+          "line": 1047
         },
         {
           "file": "static/js/campus-life.js",
@@ -39202,11 +39327,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 3486
+          "line": 3494
         },
         {
           "file": "static/index.html",
-          "line": 3511
+          "line": 3519
         },
         {
           "file": "static/staff-admin.html",
@@ -39574,7 +39699,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-features.js",
-          "line": 2129
+          "line": 2130
         },
         {
           "file": "static/js/campus-life.js",
@@ -51656,7 +51781,7 @@ window.FEATURE_GUIDE = {
       "frontend": []
     }
   ],
-  "routeCount": 449,
+  "routeCount": 451,
   "schemaCount": 66,
   "schema": {
     "academic_calendar": [

@@ -20,17 +20,17 @@ FEATURES = [
 
     ('dashboard', '學生首頁與請假', '學習', '/api/student/dashboard|/api/student/announcements|/api/student/leave-requests|/api/leave-requests', '整合學習資訊，送出請假並由有權限的人員審核。'),
 
-    ('course', '修業進度與擋修', '學習', '/api/courses|/api/student/courses', '比對已修科目與先修規則，計算修業進度與擋修影響。'),
+    ('course', '修業進度與擋修', '學習', '/api/courses|/api/student/courses', '比對已修科目與先修規則，計算修業進度與擋修影響；課程地圖 (curriculum-map) 與課程大綱 (syllabus) 資料依資管科官網修業科目表。'),
 
     ('retake', '重補修推薦', '學習', '/api/student/retake-recommendations|/api/admin/notify/retake', '比對未通過科目與開課班別，排除課表衝突並提供修課建議。'),
 
-    ('plan', '選課檢查', '學習', '/api/campus/course-plan', '讀取開課資料，檢查所選課程的限制與衝突。'),
+    ('plan', '選課檢查', '學習', '/api/campus/course-plan', '讀取開課資料，檢查所選課程的限制與衝突；每門課可以看大綱 (依資管科官網修業科目表，沒公開的欄位標待補)。'),
 
     ('learning', '學習指標、落點分析與二技升學建議', '學習', '/api/learning', '依歷年成績、修業科目表、預警與證照資料，計算畢業進度、PR 區間與二技升學建議；只看自己或綁定的孩子。'),
 
     ('timetable', '課表查詢與補課找時間', '校園生活', '/api/timetable', '讀取全校班級課表，查任一班級、老師、教室，並算出多班級與老師的共同空堂。'),
 
-    ('graduation', '畢業門檻', '學習', '/api/student/graduation|/api/teacher/class-summary', '彙整學分與證照，計算畢業門檻達成情形。'),
+    ('graduation', '畢業門檻', '學習', '/api/student/graduation|/api/teacher/class-summary', '彙整學分與證照，計算畢業門檻達成情形；下方課程地圖列出資管科 111 學年度入學每學期的課並標出已通過。'),
 
     ('attendance', '班級與個人出缺勤', '導師班', '/api/teacher/class-attendance|/api/student/attendance|/api/admin/attendance', '讀取出缺勤紀錄，依規則計算提醒並處理通知。'),
 
