@@ -330,16 +330,35 @@
     <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6 mb-10">
 
         <!-- 全部功能：比照學生主頁 #tab-allservices，點 ☆ 即可加入或移除常用功能 -->
-        <div id="panel-allservices" class="hidden space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-                <div>
-                    <h2 class="ukn-title text-xl font-bold text-slate-900">全部功能</h2>
-                    <p class="text-xs text-slate-500 mt-1">點功能旁邊的 ☆ 可加入或移除上方「常用功能」與首頁「我的置頂」（最多 12 個）。</p>
+        <div id="panel-allservices" class="hidden space-y-5">
+            <section class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <h2 class="ukn-title text-xl font-bold text-slate-900">全部功能</h2>
+                            <span id="allServicesTotalBadge"
+                                class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-ukn-50 text-ukn-800 border border-ukn-200"></span>
+                        </div>
+                        <p class="text-xs text-slate-600 mt-1.5">點選功能卡片即可前往；按卡片右上角 <span class="text-accent-500 font-bold">☆</span> 可加入或移除「常用功能」與首頁置頂（最多 12 個）。</p>
+                    </div>
+                    <button type="button" onclick="switchAdminCoreTab('dashboard')"
+                        class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-ukn-700 hover:border-ukn-300 hover:bg-ukn-50 self-start sm:self-auto cursor-pointer transition">← 回首頁</button>
                 </div>
-                <button type="button" onclick="switchAdminCoreTab('dashboard')"
-                    class="text-xs text-ukn-700 font-semibold hover:underline self-start sm:self-auto cursor-pointer">← 回首頁</button>
-            </div>
-            <div id="allServicesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start"></div>
+                <div class="space-y-3 pt-1 border-t border-slate-100">
+                    <div class="relative">
+                        <label for="allServicesSearch" class="sr-only">快速篩選行政功能</label>
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" aria-hidden="true">🔍</span>
+                        <input type="search" id="allServicesSearch" oninput="filterAdminAllServices(this.value)" autocomplete="off"
+                            placeholder="快速找行政功能… 輸入名稱或關鍵字（例如：審核、公告、獎學金、行事曆、校規、置物櫃）"
+                            class="w-full rounded-lg border border-slate-300 bg-slate-50 focus:bg-white pl-10 pr-16 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-ukn-500 focus:border-ukn-500 transition">
+                        <button type="button" id="allServicesClearBtn" onclick="clearAdminAllServicesFilter()"
+                            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-600 hover:text-ukn-800 px-2.5 py-1 rounded-md hover:bg-slate-200 transition cursor-pointer">清除</button>
+                    </div>
+                    <div id="allServicesFilterBar" class="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="行政功能分類快速篩選"></div>
+                </div>
+            </section>
+            <div id="allServicesPinnedBar" class="hidden"></div>
+            <div id="allServicesGrid" class="space-y-5"></div>
         </div>
 
         <!-- ============================================================= -->
@@ -4013,7 +4032,7 @@
     <script src="/js/internship-admin.js?v=20261221-m"></script>
     <script src="/js/tour.js?v=20261221-split"></script>
     <script src="/js/hover-menu.js?v=20261220"></script>
-    <script src="/js/admin-core.js?v=20261224-merge"></script>
+    <script src="/js/admin-core.js?v=20261224-allservices"></script>
     <script src="/js/table-download.js?v=20261201"></script>
 </body>
 

@@ -371,4 +371,14 @@ window.UKN_I18N = {
     '找不到這一頁': ['Page not found', 'ページが見つかりません', '페이지를 찾을 수 없습니다', 'Không tìm thấy trang', 'Halaman tidak ditemukan'],
     '系統暫時出了點問題': ['Something went wrong', '一時的な問題が発生しました', '일시적인 문제가 발생했습니다', 'Hệ thống tạm thời gặp lỗi', 'Terjadi masalah sementara'],
     '網址可能打錯了，或這一頁已經搬家。可以從下面繼續。': ['The address may be wrong, or the page has moved. You can continue from here.', 'URLが間違っているか、ページが移動した可能性があります。', '주소가 잘못되었거나 페이지가 이동했을 수 있습니다.', 'Địa chỉ có thể sai hoặc trang đã được chuyển.', 'Alamat mungkin salah atau halaman sudah dipindahkan.'],
+    // 12/24 全部功能頁美化與分類標籤
+    '我的常用功能': ['My favorites', 'マイよく使う機能', '내 자주 쓰는 기능', 'Chức năng hay dùng của tôi', 'Favorit saya'],
+    '常用工具': ['Quick tools', '便利ツール', '자주 쓰는 도구', 'Công cụ nhanh', 'Alat cepat'],
+    '導師班': ['Homeroom', '担任クラス', '담임반', 'Lớp chủ nhiệm', 'Kelas perwalian'],
+    '系統治理': ['System governance', 'システム管理', '시스템 거버넌스', 'Quản trị hệ thống', 'Tata kelola sistem'],
+    '稽核與統計': ['Audit & analytics', '監査と統計', '감사 및 통계', 'Kiểm tra & thống kê', 'Audit & statistik'],
+    '校規與搜尋': ['Rules & search', '学則と検索', '학칙 및 검색', 'Quy chế & tìm kiếm', 'Peraturan & pencarian'],
+    '總務與服務': ['General affairs & services', '総務とサービス', '총무 및 서비스', 'Hành chính & dịch vụ', 'Urusan umum & layanan'],
+    '瀏覽全部功能': ['Browse all services', 'すべての機能を見る', '전체 기능 보기', 'Xem tất cả chức năng', 'Lihat semua layanan'],
+    '清除篩選條件': ['Clear filters', '絞り込みを解除', '필터 지우기', 'Xóa bộ lọc', 'Hapus filter'],
 };
