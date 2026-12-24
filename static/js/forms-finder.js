@@ -57,9 +57,25 @@ function renderFormsList(r, prefix) {
                         ${f.word_url ? `<a href="${esc(f.word_url)}" class="border border-slate-300 rounded px-1.5 sm:px-2.5 py-2 sm:py-1 hover:border-ukn-500 whitespace-nowrap"><span class="hidden sm:inline">下載 </span>Word</a>` : ''}
                         ${f.example_url ? `<a href="${esc(f.example_url)}" target="_blank" rel="noopener" class="border border-slate-300 rounded px-1.5 sm:px-2.5 py-2 sm:py-1 hover:border-ukn-500 whitespace-nowrap"><span class="hidden sm:inline">看填寫</span>範例</a>` : ''}
                     </div>
+                    ${renderFormFiles(f)}
                 </div>
             </div>`;
     }).join('');
+}
+
+// 資管科科網表單的附件：直接下載 PDF / Word / ODT，不用先開科網文章頁再找檔案。
+// 一張表單有好幾份 (例如實習手冊＝請假單＋學生手冊、初審分兩個組別) 時逐份列出名稱。
+function renderFormFiles(f) {
+    const files = f.files || [];
+    if (!files.length) return '';
+    const showName = files.length > 1;
+    const link = (href, label, name) => href
+        ? `<a href="${esc(href)}" target="_blank" rel="noopener" download class="text-ukn-700 hover:underline" aria-label="下載${esc(name)}（${label}）">${label}</a>` : '';
+    const rows = files.map(x => {
+        const links = [link(x.pdf, 'PDF', x.name), link(x.word, 'Word', x.name), link(x.odt, 'ODT', x.name)].filter(Boolean).join('<span class="text-slate-300"> · </span>');
+        return `<div class="flex flex-wrap items-baseline gap-x-2">${showName ? `<span class="text-slate-600">${esc(x.name)}</span>` : '<span class="text-slate-500">直接下載</span>'}<span>${links}</span></div>`;
+    }).join('');
+    return `<div class="mt-2 text-[11px] space-y-0.5 border-t border-slate-100 pt-1.5">${showName ? `<div class="text-slate-500">直接下載（${files.length} 份）</div>` : ''}${rows}</div>`;
 }
 
 async function toggleFavoriteForm(prefix, code, favorite) {

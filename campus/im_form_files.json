@@ -1,0 +1,222 @@
+{
+ "_comment": "資管科科網「表單下載」每張表單的附件 (PDF / Word / ODT 直接下載)。key 是表單名稱去掉前面的 01. 02.；重抓：打開 https://im.ukn.edu.tw/p/412-1028-1192.php 的實習表格、專題表格，逐篇看附件。實習成果封面及側標：科網的 ODT 連結錯放成 DOCX，所以這張不列 ODT。實習申請表填寫說明：科網的 DOC 連結 404，只列 PDF、ODT。每張的第一份就是「開啟 / 列印」直接打開的 PDF。",
+ "source": "https://im.ukn.edu.tw/p/412-1028-1192.php?Lang=zh-tw",
+ "checked": "2026-12-24",
+ "forms": {
+  "學生實習志願序": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-7224,c1193.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "學生實習志願序",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/604/375639513.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/604/847405561.docx",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/604/834532964.odt"
+    }
+   ]
+  },
+  "學生實習履歷": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-7223,c1193.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "學生實習履歷",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/604/647548539.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/604/352358432.docx",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/604/349605112.odt"
+    }
+   ]
+  },
+  "實習成果封面及側標": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-5146,c1193.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "實習成果封面及側標",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/604/893747693.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/604/398195635.docx"
+    }
+   ]
+  },
+  "實習手冊": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-2624,c1193.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "102 實習學生手冊",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/929771160.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/692224093.doc",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/187855714.odt"
+    },
+    {
+     "name": "學生實習請假單",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/200788571.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/710870449.doc",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/144666887.odt"
+    }
+   ]
+  },
+  "實習申請表填寫說明": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-2626,c1193.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "實習申請表填寫說明",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/757039734.pdf",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/214257692.odt"
+    }
+   ]
+  },
+  "實習家長同意書": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-2627,c1193.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "105 實習家長同意書",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/373968197.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/210611008.doc",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/160530327.odt"
+    },
+    {
+     "name": "102 實習家長同意書",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/143428075.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/534757438.doc",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/172870076.odt"
+    },
+    {
+     "name": "101 實習家長同意書",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/746198533.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/537146814.doc",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/175967060.odt"
+    }
+   ]
+  },
+  "實習記錄本": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-2628,c1193.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "實習紀錄本",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/210389706.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/487141401.doc",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/735277141.odt"
+    }
+   ]
+  },
+  "實習週記": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-2629,c1193.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "實習週記",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/179871406.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/214712844.doc",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/106007985.odt"
+    }
+   ]
+  },
+  "專題指導申請單": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-6590,c1194.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "專題指導申請單",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/193591017.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/75656912.docx",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/111428162.odt"
+    }
+   ]
+  },
+  "專題初審申請單": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-2636,c1194.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "專題初審申請單（資訊軟體開發）",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/126696308.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/652878291.docx",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/183264132.odt"
+    },
+    {
+     "name": "專題初審申請單（商務網站經營）",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/847214395.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/210794880.docx",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/667789723.odt"
+    }
+   ]
+  },
+  "期中進度審查申請表": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-2630,c1194.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "期中進度審查申請表（資訊軟體開發）",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/393812317.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/581480981.docx",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/203300255.odt"
+    },
+    {
+     "name": "期中進度審查申請表（商務網站經營）",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/103247982.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/115177903.docx",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/145144267.odt"
+    }
+   ]
+  },
+  "專題審查申請單": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-2637,c1194.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "專題審查申請單",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/959017549.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/303208253.docx",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/180998709.odt"
+    }
+   ]
+  },
+  "專題審查意見回覆表": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-7976,c1194.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "專題審查意見回覆表",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/173442568.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/301643518.docx",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/403094860.odt"
+    }
+   ]
+  },
+  "專題成果報告封面及書背格式": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-2632,c1194.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "專題成果報告封面及書背格式",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/123777685.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/141278858.doc",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/212218047.odt"
+    }
+   ]
+  },
+  "專題著作授權書": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-2635,c1194.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "專題著作授權書",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/162507480.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/286235128.doc",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/204918294.odt"
+    }
+   ]
+  },
+  "專題更換申請單": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-2633,c1194.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "專題更換申請單",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/140392501.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/848295492.docx",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/457614829.odt"
+    }
+   ]
+  },
+  "專題借閱申請書": {
+   "page": "https://im.ukn.edu.tw/p/405-1028-2634,c1194.php?Lang=zh-tw",
+   "files": [
+    {
+     "name": "專題借閱申請書",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/114171539.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/152328151.doc",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1282/208635676.odt"
+    }
+   ]
+  }
+ }
+}
