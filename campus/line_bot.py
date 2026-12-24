@@ -401,16 +401,39 @@ def reply_schedule(ctx):
 
 # ---------- 我的申請 ----------
 
+# 老師關卡只寫身分 (不寫老師姓名、分機等個人資料)；先比對較長的名稱 (「指導老師」不能被當成「導師」)
+TEACHER_STAGE_WHO = (("指導老師", "指導老師"), ("任課", "任課老師"), ("科主任", "科主任"), ("導師", "班導"))
+
+
+def stage_waiter(stage):
+    """這一關等誰簽核：老師關卡寫身分 (班導、任課老師、科主任…)，處室關卡寫處室 (例：教務處註冊組)，家長關卡寫家長"""
+    name, who = str(stage.get("name") or ""), stage.get("role")
+    if who == "家長":
+        return "家長"
+    if who == "老師":
+        return next((label for key, label in TEACHER_STAGE_WHO if key in name), "老師")
+    if who in ("行政人員", "教職員"):
+        from applications import STAGE_OFFICES
+        for keys, parent, group in STAGE_OFFICES:
+            if any(k in name for k in keys):
+                return "資管科辦" if parent.startswith("資訊管理科") else f"{parent}{group}"
+        for tail in ("簽章", "核備", "審核", "簽核"):
+            name = name[:-len(tail)] if name.endswith(tail) else name
+        return name or "承辦單位"
+    return ""
+
+
 def collect_applications(get, role):
     rows = []
 
     def add(name, stage):
-        rows.append(f"・{clean(name, 40)}\n　→ {clean(stage, 50)}")
+        rows.append(f"・{clean(name, 40)}\n　→ {clean(stage, 70)}")
 
     for a in _list(get("/api/applications/mine").get("data")):
         stages, cur = _list(a.get("stages")), a.get("current_stage") or 0
         if a.get("status") == "審核中" and cur < len(stages):
-            add(a["business_name"], f"第 {cur + 1}/{len(stages)} 關：{stages[cur]['name']}")
+            who = stage_waiter(stages[cur])
+            add(a["business_name"], f"第 {cur + 1}/{len(stages)} 關：{stages[cur]['name']}" + (f"（等{who}簽核）" if who else ""))
         elif a.get("status") == "已退回":
             add(a["business_name"], "被退回，原因請到網站看")
     for a in _list(get("/api/scholarships/applications/mine").get("data")):

@@ -217,7 +217,7 @@ def test_schedule_lines_show_time_course_room_and_holiday(monkeypatch):
 def test_student_applications_show_current_stage():
     data = {
         "/api/applications/mine": {"data": [
-            {"business_name": "停修申請", "status": "審核中", "current_stage": 1, "stages": [{"name": "送出"}, {"name": "導師簽核"}, {"name": "完成"}]},
+            {"business_name": "停修申請", "status": "審核中", "current_stage": 1, "stages": [{"name": "送出"}, {"name": "導師簽核", "role": "老師"}, {"name": "完成"}]},
             {"business_name": "校外實習", "status": "已完成", "current_stage": 1, "stages": [{"name": "送出"}, {"name": "完成"}]},
             {"business_name": "休學", "status": "已退回", "current_stage": 0, "stages": [{"name": "送出"}],
              "summary": "在「導師」被退回：家裡經濟因素"}]},
@@ -226,9 +226,28 @@ def test_student_applications_show_current_stage():
         "/api/internship/mine": {"data": {"status": "待導師審核"}},
     }
     text = "\n".join(line_bot.collect_applications(lambda p: data.get(p, {}), "學生"))
-    assert "第 2/3 關：導師簽核" in text and "請假 12/02～12/04" in text and "等導師審核" in text
+    assert "第 2/3 關：導師簽核（等班導簽核）" in text and "請假 12/02～12/04" in text and "等導師審核" in text
     assert "待導師審核" in text and "校外實習" not in text
     assert "經濟" not in text and "身心" not in text  # 退件原因、請假原因不放
+
+
+def test_application_stage_names_who_signs_without_teacher_info():
+    """12/24：「第 n/m 關：關名」後面加「（等 ○○ 簽核）」，寫身分或處室，不寫老師姓名"""
+    def row(stage, fields=None):
+        app = {"business_name": "校外實習申請", "status": "審核中", "current_stage": 1, "fields": fields or {},
+               "stages": [{"name": "線上送出"}, stage, {"name": "完成"}]}
+        return "\n".join(line_bot.collect_applications(lambda p: {"data": [app]} if p == "/api/applications/mine" else {}, "學生"))
+    assert "第 2/3 關：導師簽章（等班導簽核）" in row({"name": "導師簽章", "role": "老師"})
+    assert "（等科主任簽核）" in row({"name": "科主任簽章", "role": "老師"})
+    assert "（等任課老師簽核）" in row({"name": "任課教師簽章", "role": "老師"}, {"teacher": "林志明 老師"})
+    assert "（等指導老師簽核）" in row({"name": "專題指導老師簽核", "role": "老師"}, {"advisor": "嚴竹華"})
+    assert "（等教務處註冊組簽核）" in row({"name": "教務處註冊組", "role": "行政人員"})
+    assert "（等教務處課務組簽核）" in row({"name": "課務組核備", "role": "教職員"})
+    assert "（等研究發展處簽核）" in row({"name": "研究發展處", "role": "行政人員"})
+    assert "（等資管科辦簽核）" in row({"name": "資管科辦公室審核", "role": "行政人員"})
+    assert "（等家長簽核）" in row({"name": "家長同意", "role": "家長"})
+    text = row({"name": "任課教師簽章", "role": "老師"}, {"teacher": "林志明 老師"})
+    assert "林志明" not in text and "分機" not in text  # 不放老師個人資料
 
 
 def test_other_text_lists_commands_and_search_link(line):
