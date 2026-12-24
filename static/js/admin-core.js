@@ -1113,7 +1113,30 @@ function wouldCreateCircularPrerequisite(targetCourseId, candidatePrereqId) {
     return false;
 }
 
+// 12/24 推薦選課進度：行政人員、管理員只看每位學生「完成推薦選課了沒」，不看選了哪些課 (課程明細只有班導看得到)
+let adminPlanClass = '';
+async function loadAdminPlanStatus(className) {
+    const box = document.getElementById('adminPlanStatus');
+    if (!box) return;
+    if (className !== undefined) adminPlanClass = className;
+    try {
+        const r = await adminFetch('/api/campus/course-plan/class-status' + (adminPlanClass ? `?class_name=${encodeURIComponent(adminPlanClass)}` : ''));
+        const tone = { done: 'bg-emerald-50 border-emerald-200 text-emerald-800', pressed: 'bg-amber-50 border-amber-200 text-amber-900', manual: 'bg-sky-50 border-sky-200 text-sky-800', none: 'bg-slate-100 border-slate-200 text-slate-600' };
+        const badge = st => `<span class="inline-block text-[11px] font-bold border rounded px-1.5 py-0.5 whitespace-nowrap ${tone[st.code] || tone.none}">${escapeHtml(st.label)}</span>`;
+        const order = ['done', 'pressed', 'manual', 'none'];
+        box.innerHTML = `<details open><summary class="cursor-pointer font-bold text-slate-900">🧮 推薦選課進度 <span class="text-xs font-normal text-slate-500">${escapeHtml(r.class_name)}</span></summary>
+            <div class="mt-3 space-y-3">
+                <div class="flex flex-wrap items-center gap-2 text-xs"><label class="text-slate-600">班級
+                    <select onchange="loadAdminPlanStatus(this.value)" class="ml-1 border border-slate-300 rounded px-2 py-1 bg-white">${r.classes.map(c => `<option ${c === r.class_name ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select></label>
+                    ${order.map(k => badge({ code: k, label: `${r.labels[k]} ${r.counts[k]} 人` })).join('')}</div>
+                <p class="text-xs text-slate-500">只顯示每位學生完成推薦選課了沒；選了哪些課只有班導看得到。正式選課以學校選課系統為準。</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5">${r.data.map(s => `<div class="flex flex-wrap items-center justify-between gap-2 border border-slate-200 rounded px-3 py-1.5 text-sm"><span>${escapeHtml(s.full_name)} <span class="text-[11px] text-slate-500">${escapeHtml(s.student_id)}</span></span>${badge(s.status)}</div>`).join('') || '<div class="text-sm text-slate-500">這個班沒有學生資料。</div>'}</div>
+            </div></details>`;
+    } catch (e) { box.innerHTML = `<div class="text-xs text-rose-700">推薦選課進度讀取失敗：${escapeHtml(e.message)}</div>`; }
+}
+
 async function loadCourseMap() {
+    loadAdminPlanStatus();
     const dept = document.getElementById('filterCourseDept')?.value || '';
     const type = document.getElementById('filterCourseType')?.value || '';
     const search = document.getElementById('filterCourseSearch')?.value || '';

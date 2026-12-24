@@ -547,3 +547,4 @@ POST,/api/campus/class-meetings/<int:item_id>/review,/api/campus/class-meetings/
 GET,/api/courses/curriculum-map,/api/courses/curriculum-map,,課程地圖 (資管科 111 學年度入學修業科目表；學生登入標出已通過),OK,OK,OK,OK,OK,OK,OK,
 GET,/api/courses/syllabus,/api/courses/syllabus?name=會計學,,課程大綱 (官網沒公開的欄位標待補),OK,OK,OK,OK,OK,OK,OK,
 POST,/api/campus/office-hours/<int:booking_id>/calendar,/api/campus/office-hours/999999/calendar,,已確認的預約加入個人行事曆,401,OK,OK,OK,OK,OK,OK,
+GET,/api/campus/course-plan/class-status,/api/campus/course-plan/class-status,,班級推薦選課進度 (班導看得到學生選的課；行政人員、管理員只看完成了沒),401,403,403,403,OK,OK,OK,

@@ -372,6 +372,7 @@ def my_plan():
         offering_ids=(saved or {}).get("offering_ids"),
         saved_at=(saved or {}).get("saved_at"),
         synced_by=(saved or {}).get("synced_by"),
+        from_recommend=bool((saved or {}).get("from_recommend")),
         effective_offering_ids=effective_ids,
         advisory=advisory,
         in_sync=in_sync,
@@ -395,13 +396,76 @@ def save_my_plan():
     if errors:
         return error("還有問題沒解決，不能儲存：" + "；".join(i["message"] for i in errors))
     sid = current_user()["student_id"]
-    saved = {"offering_ids": [o["offering_id"] for o in result["chosen"]], "saved_at": now_str()[:16]}
+    from_recommend = bool((request.get_json(silent=True) or {}).get("from_recommend"))
+    saved = {"offering_ids": [o["offering_id"] for o in result["chosen"]], "saved_at": now_str()[:16], "saved_ts": now_str(), "from_recommend": from_recommend}
     with store.lock:
         store.section("course_plans", dict)[sid] = saved
         store.save()
     credits = result["credits"]["selected_total"]
     warnings = [i["message"] for i in result["issues"] if i["type"] in ("under_min", "over_max")]
-    return ok(message=f"已儲存，共 {len(saved['offering_ids'])} 門 {credits} 學分", warnings=warnings, **saved)
+    label = "已儲存推薦選課" if from_recommend else "已儲存選課試排"
+    return ok(message=f"{label}，共 {len(saved['offering_ids'])} 門 {credits} 學分 (正式選課請到學校選課系統)", warnings=warnings, **saved)
+
+
+# ---------- 推薦選課進度 (12/24)：管理員／行政人員只看「完成推薦選課了沒」，班導看得到自己導師班學生選了什麼 ----------
+PLAN_STATUS = {
+    "done": "已完成推薦選課",
+    "pressed": "已按推薦，還沒儲存",
+    "manual": "已儲存（沒有用推薦）",
+    "none": "還沒推薦選課",
+}
+
+
+def plan_status(student_id):
+    """這位學生推薦選課的進度：按過「推薦選課」並儲存 = 完成；只按推薦沒存、自己選了存、都沒動"""
+    sid = str(student_id or "")
+    saved = store.section("course_plans", dict).get(sid) or {}
+    pressed_at = store.section("course_plan_recommends", dict).get(sid) or ""
+    if saved.get("offering_ids") and saved.get("from_recommend"):
+        code = "done"
+    elif pressed_at and pressed_at > (saved.get("saved_ts") or saved.get("saved_at") or ""):
+        code = "pressed"
+    elif saved.get("offering_ids"):
+        code = "manual"
+    else:
+        code = "none"
+    return {"code": code, "label": PLAN_STATUS[code], "saved_at": saved.get("saved_at") or "", "recommended_at": pressed_at[:16]}
+
+
+@bp.route("/api/campus/course-plan/class-status", methods=["GET"])
+@require("老師", "行政人員", "管理員")
+def class_plan_status():
+    """班級推薦選課進度：班導 (自己導師班) 看得到每位學生儲存的課；行政人員、管理員只看進度，不看選了什麼"""
+    from .common import all_students
+    u = current_user()
+    classes = sorted({s["class_name"] for s in all_students() if s.get("class_name")})
+    is_teacher = u["role"] == "老師"
+    want = (request.args.get("class_name") or "").strip()
+    if is_teacher:
+        mine = u.get("advised_class")
+        if not mine:
+            return error("您目前沒有導師班", 404)
+        if want and want != mine:
+            return error("老師僅能查看自己導師班的學生", 403)
+        class_name, classes = mine, [mine]
+    else:
+        sizes = {c: sum(1 for s in all_students() if s.get("class_name") == c) for c in classes}
+        class_name = want or (max(classes, key=lambda c: sizes[c]) if classes else "")  # 預設學生最多的班
+        if class_name not in classes:
+            return error("找不到這個班級", 404)
+    by_id = {o["offering_id"]: o for o in offerings_with_course()} if is_teacher else {}
+    plans = store.section("course_plans", dict)
+    rows = []
+    for st in sorted((s for s in all_students() if s.get("class_name") == class_name), key=lambda s: s["student_id"]):
+        row = {"student_id": st["student_id"], "full_name": st["full_name"], "status": plan_status(st["student_id"])}
+        if is_teacher:
+            ids = (plans.get(st["student_id"]) or {}).get("offering_ids") or []
+            row["courses"] = [{"offering_id": i, "course_name": by_id[i]["course_name"], "credits": by_id[i]["credits"],
+                               "slot": by_id[i].get("slot") or ""} for i in ids if i in by_id]
+            row["credits"] = sum(c["credits"] for c in row["courses"])
+        rows.append(row)
+    counts = {k: sum(1 for r in rows if r["status"]["code"] == k) for k in PLAN_STATUS}
+    return ok(class_name=class_name, classes=classes, show_courses=is_teacher, data=rows, counts=counts, labels=PLAN_STATUS)
 
 
 def planned_schedule_rows(student_id):
@@ -713,9 +777,13 @@ def recommend_my_plan():
     base_ids = _parse_base_ids()
     if base_ids is None:
         return error("目前選課格式不對")
-    result, message = recommend_for(current_user()["student_id"], base_ids)
+    sid = current_user()["student_id"]
+    result, message = recommend_for(sid, base_ids)
     if message:
         return error(message)
+    with store.lock:
+        store.section("course_plan_recommends", dict)[sid] = now_str()
+        store.save()
     return ok(**result)
 
 
@@ -914,7 +982,11 @@ def teacher_student_course_plan(student_id):
     stu, err = _check_teacher_student_access(student_id)
     if err:
         return error(err[0], err[1])
-    return ok(**student_course_status(stu["student_id"]), class_schedule=class_timetable(stu["student_id"]))
+    if current_user()["role"] != "老師":  # 行政人員、管理員只看推薦選課進度，不看學生選了什麼
+        return ok(limited=True, student={"student_id": stu["student_id"], "full_name": stu.get("full_name", ""),
+                                         "class_name": stu.get("class_name", "")}, status=plan_status(stu["student_id"]))
+    return ok(**student_course_status(stu["student_id"]), class_schedule=class_timetable(stu["student_id"]),
+              status=plan_status(stu["student_id"]))
 
 
 @bp.route("/api/campus/course-plan/student/<student_id>/check", methods=["POST"])
@@ -987,6 +1059,7 @@ def save_teacher_advisory(student_id):
                 "offering_ids": chosen_ids,
                 "saved_at": now,
                 "synced_by": u["full_name"] or u["username"],
+                "from_recommend": True,  # 導師的推薦組合直接套用，也算完成推薦選課
             }
         store.save()
 

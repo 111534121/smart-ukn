@@ -299,7 +299,7 @@ async function loadPlan() {
         planClassRows = off.class_schedule || [];
         planCourses = courses.data;
         mine = mineRes;
-        planSaved = mine && mine.offering_ids ? { offering_ids: mine.offering_ids, saved_at: mine.saved_at, synced_by: mine.synced_by } : null;
+        planSaved = mine && mine.offering_ids ? { offering_ids: mine.offering_ids, saved_at: mine.saved_at, synced_by: mine.synced_by, from_recommend: mine.from_recommend } : null;
         planAdvisory = mine && mine.advisory ? mine.advisory : null;
     } catch (e) { body.innerHTML = `<div class="text-rose-700 text-sm">${esc(e.message)}</div>`; return; }
     // 使用與老師端同一份後端解析出的 effective_offering_ids（確保課表 100% 同步）
@@ -485,7 +485,7 @@ function renderPlanSaveBar() {
     const canSave = planChosen.size > 0 && !errors.length && dirty;
     const status = !planChosen.size ? '還沒有選課'
         : errors.length ? `還有 ${errors.length} 個問題要先解決才能儲存`
-        : !dirty ? `✓ 已選填成功（${esc(planSaved.saved_at)} 儲存）`
+        : !dirty ? `✓ ${planSaved.from_recommend ? '推薦選課已儲存' : '已儲存'}（${esc(planSaved.saved_at)}）`
         : planSaved ? '有修改還沒儲存' : '還沒儲存';
     bar.innerHTML = `
         <div class="rounded border ${!dirty && planSaved ? 'border-emerald-300 bg-emerald-50' : errors.length ? 'border-rose-300 bg-rose-50' : 'border-amber-300 bg-amber-50'} px-4 py-3 flex items-center justify-between gap-3">
@@ -498,9 +498,9 @@ function renderPlanSaveBar() {
 async function savePlan() {
     let r;
     try {
-        r = await api('/api/campus/course-plan/mine', { method: 'PUT', json: { offering_ids: [...planChosen] } });
+        r = await api('/api/campus/course-plan/mine', { method: 'PUT', json: { offering_ids: [...planChosen], from_recommend: false } });
     } catch (e) { toast(e.message, 'error'); return; }
-    planSaved = { offering_ids: r.offering_ids, saved_at: r.saved_at };
+    planSaved = { offering_ids: r.offering_ids, saved_at: r.saved_at, from_recommend: r.from_recommend };
     renderPlanAdvisoryBanner();
     renderPlanSaveBar();
     toast(r.message + '，首頁課表已更新');
@@ -510,10 +510,10 @@ async function savePlan() {
     const warnHtml = (r.warnings || []).length ? `<div class="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 space-y-1" role="alert">
             <div class="font-bold">⚠ 學分數提醒（已照樣儲存）</div>${r.warnings.map(w => `<div class="text-xs break-words">${esc(w)}</div>`).join('')}
             <div class="text-[11px] text-amber-800">需要超修或低於下限，請先跟導師、課務組確認。</div></div>` : '';
-    openModal((r.warnings || []).length ? '✅ 已儲存（有學分數提醒）' : '✅ 選課已選填成功', `
+    openModal((r.warnings || []).length ? '✅ 已儲存（有學分數提醒）' : r.from_recommend ? '✅ 推薦選課已儲存' : '✅ 已儲存', `
         <div class="space-y-3 text-sm">
             ${warnHtml}
-            <p>${esc(r.message)}（${esc(r.saved_at)} 儲存）。選好的課已排進首頁課表 (標「智慧選課」，跟自習同一節時以選好的課為準)；之後回來這一頁會自動帶入，想改可以重新勾選再儲存。</p>
+            <p>${esc(r.message)}（${esc(r.saved_at)} 儲存）。選好的課已排進首頁課表 (標「智慧選課」，跟自習同一節時以選好的課為準)；之後回來這一頁會自動帶入，想改可以重新勾選再儲存。這是推薦試排，正式選課請到學校選課系統。</p>
             <ul class="divide-y divide-slate-100 border border-slate-200 rounded">${chosen.map(o => `
                 <li class="px-3 py-2 flex justify-between gap-2"><span class="font-semibold">${esc(o.course_name)} <span class="text-[11px] font-normal text-slate-500">${esc(o.offering_id)}</span></span><span class="text-xs text-slate-500">${esc(o.slot)} · ${o.credits} 學分</span></li>`).join('')}</ul>
             <div class="text-right"><button type="button" onclick="closeModal()" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-4 py-2 text-sm">好</button></div>
@@ -767,9 +767,9 @@ async function confirmPlanPreview() {
     if (!planChosen.size) { toast('請至少選擇一門課', 'error'); return; }
     let r;
     try {
-        r = await api('/api/campus/course-plan/mine', { method: 'PUT', json: { offering_ids: [...planChosen] } });
+        r = await api('/api/campus/course-plan/mine', { method: 'PUT', json: { offering_ids: [...planChosen], from_recommend: true } });
     } catch (e) { toast(e.message, 'error'); return; }  // 衝堂、擋修、學分上下限沒過：留在預覽讓使用者調整
-    planSaved = { offering_ids: r.offering_ids, saved_at: r.saved_at };
+    planSaved = { offering_ids: r.offering_ids, saved_at: r.saved_at, from_recommend: r.from_recommend };
     planPreview = null;
     renderPlanPreview(); renderPlanSaveBar(); runPlanCheck();
     toast(r.message + '，首頁課表已更新');
@@ -1629,6 +1629,7 @@ async function loadClassOverview(className) {
         if (currentUser.role === '老師') showClassRegistrations(registrations);
         else registrations.replaceChildren();
     }
+    loadClassPlanStatus(className);
     const body = document.getElementById('classOverviewBody');
     body.innerHTML = '<div class="text-sm text-slate-500">讀取中…</div>';
     try {
@@ -1833,7 +1834,8 @@ async function openStudentCard(studentId) {
             <div class="text-slate-700 whitespace-pre-line">${esc(r.content)}</div></div>`).join('')
         : '<div class="text-sm text-amber-800">這學期還沒談過</div>';
 
-    const coursePlanHtml = cp ? (() => {
+    const coursePlanHtml = cp && cp.limited ? `<div class="text-sm">${planStatusBadge(cp.status)} <span class="text-xs text-slate-500 ml-1">選了哪些課只有班導看得到</span></div>`
+        : cp ? (() => {
         const pl = cp.plan, ev = pl.evaluation, cr = ev.credits;
         const syncBadge = pl.is_saved
             ? `<span class="text-xs font-bold rounded px-2 py-0.5 bg-emerald-100 text-emerald-800">已儲存選課${pl.synced_by ? `（${esc(pl.synced_by)}同步）` : ''} · ${esc(pl.saved_at)}</span>`
@@ -1870,7 +1872,7 @@ async function openStudentCard(studentId) {
     document.getElementById('uiModalBody').innerHTML = `<div class="space-y-5">
         ${basic}
         ${chips}
-        ${section('🧮 選課與重修狀況（同步學生端）', coursePlanHtml, `<button type="button" onclick="openStudentCourseAdvisor('${esc(st.student_id)}')" class="text-xs font-bold rounded px-3 py-1.5 bg-ukn-800 hover:bg-ukn-900 text-white">✏️ 推薦選課與給建議</button>`)}
+        ${cp && cp.limited ? section('🧮 推薦選課進度', coursePlanHtml) : section('🧮 選課與重修狀況（同步學生端）', coursePlanHtml, `<button type="button" onclick="openStudentCourseAdvisor('${esc(st.student_id)}')" class="text-xs font-bold rounded px-3 py-1.5 bg-ukn-800 hover:bg-ukn-900 text-white">✏️ 推薦選課與給建議</button>`)}
         <div class="grid lg:grid-cols-2 gap-5">
             ${section('🕒 出缺勤', attendHtml)}
             ${section('📚 學業預警', studyHtml)}
@@ -2285,4 +2287,28 @@ async function loadCurriculumMap() {
             <details class="text-xs text-slate-600"><summary class="cursor-pointer font-semibold">教務規定</summary><ul class="list-disc pl-5 mt-1 space-y-0.5">${r.rules.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
             <p class="text-[11px] text-slate-500">資料來源：<a href="${esc(r.source.url)}" target="_blank" rel="noopener" class="text-ukn-700 hover:underline">${esc(r.source.name)}</a>；其他入學年度請看 <a href="${esc(r.source.page)}" target="_blank" rel="noopener" class="text-ukn-700 hover:underline">資管科官網修業科目表</a>。</p>`;
     } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`; }
+}
+// ---------- 推薦選課進度 (12/24)：班導看得到自己學生選了什麼 (可展開收起)；行政人員、管理員只看完成推薦選課了沒 ----------
+const PLAN_STATUS_TONE = { done: 'green', pressed: 'amber', manual: 'blue', none: 'gray' };
+function planStatusBadge(st) { return st ? statusBadge(st.label, PLAN_STATUS_TONE[st.code] || 'gray') : ''; }
+
+async function loadClassPlanStatus(className) {
+    const box = document.getElementById('classPlanStatus');
+    if (!box) return;
+    try {
+        const r = await api('/api/campus/course-plan/class-status' + (className ? `?class_name=${encodeURIComponent(className)}` : ''));
+        const row = s => r.show_courses
+            ? `<details class="rounded border border-slate-200 px-3 py-2">
+                <summary class="cursor-pointer flex flex-wrap items-center justify-between gap-2 text-sm"><span class="font-semibold text-slate-900">${esc(s.full_name)} <span class="text-[11px] font-normal text-slate-500">${esc(s.student_id)}</span></span>${planStatusBadge(s.status)}</summary>
+                <div class="mt-2 text-xs space-y-1">${s.courses.length ? `${s.courses.map(c => `<div class="flex justify-between gap-2"><span class="break-words">${esc(c.course_name)}</span><span class="text-slate-500 shrink-0">${esc(c.slot)} · ${c.credits} 學分</span></div>`).join('')}
+                    <div class="text-right font-semibold text-slate-700">共 ${s.courses.length} 門 ${s.credits} 學分${s.status.saved_at ? `・${esc(s.status.saved_at)} 儲存` : ''}</div>` : '<div class="text-slate-500">還沒有儲存的課</div>'}</div></details>`
+            : `<div class="rounded border border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-sm"><span class="font-semibold text-slate-900">${esc(s.full_name)} <span class="text-[11px] font-normal text-slate-500">${esc(s.student_id)}</span></span>${planStatusBadge(s.status)}</div>`;
+        box.classList.remove('hidden');
+        box.innerHTML = `<details open><summary class="cursor-pointer ukn-title text-lg font-bold text-slate-900">推薦選課進度 <span class="text-xs font-normal text-slate-500">${esc(r.class_name)}</span></summary>
+            <div class="mt-3 space-y-3">
+                <div class="flex flex-wrap gap-2 text-xs">${['done', 'pressed', 'manual', 'none'].map(k => statusBadge(`${r.labels[k]} ${r.counts[k]} 人`, PLAN_STATUS_TONE[k])).join('')}</div>
+                <p class="text-xs text-slate-500">${r.show_courses ? '點學生姓名可以展開看他儲存的課，再點一次收起。' : '這裡只顯示每位學生完成推薦選課了沒；選了哪些課只有班導看得到。'}這是推薦試排，正式選課以學校選課系統為準。</p>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">${r.data.length ? r.data.map(row).join('') : '<div class="text-sm text-slate-500">這個班沒有學生資料。</div>'}</div>
+            </div></details>`;
+    } catch (e) { box.classList.add('hidden'); }
 }

@@ -74,6 +74,6 @@ def test_recommend_only_lands_on_flexible_or_empty(client, login, monkeypatch):
 def test_teacher_view_also_gets_class_schedule(client, login, monkeypatch):
     from campus.common import deps
     monkeypatch.setattr(deps, "fixed_schedule", lambda sid: CLASS)
-    login("admin", "123456")
+    login("teacher1")  # 12/24：管理員只看推薦選課進度，課表明細只有班導看得到
     d = client.get("/api/campus/course-plan/student/S112001").get_json()
     assert {r["kind"] for r in d["class_schedule"]} == {"flexible", "event", "course"}

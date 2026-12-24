@@ -77,7 +77,7 @@ def test_api_recommend_respects_limits_and_does_not_save(client, login):
     assert client.get("/api/campus/course-plan/mine").get_json()["offering_ids"] == before["offering_ids"]
     # 按確定 = 走既有的儲存 (會再跑一次檢查)
     saved = client.put("/api/campus/course-plan/mine", json={"offering_ids": body["offering_ids"]}).get_json()
-    assert saved["status"] == "success" and saved["message"].startswith("已儲存，共")
+    assert saved["status"] == "success" and saved["message"].startswith("已儲存選課試排，共")
 
 
 def test_api_recommend_only_students(client, login):
