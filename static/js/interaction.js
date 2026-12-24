@@ -229,6 +229,37 @@
 
     // ---------- 通知中心頁 ----------
     let centerType = '';
+
+    // 12/24：重要或剩下時間短的排前面並標註。剩幾天從右邊的時間文字讀 (剩 N 天、剩 N 小時、逾期、今天截止)
+    function daysLeftOf(n) {
+        const t = String(n.time || '');
+        if (/逾期/.test(t)) return -1;
+        if (/剩 \d+ 小時/.test(t)) return 0;
+        const m = t.match(/剩 (\d+) 天/);
+        if (m) return Number(m[1]);
+        if (/今天截止/.test(n.title || '') || (t === '今天' && (n.type === 'deadline' || n.level === 'urgent'))) return 0;
+        if (/明天截止/.test(n.title || '')) return 1;
+        return null;
+    }
+    // 0 = 緊急 (逾期、今天／明天截止、系統標緊急)；1 = 重要 (一週內截止、被退件／待補件、申請留言)；2 = 一般
+    function priorityOf(n) {
+        const d = daysLeftOf(n);
+        if ((d !== null && d <= 1) || n.level === 'urgent') return 0;
+        if ((d !== null && d <= 7) || n.level === 'warning' || n.pin === 'application') return 1;
+        return 2;
+    }
+    const PRIORITY_TAG = [
+        '<span class="shrink-0 text-[10px] font-bold text-white bg-rose-600 rounded px-1.5 py-0.5">緊急</span>',
+        '<span class="shrink-0 text-[10px] font-bold text-amber-900 bg-amber-100 border border-amber-300 rounded px-1.5 py-0.5">重要</span>',
+        ''];
+    function sortByPriority(items) {
+        const seen = new Set();
+        return items
+            .filter(n => { const k = `${n.title}\u0000${n.desc || ''}`; if (seen.has(k)) return false; seen.add(k); return true; })  // 同標題同內容只留一則
+            .map((n, i) => ({ n, i, p: priorityOf(n), d: daysLeftOf(n) }))
+            .sort((a, b) => a.p - b.p || (a.d ?? 999) - (b.d ?? 999) || Number(!!a.n.isRead) - Number(!!b.n.isRead) || a.i - b.i)
+            .map(x => ({ ...x.n, priority: x.p }));
+    }
     async function renderCenter(el) {
         if (!el) return;
         await loadServer();
@@ -239,13 +270,14 @@
         // 頁首鈴鐺的通知 (前端算的公告、作業…) + 伺服器的通知，同一份已讀狀態
         const all = (typeof window.collectAllNotifications === 'function' ? window.collectAllNotifications() : server.items)
             .filter(n => server.prefs[n.type] !== false);
-        const list = all.filter(n => !centerType || n.type === centerType);
+        const list = sortByPriority(all.filter(n => !centerType || n.type === centerType));
+        const urgentCount = list.filter(n => n.priority === 0 && !n.isRead).length;
         const count = t => all.filter(n => (!t || n.type === t) && !n.isRead).length;
         const chip = (t, label) => `<button type="button" data-type="${esc(t)}" class="shrink-0 text-xs rounded-full border px-3 py-2 sm:px-2.5 sm:py-1 whitespace-nowrap ${centerType === t ? 'border-ukn-700 bg-ukn-800 text-white' : 'border-slate-300 text-slate-700 hover:border-ukn-500'}">${esc(label)}${count(t) ? ` <b>${count(t)}</b>` : ''}</button>`;
         el.innerHTML = `
             <div class="flex items-center gap-1.5 overflow-x-auto -mx-1 px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" role="tablist" aria-label="通知類型">${chip('', '全部')}${Object.entries(server.types).filter(([t]) => server.prefs[t] !== false).map(([t, l]) => chip(t, l)).join('')}</div>
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs text-slate-500">${count(centerType) ? `${count(centerType)} 則未讀` : '沒有未讀'}</span>
+                <span class="text-xs text-slate-500">${count(centerType) ? `${count(centerType)} 則未讀` : '沒有未讀'}${urgentCount ? `<span class="ml-2 font-bold text-rose-700">${urgentCount} 則緊急</span>` : ''}<span class="ml-2 text-slate-400">緊急、重要、快截止的排在最前面</span></span>
                 <div class="flex gap-2">
                     <button type="button" data-all class="inline-flex items-center gap-1 text-xs border border-slate-300 rounded px-2.5 py-2 sm:py-1 hover:border-ukn-500">${icon('check', 'w-3.5 h-3.5')}全部標為已讀</button>
                     <button type="button" data-prefs class="inline-flex items-center gap-1 text-xs border border-slate-300 rounded px-2.5 py-2 sm:py-1 hover:border-ukn-500">${icon('gear', 'w-3.5 h-3.5')}要收哪些</button>
@@ -256,17 +288,17 @@
                     <label class="inline-flex items-center gap-1.5 text-xs text-slate-700"><input type="checkbox" data-pref="${esc(t)}" ${server.prefs[t] !== false ? 'checked' : ''} class="accent-ukn-700">${esc(l)}</label>`).join('')}</div>
             </div>
             <ul class="divide-y divide-slate-100 border border-slate-200 rounded bg-white">${list.length ? list.map(n => `
-                <li><button type="button" data-open="${esc(n.id)}" class="w-full text-left px-3 py-2.5 flex items-start gap-2 hover:bg-slate-50 ${n.isRead ? 'opacity-70' : ''}">
+                <li data-priority="${n.priority}" class="${n.priority === 0 ? 'border-l-4 border-rose-500 bg-rose-50/40' : n.priority === 1 ? 'border-l-4 border-amber-400' : 'border-l-4 border-transparent'}"><button type="button" data-open="${esc(n.id)}" class="w-full text-left px-3 py-2.5 flex items-start gap-2 hover:bg-slate-50 ${n.isRead ? 'opacity-70' : ''}">
                     <span class="mt-1.5 w-2 h-2 rounded-full shrink-0 ${n.isRead ? 'bg-transparent' : 'bg-rose-500'}"></span>
                     <span class="flex-1 min-w-0">
                         <span class="flex items-start justify-between gap-2">
-                            <span class="text-sm ${n.isRead ? 'text-slate-700' : 'font-bold text-slate-900'} break-words min-w-0">${esc(n.title)}</span>
-                            <span class="hidden sm:inline text-[11px] text-slate-400 whitespace-nowrap shrink-0">${esc(n.time || '')}</span>
+                            <span class="flex items-start gap-1.5 min-w-0">${PRIORITY_TAG[n.priority]}<span class="text-sm ${n.isRead ? 'text-slate-700' : 'font-bold text-slate-900'} break-words min-w-0">${esc(n.title)}</span></span>
+                            <span class="hidden sm:inline text-[11px] whitespace-nowrap shrink-0 ${n.priority === 0 ? 'text-rose-600 font-bold' : n.priority === 1 ? 'text-amber-700 font-semibold' : 'text-slate-400'}">${esc(n.time || '')}</span>
                         </span>
                         <span class="block text-xs text-slate-600 break-words">${esc(n.desc || '')}</span>
                         <span class="flex items-center gap-2 mt-0.5">
                             <span class="text-[10px] text-slate-500 border border-slate-200 rounded px-1">${esc(server.types[n.type] || '其他')}</span>
-                            <span class="sm:hidden text-[11px] ${/剩 1 天|今天|明天/.test(n.time || '') ? 'text-rose-600 font-semibold' : 'text-slate-500'}">${esc(n.time || '')}</span>
+                            <span class="sm:hidden text-[11px] ${n.priority === 0 ? 'text-rose-600 font-semibold' : n.priority === 1 ? 'text-amber-700' : 'text-slate-500'}">${esc(n.time || '')}</span>
                         </span>
                     </span></button></li>`).join('') : '<li class="p-6 text-center text-sm text-slate-500">沒有通知</li>'}</ul>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2">

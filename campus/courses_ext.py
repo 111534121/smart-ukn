@@ -614,6 +614,11 @@ def evaluate_plan(chosen_ids, passed, failed, limits=None, fixed=()):
             "threshold": threshold,
             "earned": earned,
             "planned": planned_credits,
+            # 12/24 圓餅圖點深色／淺色時列出是哪些課
+            "earned_courses": sorted(({"course_name": all_courses[c]["course_name"], "credits": all_courses[c]["credits"]}
+                                      for c in passed if c in all_courses), key=lambda x: x["course_name"]),
+            "planned_courses": [{"course_name": o["course_name"], "credits": o["credits"], "offering_id": o["offering_id"]}
+                                for o in unique_counted.values()],
             "selected_total": total_selected,
             "projected": projected,
             "remaining": remaining,

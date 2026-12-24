@@ -50,14 +50,20 @@ function renderFormsList(r, prefix) {
                     class="text-lg leading-none ${f.is_favorite ? 'text-amber-500' : 'text-slate-300 hover:text-amber-500'}"
                     aria-pressed="${f.is_favorite}" aria-label="${f.is_favorite ? '從常用表單移除' : '加入常用表單'}：${esc(f.title)}" title="${f.is_favorite ? '從常用移除' : '加入常用'}">${f.is_favorite ? '★' : '☆'}</button>` : ''}
                 <div class="flex-1 min-w-0">
-                    <div class="text-sm font-semibold text-slate-900">${esc(f.title)}${f.other_office ? ' <span class="inline-block align-middle text-[11px] font-normal border border-amber-300 bg-amber-50 text-amber-900 rounded px-1.5" title="不在本科申請與表單清單，搜尋才會出現">其他處室</span>' : ''}</div>
+                    <div class="text-sm font-semibold text-slate-900">${esc(f.title)}${f.sign ? ' <span class="inline-block align-middle text-[11px] font-semibold border border-emerald-300 bg-emerald-50 text-emerald-800 rounded px-1.5">✍️ 可線上簽核</span>' : ''}${f.other_office ? ' <span class="inline-block align-middle text-[11px] font-normal border border-amber-300 bg-amber-50 text-amber-900 rounded px-1.5" title="不在本科申請與表單清單，搜尋才會出現">其他處室</span>' : ''}</div>
                     <div class="text-[11px] text-slate-500">${esc(f.business_name)}${f.office ? ` · ${esc(f.office)}` : ''}${f.deadline ? ` · ${esc(f.deadline)}` : ''}</div>
                     <div class="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2 mt-2 text-xs text-center">
                         <a href="${esc(f.url)}" target="_blank" rel="noopener" class="bg-ukn-800 hover:bg-ukn-900 text-white font-semibold rounded px-1.5 sm:px-2.5 py-2 sm:py-1 whitespace-nowrap">開啟<span class="hidden sm:inline"> / 列印</span></a>
                         ${f.word_url ? `<a href="${esc(f.word_url)}" class="border border-slate-300 rounded px-1.5 sm:px-2.5 py-2 sm:py-1 hover:border-ukn-500 whitespace-nowrap"><span class="hidden sm:inline">下載 </span>Word</a>` : ''}
                         ${f.example_url ? `<a href="${esc(f.example_url)}" target="_blank" rel="noopener" class="border border-slate-300 rounded px-1.5 sm:px-2.5 py-2 sm:py-1 hover:border-ukn-500 whitespace-nowrap"><span class="hidden sm:inline">看填寫</span>範例</a>` : ''}
+                        ${formSignButton(f, prefix)}
                     </div>
                     ${renderFormFiles(f)}
+                    ${(f.variants || []).length ? `<div class="mt-2 rounded border border-sky-200 bg-sky-50/60 px-2.5 py-2">
+                        <div class="text-[11px] font-bold text-sky-900 mb-1">分組版本（科網公告附的空白範本，選自己的組別下載）</div>
+                        <div class="flex flex-wrap gap-1.5 text-xs">${f.variants.map(v => `<a href="${esc(v.url)}" target="_blank" rel="noopener" class="border border-sky-300 bg-white text-sky-900 hover:border-sky-500 rounded px-2 py-1 whitespace-nowrap" title="下載 ${esc(v.label)} 版（${esc(v.format || 'Word')}）">⬇ ${esc(v.label)}<span class="text-[10px] text-slate-500"> ${esc(v.format || 'Word')}</span></a>`).join('')}</div>
+                    </div>` : ''}
+                    ${f.sign ? `<div class="text-[11px] text-emerald-800 mt-1.5">簽核：${f.sign.signers.map(esc).join(' → ')}${f.sign.mode === 'system' ? `（在${esc(f.sign.label)}：${esc(f.sign.task)}）` : ''}</div>` : ''}
                 </div>
             </div>`;
     }).join('');
@@ -76,6 +82,28 @@ function renderFormFiles(f) {
         return `<div class="flex flex-wrap items-baseline gap-x-2">${showName ? `<span class="text-slate-600">${esc(x.name)}</span>` : '<span class="text-slate-500">直接下載</span>'}<span>${links}</span></div>`;
     }).join('');
     return `<div class="mt-2 text-[11px] space-y-0.5 border-t border-slate-100 pt-1.5">${showName ? `<div class="text-slate-500">直接下載（${files.length} 份）</div>` : ''}${rows}</div>`;
+}
+
+// 12/24 可線上簽核的表單：學生按了直接線上填寫送出 (老師、行政人員逐關蓋電子章)；專題、實習表單到各自的系統送審；
+// 老師、行政人員按了到首頁「待我審核」去簽
+function formSignButton(f, prefix) {
+    if (!f.sign) return '';
+    const cls = 'border border-emerald-600 text-emerald-800 hover:bg-emerald-50 font-bold rounded px-1.5 sm:px-2.5 py-2 sm:py-1 whitespace-nowrap';
+    const role = currentUser?.role;
+    if (role && role !== '學生' && role !== '家長' && role !== '訪客') {
+        return `<button type="button" onclick="goSignForms('${prefix}')" class="${cls}">✍️ 到待審核簽核</button>`;
+    }
+    if (f.sign.mode === 'system') {
+        return `<button type="button" onclick="${prefix === 'modal' ? 'closeModal();' : ''}switchTab('${esc(f.sign.tab)}')" class="${cls}">✍️ 到${esc(f.sign.label)}送審</button>`;
+    }
+    const open = f.sign.item_id === 0 ? 'openUploadModal()' : `openApplyModal(${Number(f.sign.item_id)})`;
+    return `<button type="button" onclick="${open}" class="${cls}">✍️ 線上填寫送簽核</button>`;
+}
+
+function goSignForms(prefix) {
+    if (prefix === 'modal') closeModal();
+    switchTab('tab-home');
+    setTimeout(() => document.getElementById('homeAppReview')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400);
 }
 
 async function toggleFavoriteForm(prefix, code, favorite) {

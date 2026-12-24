@@ -123,3 +123,28 @@ def test_checklists_only_im_when_im_rows_exist(im_scope, monkeypatch):
     monkeypatch.setattr(app_module, "get_db_connection", lambda: None)
     data = app_module.app.test_client().get("/api/checklists").get_json()["data"]
     assert data and all("資訊管理" in d["category_name"] or str(d["item_id"]) == "0" or d.get("form_download_url") == "/forms/parking_permit_form" for d in data)
+
+
+def test_forms_list_marks_which_can_be_signed(im_scope):
+    """12/24 表單下載：線上表單標出簽核關卡 (老師／行政人員逐關簽)，專題表單指到專題系統，封面格式這類不用簽"""
+    client = app_module.app.test_client()
+    data = {f["checklist_id"]: f for f in client.get("/api/campus/forms").get_json()["data"]}
+    consent = data[900]["sign"]
+    assert consent["mode"] == "online" and consent["item_id"] == 900 and consent["signers"]
+    assert all(not s.endswith(("簽核", "核准", "簽章", "收件")) for s in consent["signers"])  # 只留「誰簽」
+    assert data[902]["sign"]["mode"] == "system" and data[902]["sign"]["tab"] == "tab-projects"
+    assert data[903]["sign"] is None
+
+
+def test_group_variants_attached_to_project_forms(im_scope):
+    """12/24 科網公告附的分組版表單：初審申請單 4 組、期中進度審查申請表 2 組，掛在表單下載的卡片上，分組名稱也搜得到"""
+    import json
+    from pathlib import Path
+    from tools.data_links import data_files
+    data = json.loads(Path("campus/form_variants.json").read_text(encoding="utf-8"))["forms"]
+    assert len(data["專題初審申請單"]) == 4 and len(data["期中進度審查申請表"]) == 2
+    assert all(v["url"].startswith("https://im.ukn.edu.tw/") and v["label"] for vs in data.values() for v in vs)
+    assert any(p.replace("\\", "/").endswith("campus/form_variants.json") for p in data_files())  # 每天的連結檢查會掃到
+    client = app_module.app.test_client()
+    hits = client.get("/api/campus/forms?q=頻道經營").get_json()["data"]
+    assert hits and any("頻道經營" in v["label"] for v in hits[0]["variants"])
