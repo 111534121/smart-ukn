@@ -67,13 +67,14 @@ def test_full_approval_flow_with_roles(client, login, offline_db):
     pending = client.get("/api/applications/review").get_json()["data"]
     assert any(a["id"] == app_id for a in pending)
     assert client.post(f"/api/applications/{app_id}/review", json={"action": "reject"}).status_code == 400  # 退回要寫原因
-    for _ in range(3):  # 任課教師、導師、科主任 (老師關卡)
+    for _ in range(2):  # 任課教師 (林老師沒帳號 → 導師簽)、導師
         assert client.post(f"/api/applications/{app_id}/review", json={"action": "approve"}).status_code == 200
-    # 第 4 關是課務組 (教職員)，老師不能審
+    # 第 3 關科主任 (教師名錄查得到、沒有帳號) 由科辦代為送簽，不落回導師；第 4 關課務組老師也不能審
     assert client.post(f"/api/applications/{app_id}/review", json={"action": "approve"}).status_code == 404
 
     client.post("/api/auth/logout")
     login("staff1")
+    assert client.post(f"/api/applications/{app_id}/review", json={"action": "approve"}).status_code == 200  # 科主任 (科辦代簽)
     res = client.post(f"/api/applications/{app_id}/review", json={"action": "approve"}).get_json()
     assert res["data"]["status"] == "已完成" and res["data"]["progress_percent"] == 100
     assert offline_db, "完成時要通知學生"
@@ -550,8 +551,12 @@ def test_office_stage_only_for_matching_office(client, login):
     app_id = submit(client).get_json()["data"]["id"]
     client.post("/api/auth/logout")
     login("teacher1")
-    for _ in range(3):  # 任課教師 (林老師沒帳號 → 導師簽)、導師、科主任 (主任沒帳號 → 導師簽)
+    for _ in range(2):  # 任課教師 (林老師沒帳號 → 導師簽)、導師
         assert _approve(client, app_id).status_code == 200
+    assert _approve(client, app_id).status_code == 404  # 科主任沒帳號 → 科辦代簽，不落回導師
+    client.post("/api/auth/logout")
+    login("demo_group_curriculum")
+    assert _approve(client, app_id).status_code == 200  # 科主任關卡 (科辦代為送簽)
     client.post("/api/auth/logout")
 
     login("demo_group_cashier")  # 總務處／出納組不能蓋「課務組核備」

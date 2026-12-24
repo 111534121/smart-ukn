@@ -287,6 +287,8 @@ def save_transition(app, stage, status, history, expect_stage):
 
 def reviewer_label(stage):
     """這一關由誰審 (給「送交下一關」與「等待誰」的提示用)"""
+    if stage.get("role") == "老師" and "科主任" in str(stage.get("name") or ""):
+        return "科主任（沒有帳號時由科辦代為送簽）"
     return {"老師": "導師班老師", "教職員": "處室承辦人", "行政人員": "處室承辦人", "家長": "家長"}.get(stage.get("role"), "承辦人")
 
 
@@ -386,7 +388,19 @@ def _teacher_may_sign(app, stage, student_class):
     lookup = getattr(deps, "teacher_username", None)
     if named and lookup and lookup(named):
         return _bare_name(session.get("full_name")) == named
+    if _chair_by_office(app, stage):
+        return False
     return student_class is not None and student_class == session.get("advised_class")
+
+
+def _chair_by_office(app, stage):
+    """12/24：科主任關卡查得到主任但主任沒有帳號 → 由科辦 (處室承辦人) 代為送簽，不再退回給導師。
+    (之前會落回導師：班導核准後同一張又出現在待簽核，看起來像卡在導師這關)"""
+    if "科主任" not in str(stage.get("name") or ""):
+        return False
+    named = named_signer(app, stage)
+    lookup = getattr(deps, "teacher_username", None)
+    return bool(named) and not (lookup and lookup(named))
 
 
 # 處室關卡 → 哪個處室 (與底下的組) 才能蓋。關卡名稱含關鍵字就比對；沒列到的關卡任何承辦人都能處理
@@ -810,6 +824,8 @@ def stage_targets(app, stage_index, class_name=None):
         username = named and getattr(deps, "teacher_username", None) and deps.teacher_username(named)
         if username:  # 任課教師、科主任關卡：通知被指定的那位老師
             return [{"user": f"user:{username}"}]
+        if _chair_by_office(app, app["stages"][stage_index]):  # 科主任沒有帳號：通知科辦代為送簽
+            return [{"role": "行政人員"}]
         if class_name is None:
             class_name = (deps.load_student(app["student_id"]) or {}).get("class_name")
         return [{"role": "老師", "class": class_name}] if class_name else []

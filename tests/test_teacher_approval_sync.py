@@ -57,13 +57,15 @@ def test_online_application_syncs_between_student_teacher_and_staff_alerts(clien
     hit = [a for a in teacher_alerts if a["key"] == f"app-{app_id}"]
     assert hit and hit[0]["type"] == "線上申辦" and hit[0]["goto"] == "tab-home"
 
-    # 老師逐關簽完 3 個老師關卡 -> 進入「課務組核備」(行政人員關卡)
-    for _ in range(3):
+    # 老師簽完任課教師 (沒帳號 → 導師簽)、導師 -> 科主任關卡 (主任沒帳號 → 科辦代為送簽)
+    for _ in range(2):
         assert client.post(f"/api/applications/{app_id}/review", json={"action": "approve"}).status_code == 200
 
     # 老師端待辦立刻消失；行政人員端待辦立刻出現
     assert all(a["key"] != f"app-{app_id}" for a in _alerts(client, login, "teacher1"))
     assert any(a["key"] == f"app-{app_id}" for a in _alerts(client, login, "staff1"))
+    assert client.post(f"/api/applications/{app_id}/review", json={"action": "approve"}).status_code == 200  # 科主任 (科辦代簽)
+    assert any(a["key"] == f"app-{app_id}" for a in _alerts(client, login, "staff1"))  # 下一關課務組
 
     # 行政人員簽完最後一關 -> 行政待辦消失，學生端看到「已完成」
     assert client.post(f"/api/applications/{app_id}/review", json={"action": "approve"}).status_code == 200
