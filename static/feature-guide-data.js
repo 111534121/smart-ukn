@@ -348,18 +348,6 @@ window.FEATURE_GUIDE = {
       ],
       "frontend": [
         {
-          "file": "static/index.html",
-          "line": 2507
-        },
-        {
-          "file": "static/index.html",
-          "line": 3044
-        },
-        {
-          "file": "static/index.html",
-          "line": 3229
-        },
-        {
           "file": "static/login.html",
           "line": 479
         },
@@ -372,6 +360,18 @@ window.FEATURE_GUIDE = {
           "line": 580
         },
         {
+          "file": "static/index.html",
+          "line": 2507
+        },
+        {
+          "file": "static/index.html",
+          "line": 3044
+        },
+        {
+          "file": "static/index.html",
+          "line": 3229
+        },
+        {
           "file": "static/js/admin-core.js",
           "line": 194
         },
@@ -382,6 +382,14 @@ window.FEATURE_GUIDE = {
         {
           "file": "static/js/admin-core.js",
           "line": 2930
+        },
+        {
+          "file": "static/js/nav-guard.js",
+          "line": 15
+        },
+        {
+          "file": "static/js/events-admin.js",
+          "line": 242
         },
         {
           "file": "static/js/admin-workbench.js",
@@ -402,14 +410,6 @@ window.FEATURE_GUIDE = {
         {
           "file": "static/js/campus-shell.js",
           "line": 611
-        },
-        {
-          "file": "static/js/events-admin.js",
-          "line": 242
-        },
-        {
-          "file": "static/js/nav-guard.js",
-          "line": 15
         }
       ]
     },
@@ -13670,10 +13670,6 @@ window.FEATURE_GUIDE = {
       ],
       "frontend": [
         {
-          "file": "static/js/approval-queue.js",
-          "line": 6
-        },
-        {
           "file": "static/js/campus-features.js",
           "line": 866
         },
@@ -13710,12 +13706,16 @@ window.FEATURE_GUIDE = {
           "line": 1262
         },
         {
-          "file": "static/js/campus-shell.js",
-          "line": 934
+          "file": "static/js/approval-queue.js",
+          "line": 6
         },
         {
           "file": "static/js/staff-hub.js",
           "line": 66
+        },
+        {
+          "file": "static/js/campus-shell.js",
+          "line": 934
         }
       ]
     },
@@ -15317,14 +15317,6 @@ window.FEATURE_GUIDE = {
           "line": 2127
         },
         {
-          "file": "static/js/campus-life.js",
-          "line": 1169
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 1174
-        },
-        {
           "file": "static/js/faculty.js",
           "line": 84
         },
@@ -15339,6 +15331,14 @@ window.FEATURE_GUIDE = {
         {
           "file": "static/js/faculty.js",
           "line": 265
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 1169
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 1174
         },
         {
           "file": "static/js/staff-hub.js",
@@ -16245,13 +16245,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/services.py",
-          "line": 184,
+          "line": 210,
           "function": "forms_list",
           "tables": [
             {
               "name": "user_preferences",
               "file": "campus/services.py",
-              "line": 176,
+              "line": 202,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -16267,22 +16267,27 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/services.py",
-              "line": 184,
+              "line": 210,
               "function": "forms_list"
             },
             {
               "file": "campus/services.py",
-              "line": 165,
+              "line": 191,
               "function": "_form_matches"
             },
             {
               "file": "campus/services.py",
-              "line": 132,
+              "line": 134,
               "function": "_all_forms"
             },
             {
               "file": "campus/services.py",
-              "line": 173,
+              "line": 171,
+              "function": "im_form_files"
+            },
+            {
+              "file": "campus/services.py",
+              "line": 199,
               "function": "_favorite_forms"
             },
             {
@@ -16304,13 +16309,13 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "campus/services.py",
-          "line": 199,
+          "line": 225,
           "function": "forms_favorites",
           "tables": [
             {
               "name": "user_preferences",
               "file": "campus/services.py",
-              "line": 213,
+              "line": 239,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -16325,7 +16330,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "user_preferences",
               "file": "campus/services.py",
-              "line": 176,
+              "line": 202,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -16341,17 +16346,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/services.py",
-              "line": 199,
+              "line": 225,
               "function": "forms_favorites"
             },
             {
               "file": "campus/services.py",
-              "line": 132,
+              "line": 134,
               "function": "_all_forms"
             },
             {
               "file": "campus/services.py",
-              "line": 173,
+              "line": 171,
+              "function": "im_form_files"
+            },
+            {
+              "file": "campus/services.py",
+              "line": 199,
               "function": "_favorite_forms"
             },
             {
@@ -16381,13 +16391,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/services.py",
-          "line": 229,
+          "line": 255,
           "function": "checklist_docs",
           "tables": [],
           "files": [
             {
               "file": "campus/services.py",
-              "line": 229,
+              "line": 255,
               "function": "checklist_docs"
             }
           ],
@@ -16458,14 +16468,6 @@ window.FEATURE_GUIDE = {
           "line": 2949
         },
         {
-          "file": "static/js/campus-features.js",
-          "line": 251
-        },
-        {
-          "file": "static/js/campus-features.js",
-          "line": 270
-        },
-        {
           "file": "static/js/forms-finder.js",
           "line": 25
         },
@@ -16475,7 +16477,15 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/forms-finder.js",
-          "line": 67
+          "line": 83
+        },
+        {
+          "file": "static/js/campus-features.js",
+          "line": 251
+        },
+        {
+          "file": "static/js/campus-features.js",
+          "line": 270
         },
         {
           "file": "static/js/im-forms-hub.js",
@@ -20047,23 +20057,23 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/services.py",
-          "line": 322,
+          "line": 348,
           "function": "dorm_beds",
           "tables": [],
           "files": [
             {
               "file": "campus/services.py",
-              "line": 322,
+              "line": 348,
               "function": "dorm_beds"
             },
             {
               "file": "campus/services.py",
-              "line": 306,
+              "line": 332,
               "function": "dorm_bed_catalog"
             },
             {
               "file": "campus/services.py",
-              "line": 289,
+              "line": 315,
               "function": "dorm_apps"
             }
           ],
@@ -20075,18 +20085,18 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/services.py",
-          "line": 328,
+          "line": 354,
           "function": "dorm_mine",
           "tables": [],
           "files": [
             {
               "file": "campus/services.py",
-              "line": 328,
+              "line": 354,
               "function": "dorm_mine"
             },
             {
               "file": "campus/services.py",
-              "line": 289,
+              "line": 315,
               "function": "dorm_apps"
             }
           ],
@@ -20098,7 +20108,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/services.py",
-          "line": 338,
+          "line": 364,
           "function": "dorm_apply",
           "tables": [
             {
@@ -20143,12 +20153,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/services.py",
-              "line": 338,
+              "line": 364,
               "function": "dorm_apply"
             },
             {
               "file": "campus/services.py",
-              "line": 289,
+              "line": 315,
               "function": "dorm_apps"
             },
             {
@@ -20175,18 +20185,18 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/services.py",
-          "line": 378,
+          "line": 404,
           "function": "dorm_all",
           "tables": [],
           "files": [
             {
               "file": "campus/services.py",
-              "line": 378,
+              "line": 404,
               "function": "dorm_all"
             },
             {
               "file": "campus/services.py",
-              "line": 289,
+              "line": 315,
               "function": "dorm_apps"
             }
           ],
@@ -20198,7 +20208,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/services.py",
-          "line": 385,
+          "line": 411,
           "function": "dorm_update",
           "tables": [
             {
@@ -20243,12 +20253,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/services.py",
-              "line": 385,
+              "line": 411,
               "function": "dorm_update"
             },
             {
               "file": "campus/services.py",
-              "line": 289,
+              "line": 315,
               "function": "dorm_apps"
             },
             {
@@ -20275,18 +20285,18 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/services.py",
-          "line": 536,
+          "line": 562,
           "function": "dorm_leaves_mine",
           "tables": [],
           "files": [
             {
               "file": "campus/services.py",
-              "line": 536,
+              "line": 562,
               "function": "dorm_leaves_mine"
             },
             {
               "file": "campus/services.py",
-              "line": 458,
+              "line": 484,
               "function": "dorm_leaves"
             }
           ],
@@ -20300,13 +20310,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/services.py",
-          "line": 545,
+          "line": 571,
           "function": "dorm_leave_apply",
           "tables": [
             {
               "name": "users",
               "file": "campus/services.py",
-              "line": 463,
+              "line": 489,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -20360,27 +20370,27 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/services.py",
-              "line": 545,
+              "line": 571,
               "function": "dorm_leave_apply"
             },
             {
               "file": "campus/services.py",
-              "line": 525,
+              "line": 551,
               "function": "_overlaps"
             },
             {
               "file": "campus/services.py",
-              "line": 458,
+              "line": 484,
               "function": "dorm_leaves"
             },
             {
               "file": "campus/services.py",
-              "line": 467,
+              "line": 493,
               "function": "_notify_dorm_leave"
             },
             {
               "file": "campus/services.py",
-              "line": 462,
+              "line": 488,
               "function": "_parent_targets"
             },
             {
@@ -20405,22 +20415,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/services.py",
-              "line": 483,
+              "line": 509,
               "function": "check_dorm_leave"
             },
             {
               "file": "campus/services.py",
-              "line": 453,
+              "line": 479,
               "function": "dorm_curfew"
             },
             {
               "file": "campus/services.py",
-              "line": 447,
+              "line": 473,
               "function": "class_grade"
             },
             {
               "file": "campus/services.py",
-              "line": 476,
+              "line": 502,
               "function": "_parse_day"
             }
           ],
@@ -20434,7 +20444,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/services.py",
-          "line": 567,
+          "line": 593,
           "function": "dorm_leave_cancel",
           "tables": [
             {
@@ -20479,12 +20489,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/services.py",
-              "line": 567,
+              "line": 593,
               "function": "dorm_leave_cancel"
             },
             {
               "file": "campus/services.py",
-              "line": 458,
+              "line": 484,
               "function": "dorm_leaves"
             },
             {
@@ -20513,18 +20523,18 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/services.py",
-          "line": 584,
+          "line": 610,
           "function": "dorm_leaves_all",
           "tables": [],
           "files": [
             {
               "file": "campus/services.py",
-              "line": 584,
+              "line": 610,
               "function": "dorm_leaves_all"
             },
             {
               "file": "campus/services.py",
-              "line": 458,
+              "line": 484,
               "function": "dorm_leaves"
             }
           ],
@@ -20538,13 +20548,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/services.py",
-          "line": 592,
+          "line": 618,
           "function": "dorm_leave_review",
           "tables": [
             {
               "name": "users",
               "file": "campus/services.py",
-              "line": 463,
+              "line": 489,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -20598,22 +20608,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/services.py",
-              "line": 592,
+              "line": 618,
               "function": "dorm_leave_review"
             },
             {
               "file": "campus/services.py",
-              "line": 458,
+              "line": 484,
               "function": "dorm_leaves"
             },
             {
               "file": "campus/services.py",
-              "line": 467,
+              "line": 493,
               "function": "_notify_dorm_leave"
             },
             {
               "file": "campus/services.py",
-              "line": 462,
+              "line": 488,
               "function": "_parent_targets"
             },
             {
@@ -23134,10 +23144,6 @@ window.FEATURE_GUIDE = {
           "line": 3606
         },
         {
-          "file": "static/js/admin-workbench.js",
-          "line": 172
-        },
-        {
           "file": "static/js/campus-life.js",
           "line": 930
         },
@@ -23148,6 +23154,10 @@ window.FEATURE_GUIDE = {
         {
           "file": "static/js/campus-life.js",
           "line": 1214
+        },
+        {
+          "file": "static/js/admin-workbench.js",
+          "line": 172
         },
         {
           "file": "static/js/campus-shell.js",
@@ -25834,8 +25844,16 @@ window.FEATURE_GUIDE = {
           "line": 2135
         },
         {
-          "file": "static/js/campus-shell.js",
-          "line": 890
+          "file": "static/js/timetable.js",
+          "line": 159
+        },
+        {
+          "file": "static/js/timetable.js",
+          "line": 191
+        },
+        {
+          "file": "static/js/timetable.js",
+          "line": 195
         },
         {
           "file": "static/js/staff-hub.js",
@@ -25866,16 +25884,8 @@ window.FEATURE_GUIDE = {
           "line": 660
         },
         {
-          "file": "static/js/timetable.js",
-          "line": 159
-        },
-        {
-          "file": "static/js/timetable.js",
-          "line": 191
-        },
-        {
-          "file": "static/js/timetable.js",
-          "line": 195
+          "file": "static/js/campus-shell.js",
+          "line": 890
         }
       ]
     },
@@ -26984,6 +26994,10 @@ window.FEATURE_GUIDE = {
           "line": 3403
         },
         {
+          "file": "static/js/staff-hub.js",
+          "line": 69
+        },
+        {
           "file": "static/js/anniversary.js",
           "line": 1
         },
@@ -26994,10 +27008,6 @@ window.FEATURE_GUIDE = {
         {
           "file": "static/js/anniversary.js",
           "line": 180
-        },
-        {
-          "file": "static/js/staff-hub.js",
-          "line": 69
         }
       ]
     },
@@ -27133,23 +27143,23 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/services.py",
-          "line": 683,
+          "line": 709,
           "function": "affairs_mine",
           "tables": [],
           "files": [
             {
               "file": "campus/services.py",
-              "line": 683,
+              "line": 709,
               "function": "affairs_mine"
             },
             {
               "file": "campus/services.py",
-              "line": 672,
+              "line": 698,
               "function": "project_status"
             },
             {
               "file": "campus/services.py",
-              "line": 636,
+              "line": 662,
               "function": "affairs_submissions"
             }
           ],
@@ -27163,23 +27173,23 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/services.py",
-          "line": 692,
+          "line": 718,
           "function": "affairs_check",
           "tables": [],
           "files": [
             {
               "file": "campus/services.py",
-              "line": 692,
+              "line": 718,
               "function": "affairs_check"
             },
             {
               "file": "campus/services.py",
-              "line": 640,
+              "line": 666,
               "function": "check_form"
             },
             {
               "file": "campus/services.py",
-              "line": 636,
+              "line": 662,
               "function": "affairs_submissions"
             }
           ],
@@ -27193,13 +27203,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/services.py",
-          "line": 707,
+          "line": 733,
           "function": "affairs_submit",
           "tables": [],
           "files": [
             {
               "file": "campus/services.py",
-              "line": 707,
+              "line": 733,
               "function": "affairs_submit"
             },
             {
@@ -27219,12 +27229,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/services.py",
-              "line": 636,
+              "line": 662,
               "function": "affairs_submissions"
             },
             {
               "file": "campus/services.py",
-              "line": 640,
+              "line": 666,
               "function": "check_form"
             }
           ],
@@ -27238,7 +27248,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/services.py",
-          "line": 830,
+          "line": 856,
           "function": "scholarships",
           "tables": [
             {
@@ -27260,27 +27270,27 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/services.py",
-              "line": 830,
+              "line": 856,
               "function": "scholarships"
             },
             {
               "file": "campus/services.py",
-              "line": 810,
+              "line": 836,
               "function": "scholarship_items"
             },
             {
               "file": "campus/services.py",
-              "line": 800,
+              "line": 826,
               "function": "favorite_scholarships"
             },
             {
               "file": "campus/services.py",
-              "line": 806,
+              "line": 832,
               "function": "scholarship_checks"
             },
             {
               "file": "campus/services.py",
-              "line": 775,
+              "line": 801,
               "function": "auto_answers"
             },
             {
@@ -27310,13 +27320,13 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "campus/services.py",
-          "line": 838,
+          "line": 864,
           "function": "save_scholarship_checks",
           "tables": [],
           "files": [
             {
               "file": "campus/services.py",
-              "line": 838,
+              "line": 864,
               "function": "save_scholarship_checks"
             }
           ],
@@ -27330,18 +27340,18 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/services.py",
-          "line": 858,
+          "line": 884,
           "function": "toggle_scholarship_favorite",
           "tables": [],
           "files": [
             {
               "file": "campus/services.py",
-              "line": 858,
+              "line": 884,
               "function": "toggle_scholarship_favorite"
             },
             {
               "file": "campus/services.py",
-              "line": 800,
+              "line": 826,
               "function": "favorite_scholarships"
             }
           ],
@@ -30690,54 +30700,6 @@ window.FEATURE_GUIDE = {
           "line": 66
         },
         {
-          "file": "static/js/campus-life.js",
-          "line": 1279
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 1309
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 1430
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 1446
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 1452
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 1502
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 2067
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 2088
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 2094
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 2099
-        },
-        {
-          "file": "static/js/campus-shell.js",
-          "line": 737
-        },
-        {
-          "file": "static/js/home-portal.js",
-          "line": 74
-        },
-        {
           "file": "static/js/meetings.js",
           "line": 24
         },
@@ -30794,6 +30756,50 @@ window.FEATURE_GUIDE = {
           "line": 397
         },
         {
+          "file": "static/js/home-portal.js",
+          "line": 74
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 1279
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 1309
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 1430
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 1446
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 1452
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 1502
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 2067
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 2088
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 2094
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 2099
+        },
+        {
           "file": "static/js/staff-hub.js",
           "line": 67
         },
@@ -30812,6 +30818,10 @@ window.FEATURE_GUIDE = {
         {
           "file": "static/js/staff-hub.js",
           "line": 374
+        },
+        {
+          "file": "static/js/campus-shell.js",
+          "line": 737
         }
       ]
     },
@@ -30851,13 +30861,13 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "campus/services.py",
-          "line": 80,
+          "line": 82,
           "function": "prefs",
           "tables": [
             {
               "name": "user_preferences",
               "file": "campus/services.py",
-              "line": 98,
+              "line": 100,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30872,7 +30882,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "user_preferences",
               "file": "campus/services.py",
-              "line": 95,
+              "line": 97,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30887,7 +30897,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "user_preferences",
               "file": "campus/services.py",
-              "line": 56,
+              "line": 58,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30902,7 +30912,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "user_preferences",
               "file": "campus/services.py",
-              "line": 24,
+              "line": 26,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30917,7 +30927,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "user_preferences",
               "file": "campus/services.py",
-              "line": 36,
+              "line": 38,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30932,7 +30942,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "users",
               "file": "campus/services.py",
-              "line": 34,
+              "line": 36,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30947,7 +30957,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "user_preferences",
               "file": "campus/services.py",
-              "line": 67,
+              "line": 69,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -30963,17 +30973,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/services.py",
-              "line": 80,
+              "line": 82,
               "function": "prefs"
             },
             {
               "file": "campus/services.py",
-              "line": 52,
+              "line": 54,
               "function": "get_pinned"
             },
             {
               "file": "campus/services.py",
-              "line": 44,
+              "line": 46,
               "function": "_json_prefs_key"
             },
             {
@@ -30988,7 +30998,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/services.py",
-              "line": 22,
+              "line": 24,
               "function": "_prefs_db"
             },
             {
@@ -30998,7 +31008,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/services.py",
-              "line": 64,
+              "line": 66,
               "function": "set_pinned"
             }
           ],
@@ -31008,18 +31018,6 @@ window.FEATURE_GUIDE = {
         }
       ],
       "frontend": [
-        {
-          "file": "static/js/campus-life.js",
-          "line": 1239
-        },
-        {
-          "file": "static/js/campus-shell.js",
-          "line": 566
-        },
-        {
-          "file": "static/js/campus-shell.js",
-          "line": 702
-        },
         {
           "file": "static/js/tour.js",
           "line": 2
@@ -31031,6 +31029,18 @@ window.FEATURE_GUIDE = {
         {
           "file": "static/js/tour.js",
           "line": 255
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 1239
+        },
+        {
+          "file": "static/js/campus-shell.js",
+          "line": 566
+        },
+        {
+          "file": "static/js/campus-shell.js",
+          "line": 702
         }
       ]
     },
@@ -37857,6 +37867,42 @@ window.FEATURE_GUIDE = {
           "line": 3986
         },
         {
+          "file": "static/js/admin-issues.js",
+          "line": 2
+        },
+        {
+          "file": "static/js/admin-issues.js",
+          "line": 3
+        },
+        {
+          "file": "static/js/admin-issues.js",
+          "line": 76
+        },
+        {
+          "file": "static/js/admin-issues.js",
+          "line": 109
+        },
+        {
+          "file": "static/js/admin-issues.js",
+          "line": 121
+        },
+        {
+          "file": "static/js/admin-issues.js",
+          "line": 150
+        },
+        {
+          "file": "static/js/admin-issues.js",
+          "line": 158
+        },
+        {
+          "file": "static/js/search-admin.js",
+          "line": 11
+        },
+        {
+          "file": "static/js/search-admin.js",
+          "line": 67
+        },
+        {
           "file": "static/js/admin-core.js",
           "line": 90
         },
@@ -38081,32 +38127,8 @@ window.FEATURE_GUIDE = {
           "line": 3606
         },
         {
-          "file": "static/js/admin-issues.js",
-          "line": 2
-        },
-        {
-          "file": "static/js/admin-issues.js",
-          "line": 3
-        },
-        {
-          "file": "static/js/admin-issues.js",
-          "line": 76
-        },
-        {
-          "file": "static/js/admin-issues.js",
-          "line": 109
-        },
-        {
-          "file": "static/js/admin-issues.js",
-          "line": 121
-        },
-        {
-          "file": "static/js/admin-issues.js",
-          "line": 150
-        },
-        {
-          "file": "static/js/admin-issues.js",
-          "line": 158
+          "file": "static/js/campus-features.js",
+          "line": 2128
         },
         {
           "file": "static/js/approval-queue.js",
@@ -38121,32 +38143,12 @@ window.FEATURE_GUIDE = {
           "line": 253
         },
         {
-          "file": "static/js/campus-features.js",
-          "line": 2128
-        },
-        {
           "file": "static/js/campus-life.js",
           "line": 270
         },
         {
           "file": "static/js/campus-life.js",
           "line": 285
-        },
-        {
-          "file": "static/js/campus-shell.js",
-          "line": 955
-        },
-        {
-          "file": "static/js/campus-shell.js",
-          "line": 1123
-        },
-        {
-          "file": "static/js/search-admin.js",
-          "line": 11
-        },
-        {
-          "file": "static/js/search-admin.js",
-          "line": 67
         },
         {
           "file": "static/js/staff-hub.js",
@@ -38195,6 +38197,14 @@ window.FEATURE_GUIDE = {
         {
           "file": "static/js/staff-hub.js",
           "line": 1060
+        },
+        {
+          "file": "static/js/campus-shell.js",
+          "line": 955
+        },
+        {
+          "file": "static/js/campus-shell.js",
+          "line": 1123
         }
       ]
     },

@@ -1,6 +1,8 @@
 """行政服務線上化：宿舍床位申請與進度、總務處報帳 / 成果報告檢查、獎助學金資格自我檢核、
 申辦資料自評表、常用功能置頂設定。
 """
+import json
+import os
 import re
 from datetime import date, datetime, timedelta
 from functools import wraps
@@ -157,8 +159,32 @@ def _all_forms(include_hidden=False):
             "word_url": f"{url}?download=doc" if tpl else "",
             "example_url": f"{url}?example=1" if tpl else "",
             "other_office": not in_scope,
+            "files": im_form_files(c),
         })
     return forms
+
+
+_IM_FILES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "im_form_files.json")
+_im_files_cache = {}
+
+
+def im_form_files(item):
+    """資管科科網表單的附件 (campus/im_form_files.json)：[{name, pdf, word, odt}]；不是資管科這 17 張回傳 []
+
+    「開啟」連到科網文章頁還要再點一次才拿得到檔案，這裡直接給 PDF / Word / ODT 下載連結。
+    用表單名稱 (去掉 01. 02.) 對應，所以「實習週記」改連實習系統後一樣找得到。"""
+    if "資訊管理" not in str(item.get("category_name") or ""):
+        return []
+    from applications.forms import _im_key
+    try:
+        mtime = os.path.getmtime(_IM_FILES_PATH)
+        if _im_files_cache.get("mtime") != mtime:
+            with open(_IM_FILES_PATH, encoding="utf-8") as f:
+                _im_files_cache.update(mtime=mtime, forms=json.load(f).get("forms") or {})
+    except (OSError, ValueError):
+        return []
+    key = _im_key(item.get("business_name")).replace("書被", "書背")  # 科網把「書背」打成「書被」
+    return list((_im_files_cache["forms"].get(key) or {}).get("files") or [])
 
 
 # 【功能：表單下載】表單名稱、業務、處室、口語關鍵字裡找查詢字；三個字以上可錯一個字
