@@ -1059,14 +1059,14 @@ async function renderCertBoard(items) {
     board.innerHTML = certBoardItems.map(it => {
         const tilt = ((it.tiltSeed * 37) % 7) - 3;  // 每張固定歪一點點，看起來像手貼的
         if (it.sch) {
-            const status = it.expired ? '已截止' : it.days_left === 0 ? '今天截止' : `剩 ${it.days_left} 天截止`;
+            const status = it.expired ? '已截止' : it.days_left == null ? '長期受理' : it.days_left === 0 ? '今天截止' : `剩 ${it.days_left} 天截止`;
             return `
         <button type="button" class="cert-note cert-note-獎學金" data-id="${esc(it.key)}" style="--tilt:${tilt}deg; transform: rotate(${tilt}deg)"
             aria-label="收藏的獎學金：${esc(it.name)}，${esc(status)}。點一下看要準備什麼，拖曳可移動，也可用方向鍵移動">
             <span class="pin" aria-hidden="true">📌</span>
             <span class="block text-[10px] font-bold text-slate-600">💰 收藏的獎學金</span>
             <span class="block text-sm font-bold text-slate-900 leading-snug line-clamp-2">${esc(it.name)}</span>
-            <span class="block mt-1 text-[10px] font-bold ${it.expired ? 'text-slate-500' : it.days_left <= 7 ? 'text-rose-700' : 'text-amber-800'}">${esc(status)}</span>
+            <span class="block mt-1 text-[10px] font-bold ${it.expired ? 'text-slate-500' : it.days_left != null && it.days_left <= 7 ? 'text-rose-700' : 'text-amber-800'}">${esc(status)}</span>
             <span class="block text-[10px] text-slate-600">要準備 ${(it.prepare || []).length} 項文件</span>
         </button>`;
         }
@@ -1198,13 +1198,13 @@ function openCertNote(key) {
 
 // 收藏的獎學金便利貼：要準備的文件、資格條件、截止日；可以取消收藏或到獎助學金檢核看完整內容
 function openScholarshipNote(s) {
-    const deadline = s.expired ? `${s.deadline}（已截止）` : `${s.deadline}（${s.days_left === 0 ? '今天截止' : `剩 ${s.days_left} 天`}）`;
+    const deadline = !s.deadline ? '長期受理（沒有截止日）' : s.expired ? `${s.deadline}（已截止）` : `${s.deadline}（${s.days_left === 0 ? '今天截止' : `剩 ${s.days_left} 天`}）`;
     openModal(`💰 ${s.name}`, `
         <div class="space-y-4 text-sm">
             <div class="space-y-1">
                 <div class="flex gap-3"><span class="w-16 shrink-0 text-slate-500">承辦</span><span>${esc(s.office)}</span></div>
                 <div class="flex gap-3"><span class="w-16 shrink-0 text-slate-500">金額</span><span>${esc(s.amount)}</span></div>
-                <div class="flex gap-3"><span class="w-16 shrink-0 text-slate-500">截止</span><span class="${!s.expired && s.days_left <= 7 ? 'text-rose-700 font-bold' : ''}">${esc(deadline)}</span></div>
+                <div class="flex gap-3"><span class="w-16 shrink-0 text-slate-500">截止</span><span class="${!s.expired && s.days_left != null && s.days_left <= 7 ? 'text-rose-700 font-bold' : ''}">${esc(deadline)}</span></div>
             </div>
             <div class="rounded border border-amber-200 bg-amber-50 p-3">
                 <div class="font-bold text-amber-900 mb-1">📋 要準備的文件</div>

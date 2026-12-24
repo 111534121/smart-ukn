@@ -973,7 +973,7 @@
                         <div class="flex flex-wrap items-center gap-2 text-xs">
                             <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-semibold">${_esc(s.provider || '校內')}</span>
                             ${s.amount ? `<span class="font-mono font-bold text-slate-800">NT$ ${Number(s.amount).toLocaleString()}</span>` : ''}
-                            <span class="text-slate-500">截止 ${_esc(s.deadline || '')}</span>
+                            <span class="text-slate-500">${s.deadline ? `截止 ${_esc(s.deadline)}` : '長期受理'}</span>
                             ${s.departments ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">科系：${_esc(s.departments)}</span>` : '<span class="text-slate-400">全校</span>'}
                         </div>
                         <div class="font-bold text-slate-900 text-sm">${_esc(s.name)}</div>

@@ -298,7 +298,7 @@ def apply(sch_id):
     result = deps.match_for(student_id).get(sch_id)
     if not result:
         return _error("找不到這項獎助學金", 404)
-    if result["days_left"] < 0:
+    if result["days_left"] is not None and result["days_left"] < 0:
         return _error("這項獎助學金已經截止")
     if result["status"] != "符合":
         return _error("你目前不符合這項獎助學金的申請資格：" + "、".join(result["missing"]))
@@ -435,7 +435,7 @@ def draft_add_files(sch_id):
     result = deps.match_for(student_id).get(sch_id)
     if not result:
         return _error("找不到這項獎助學金", 404)
-    if result["days_left"] < 0:
+    if result["days_left"] is not None and result["days_left"] < 0:
         return _error("這項獎助學金已經截止")
     kept = list((_drafts(student_id).get(str(sch_id)) or {}).get("files") or [])
     incoming = [f for f in request.files.getlist("files") if f and f.filename]
@@ -463,7 +463,7 @@ def draft_add_secure_doc(sch_id):
     result = deps.match_for(student_id).get(sch_id)
     if not result:
         return _error("找不到這項獎助學金", 404)
-    if result["days_left"] < 0:
+    if result["days_left"] is not None and result["days_left"] < 0:
         return _error("這項獎助學金已經截止")
     doc = secure_docs.usable_for(str((request.get_json(silent=True) or {}).get("doc_id") or ""), session.get("username"))
     if not doc:

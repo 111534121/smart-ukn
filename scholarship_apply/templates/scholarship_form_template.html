@@ -46,7 +46,7 @@
 <div class="paper">
   {% if sample %}<div class="watermark" aria-hidden="true"><span>填寫範例</span></div>{% endif %}
   <h1>康寧大學獎助學金申請表</h1>
-  <div class="sub">申請項目：{{ sch.name }}{% if sch.provider %}（{{ sch.provider }}）{% endif %}{% if sch.amount %} · 金額 {{ sch.amount }} 元{% endif %} · 申請截止 {{ sch.deadline }}</div>
+  <div class="sub">申請項目：{{ sch.name }}{% if sch.provider %}（{{ sch.provider }}）{% endif %}{% if sch.amount %} · 金額 {{ sch.amount }} 元{% endif %} · 申請截止 {{ sch.deadline or "長期受理" }}</div>
 
   {% macro val(key, example, hint="") -%}
     {%- if sample -%}<span class="ex">{{ example }}</span>

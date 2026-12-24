@@ -27,7 +27,7 @@ async function loadScholarshipMatch() {
             <div class="rounded border ${s.is_urgent ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200'} p-3 space-y-1.5">
                 <div class="flex items-start justify-between gap-2">
                     <div class="font-bold text-slate-900 text-sm">${esc(s.name)}</div>
-                    ${statusBadge(s.is_urgent ? `${mmdd(s.deadline)} 截止 (剩 ${s.days_left} 天)` : `${mmdd(s.deadline)} 截止`, s.is_urgent ? 'red' : 'amber')}
+                    ${s.rolling ? statusBadge('長期受理', 'green') : statusBadge(s.is_urgent ? `${mmdd(s.deadline)} 截止 (剩 ${s.days_left} 天)` : `${mmdd(s.deadline)} 截止`, s.is_urgent ? 'red' : 'amber')}
                 </div>
                 <div class="text-xs text-slate-500">${esc(s.provider || '')} ${s.amount ? '· ' + esc(s.amount) : ''}</div>
                 ${s.missing && s.missing.length ? `<div class="text-xs text-slate-600">${s.missing.map(esc).join('、')}</div>` : ''}
@@ -66,6 +66,11 @@ function schApplyChannel(s, canApply) {
     const a = s.apply;
     if (!a || s.status === '不符合') return '';
     const steps = `<ol class="list-decimal pl-5 space-y-0.5 text-slate-700">${a.steps.map(t => `<li class="break-words">${esc(t)}</li>`).join('')}</ol>`;
+    if (a.mode === '本系統') {
+        return `<div class="space-y-1.5 text-xs">
+            <div><span class="inline-block border border-emerald-300 bg-emerald-50 text-emerald-800 rounded px-1.5 py-0.5 font-semibold">本系統線上送件</span> <span class="text-slate-600">${esc(a.office)}審核</span></div>
+            ${steps}</div>`;
+    }
     if (a.mode === '線上') {
         return `<div class="space-y-1.5 text-xs">
             <div><span class="inline-block border border-emerald-300 bg-emerald-50 text-emerald-800 rounded px-1.5 py-0.5 font-semibold">線上申請</span> <span class="text-slate-600">${esc(a.label)}</span></div>
@@ -121,7 +126,7 @@ function schApplyForm(s) {
     const id = Number(s.id), d = schDrafts[id];
     return `
         <details class="rounded border border-ukn-200 bg-ukn-50/40" ${d ? 'open' : ''}>
-            <summary class="cursor-pointer select-none px-3 py-1.5 text-xs font-bold text-ukn-800">📎 也可以在本系統線上送件（上傳證明文件）<span data-sch-draft-tag class="text-amber-700">${d ? `（已暫存${d.files.length ? ` ${d.files.length} 個文件` : ''}）` : ''}</span></summary>
+            <summary class="cursor-pointer select-none px-3 py-1.5 text-xs font-bold text-ukn-800">📎 ${s.apply && s.apply.mode === '本系統' ? '線上送件' : '也可以在本系統線上送件'}（上傳證明文件）<span data-sch-draft-tag class="text-amber-700">${d ? `（已暫存${d.files.length ? ` ${d.files.length} 個文件` : ''}）` : ''}</span></summary>
             <form data-sch-form="${id}" onsubmit="submitScholarshipApply(event, ${id})" class="p-3 space-y-2 text-xs">
                 <div class="text-slate-600">需要檢附：${(s.required_docs || []).map(esc).join('、')}</div>
                 <div data-sch-draft-files>${schDraftFilesHtml(id)}</div>
@@ -332,7 +337,7 @@ function renderScholarships() {
             <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                 <div class="min-w-0"><div class="font-bold text-slate-900">${esc(s.name)}${s.category ? ` <span class="inline-block whitespace-nowrap text-[10px] font-normal text-ukn-700 border border-ukn-200 rounded-full px-2 py-0.5 ml-1 align-middle">${esc(s.category)}</span>` : ''}</div><div class="text-xs text-slate-500">${esc(s.office)} · ${esc(s.amount)}</div></div>
                 <div class="flex flex-row-reverse sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-1.5 shrink-0">
-                    ${s.expired ? statusBadge('已截止', 'gray') : statusBadge(`${mmdd(s.deadline)} 截止`, 'amber')}
+                    ${s.expired ? statusBadge('已截止', 'gray') : s.deadline ? statusBadge(`${mmdd(s.deadline)} 截止`, 'amber') : statusBadge('長期受理', 'green')}
                     <span data-sch-fav>${scholarshipFavButton(s)}</span>
                 </div>
             </div>

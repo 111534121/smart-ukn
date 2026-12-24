@@ -4305,15 +4305,18 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
         # 硬性條件不符，或成績差距太大 (例如 GPA 需 3.5 只有 2.0)，都不算「差一點」
         status = "不符合"
 
-    days_left = (datetime.strptime(sch["deadline"], "%Y-%m-%d").date() - today).days
+    # 12/24：deadline 是 None = 長期受理 (沒有截止日，不會過期)
+    days_left = (datetime.strptime(sch["deadline"], "%Y-%m-%d").date() - today).days if sch.get("deadline") else None
     return {
         "id": sch["id"],
         "name": sch["name"],
         "provider": sch.get("provider"),
         "amount": sch.get("amount"),
-        "deadline": sch["deadline"],
+        "deadline": sch.get("deadline"),
+        "deadline_label": sch["deadline"] if sch.get("deadline") else "長期受理",
+        "rolling": not sch.get("deadline"),
         "days_left": days_left,
-        "is_urgent": 0 <= days_left <= SCHOLARSHIP_URGENT_DAYS,
+        "is_urgent": days_left is not None and 0 <= days_left <= SCHOLARSHIP_URGENT_DAYS,
         "apply_url": sch.get("apply_url"),
         "announcement_url": sch.get("announcement_url"),
         "description": sch.get("description"),
@@ -4328,6 +4331,7 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
     }
 
 # 12/17 老師意見：比對出來能申請的獎學金，點下去要連到學校申請處；紙本申請就列辦理程序
+SCHOLARSHIP_SYSTEM_ONLINE = {"康寧關懷助學金（示範）"}  # 只在本系統線上送件的獎學金 (db_migrations/0034)
 SCHOLARSHIP_ONLINE_SYSTEMS = {  # 學校線上申請系統網址 → 顯示名稱
     "ec2.ukn.edu.tw/WebRemit": "學雜費減免暨弱勢助學金申請系統",
 }
@@ -4338,17 +4342,23 @@ def scholarship_apply_info(sch, required_docs=()):
     """申請管道：有學校線上系統網址的 → 線上 (連到學校系統)；沒有的 → 紙本，列辦理程序 (哪裡拿表、準備什麼、送到哪、截止日)"""
     url = sch.get("apply_url") or ""
     office = scholarship_offices.office_of(sch.get("name"), _split_list(sch.get("departments")))
+    if sch.get("name") in SCHOLARSHIP_SYSTEM_ONLINE:  # 12/24：在本系統線上送件 (上傳文件 → 審核 → 核定)
+        when = "長期受理，隨時可以送件" if not sch.get("deadline") else f"{sch['deadline']} 前送件"
+        return {"mode": "本系統", "url": "", "label": "本系統線上送件", **office,
+                "steps": ["勾選確認條件、上傳證明文件 (下方「線上送件」)", f"送出後由{office['office']}審核，進度在「我的申請」看得到",
+                          f"核定後收到電子章核定通知；{when}"]}
     deadline = sch.get("deadline") or ""
+    when = f"{deadline} 前" if deadline else "長期受理，隨時可以"
     if url:
         label = next((v for k, v in SCHOLARSHIP_ONLINE_SYSTEMS.items() if k in url), "學校線上申請系統")
         return {"mode": "線上", "url": url, "label": label, **office,
                 "steps": [f"按「到{label}」登入學校系統", "照系統畫面填寫資料、上傳證明文件",
-                          f"{deadline} 前送出，結果由{office['office']}通知"]}
+                          f"{when}送出，結果由{office['office']}通知"]}
     docs = "、".join(required_docs) if required_docs else "申請表"
     return {"mode": "紙本", "url": sch.get("announcement_url") or "", "label": "學務處獎助學金公告", **office,
             "steps": ["下載申請表 (下方「下載申請表範本」，或學務處獎助學金公告)",
                       f"準備文件：{docs}",
-                      f"{deadline} 前送到{office['office']}（{office['location']}，{office['hours']}）",
+                      f"{when}送到{office['office']}（{office['location']}，{office['hours']}）",
                       f"{office['office']}審核後公告結果，有問題可打 {office['phone']}"]}
 
 
@@ -4375,9 +4385,9 @@ def match_scholarships():
     dept_names = department_names()
     scholarships = preferences.scope_filter(load_scholarships(), lambda s: _split_list(s.get("departments")))
     results = [evaluate_scholarship(s, profile, fail_info, dept_names, today, is_parent) for s in scholarships]
-    results.sort(key=lambda r: r["deadline"])
+    results.sort(key=lambda r: r["deadline"] or "9999-12-31")  # 長期受理排最後
 
-    open_items = [r for r in results if r["days_left"] >= 0]
+    open_items = [r for r in results if r["days_left"] is None or r["days_left"] >= 0]
     # 12/24：家長看不到身分別，要看身分別的獎學金另外列，不放進「可以申請」
     identity_hidden = [r for r in open_items if is_parent and r["self_checks"]]
     open_items = [r for r in open_items if r not in identity_hidden]
@@ -4392,15 +4402,15 @@ def match_scholarships():
         "summary": {
             "eligible_count": len(eligible),
             "partial_count": len(partial),
-            "nearest_deadline_days": eligible[0]["days_left"] if eligible else None,
-            "nearest_deadline_name": eligible[0]["name"] if eligible else None
+            "nearest_deadline_days": next((r["days_left"] for r in eligible if not r["rolling"]), None),
+            "nearest_deadline_name": next((r["name"] for r in eligible if not r["rolling"]), None)
         },
         "eligible": eligible,
         "partial": partial,
         "ineligible": [r for r in open_items if r["status"] == "不符合"],
         "identity_hidden": [{"id": r["id"], "name": r["name"]} for r in identity_hidden],
         # 已截止的不列入符合清單，另外放在已截止區
-        "expired": [r for r in results if r["days_left"] < 0]
+        "expired": [r for r in results if r["days_left"] is not None and r["days_left"] < 0]
     }), 200
 
 # ==========================================
@@ -4473,15 +4483,16 @@ def _clean_scholarship_payload(data):
         return None, "請提供有效的獎助學金資料"
     name = str(data.get("name") or "").strip()[:100]
     provider = str(data.get("provider") or "校內").strip()
-    deadline = str(data.get("deadline") or "").strip()[:10]
+    deadline = str(data.get("deadline") or "").strip()[:10] or None  # 空白 = 長期受理
     if not name:
         return None, "請填寫獎助學金名稱"
     if provider not in ("校內", "校外"):
         return None, "來源須為「校內」或「校外」"
-    try:
-        datetime.strptime(deadline, "%Y-%m-%d")
-    except ValueError:
-        return None, "截止日期格式須為 YYYY-MM-DD"
+    if deadline:
+        try:
+            datetime.strptime(deadline, "%Y-%m-%d")
+        except ValueError:
+            return None, "截止日期格式須為 YYYY-MM-DD (長期受理請留空白)"
 
     def _opt_int(key, lo, hi, label):
         raw = data.get(key)
@@ -4654,7 +4665,7 @@ def notify_scholarship_and_warning():
             eligible_ids = [sch["id"] for sch in scholarships
                              if (res := evaluate_scholarship(sch, profile, fail_info, dept_names, today, False))["status"] == "符合"
                              and not res["self_checks"]  # 要學生自己確認身分的不寄「符合資格」信
-                             and (datetime.strptime(sch["deadline"], "%Y-%m-%d").date() - today).days >= 0]
+                             and (not sch.get("deadline") or (datetime.strptime(sch["deadline"], "%Y-%m-%d").date() - today).days >= 0)]
             if eligible_ids:
                 sent["scholarship"]["student"] += _notify_once(
                     mailer, sid, campus_email(sid), eligible_ids, "scholarship", "student", NOTIFY_SCHOLARSHIP_SUBJECT,
@@ -6000,6 +6011,7 @@ campus.init_app(app, SimpleNamespace(
     load_student_credits=load_student_credits,
     summarize_credits=summarize_credits,
     student_identity=lambda sid: student_identity(sid),
+    load_scholarships=lambda: load_scholarships(),
     get_dashboard_source=get_dashboard_source,
     save_uploaded_file=save_uploaded_file,
     past_date_error=past_date_error,

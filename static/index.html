@@ -38,7 +38,7 @@
     <!-- 黑暗模式、介面語言 (site-prefs.js 要早載入，深色才不會閃白) -->
     <link rel="stylesheet" href="/css/theme-dark.css?v=20261220-a">
     <script src="/js/site-prefs.js?v=20261222-a"></script>
-    <script src="/js/i18n-dict.js?v=20261224-sid" defer></script>
+    <script src="/js/i18n-dict.js?v=20261224-roll" defer></script>
     <script>
         tailwind.config = {
             theme: {
@@ -623,7 +623,7 @@
     <link rel="stylesheet" href="/css/home-portal.css?v=50">
     <link rel="stylesheet" href="/css/campus-access.css?v=49">
 <link rel="stylesheet" href="/css/page-kit.css?v=20261224">
-<script src="/js/page-kit.js?v=20261224-sid"></script>
+<script src="/js/page-kit.js?v=20261224-roll"></script>
 </head>
 
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-ukn-700 selection:text-white">
@@ -3997,18 +3997,18 @@
                         id: `sch-eligible-${sch.eligible.map(s => s.id).join('_')}`, level: 'info', icon: '💰', style: 'scholarship',
                         title: `你可能符合 ${sch.eligible.length} 項獎助學金`,
                         desc: sch.partial.length ? `另有 ${sch.partial.length} 項只差部分條件，點擊查看比對結果。` : '點擊查看比對結果與申請方式。',
-                        time: `截止 ${sch.eligible[urgent.length].deadline.slice(5).replace('-', '/')}`, tab: 'tab-scholarship'
+                        time: sch.eligible[urgent.length].deadline ? `截止 ${sch.eligible[urgent.length].deadline.slice(5).replace('-', '/')}` : '長期受理', tab: 'tab-scholarship'
                     });
                 }
             }
             // 收藏的獎學金 (獎助學金檢核按 ☆ 收藏)：還沒截止的一項一則，提醒要準備哪些文件；7 天內截止變紅
             (notifSources.schFavs || []).forEach(s => {
                 list.push({
-                    id: `schfav-${s.id}-${s.days_left <= 3 ? 'due' : s.days_left <= 7 ? 'week' : 'fav'}`,
-                    level: s.days_left <= 7 ? 'urgent' : 'warning', icon: '💰', style: 'scholarship',
+                    id: `schfav-${s.id}-${s.days_left == null ? 'fav' : s.days_left <= 3 ? 'due' : s.days_left <= 7 ? 'week' : 'fav'}`,
+                    level: s.days_left != null && s.days_left <= 7 ? 'urgent' : 'warning', icon: '💰', style: 'scholarship',
                     title: `準備申請：${s.name}`,
-                    desc: `要準備：${(s.prepare || []).join('、') || '請洽承辦單位'}（${s.deadline.slice(5).replace('-', '/')} 截止，${s.office}）`,
-                    time: s.days_left === 0 ? '今天截止' : `剩 ${s.days_left} 天`, tab: 'tab-scholarship', scrollTo: `sch-card-${s.id}`
+                    desc: `要準備：${(s.prepare || []).join('、') || '請洽承辦單位'}（${s.deadline ? `${s.deadline.slice(5).replace('-', '/')} 截止` : '長期受理'}，${s.office}）`,
+                    time: s.days_left == null ? '長期受理' : s.days_left === 0 ? '今天截止' : `剩 ${s.days_left} 天`, tab: 'tab-scholarship', scrollTo: `sch-card-${s.id}`
                 });
             });
             // 行事曆：7 天內截止的進行中事項 (例如受理棄選)；有對應申辦流程就直接跳過去
@@ -5308,7 +5308,7 @@
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=54"></script>
     <script src="/js/class-registrations.js"></script>
-    <script src="/js/campus-features.js?v=20261224-sid"></script>
+    <script src="/js/campus-features.js?v=20261224-roll"></script>
     <script src="/js/learning.js?v=20261220-kit"></script>
     <script src="/js/timetable.js?v=20261220-kit"></script>
     <script src="/js/secure-docs.js?v=20261214-3"></script>
@@ -5316,11 +5316,11 @@
     <script src="/js/insights.js?v=20261221-m"></script>
     <script src="/js/midterm-form.js?v=5"></script>
     <script src="/js/projects.js?v=20261221-o"></script>
-    <script src="/js/campus-life.js?v=20261224-sid"></script>
+    <script src="/js/campus-life.js?v=20261224-roll"></script>
     <script src="/js/im-forms-hub.js?v=20261221-split"></script>
-    <script src="/js/faculty.js?v=20261224-sid"></script>
+    <script src="/js/faculty.js?v=20261224-roll"></script>
     <script src="/js/reports.js"></script>
-    <script src="/js/applications.js?v=20261224-sid"></script>
+    <script src="/js/applications.js?v=20261224-roll"></script>
     <script src="/js/student-loan.js?v=20261214-sl"></script>
     <script src="/js/conduct.js?v=20261203-rules"></script>
     <script src="/js/retake.js?v=20261109"></script>

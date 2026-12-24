@@ -217,7 +217,10 @@ def _student_items(items, get, role, today):
     if role == "學生":
         for s in _list(get("/api/campus/scholarships").get("data")):
             if s.get("favorited") and not s.get("expired"):
-                left = s.get("days_left") or 0
+                left = s.get("days_left")
+                if left is None:  # 長期受理：沒有截止日
+                    items.add(f"schfav-{s['id']}-fav", f"準備申請：{s['name']}", "長期受理", "warning")
+                    continue
                 items.add(f"schfav-{s['id']}-{'due' if left <= 3 else 'week' if left <= 7 else 'fav'}", f"準備申請：{s['name']}",
                           f"{when(s.get('deadline'))} 截止", "urgent" if left <= 7 else "warning")
 

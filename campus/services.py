@@ -769,6 +769,11 @@ SCHOLARSHIPS = [
      "criteria": [{"id": "grade", "text": "大二以上在學學生，學業成績達一定標準"},
                   {"id": "school", "text": "已取得國外姊妹校或合作學校研修名額"},
                   {"id": "plan", "text": "完成研修計畫書並經系所推薦"}]},
+    # 12/24 示範：長期受理 (deadline None)，身分別條件系統自動判斷；條件都符合可在本系統線上送件 (internal_name 對到 scholarships 表)
+    {"id": "SCH09", "internal_name": "康寧關懷助學金（示範）", "prepare": ["低收入戶或中低收入戶證明", "獎學金申請表"], "name": "康寧關懷助學金（示範）",
+     "category": "校內", "amount": "5,000 元", "deadline": None, "office": "學務處課外活動組",
+     "criteria": [{"id": "need", "text": "具低收入戶或中低收入戶資格", "identity": ["低收入戶", "中低收入戶"]},
+                  {"id": "other", "text": "本學期未重複領取校內其他急難助學金"}]}
 ]
 
 
@@ -807,6 +812,13 @@ def scholarship_checks(student_id):
     return dict(store.section("scholarship_checks", dict).get(student_id) or {})
 
 
+def _internal_id(name):
+    """本系統線上申請的獎學金：用名稱對到 scholarships 表的 id (示範資料由 migration 新增，id 不固定)"""
+    if not name or not hasattr(deps, "load_scholarships"):
+        return None
+    return next((x["id"] for x in deps.load_scholarships() if x.get("name") == name), None)
+
+
 def scholarship_items(student_id=None, with_favs=False):
     """前台用的獎學金清單：帶系統判斷、是否截止、剩幾天、是否收藏、學生自己勾過的條件 (只有學生本人有收藏/勾選)"""
     auto = auto_answers(student_id) if student_id else None
@@ -831,9 +843,12 @@ def scholarship_items(student_id=None, with_favs=False):
                         | {"auto_value": val, "source": "system" if system else "self",
                            "hint": "" if system else "系統查不到，請自己勾選",
                            "checked": bool(val) if system else (bool(saved[i]) if i < len(saved) else False)})
-        days_left = (date.fromisoformat(s["deadline"]) - today).days
-        items.append({**s, "criteria": crit, "expired": days_left < 0, "days_left": days_left,
-                      "favorited": s["id"] in favs, "can_check": bool(with_favs) and days_left >= 0})
+        days_left = (date.fromisoformat(s["deadline"]) - today).days if s.get("deadline") else None  # None = 長期受理
+        expired = days_left is not None and days_left < 0
+        internal = s.get("internal_id") or _internal_id(s.get("internal_name"))
+        items.append({**s, "internal_id": internal, "criteria": crit, "expired": expired, "days_left": days_left,
+                      "deadline_label": s["deadline"] if s.get("deadline") else "長期受理",
+                      "favorited": s["id"] in favs, "can_check": bool(with_favs) and not expired})
     return items, auto
 
 
@@ -851,7 +866,7 @@ def save_scholarship_checks(sch_id):
     s = SCHOLARSHIP_BY_ID.get(sch_id)
     if not s:
         return error("找不到這項獎學金", 404)
-    if s["deadline"] < date.today().isoformat():
+    if s.get("deadline") and s["deadline"] < date.today().isoformat():
         return error("這項獎學金已經截止，不能再勾選")
     checks = (request.get_json(silent=True) or {}).get("checks")
     if not isinstance(checks, list) or len(checks) != len(s["criteria"]):
@@ -872,7 +887,7 @@ def toggle_scholarship_favorite(sch_id):
     if not s:
         return error("找不到這項獎學金", 404)
     on = bool((request.get_json(silent=True) or {}).get("on", True))
-    if on and s["deadline"] < date.today().isoformat():
+    if on and s.get("deadline") and s["deadline"] < date.today().isoformat():
         return error("這項獎學金已經截止，不能收藏")
     sid = current_user()["student_id"]
     with store.lock:

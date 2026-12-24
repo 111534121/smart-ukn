@@ -41,7 +41,7 @@ def test_match_lists_only_what_student_can_apply_with_channel(client, login):
     assert all(r["status"] in ("符合", "部分符合") for r in shown)
     assert all(r["status"] == "不符合" and r["missing"] for r in d["ineligible"])  # 不符合的另外列，看得到原因
     for r in d["eligible"] + d["partial"] + d["ineligible"]:
-        assert r["apply"]["mode"] in ("線上", "紙本")
+        assert r["apply"]["mode"] in ("線上", "紙本", "本系統")  # 12/24：本系統線上送件 (示範獎學金)
         if r["apply"]["mode"] == "線上":
             assert r["apply"]["url"].startswith("https://")
         else:

@@ -54,5 +54,11 @@ DEMO_SCHOLARSHIPS = [
     {"id": 10, "name": "品德楷模獎學金", "provider": "校內", "amount": 3000, "deadline": "2027-05-10",
      "apply_url": None, "announcement_url": SA_SCHOLARSHIP_NEWS,
      "description": "表揚操行表現優良、熱心服務的學生。", "min_grade": None, "max_grade": None, "departments": None,
-     "min_gpa": 3.0, "min_conduct": 88, "identity_required": None, "no_fail_required": 1}
+     "min_gpa": 3.0, "min_conduct": 88, "identity_required": None, "no_fail_required": 1},
+    # 12/24 示範：長期受理 (deadline None)、限低收／中低收，走本系統線上申請；跟 db_migrations/0034 同一筆
+    {"id": 11, "name": "康寧關懷助學金（示範）", "provider": "校內", "amount": 5000, "deadline": None,
+     "apply_url": None, "announcement_url": None,
+     "description": "示範資料：校內急難與經濟關懷助學金，長期受理、隨時可以線上申請。上傳低收入戶或中低收入戶證明 → 學務處審核 → 核定後發給電子章核定通知。",
+     "min_grade": None, "max_grade": None, "departments": None,
+     "min_gpa": None, "min_conduct": None, "identity_required": "低收入戶,中低收入戶", "no_fail_required": 0}
 ]
