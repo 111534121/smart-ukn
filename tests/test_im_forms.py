@@ -39,7 +39,8 @@ def test_seventeen_official_forms_all_mapped():
 
 def test_front_list_only_shows_im(client, login, im_scope):
     rows = client.get("/api/checklists").get_json()["data"]
-    assert rows and all("資訊管理" in (r["category_name"] or "") or str(r["item_id"]) == "0" for r in rows)
+    # 12/24：全校通用的線上表單 (停車證 parking_permit_form) 也列在前台
+    assert rows and all("資訊管理" in (r["category_name"] or "") or str(r["item_id"]) == "0" or forms_module.in_form_scope(r) and r["form_download_url"] == "/forms/parking_permit_form" for r in rows)
     by_id = {r["item_id"]: r["online"] for r in rows}
     assert by_id[900]["mode"] == "form" and by_id[900]["code"] == "im_intern_parent_consent"
     assert by_id[902]["mode"] == "projects" and by_id[903]["mode"] == "reference"
@@ -48,7 +49,7 @@ def test_front_list_only_shows_im(client, login, im_scope):
     login("staff1")
     assert len(client.get("/api/checklists?all=1").get_json()["data"]) > len(rows)
     forms = client.get("/api/campus/forms").get_json()["data"]
-    assert forms and all("資訊管理" in f["office"] or f["checklist_id"] == 0 for f in forms)
+    assert forms and all("資訊管理" in f["office"] or f["checklist_id"] == 0 or f["code"] in forms_module.ALWAYS_IN_SCOPE_FORMS for f in forms)
 
 
 def test_parent_signs_internship_consent(client, login, im_scope):
@@ -121,4 +122,4 @@ def test_checklists_not_empty_when_no_im_rows(monkeypatch):
 def test_checklists_only_im_when_im_rows_exist(im_scope, monkeypatch):
     monkeypatch.setattr(app_module, "get_db_connection", lambda: None)
     data = app_module.app.test_client().get("/api/checklists").get_json()["data"]
-    assert data and all("資訊管理" in d["category_name"] or str(d["item_id"]) == "0" for d in data)
+    assert data and all("資訊管理" in d["category_name"] or str(d["item_id"]) == "0" or d.get("form_download_url") == "/forms/parking_permit_form" for d in data)

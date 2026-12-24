@@ -24,7 +24,7 @@ def test_forms_list_and_search_without_login(client, monkeypatch):
     from campus import calendar_ext  # 只留本站自己的 6 張表單，搜尋結果才好核對
     monkeypatch.setattr(calendar_ext.deps, "checklists", [c for c in calendar_ext.deps.checklists if str(c.get("form_download_url") or "").startswith("/forms/") and c["form_download_url"] != "/forms/upload"])
     data = client.get("/api/campus/forms").get_json()
-    assert data["logged_in"] is False and len(data["data"]) == 6  # 23-1214-1 加了低收入戶減免申請書
+    assert data["logged_in"] is False and len(data["data"]) == 8  # 23-1214-1 加了低收入戶減免申請書；12/24 停車線上申請 (新／舊會員) 2 筆接上停車證表單
     assert not any(f["is_favorite"] for f in data["data"])
     titles = lambda q: [f["title"] for f in client.get("/api/campus/forms", query_string={"q": q}).get_json()["data"]]
     assert titles("請假") == ["學生請假單"]  # 兩個字要完全符合，不會因為「申請」的請字誤中停修

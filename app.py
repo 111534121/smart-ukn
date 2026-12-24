@@ -3696,8 +3696,11 @@ def manage_checklists():
         # 前台：只列資管科，照科網編號排好後把名稱前面的「01.」拿掉
         # item_id 照科網順序建的 (實習 01–08 再專題 01–09)；0 號自行上傳放最後
         # 沒有資管科資料 (例如沒接資料庫的示範模式) 就列全部，不要給空清單
+        # 判斷「有沒有資管科資料」只看本科的項目；全校通用的線上表單 (停車證) 不算，不然沒資管科時清單只剩那幾筆
+        from applications.forms import FORM_SCOPE_DEPT as _scope_dept
         scoped = [r for r in rows if in_form_scope(r)]
-        rows = sorted(scoped if any(str(r.get("item_id", "")) != "0" for r in scoped) else rows, key=lambda r: (int(r.get("item_id") or 0) == 0, int(r.get("item_id") or 0)))
+        has_dept_rows = any(str(r.get("item_id", "")) != "0" and _scope_dept in str(r.get("category_name") or "") for r in scoped)
+        rows = sorted(scoped if has_dept_rows else rows, key=lambda r: (int(r.get("item_id") or 0) == 0, int(r.get("item_id") or 0)))
         return jsonify({"status": "success", "data": [
             {**r, "business_name": display_name(r.get("business_name")), "online": online_mode(r)} for r in rows
         ]}), 200
