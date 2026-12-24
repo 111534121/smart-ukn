@@ -317,7 +317,7 @@ def test_card_points_to_results_below_instead_of_saying_no_data(monkeypatch):
     ctx = answer_card.Ctx(None, None, {"flows": flows, "rules": [], "terms": []})
     card = answer_card.build_card("停車證怎麼辦", ctx)
     assert [x["label"] for x in card["suggest"]] == ["115-1 汽機車停車線上申請（新會員）", "汽機車停車申請異動單"]
-    assert card["first"].startswith("你可能想找") and "沒有這項資料" not in card["first"]
+    assert card["first"].startswith("我不太確定你要查什麼，你可能想知道：") and "沒有這項資料" not in card["first"]
 
 
 def test_student_loan_who_and_flow_follow_verified_info(client):

@@ -1332,7 +1332,7 @@ def build_card(question, ctx, places=(), dates=(), depth=0):
                 return done(card)
     if places:
         return done(_place("where", ctx, q, places))
-    # 問法沒有類型詞 (「哪些課要紙本選課」)，但同義詞字典直接對到某一條規定：就用那條回答，不要只列「你可能想找」
+    # 問法沒有類型詞 (「哪些課要紙本選課」)，但同義詞字典直接對到某一條規定：就用那條回答，不要只列「你可能想知道」
     if rules and rule_title(rules[0]) in (found.get("terms") or ()):
         r = rules[0]
         body = re.sub(r"\s+", " ", str(r["content"])).strip()
@@ -1341,7 +1341,7 @@ def build_card(question, ctx, places=(), dates=(), depth=0):
             [rule_title(r) for r in rules[:2]] + [name_of(f) for f in (pool or flows)[:2]]]  # 下面有列結果，就不說「沒有這項資料」
     near += [{"label": t["title"], "q": "LINE" if t["key"] == "line" else t["triggers"][0]} for t in suggest_topics(q)]
     near = list({x["label"]: x for x in near}.values())[:3]
-    card = new_card(None, "no_topic", "你可能想找：" + "、".join(x["label"] for x in near) + "。" if near else
+    card = new_card(None, "no_topic", "我不太確定你要查什麼，你可能想知道：" + "、".join(x["label"] for x in near) + "。" if near else
                     "本站沒有這項資料，可以換個說法再找一次。", suggest=near)
     return done(card)
 
