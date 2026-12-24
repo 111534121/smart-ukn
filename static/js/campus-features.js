@@ -809,6 +809,10 @@ function renderPlanPreview() {
     box.innerHTML = `
         <div class="rounded border border-amber-300 bg-amber-50 p-3 mb-2 space-y-2 text-xs">
             <div class="font-bold text-amber-900 text-sm">推薦 ${recs.length} 門、共 ${credits} 學分${remaining != null ? `，選完還差畢業 ${remaining} 學分` : ''}</div>
+            ${(() => {  // 12/24 重修優先：排進去的重修課 (含本來就排好的必修) 列出來
+                const rt = planOfferings.filter(o => planPreview.retake?.has(o.offering_id) && planChosen.has(o.offering_id));
+                return rt.length ? `<div class="text-rose-800"><span class="text-[10px] font-bold text-rose-700 bg-rose-100 rounded px-1 mr-1">重修</span>已排入：${rt.map(o => `${esc(o.course_name)}（${esc(o.slot)}）`).join('、')}</div>` : '';
+            })()}
             ${planPreview.reason ? `<div class="text-amber-800">${esc(planPreview.reason)}</div>` : ''}
             <ul class="space-y-1.5">${recs.map(o => {
                 const alts = planSwapChoices(o.offering_id);
