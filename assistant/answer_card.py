@@ -436,6 +436,17 @@ LEAVE_SOURCE = {"title": "學生請假辦法 (115.01.08 修正)", "doc": "學生
                 "url": "https://ukn05.ukn.edu.tw/var/file/3/1003/img/340/246324739.pdf"}
 
 
+def _three_days_up(q):
+    """問的是 3 日以上：「3 天」「超過 2 天」「五天」「住院」「一週」"""
+    if re.search(r"住院|[一1]個?(?:週|星期|禮拜)", q):
+        return True
+    m = re.search(r"(超過)?\s*(\d+|[一二兩三四五六七八九十])\s*[天日]", q)
+    if not m:
+        return False
+    n = int(m.group(2)) if m.group(2).isdigit() else {"兩": 2}.get(m.group(2)) or "一二三四五六七八九十".index(m.group(2)) + 1
+    return n + bool(m.group(1)) >= 3
+
+
 def _leave(qtype, ctx, q):
     t = TOPIC_BY_KEY["leave"]
     rules = getattr(ctx.deps, "leave_rules", None) or {}
@@ -443,19 +454,27 @@ def _leave(qtype, ctx, q):
                                     rules.get("max_span_days"), rules.get("max_ahead_days"))
     flow = next(iter(topic_flows(t, ctx)), None)
     g = ctx.group
-    if "證明" in q and qtype in ("yesno", "what", "only_topic", "prepare"):  # 學生請假辦法第 3、6 條
-        kinds = [("病假", "病假要附就醫證明，3 日以上或住院要附醫院診斷證明。"), ("事假", "事假要事先請，未成年要附家長（監護人）簽章的證明文件。"),
-                 ("喪假", "喪假要附死亡證明書或訃聞。"), ("公假", "公假要附公假證明文件。"), ("心理假", "心理假不用附證明，每學期 5 日為限。")]
+    if qtype == "prepare" or "證明" in q and qtype in ("yesno", "what", "only_topic"):  # 學生請假辦法第 3、6 條
+        sick = "病假未滿 3 日附就醫證明，3 日以上或住院要附醫院診斷證明。"
+        kinds = [("病假", sick), ("事假", "事假要事先請，未成年要附家長（監護人）簽章的證明文件。"), ("喪假", "喪假要附死亡證明書或訃聞。"),
+                 ("公假", "公假要附公假證明文件。"), ("心理假", "心理假不用附證明，每學期 5 日為限。")]
         hit = next((text for k, text in kinds if k in q), None)
-        if "心理假" in q:
-            first = "不用，心理假不用附證明，每學期 5 日為限。"
-        elif "生理假" in q:
+        if "生理假" in q:
             first = "請假辦法沒有寫生理假要附什麼證明（每月至多 1 日），請洽學務處生活輔導組。"
+        elif qtype == "prepare":
+            if hit in (None, sick):  # 沒講假別時先答病假，其他假別列在下面
+                hit = sick
+                first = "病假 3 日以上或住院，要附醫院診斷證明；未滿 3 日附就醫證明。" if _three_days_up(q) else sick
+            else:
+                first = hit
+        elif "心理假" in q:
+            first = "不用，心理假不用附證明，每學期 5 日為限。"
         elif hit:
             first = f"要，{hit}"
         else:
             first = "要，線上請假時要上傳證明文件，缺證明會以曠課論；心理假不用附。"
-        return new_card(t, "yesno", first, lines=[text for _, text in kinds if text != hit], source=LEAVE_SOURCE)
+        return new_card(t, "prepare" if qtype == "prepare" else "yesno", first, lines=[text for _, text in kinds if text != hit],
+                        source=LEAVE_SOURCE)
     if qtype == "yesno" and re.search(r"補|事後|之後|過了", q) and back:
         return new_card(t, qtype, f"可以，但要在請假日起 {back} 天內補請，超過就不能在線上補，要洽生輔組。",
                         lines=[f"事假、公假要提前至少 {ahead} 天申請，不能事後補。" if ahead else "",
@@ -490,10 +509,6 @@ def _leave(qtype, ctx, q):
                      for x in items[:5]]
             acts = [{"label": "線上請假", "js": "leave", "kind": "action"}] if g == "student" else []
             return new_card(t, qtype, first, lines=lines, actions=acts)
-    if qtype == "prepare" and flow:
-        docs = split_docs(flow.get("required_docs"))
-        if docs:
-            return new_card(t, qtype, f"要 {len(docs)} 樣：" + "、".join(docs) + "。")
     if flow and qtype in ("how", "only_topic"):
         sc = steps_card(flow)
         if sc:

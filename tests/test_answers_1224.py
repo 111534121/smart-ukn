@@ -13,7 +13,7 @@ def ask(client, q, user=None):
 @pytest.mark.parametrize("user", [None, STUDENT, "parent1", "teacher1"])
 @pytest.mark.parametrize("q,first", [
     ("請假還是要附證明嗎", "要，線上請假時要上傳證明文件，缺證明會以曠課論；心理假不用附。"),
-    ("病假要附證明嗎", "要，病假要附就醫證明，3 日以上或住院要附醫院診斷證明。"),
+    ("病假要附證明嗎", "要，病假未滿 3 日附就醫證明，3 日以上或住院要附醫院診斷證明。"),
     ("生理假要附證明嗎", "請假辦法沒有寫生理假要附什麼證明（每月至多 1 日），請洽學務處生活輔導組。"),
     ("心理假要附證明嗎", "不用，心理假不用附證明，每學期 5 日為限。"),
 ])
@@ -21,6 +21,21 @@ def test_leave_proof(client, user, q, first):
     card = ask(client, q, user)
     assert card["first"] == first and card["type"] == "yesno"
     assert card["source"]["url"].startswith("https://ukn05.ukn.edu.tw/")
+
+
+LONG = "病假 3 日以上或住院，要附醫院診斷證明；未滿 3 日附就醫證明。"
+SHORT = "病假未滿 3 日附就醫證明，3 日以上或住院要附醫院診斷證明。"
+
+
+@pytest.mark.parametrize("user", [None, STUDENT])
+@pytest.mark.parametrize("q,first", [
+    ("請假超過 3 天要準備什麼", LONG), ("請病假五天要準備什麼", LONG), ("住院請假要準備什麼", LONG), ("請假超過兩天要帶什麼", LONG),
+    ("請假要準備什麼", SHORT), ("請病假需要哪些東西", SHORT), ("請病假 2 天要準備什麼", SHORT), ("請喪假要準備什麼", "喪假要附死亡證明書或訃聞。"),
+])
+def test_leave_documents(client, user, q, first):
+    card = ask(client, q, user)
+    assert card["first"] == first and card["type"] == "prepare"
+    assert card["source"]["url"] == "https://ukn05.ukn.edu.tw/var/file/3/1003/img/340/246324739.pdf"
 
 
 @pytest.mark.parametrize("user", [None, STUDENT])
