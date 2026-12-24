@@ -1,7 +1,7 @@
 /**
  * 學校信箱公告轉送 (Google Apps Script)
  * ------------------------------------------------------------
- * 每 10 分鐘搜尋學生信箱裡「學校公告系統」(bbs3@g.ukn.edu.tw) 寄來、還沒匯入的信，
+ * 每 10 分鐘搜尋學生信箱裡「學校公告系統」(bbs3@g.ukn.edu.tw) 寄來、還沒匯入的信 (往回找 30 天)，
  * 一封一封送到 Smart UKN 的 POST /api/campus/announcements/ingest，
  * 送成功 (或伺服器回「已經匯入過」) 就加上 Gmail 標籤「已匯入」，下次不會再送。
  * 只處理這個寄件者的信，其他信完全不讀。
@@ -9,11 +9,11 @@
  * 安裝步驟
  * 1. 用要轉送的學校信箱帳號登入，打開 https://script.google.com → 新專案，
  *    把這個檔案全部貼到 Code.gs (取代原本內容)，存檔，專案名稱例如「Smart UKN 公告轉送」。
- * 2. 改下面兩個設定常數：
- *    - INGEST_URL：網站網址 + /api/campus/announcements/ingest
- *    - INGEST_TOKEN：跟網站 .env 的 ANNOUNCE_INGEST_TOKEN 一樣的字串
- *      (金鑰自己產生、自己填；不要貼到聊天或 commit 進 GitHub。
- *       也可以改放「專案設定 → 指令碼屬性」，名稱 INGEST_TOKEN，這裡留空就會自動讀)
+ * 2. 設定網址與密鑰：
+ *    - INGEST_URL (下面的常數)：網站網址 + /api/campus/announcements/ingest
+ *    - 密鑰放在「專案設定 → 指令碼屬性」，屬性名稱 INGEST_TOKEN，值跟網站 .env 的 ANNOUNCE_INGEST_TOKEN 一樣
+ *      (在電腦上執行 tools/copy_ingest_token.bat 會把密鑰複製到剪貼簿，再貼進指令碼屬性)。
+ *      不要寫進程式，也不要貼到聊天或 commit 進 GitHub；下面的 INGEST_TOKEN 常數保持空白。
  * 3. 上方函式選單選 testOnce → 執行，第一次會要求授權 Gmail 與外部連線，按允許。
  *    看「執行記錄」：會列出送了幾封、每封的結果。
  * 4. 選 installTrigger → 執行一次，建立「每 10 分鐘」自動執行的觸發條件
@@ -23,10 +23,10 @@
 
 // ===== 設定常數 =====
 var INGEST_URL = 'https://collected-bottle-citric.ngrok-free.dev/api/campus/announcements/ingest';
-var INGEST_TOKEN = '';                 // 留空 = 讀指令碼屬性 INGEST_TOKEN
+var INGEST_TOKEN = '';                 // 保持空白：密鑰放在專案設定 → 指令碼屬性 INGEST_TOKEN，不要寫進程式
 var SENDER = 'bbs3@g.ukn.edu.tw';
 var DONE_LABEL = '已匯入';
-var SEARCH_DAYS = 14;                  // 只看最近幾天的信，避免第一次把很舊的全部送出
+var SEARCH_DAYS = 30;                  // 往回找 30 天 (跟 111534130 學校信箱實際裝的一致)；太舊的不送
 var MAX_PER_RUN = 30;                  // 每次最多送幾封 (Apps Script 單次執行有時間上限)
 
 function token_() {
