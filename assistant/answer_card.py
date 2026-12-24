@@ -431,6 +431,11 @@ def need_login(topic):
 
 
 # ---------- 各主題的回答 ----------
+# 要不要附證明：抄自學生請假辦法原文 (115.01.08 修正) 第 3、6 條；資料庫那一筆只有「全文請點原文」，不能拿來回答
+LEAVE_SOURCE = {"title": "學生請假辦法 (115.01.08 修正)", "doc": "學生請假辦法",
+                "url": "https://ukn05.ukn.edu.tw/var/file/3/1003/img/340/246324739.pdf"}
+
+
 def _leave(qtype, ctx, q):
     t = TOPIC_BY_KEY["leave"]
     rules = getattr(ctx.deps, "leave_rules", None) or {}
@@ -439,20 +444,18 @@ def _leave(qtype, ctx, q):
     flow = next(iter(topic_flows(t, ctx)), None)
     g = ctx.group
     if "證明" in q and qtype in ("yesno", "what", "only_topic", "prepare"):  # 學生請假辦法第 3、6 條
-        rule = _school_rule(ctx, "學生請假辦法")
-        if rule and "缺證明" in rule["content"]:
-            kinds = [("病假", "病假要附就醫證明，3 日以上或住院要附醫院診斷證明。"), ("事假", "事假：未成年要附家長（監護人）簽章的證明文件。"),
-                     ("喪假", "喪假要附死亡證明書或訃聞。"), ("公假", "公假要附公假證明文件。"), ("心理假", "心理假不用附證明，每學期 5 日為限。")]
-            hit = next((text for k, text in kinds if k in q), None)
-            if "心理假" in q:
-                first = "不用，心理假不用附證明，每學期 5 日為限。"
-            elif "生理假" in q:
-                first = "請假辦法沒有寫生理假要附什麼證明（每月至多 1 日），請洽學務處生活輔導組。"
-            elif hit:
-                first = f"要，{hit}"
-            else:
-                first = "要，線上請假時要上傳證明文件，缺證明會以曠課論；心理假不用附。"
-            return new_card(t, "yesno", first, lines=[text for _, text in kinds if text != hit], source=rule_source(rule))
+        kinds = [("病假", "病假要附就醫證明，3 日以上或住院要附醫院診斷證明。"), ("事假", "事假要事先請，未成年要附家長（監護人）簽章的證明文件。"),
+                 ("喪假", "喪假要附死亡證明書或訃聞。"), ("公假", "公假要附公假證明文件。"), ("心理假", "心理假不用附證明，每學期 5 日為限。")]
+        hit = next((text for k, text in kinds if k in q), None)
+        if "心理假" in q:
+            first = "不用，心理假不用附證明，每學期 5 日為限。"
+        elif "生理假" in q:
+            first = "請假辦法沒有寫生理假要附什麼證明（每月至多 1 日），請洽學務處生活輔導組。"
+        elif hit:
+            first = f"要，{hit}"
+        else:
+            first = "要，線上請假時要上傳證明文件，缺證明會以曠課論；心理假不用附。"
+        return new_card(t, "yesno", first, lines=[text for _, text in kinds if text != hit], source=LEAVE_SOURCE)
     if qtype == "yesno" and re.search(r"補|事後|之後|過了", q) and back:
         return new_card(t, qtype, f"可以，但要在請假日起 {back} 天內補請，超過就不能在線上補，要洽生輔組。",
                         lines=[f"事假、公假要提前至少 {ahead} 天申請，不能事後補。" if ahead else "",

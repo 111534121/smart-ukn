@@ -32,5 +32,14 @@ def test_exchange_student(client, user):
     assert ask(client, "交換學生什麼時候截止")["first"] == "本站沒有這項資料，請洽國際暨兩岸事務處。"
 
 
+def test_leave_proof_when_the_database_only_has_a_pointer(client, monkeypatch):
+    """正式資料庫的「學生請假辦法」內容只有「全文請點原文」，一樣要答得出來"""
+    import assistant
+    rows = [{**r, "content": "「學生請假辦法」是學務處的規定。全文請點下方「原文」。"} if r.get("official_term") == "學生請假辦法" else r
+            for r in assistant.deps.load_rules()]
+    monkeypatch.setattr(assistant.deps, "load_rules", lambda: rows)
+    assert ask(client, "請假還是要附證明嗎")["first"].startswith("要，線上請假時要上傳證明文件")
+
+
 def test_leave_backfill_answer_is_unchanged(client):
     assert ask(client, "請假可以事後補嗎", STUDENT)["first"].startswith("可以，但要在請假日起")
