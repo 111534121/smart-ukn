@@ -20,20 +20,22 @@ from campus import scholarship_offices
 # key, 名稱, 判斷順序, 關鍵字, 先拿掉再比的字 (例：「差在哪」不算「在哪裡」)
 QUESTION_TYPES = [
     ("status", "我的狀態", 1, ("我的", "進度", "審核到哪", "通過了嗎", "還差", "我還缺"), ()),
-    ("consequence", "後果", 2, ("會怎樣", "會被", "會不會被", "超過", "沒交", "逾期"), ()),
-    ("trouble", "出狀況", 3, ("掉了", "不見", "遺失", "壞了", "錯了", "忘記", "被退件", "退件", "被退回", "沒通過"), ()),
-    # 不用單一個「退」(免得「退件」被判成這類)；「改善」不算
-    ("change", "取消／修改", 4, ("取消", "撤回", "修改", "更改", "改", "換", "退選", "退出"), ("改善",)),
+    ("consequence", "後果", 2, ("會怎樣", "會被", "會不會被", "超過會", "超過的話", "沒交", "逾期", "後果"), ()),
+    ("trouble", "出狀況", 3, ("掉了", "不見", "遺失", "弄丟", "丟了", "壞了", "錯了", "忘記", "被退件", "退件", "被退回", "沒通過"), ()),
+    # 不用單一個「退」「換」(免得「退件」「交換學生」被判成這類)；「改善」不算
+    ("change", "取消／修改", 4, ("取消", "撤回", "修改", "更改", "改", "換班", "換課", "更換", "退選", "退出"), ("改善",)),
+    # 句子裡有「幾、多少」時讓給「多少」(classify)，例：「暑修可以申請幾學分」
     ("eligibility", "資格", 5, ("符合", "資格", "條件", "能申請", "可以申請", "能不能申請", "可不可以申請"), ()),
-    ("compare", "比較", 6, ("差別", "差在哪", "哪個好", "哪一個", "還是", "比較", "不同"), ()),
-    ("when", "什麼時候", 7, ("何時", "什麼時候", "期限", "截止", "幾號", "哪天"), ()),
+    # 「還是」要前後各有一個主題才算 (_compares_topics)，例：「重修還是補修」；「請假還是要附證明嗎」不算
+    ("compare", "比較", 6, ("差別", "差在哪", "哪個好", "哪一個", "比較", "不同"), ()),
+    ("when", "什麼時候", 7, ("何時", "什麼時候", "哪時候", "啥時候", "期限", "截止", "幾號", "哪天"), ()),
     ("hours", "開放時間", 8, ("幾點", "開到", "營業", "開放時間"), ()),
     ("amount", "多少", 9, ("多少", "多久", "金額", "幾學分", "幾天", "幾次", "要錢", "費用", "收費", "免費"), ()),
-    ("prepare", "要準備什麼", 10, ("準備", "文件", "帶什麼", "附件", "要帶"), ()),
+    ("prepare", "要準備什麼", 10, ("準備", "文件", "帶什麼", "附件", "要帶", "需要哪些"), ()),
     ("form", "下載表單", 11, ("表單", "申請書", "下載", "哪裡拿", "格式", "範本"), ()),
     ("who", "找誰", 12, ("找誰", "誰負責", "承辦", "電話", "分機", "誰簽"), ()),
-    ("where", "在哪裡", 13, ("在哪", "哪裡", "幾樓", "位置", "怎麼去"), ("差在哪",)),
-    ("what", "是什麼", 14, ("是什麼", "什麼意思"), ("什麼時候",)),
+    ("where", "在哪裡", 13, ("在哪", "哪裡", "哪一間", "幾樓", "位置", "怎麼去"), ("差在哪",)),
+    ("what", "是什麼", 14, ("是什麼", "什麼意思", "是啥", "啥意思"), ("什麼時候", "是啥時候")),
     ("yesno", "是非題", 15, ("可以", "能不能", "會不會", "要不要", "是不是", "嗎"), ()),
     ("how", "怎麼辦", 16, ("怎麼", "如何", "流程", "申請", "辦理"), ()),
 ]
@@ -43,11 +45,28 @@ SPECIAL_TYPES = {
 }
 TYPE_LABEL = {k: label for k, label, *_ in QUESTION_TYPES} | SPECIAL_TYPES
 TYPE_ORDER = {k: order for k, _, order, *_ in QUESTION_TYPES}
-TYPE_WORDS = [w for _, _, _, words, _ in QUESTION_TYPES for w in words]
+# 找主題詞時要拿掉的字：各類型的關鍵字，加上要看前後文才算類型的「還是」「超過」
+TYPE_WORDS = [w for _, _, _, words, _ in QUESTION_TYPES for w in words] + ["還是", "超過"]
 
 DISCLAIMER = "搜尋結果整理自學校公告與規章，實際規定以各處室最新公告為準。"
 MAX_FOLLOWUPS = 5
 FILLER = re.compile(r"請問|太多|我想要|我想|我要|想要|一下|的|了|呢|吧|啊|？|\?|！|!|，|,|。|\s")
+
+
+ASKS_NUMBER = re.compile(r"幾(?!乎)|多少")
+# 「A 還是 B」能拿來比的主題：回答卡的主題詞 (不含地點類的「處、組、樓」)，加上常拿來比、但沒有專屬主題的事
+COMPARE_EXTRA = ("休學", "退學", "復學", "轉系", "轉學", "停修", "退選", "加選", "抵免", "暑修", "寒修", "二技", "升學", "就業",
+                 "住宿", "宿舍", "外宿", "通勤")
+
+
+def _compares_topics(q):
+    """「還是」前後各有一個不同的主題才算比較；用「嗎」結尾的是在確認一件事，不是二選一"""
+    before, sep, after = re.sub(r"\s", "", q).lower().partition("還是")
+    if not sep or re.search(r"嗎[？?。!！]*$", after):
+        return False
+    words = [w for t in CARD_TOPICS if not t.get("needs_place") for w in t["triggers"]] + list(COMPARE_EXTRA)
+    left, right = {w for w in words if w in before}, {w for w in words if w in after}
+    return bool(left and right and left != right)
 
 
 def classify(question):
@@ -58,8 +77,11 @@ def classify(question):
         text = q
         for ex in excludes:
             text = text.replace(ex, "")
-        if any(w in text for w in words):
+        if any(w in text for w in words) or (key == "compare" and _compares_topics(q)):
             hits.append((order, key))
+    if ASKS_NUMBER.search(q) and (TYPE_ORDER["eligibility"], "eligibility") in hits:  # 「資格」讓給「多少」
+        hits.remove((TYPE_ORDER["eligibility"], "eligibility"))
+        hits = list({*hits, (TYPE_ORDER["amount"], "amount")})
     return [k for _, k in sorted(hits)]
 
 
