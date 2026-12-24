@@ -598,6 +598,104 @@ async function submitDormAction(event, id, reject) {
 }
 
 // =====================================================================
+// 宿舍外宿／晚歸請假 (住宿生申請 → 宿舍管理員審核；家長看得到子女的紀錄)
+// =====================================================================
+
+const DORM_LEAVE_COLOR = { '待審核': 'amber', '已核准': 'green', '未核准': 'red', '已取消': 'gray' };
+
+function dormLeaveWhen(a) {
+    return a.kind === '外宿' ? `${esc(a.date)} 晚上 → ${esc(a.return_date)} 回宿舍` : `${esc(a.date)} 預計 ${esc(a.return_time)} 回宿舍${a.curfew ? `（門禁 ${esc(a.curfew)}）` : ''}`;
+}
+
+function dormLeaveCard(a, opts = {}) {
+    const canCancel = opts.owner && ['待審核', '已核准'].includes(a.status) && a.date >= new Date().toLocaleDateString('sv');
+    return `<li class="rounded border border-slate-200 p-3 space-y-1 text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-semibold text-slate-900 break-words">${opts.staff ? `${esc(a.student_name)} <span class="text-[11px] text-slate-500">${esc(a.student_id)}</span> · ` : ''}${esc(a.kind)}</div>
+            ${statusBadge(a.status, DORM_LEAVE_COLOR[a.status] || 'gray')}
+        </div>
+        <div class="text-slate-700">${dormLeaveWhen(a)}</div>
+        <div class="text-xs text-slate-500 break-words">去處：${esc(a.destination)} · 原因：${esc(a.reason)}${opts.staff ? ` · 電話：${esc(a.phone)}` : ''}</div>
+        ${a.review_note || a.reviewed_by ? `<div class="text-xs text-slate-600 break-words">宿舍回覆：${esc(a.review_note || '—')}${a.reviewed_by ? `（${esc(a.reviewed_by)}）` : ''}</div>` : ''}
+        ${canCancel ? `<div class="text-right"><button type="button" onclick="cancelDormLeave(${a.id})" class="text-xs border border-slate-300 text-slate-600 rounded px-2 py-1">取消這筆</button></div>` : ''}
+        ${opts.staff && a.status === '待審核' ? `<form onsubmit="reviewDormLeave(event, ${a.id})" class="flex flex-wrap gap-2 items-center pt-1">
+            <input name="note" maxlength="200" placeholder="回覆 (不核准必填)" class="flex-1 min-w-0 border border-slate-300 rounded px-2 py-1 text-xs">
+            <button name="act" value="approve" class="text-xs bg-emerald-700 text-white rounded px-3 py-1">核准</button>
+            <button name="act" value="reject" class="text-xs border border-rose-300 text-rose-700 rounded px-3 py-1">不核准</button>
+        </form>` : ''}
+    </li>`;
+}
+
+async function loadDormLeaves() {
+    const body = document.getElementById('dormLeaveBody');
+    if (!body) return;
+    if (!isLoggedIn()) { body.innerHTML = loginPrompt('登入學生帳號即可申請外宿或晚歸。'); return; }
+    const manager = currentUser.role === '管理員' || (['教職員', '行政人員'].includes(currentUser.role) && currentUser.can_manage_dorm);
+    try {
+        if (isStaff()) {
+            if (!manager) { body.innerHTML = '<div class="text-sm text-slate-500">外宿／晚歸審核僅限宿舍管理員。</div>'; return; }
+            const r = await api('/api/campus/dorm/leaves');
+            const pending = r.data.filter(a => a.status === '待審核').length;
+            body.innerHTML = `<div class="text-sm text-slate-600 mb-2 break-words">門禁：${esc(r.curfew)}；待審核 <strong>${pending}</strong> 筆</div>`
+                + (r.data.length ? `<ul class="space-y-2">${r.data.map(a => dormLeaveCard(a, { staff: true })).join('')}</ul>` : '<div class="text-sm text-slate-500">目前沒有外宿或晚歸申請。</div>');
+            return;
+        }
+        if (!['學生', '家長'].includes(currentUser.role)) { body.innerHTML = '<div class="text-sm text-slate-500">僅學生本人與家長可以查看。</div>'; return; }
+        const isParent = currentUser.role === '家長';
+        const r = await api('/api/campus/dorm/leaves/mine');
+        const today = new Date().toLocaleDateString('sv');
+        const form = isParent ? '' : `
+            <details class="rounded border border-slate-200 bg-slate-50 p-4">
+                <summary class="cursor-pointer font-semibold text-sm text-slate-800">＋ 申請外宿或晚歸</summary>
+                <div class="text-xs text-slate-500 mt-2 break-words">門禁：${esc(r.curfew)}。${esc(r.same_day_note)}。</div>
+                <form onsubmit="submitDormLeave(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm mt-3">
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">類型 *</label>
+                        <select name="kind" onchange="dormLeaveKindChanged(this.form)" class="w-full border border-slate-300 rounded px-3 py-2 bg-white"><option value="外宿">外宿（晚上不回宿舍）</option><option value="晚歸">晚歸（超過門禁才回來）</option></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">日期 *</label><input type="date" name="date" required min="${today}" class="w-full border border-slate-300 rounded px-3 py-2"></div>
+                    <div data-for="外宿"><label class="block text-xs font-semibold text-slate-600 mb-1">回宿舍日期 *（最多 ${r.max_nights} 晚）</label><input type="date" name="return_date" min="${today}" class="w-full border border-slate-300 rounded px-3 py-2"></div>
+                    <div data-for="晚歸" class="hidden"><label class="block text-xs font-semibold text-slate-600 mb-1">預計回宿舍時間 *</label><input type="time" name="return_time" class="w-full border border-slate-300 rounded px-3 py-2"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">去處 *</label><input name="destination" maxlength="50" required placeholder="例：回家 (新北市板橋區)" class="w-full border border-slate-300 rounded px-3 py-2"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">聯絡電話 *</label><input name="phone" maxlength="20" required inputmode="tel" class="w-full border border-slate-300 rounded px-3 py-2"></div>
+                    <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1">原因 *</label><input name="reason" maxlength="200" required class="w-full border border-slate-300 rounded px-3 py-2"></div>
+                    <div class="sm:col-span-2 text-right"><button class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-5 py-2">送出申請</button></div>
+                </form>
+            </details>`;
+        body.innerHTML = form + (r.data.length ? `<ul class="space-y-2 mt-3">${r.data.map(a => dormLeaveCard(a, { owner: !isParent })).join('')}</ul>`
+            : `<div class="text-sm text-slate-500 mt-3">${isParent ? '子女目前沒有外宿或晚歸紀錄。' : '還沒有外宿或晚歸紀錄。'}</div>`);
+    } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`; }
+}
+
+function dormLeaveKindChanged(form) {
+    const kind = form.kind.value;
+    form.querySelectorAll('[data-for]').forEach(el => el.classList.toggle('hidden', el.dataset.for !== kind));
+}
+
+async function submitDormLeave(event) {
+    event.preventDefault();
+    const f = Object.fromEntries(new FormData(event.target));
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
+    try { const r = await api('/api/campus/dorm/leaves', { json: f }); toast(r.message); loadDormLeaves(); }
+    catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function cancelDormLeave(id) {
+    if (!confirm('確定取消這筆申請？')) return;
+    try { await api(`/api/campus/dorm/leaves/${id}/cancel`, { method: 'POST' }); toast('已取消'); loadDormLeaves(); }
+    catch (e) { toast(e.message, 'error'); }
+}
+
+async function reviewDormLeave(event, id) {
+    event.preventDefault();
+    const action = event.submitter?.value || 'approve';
+    const note = event.target.note.value.trim();
+    if (action === 'reject' && !note) { toast('不核准請填寫原因', 'error'); return; }
+    try { await api(`/api/campus/dorm/leaves/${id}/review`, { json: { action, note } }); toast(action === 'approve' ? '已核准' : '已不核准'); loadDormLeaves(); }
+    catch (e) { toast(e.message, 'error'); }
+}
+
+// =====================================================================
 // 總務處：報帳與成果報告
 // =====================================================================
 

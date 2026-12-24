@@ -147,6 +147,11 @@ POST,/api/campus/dorm/apply,/api/campus/dorm/apply,,申請宿舍,401,403,OK,403,
 GET,/api/campus/dorm/applications,/api/campus/dorm/applications,,宿舍申請列表,401,403,403,403,403,403,OK,行政人員需另外授權宿舍管理
 POST,/api/campus/dorm/applications/<int:app_id>,/api/campus/dorm/applications/999999,,審核宿舍,401,403,403,403,403,403,OK,行政人員需另外授權宿舍管理
 GET,/api/campus/dorm/beds,/api/campus/dorm/beds,,宿舍床位總表,401,403,403,403,403,403,OK,行政人員需另外授權宿舍管理；分配床位時點選用
+GET,/api/campus/dorm/leaves/mine,/api/campus/dorm/leaves/mine,,我的宿舍外宿／晚歸請假（家長可查看子女的）,401,403,OK,OK,403,403,403,
+POST,/api/campus/dorm/leaves,/api/campus/dorm/leaves,,申請宿舍外宿／晚歸,401,403,OK,403,403,403,403,
+POST,/api/campus/dorm/leaves/<int:leave_id>/cancel,/api/campus/dorm/leaves/999999/cancel,,取消自己的外宿／晚歸申請,401,403,OK,403,403,403,403,只能取消自己的
+GET,/api/campus/dorm/leaves,/api/campus/dorm/leaves,,外宿／晚歸申請列表,401,403,403,403,403,403,OK,行政人員需另外授權宿舍管理
+POST,/api/campus/dorm/leaves/<int:leave_id>/review,/api/campus/dorm/leaves/999999/review,,審核外宿／晚歸,401,403,403,403,403,403,OK,行政人員需另外授權宿舍管理
 GET,/api/campus/affairs/mine,/api/campus/affairs/mine,,我的總務申請,401,403,OK,403,403,403,403,
 POST,/api/campus/affairs/check,/api/campus/affairs/check,,報帳檢查,401,403,OK,403,403,403,403,
 POST,/api/campus/affairs/submit,/api/campus/affairs/submit,,送出總務申請,401,403,OK,403,403,403,403,

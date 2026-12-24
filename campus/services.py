@@ -2,7 +2,7 @@
 申辦資料自評表、常用功能置頂設定。
 """
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from functools import wraps
 
 from flask import Blueprint, request, session
@@ -415,6 +415,201 @@ def dorm_update(app_id):
             return error("資料已由其他人處理，請重新載入", 409)
     deps.write_audit_log("dorm_applications", app_id, "修改", before=before, after={**snap(), "note": str(data.get("note", ""))[:200]})
     return ok(data=a)
+
+
+# ---------- 宿舍外宿／晚歸請假 (12/24 官網學生專區)：住宿生自己線上請，宿舍管理員審核，家長看得到子女的紀錄 ----------
+# 跟「線上請假」(缺曠課) 分開：這裡只管宿舍門禁與晚點名，不影響課堂出缺席
+
+DORM_LEAVE_KINDS = ("外宿", "晚歸")
+# 門禁依官網《宿舍門禁與外出請假》(campus/official_rules.py 第 25 筆)：專一至專三週一至週四 19:40，
+# 其他年級與週五至週日 22:00，每天 06:00 開門
+DORM_CURFEW_TEXT = "專一至專三週一至週四 19:40、其他年級與週五至週日 22:00 (06:00 開門)"
+DORM_OPEN = "06:00"
+# 當天臨時請假的截止時間官網兩處寫法不同 (常見問答 16:00、宿舍規定 18:00)，程式不擋，畫面提醒以宿舍公告為準
+DORM_SAME_DAY_NOTE = "當天臨時請假請盡早送出：官網常見問答寫當日 16:00 前、宿舍規定寫 18:00 前，以宿舍公告為準"
+DORM_LEAVE_AHEAD_DAYS = 30   # 最多提前幾天請
+DORM_LEAVE_MAX_NIGHTS = 14   # 一次外宿最多幾晚
+DORM_LEAVE_ACTIVE = ("待審核", "已核准")
+
+
+def _demo_dorm_leaves():
+    """示範資料：王小明 (student1) 上週一筆已核准的晚歸，家長帳號 parent1 也看得到"""
+    day = (date.today() - timedelta(days=5)).isoformat()
+    return [{"id": 1, "student_id": "S112001", "student_name": "王小明", "kind": "晚歸", "date": day, "return_date": day,
+             "return_time": "22:40", "curfew": "22:00", "destination": "臺北市大安區 (家教打工)", "reason": "家教課結束較晚",
+             "phone": "0912-345-678", "status": "已核准", "review_note": "回宿舍請到服務台登記", "reviewed_by": "宿舍管理示範員",
+             "reviewed_at": day + " 18:20:00", "created_at": day + " 12:05:00"}]
+
+
+GRADE_DIGITS = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5}
+
+
+def class_grade(class_name):
+    """班級名稱裡的年級 (例「資管五忠」→ 5)；看不出來回傳 None"""
+    m = re.search(r"([一二三四五])[忠孝仁愛信義和平甲乙丙丁]", str(class_name or ""))
+    return GRADE_DIGITS.get(m.group(1)) if m else None
+
+
+def dorm_curfew(class_name, day):
+    grade = class_grade(class_name)
+    return "19:40" if day.weekday() <= 3 and grade is not None and grade <= 3 else "22:00"
+
+
+def dorm_leaves():
+    return store.section("dorm_leaves", _demo_dorm_leaves)
+
+
+def _parent_targets(student_id):
+    rows = deps.fetch_db_rows("SELECT username FROM users WHERE role='家長' AND student_id=%s", (student_id,)) or []
+    return [{"user": f"user:{r['username']}"} for r in rows if r.get("username")]
+
+
+def _notify_dorm_leave(item, title, body):
+    try:
+        import interaction
+        interaction.push([interaction.student_target(item["student_id"]), *_parent_targets(item["student_id"])],
+                         "application", title, body, {"tab": "tab-services"}, f"dorm-leave:{item['id']}")
+    except Exception:
+        pass
+
+
+def _parse_day(value):
+    try:
+        return datetime.strptime(str(value or "").strip(), "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def check_dorm_leave(data, today=None, class_name=""):
+    """回傳 (整理好的欄位, 錯誤訊息)"""
+    today = today or date.today()
+    kind = data.get("kind")
+    if kind not in DORM_LEAVE_KINDS:
+        return None, "請選擇外宿或晚歸"
+    day = _parse_day(data.get("date"))
+    if not day:
+        return None, "請選擇日期"
+    if day < today:
+        return None, "不能請已經過去的日期"
+    if day > today + timedelta(days=DORM_LEAVE_AHEAD_DAYS):
+        return None, f"最多只能提前 {DORM_LEAVE_AHEAD_DAYS} 天申請"
+    destination = str(data.get("destination") or "").strip()
+    reason = str(data.get("reason") or "").strip()
+    phone = str(data.get("phone") or "").strip()
+    missing = [label for label, v in (("去處", destination), ("原因", reason), ("聯絡電話", phone)) if not v]
+    if missing:
+        return None, f"還沒填：{'、'.join(missing)}"
+    if len(destination) > 50 or len(reason) > 200:
+        return None, "去處最多 50 字、原因最多 200 字"
+    if len(phone) > 20 or not re.fullmatch(r"[0-9+\-\s()#]+", phone) or len(re.sub(r"\D", "", phone)) < 7:
+        return None, "聯絡電話只能填數字（可含 - 或空白），至少 7 碼"
+    fields = {"kind": kind, "date": day.isoformat(), "destination": destination, "reason": reason, "phone": phone}
+    if kind == "外宿":
+        back = _parse_day(data.get("return_date"))
+        if not back or back <= day:
+            return None, "外宿請選「回宿舍日期」，要晚於外宿日期"
+        if (back - day).days > DORM_LEAVE_MAX_NIGHTS:
+            return None, f"一次外宿最多 {DORM_LEAVE_MAX_NIGHTS} 晚，更久請洽宿舍辦理"
+        fields.update(return_date=back.isoformat(), return_time="")
+    else:
+        t = str(data.get("return_time") or "").strip()
+        if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t):
+            return None, "請填預計回宿舍時間 (例 23:30)"
+        curfew = dorm_curfew(class_name, day)
+        if DORM_OPEN <= t <= curfew:
+            return None, f"你這天的門禁是 {curfew}，這個時間之前回來不用請晚歸"
+        fields.update(return_date=day.isoformat(), return_time=t, curfew=curfew)
+    return fields, None
+
+
+def _overlaps(a, fields):
+    """外宿是「date 晚上到 return_date」，晚歸是當天；同一晚已經請過就不能重複"""
+    a_end = a["return_date"] if a["kind"] == "外宿" else a["date"]
+    f_end = fields["return_date"] if fields["kind"] == "外宿" else fields["date"]
+    a_last = (date.fromisoformat(a_end) - timedelta(days=1)).isoformat() if a["kind"] == "外宿" else a_end
+    f_last = (date.fromisoformat(f_end) - timedelta(days=1)).isoformat() if fields["kind"] == "外宿" else f_end
+    return a["date"] <= f_last and fields["date"] <= a_last
+
+
+@bp.route("/api/campus/dorm/leaves/mine", methods=["GET"])
+@require("學生", "家長")
+def dorm_leaves_mine():
+    sid = current_user()["student_id"]
+    rows = sorted((a for a in dorm_leaves() if a["student_id"] == sid), key=lambda a: (a["date"], a["id"]), reverse=True)
+    return ok(data=rows, curfew=DORM_CURFEW_TEXT, same_day_note=DORM_SAME_DAY_NOTE,
+              ahead_days=DORM_LEAVE_AHEAD_DAYS, max_nights=DORM_LEAVE_MAX_NIGHTS)
+
+
+@bp.route("/api/campus/dorm/leaves", methods=["POST"])
+@require("學生")
+def dorm_leave_apply():
+    u = current_user()
+    fields, err = check_dorm_leave(request.get_json(silent=True) or {}, class_name=u.get("class_name", ""))
+    if err:
+        return error(err)
+    with store.lock:
+        items = dorm_leaves()
+        clash = next((a for a in items if a["student_id"] == u["student_id"] and a["status"] in DORM_LEAVE_ACTIVE
+                      and _overlaps(a, fields)), None)
+        if clash:
+            return error(f"{clash['date']} 已經有一筆{clash['kind']}申請 ({clash['status']})，不用重複請", 409)
+        item = {"id": next_id(items), "student_id": u["student_id"], "student_name": u["full_name"], **fields,
+                "status": "待審核", "review_note": "", "reviewed_by": "", "reviewed_at": "", "created_at": now_str()}
+        items.append(item)
+        store.save()
+    deps.write_audit_log("dorm_leaves", item["id"], "新增", after={"student_id": item["student_id"], "kind": item["kind"], "date": item["date"]})
+    _notify_dorm_leave(item, f"宿舍{item['kind']}申請已送出", f"{item['date']}，等宿舍管理員審核")
+    return ok(message=f"已送出{item['kind']}申請，宿舍管理員審核後會通知你和家長", data=item)
+
+
+@bp.route("/api/campus/dorm/leaves/<int:leave_id>/cancel", methods=["POST"])
+@require("學生")
+def dorm_leave_cancel(leave_id):
+    sid = current_user()["student_id"]
+    with store.lock:
+        item = next((a for a in dorm_leaves() if a["id"] == leave_id and a["student_id"] == sid), None)
+        if not item:
+            return error("找不到這筆申請", 404)
+        if item["status"] not in DORM_LEAVE_ACTIVE or item["date"] < date.today().isoformat():
+            return error("這筆申請已結案或日期已過，不能取消", 409)
+        item["status"] = "已取消"
+        store.save()
+    deps.write_audit_log("dorm_leaves", leave_id, "修改", after={"status": "已取消"})
+    return ok(message="已取消", data=item)
+
+
+@bp.route("/api/campus/dorm/leaves", methods=["GET"])
+@require("管理員", "行政人員", "住宿管理員")
+@dorm_manager_required
+def dorm_leaves_all():
+    rows = sorted(dorm_leaves(), key=lambda a: (a["status"] != "待審核", a["date"], a["id"]))
+    return ok(data=rows, curfew=DORM_CURFEW_TEXT)
+
+
+@bp.route("/api/campus/dorm/leaves/<int:leave_id>/review", methods=["POST"])
+@require("管理員", "行政人員", "住宿管理員")
+@dorm_manager_required
+def dorm_leave_review(leave_id):
+    data = request.get_json(silent=True) or {}
+    action = data.get("action")
+    note = str(data.get("note") or "").strip()[:200]
+    if action not in ("approve", "reject"):
+        return error("請選擇核准或不核准")
+    if action == "reject" and not note:
+        return error("不核准請填寫原因")
+    with store.lock:
+        item = next((a for a in dorm_leaves() if a["id"] == leave_id), None)
+        if not item:
+            return error("找不到這筆申請", 404)
+        if item["status"] != "待審核":
+            return error("這筆申請已處理過了，請重新整理", 409)
+        before = {"status": item["status"]}
+        item.update(status="已核准" if action == "approve" else "未核准", review_note=note,
+                    reviewed_by=current_user()["full_name"], reviewed_at=now_str())
+        store.save()
+    deps.write_audit_log("dorm_leaves", leave_id, "修改", before=before, after={"status": item["status"], "review_note": note})
+    _notify_dorm_leave(item, f"宿舍{item['kind']}申請{item['status']}", f"{item['date']}" + (f"：{note}" if note else ""))
+    return ok(data=item)
 
 
 # ---------- 總務處：報帳與成果報告 ----------

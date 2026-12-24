@@ -12,7 +12,7 @@ function campusFeaturesInit() {
         'tab-plan': loadPlan,
         'tab-certs': loadCerts,
         'tab-scholarship': () => { loadScholarshipMatch(); loadScholarships(); loadScholarshipApps(); },
-        'tab-services': () => { loadDorm(); loadAffairs(); },
+        'tab-services': () => { loadDorm(); loadDormLeaves(); loadAffairs(); },
         'tab-rent': () => {
             loadRooms();
             // 櫃子是學生用的，老師 / 行政人員只看教室借用 (櫃子繳費在後台處理)
