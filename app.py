@@ -6121,6 +6121,35 @@ def graduation_totals():
     return {k: cur.get(k) for k in ("title", "source_url", "total_credits", "required_credits", "elective_credits")}
 
 
+def im_curriculum_courses():
+    """資管科修業科目表的必修與選修 [{course_name, credits}]"""
+    cur = load_curriculum("CS", 111) or {}
+    return [{"course_name": c["name"], "credits": c["credits"]} for c in (cur.get("required") or []) + (cur.get("electives") or [])]
+
+
+def term_credits(group):
+    """每學期學分上下限 (課務組公告，campus/courses_ext.py)：對照表，加上學生／家長孩子自己的學制年級"""
+    from campus import courses_ext as cx
+    table = []
+    for program, by_grade in cx.CREDIT_LIMITS_BY_PROGRAM.items():
+        groups = {}
+        for grade, limit in sorted(by_grade.items()):
+            groups.setdefault(limit, []).append(grade)
+        for (lo, hi), grades in groups.items():
+            who = f"{grades[0]}～{grades[-1]} 年級" if len(grades) > 1 else f"{grades[0]} 年級"
+            table.append((f"{program} {who}" if len(groups) > 1 else program, lo, hi))
+    mine = None
+    if group in ("student", "parent"):
+        # 年級沒登記時看班級名稱 (「資管五忠」→ 5)；畫面只寫區間 (五專 4～5 年級)，跟智慧選課用同一組上下限
+        year = re.search(r"[一二三四五]", str(session.get("class_name") or "")) if group == "student" else None
+        grade = cx.student_grade() or (year and "一二三四五".index(year.group()) + 1)
+        if grade:
+            program = cx.student_program()
+            lo, hi = cx.credit_limits(grade, program)
+            mine = {"who": next(w for w, a, b in table if w.startswith(program) and (a, b) == (lo, hi)), "min": lo, "max": hi}
+    return {"mine": mine, "table": table, "internship_min": cx.FULL_INTERNSHIP_MIN, "source": cx.LIMIT_SOURCE}
+
+
 def _line_is_bound(username):
     from campus import line_binding
     return line_binding.is_bound(username)
@@ -6143,6 +6172,8 @@ assistant.init_app(app, SimpleNamespace(
     scholarship_class_count=scholarship_class_count,
     advisee_names=advisee_names,
     graduation_totals=graduation_totals,
+    load_im_courses=im_curriculum_courses,
+    term_credits=term_credits,
     line_is_bound=_line_is_bound,
     line_bind_minutes=__import__('campus.line_binding', fromlist=['BIND_CODE_TTL']).BIND_CODE_TTL // 60,
 ))

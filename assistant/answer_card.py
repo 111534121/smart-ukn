@@ -16,6 +16,8 @@ from datetime import date, datetime
 
 from campus import scholarship_offices
 
+from . import credits
+
 # ---------- 問題類型 (試算表 A～G 欄) ----------
 # key, 名稱, 判斷順序, 關鍵字, 先拿掉再比的字 (例：「差在哪」不算「在哪裡」)
 QUESTION_TYPES = [
@@ -344,6 +346,14 @@ CARD_TOPICS = [
                      ("表單下載", "專題表單下載"), ("找誰問", "專題找誰")],
          "teacher": [("我指導幾組", "專題"), ("找誰問", "專題找誰")],
          "visitor": [("流程是什麼", "專題怎麼申請"), ("找誰問", "專題找誰")]}},
+    # 「學分」不等於「畢業學分」：暑修、每學期、通識、輔系、學分費、單一科目都在這裡 (credits.py 分類)
+    {"key": "credits", "title": "修課學分", "triggers": ("修課學分", "學分上限", "暑修學分", "通識學分", "學分費"),
+     "match": credits.credit_kind, "office": "教務處課程與教學組", "student_only": False, "tab": "/#course-plan",
+     "followups": {
+         "student": [("每學期可以修幾學分", "每學期可以修幾學分"), ("暑修可以修幾學分", "暑修可以修幾學分"), ("通識要修幾學分", "通識要修幾學分"),
+                     ("我還差幾學分", "我還差幾學分"), ("找誰問", "修課學分找誰")],
+         "teacher": [("每學期可以修幾學分", "每學期可以修幾學分"), ("暑修可以修幾學分", "暑修可以修幾學分"), ("通識要修幾學分", "通識要修幾學分"),
+                     ("找誰問", "修課學分找誰")]}},
     {"key": "retake", "title": "推薦選課（重補修）",
      "triggers": ("重補修", "重修", "補修", "推薦選課", "選課輔導", "擋修", "寒暑修"),
      "office": "教務處課程與教學組", "student_only": True, "flow_ids": (37, 23), "tab": "/#retake",
@@ -353,7 +363,7 @@ CARD_TOPICS = [
          "teacher": [("怎麼幫學生跑推薦選課", "推薦選課"), ("擋修是什麼", "擋修是什麼"), ("找誰問", "重補修找誰")],
          "visitor": [("重修和補修差在哪", "重修和補修差在哪"), ("擋修是什麼", "擋修是什麼")]}},
     {"key": "graduation", "title": "畢業學分", "triggers": ("畢業", "學分"),
-     "triggers_re": r"畢業(?!證|生|校友|典禮|照|專題)|學分(?!抵免|費)", "office": "教務處註冊組", "student_only": False,
+     "match": credits.is_graduation, "office": "教務處註冊組", "student_only": False,
      "flow_ids": (4,), "tab": "/#graduation",
      "followups": {
          "student": [("畢業要幾學分", "畢業要幾學分"), ("我還差幾學分", "我還差幾學分"), ("畢業審查怎麼辦", "畢業學分審查怎麼辦"),
@@ -373,6 +383,10 @@ def match_card_topic(question, places=()):
     for t in CARD_TOPICS:
         if t.get("needs_place"):
             if places and any(w in q for w in t["triggers"]):
+                return t
+            continue
+        if t.get("match"):
+            if t["match"](q):
                 return t
             continue
         if re.search(t["triggers_re"], q) if t.get("triggers_re") else any(w in q for w in t["triggers"]):
@@ -477,6 +491,12 @@ def _internship(qtype, ctx, q):
     flow_text = "共 4 步：選實習志願（最多 5 個）並上傳履歷 → 送出給導師 → 導師同意 → 傳給科助彙整。"
     steps = ["在「實習志願與履歷」選實習志願 (最多 5 個)、上傳履歷 (個資會自動遮蔽)", "按「送出給導師」",
              "導師同意 (退回時會寫意見，改好再送)", "導師同意後自動傳給資管科科助彙整"]
+    if qtype == "amount" and "學分" in q:  # 資管科修業科目表的實習課
+        rows = credits.find_courses("實習", _im_courses(ctx))
+        if rows:
+            nums = sorted({n for _, n in rows})
+            return new_card(t, qtype, f"資管科的實習課是 {' 或 '.join(str(n) for n in nums)} 學分，看你修的是哪一門。",
+                            lines=[f"{name}：{n} 學分" for name, n in rows], source=_curriculum_source(ctx))
     if g == "teacher" and qtype in ("only_topic", "how", "status", "yesno"):
         d = ctx.data("/api/internship/advisees")
         if isinstance(d, dict):
@@ -737,6 +757,83 @@ def _graduation(qtype, ctx, q):
     return None
 
 
+def _im_courses(ctx):
+    """資管科修業科目表 (curriculum/CS_111.json) 的科目與學分；其他科系本站沒有科目表"""
+    load = getattr(ctx.deps, "load_im_courses", None)
+    return (load() if load else None) or []
+
+
+def _curriculum_source(ctx):
+    totals = getattr(ctx.deps, "graduation_totals", None)
+    tot = (totals() if totals else None) or {}
+    return {"title": tot["title"], "doc": tot["title"], "url": tot.get("source_url", "")} if tot.get("title") else None
+
+
+def _school_rule(ctx, title):
+    """資料庫裡這個標題的規章／常見問答"""
+    return next((r for r in ctx.deps.load_rules() or [] if rule_title(r) == title and str(r.get("content") or "").strip()), None)
+
+
+def _credits(qtype, ctx, q):
+    """修課學分 (assistant/credits.py)：數字用資料庫原文，沒有的就說沒有"""
+    t = TOPIC_BY_KEY["credits"]
+    if qtype in ("who", "where", "when", "hours", "form"):
+        return None
+    kind = credits.credit_kind(q) or "term"
+
+    def fact(title, fallback, url, doc):
+        r = _school_rule(ctx, title)
+        text = re.sub(r"（承辦：.*?）", "", str(r["content"])).strip() if r else fallback
+        return text, {"title": doc, "doc": doc, "url": (r or {}).get("url") or url}
+    if kind == "summer":
+        text, src = fact("暑修可以修幾學分？", "每學年以 12 學分為限，應屆畢業生可加 6 學分。", credits.FAQ_URL, "教務處常見問答")
+        return new_card(t, qtype, f"暑修{text}", source=src)
+    if kind == "summer_fee":
+        text, src = fact("暑修要繳費嗎？", "要，依授課時數計費，開課後原則不退費。", credits.FAQ_URL, "教務處常見問答")
+        first = "暑修依授課時數計費，不是用學分算；本站沒有收費單價的資料，請洽教務處課程與教學組。" if "授課時數" in text else f"暑修{text}"
+        return new_card(t, qtype, first, lines=["開課後原則不退費。"] if "不退費" in text else [], source=src)
+    if kind == "fee":
+        rule = _school_rule(ctx, "重補修與寒暑修規定")
+        lines = [x for x in ("五專、日間學士班隨班重補修不另繳學分費。",) if rule and x.rstrip("。") in rule["content"]]
+        return new_card(t, qtype, "本站沒有學分費金額的資料，請洽教務處課程與教學組。", lines=lines + ["暑修是依授課時數計費。"],
+                        source=rule_source(rule) if lines else None)
+    if kind == "general":
+        text, src = fact("大學部要修哪些通識？", "六大領域修滿 14 學分，每科 2 學分。", credits.GENERAL_URL, "教務處常見問答")
+        return new_card(t, qtype, f"大學部要在{text}這是大學部的規定，五專不適用。",
+                        lines=["五專的通識學分，本站還沒有整理，請看各科的修業科目表或洽教務處課程與教學組。"], source=src)
+    if kind == "minor":
+        return new_card(t, qtype, "輔系至少要修 20 學分，由各系從專業必修科目指定，而且要在主系的畢業學分以外加修。",
+                        lines=["適用學士班四年制，二年級到四年級上學期可以申請；五專沒有輔系的資料。", "每個系指定的科目不同，實際學分看該系的輔系科目表。"],
+                        source={"title": "學生修讀輔系辦法 (104.09.22)", "doc": "學生修讀輔系辦法", "url": credits.MINOR_URL})
+    if kind == "term":
+        limits = getattr(ctx.deps, "term_credits", None)
+        info = limits(ctx.group) if limits else None
+        if not info:
+            return None
+        mine, table = info["mine"], [f"{who}：每學期 {lo}～{hi} 學分" for who, lo, hi in info["table"]]
+        table.append(f"有全學期實習的學期，至少 {info['internship_min']} 學分。")
+        if mine:
+            who = "孩子" if ctx.group == "parent" else "你"
+            first = f"{who}的學制是{mine['who']}，每學期最少 {mine['min']} 學分、最多 {mine['max']} 學分。"
+        else:
+            first = "每學期可以修的學分看學制和年級：" + "；".join(
+                f"{who} {lo}～{hi} 學分" for who, lo, hi in info["table"] if who.startswith(("五專", "大學部"))) + "。"
+        return new_card(t, qtype, first, lines=table + [f"資料來源：{info['source']}。"])
+    name = credits.course_name(q)
+    rows = credits.find_courses(name, _im_courses(ctx))
+    if rows:
+        if len(rows) == 1:
+            first = f"「{rows[0][0]}」是 {rows[0][1]} 學分（資管科修業科目表）。"
+        else:
+            first = f"資管科修業科目表裡有 {len(rows)} 門：" + "、".join(f"「{n}」{c} 學分" for n, c in rows) + "。"
+        return new_card(t, qtype, first, source=_curriculum_source(ctx))
+    rule = next((r for r in ctx.deps.load_rules() or [] if not r.get("feature") and len(name) >= 2
+                 and re.search(re.escape(name) + r".{0,6}\d+\s*學分", str(r.get("content")))), None)
+    if rule:
+        return new_card(t, qtype, first_sentence(re.sub(r"（承辦：.*?）", "", rule["content"]), 120), source=rule_source(rule))
+    return no_data(t, ctx, f"這項資料（「{name}」的學分數）" if len(name) >= 2 else "這項資料")
+
+
 def _retake(qtype, ctx, q):
     t = TOPIC_BY_KEY["retake"]
     g = ctx.group
@@ -867,7 +964,7 @@ def _tuition(qtype, ctx, q):
 
 
 HANDLERS = {"tuition": _tuition, "leave": _leave, "internship": _internship, "project": _project, "scholarship": _scholarship,
-            "graduation": _graduation, "retake": _retake, "line": _line}
+            "graduation": _graduation, "credits": _credits, "retake": _retake, "line": _line}
 
 
 # ---------- 通用規則 (主題沒有專門答案時，用資料庫的流程、規章、期限組回答) ----------
