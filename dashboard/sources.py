@@ -20,8 +20,8 @@ class DashboardSource:
         """整班課表 + 該生個人加選 (重補修)"""
         raise NotImplementedError
 
-    def list_announcements(self, class_name, student_id):
-        """全校與該班公告 (新到舊)，每筆含 is_read"""
+    def list_announcements(self, class_name, student_id, include_staff=False):
+        """全校與該班公告 (新到舊)，每筆含 is_read；include_staff=False 時不含只給教職員的公告 (audience = 'staff')"""
         raise NotImplementedError
 
     def mark_announcement_read(self, student_id, announcement_id):
@@ -173,12 +173,13 @@ class MemoryDashboardSource(DashboardSource):
         rows = [dict(r) for r in self._schedule if _for_student(r, class_name, student_id)]
         return yield_self_study(sorted(rows, key=lambda r: (r["weekday"], r["period_start"])))
 
-    def list_announcements(self, class_name, student_id):
+    def list_announcements(self, class_name, student_id, include_staff=False):
         read_ids = {r["announcement_id"] for r in self._reads if r["student_id"] == student_id}
         rows = [
             {**a, "is_read": a["id"] in read_ids}
             for a in self._announcements
-            if a["target_class"] is None or a["target_class"] == class_name
+            if (a["target_class"] is None or a["target_class"] == class_name)
+            and (include_staff or a.get("audience") != "staff")
         ]
         return sorted(rows, key=lambda a: (a["publish_date"], a["id"]), reverse=True)
 
@@ -284,15 +285,17 @@ class MySQLDashboardSource(DashboardSource):
             ORDER BY weekday, period_start
         """, (class_name, student_id))))
 
-    def list_announcements(self, class_name, student_id):
+    def list_announcements(self, class_name, student_id, include_staff=False):
         rows = self._query("""
             SELECT a.id, a.title, a.content, a.office, a.publish_date, a.target_class, a.url,
+                   a.source, a.audience, a.target_text, a.contact_phone,
                    (r.announcement_id IS NOT NULL) AS is_read
             FROM announcements a
             LEFT JOIN announcement_reads r ON r.announcement_id = a.id AND r.student_id = %s
-            WHERE a.target_class IS NULL OR a.target_class = %s
+            WHERE (a.target_class IS NULL OR a.target_class = %s)
+              AND (%s OR a.audience IS NULL OR a.audience <> 'staff')
             ORDER BY a.publish_date DESC, a.id DESC
-        """, (student_id, class_name))
+        """, (student_id, class_name, bool(include_staff)))
         return [{**r, "publish_date": _fmt(r["publish_date"]), "is_read": bool(r["is_read"])} for r in rows]
 
     def mark_announcement_read(self, student_id, announcement_id):

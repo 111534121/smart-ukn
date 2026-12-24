@@ -38,7 +38,7 @@
     <!-- 黑暗模式、介面語言 (site-prefs.js 要早載入，深色才不會閃白) -->
     <link rel="stylesheet" href="/css/theme-dark.css?v=20261220-a">
     <script src="/js/site-prefs.js?v=20261222-a"></script>
-    <script src="/js/i18n-dict.js?v=20261224-ohbook" defer></script>
+    <script src="/js/i18n-dict.js?v=20261224-annmail" defer></script>
     <script>
         tailwind.config = {
             theme: {
@@ -623,7 +623,7 @@
     <link rel="stylesheet" href="/css/home-portal.css?v=50">
     <link rel="stylesheet" href="/css/campus-access.css?v=49">
 <link rel="stylesheet" href="/css/page-kit.css?v=20261224">
-<script src="/js/page-kit.js?v=20261224-ohbook"></script>
+<script src="/js/page-kit.js?v=20261224-annmail"></script>
 </head>
 
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-ukn-700 selection:text-white">
@@ -2862,7 +2862,7 @@
                                 <span class="mt-1.5 w-2 h-2 rounded-full shrink-0 ${n.is_read ? 'bg-transparent' : 'bg-accent-500'}" data-unread-dot></span>
                                 <span class="min-w-0 flex-1">
                                     <span class="block text-sm ${n.is_read ? 'text-slate-600' : 'font-semibold text-slate-900'}" data-ann-title>${escapeHtml(n.title)}</span>
-                                    <span class="block text-[11px] text-slate-500">${escapeHtml(n.office)} · ${n.publish_date.slice(5).replace('-', '/')}${n.target_class ? ` · ${escapeHtml(n.target_class)}` : ''}</span>
+                                    <span class="block text-[11px] text-slate-500 break-words">${escapeHtml(n.office)} · ${n.publish_date.slice(5).replace('-', '/')}${n.target_class ? ` · ${escapeHtml(n.target_class)}` : ''}${n.source ? ` · 來源：${escapeHtml(n.source)}` : ''}</span>
                                 </span>
                             </summary>
                             <p class="text-xs text-slate-700 mt-2 pl-4 leading-relaxed">${escapeHtml(n.content || '')}
@@ -3801,7 +3801,7 @@
                 level: n.type === 'deadline' ? (n.days_left <= 1 ? 'urgent' : 'warning') : /被退件|待補件/.test(n.title) ? 'warning' : 'info',
                 pin: n.type === 'comment' || /被退件|待補件/.test(n.title) ? 'application' : 'normal',
                 title: n.title, desc: n.body, time: n.type === 'deadline' ? (n.days_left === 0 ? '今天' : `剩 ${n.days_left} 天`) : relativeDayLabel(n.at),
-                tab: n.link && n.link.tab, scrollTo: n.link && n.link.scrollTo
+                tab: n.link && n.link.tab, scrollTo: n.link && n.link.scrollTo, href: n.link && n.link.href
             }));
         }
         // 頁首鈴鐺、通知中心頁共用：全部通知 (含已讀狀態，依個人設定過濾掉不想收的類型)
@@ -5281,7 +5281,7 @@
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=54"></script>
     <script src="/js/class-registrations.js"></script>
-    <script src="/js/campus-features.js?v=20261224-ohbook"></script>
+    <script src="/js/campus-features.js?v=20261224-annmail"></script>
     <script src="/js/learning.js?v=20261220-kit"></script>
     <script src="/js/timetable.js?v=20261220-kit"></script>
     <script src="/js/secure-docs.js?v=20261214-3"></script>
@@ -5289,11 +5289,11 @@
     <script src="/js/insights.js?v=20261221-m"></script>
     <script src="/js/midterm-form.js?v=5"></script>
     <script src="/js/projects.js?v=20261221-o"></script>
-    <script src="/js/campus-life.js?v=20261224-ohbook"></script>
+    <script src="/js/campus-life.js?v=20261224-annmail"></script>
     <script src="/js/im-forms-hub.js?v=20261221-split"></script>
-    <script src="/js/faculty.js?v=20261224-ohbook"></script>
+    <script src="/js/faculty.js?v=20261224-annmail"></script>
     <script src="/js/reports.js"></script>
-    <script src="/js/applications.js?v=20261224-ohbook"></script>
+    <script src="/js/applications.js?v=20261224-annmail"></script>
     <script src="/js/student-loan.js?v=20261214-sl"></script>
     <script src="/js/conduct.js?v=20261203-rules"></script>
     <script src="/js/retake.js?v=20261109"></script>

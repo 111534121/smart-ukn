@@ -15,13 +15,14 @@ from . import issue_reports
 from . import source_watch
 from . import site_pages
 from . import office_hours
+from . import announce_ingest
 
 
 def init_app(app, deps):
     _deps.__dict__.update(deps.__dict__)
     for module in (calendar_ext, courses_ext, rules_ext, certificates, messaging, counseling,
                    facilities, info, services, reports, records, visits, admin_cases, events, line_notifications,
-                   line_binding, line_bot, teacher_admin, meetings, course_changes, issue_reports, source_watch, site_pages, office_hours):
+                   line_binding, line_bot, teacher_admin, meetings, course_changes, issue_reports, source_watch, site_pages, office_hours, announce_ingest):
         app.register_blueprint(module.bp)
     site_pages.init_app(app)
     with app.app_context():

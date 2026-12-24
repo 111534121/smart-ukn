@@ -110,6 +110,7 @@ def client(monkeypatch, tmp_path):
     # LINE 收訊息：每台電腦有沒有填密鑰結果都一樣 (沒有正確簽章一律 401)
     monkeypatch.setenv("LINE_CHANNEL_SECRET", "test-only-secret")
     monkeypatch.setenv("LINE_CHANNEL_ACCESS_TOKEN", "test-only-token")
+    monkeypatch.setenv("ANNOUNCE_INGEST_TOKEN", "test-only-ingest-token")  # 信箱公告匯入：沒帶 X-Ingest-Token 一律 401
     # AI 小幫手不呼叫 Claude
     for key in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ASSISTANT_AI"):
         monkeypatch.delenv(key, raising=False)

@@ -86,6 +86,7 @@ GET,/api/campus/calendar/month,/api/campus/calendar/month?year=2026&month=10,,�
 POST,/api/campus/my-events,/api/campus/my-events,,新增我的行程,401,403*,OK,OK,OK,OK,OK,訪客目前可以使用，但前端 isLoggedIn() 把訪客當成未登入；campus/common.py 的 @require() 應排除訪客 (待組內確認)
 DELETE,/api/campus/my-events/<int:event_id>,/api/campus/my-events/999999,,刪除我的行程,401,403*,OK,OK,OK,OK,OK,訪客目前可以使用，但前端 isLoggedIn() 把訪客當成未登入；campus/common.py 的 @require() 應排除訪客 (待組內確認)
 GET,/api/campus/announcements,/api/campus/announcements,,最新公告,OK,OK,OK,OK,OK,OK,OK,
+POST,/api/campus/announcements/ingest,/api/campus/announcements/ingest,,學校信箱公告匯入 (Apps Script 轉送),401,401,401,401,401,401,401,不看登入身分，只認 Header X-Ingest-Token (.env 的 ANNOUNCE_INGEST_TOKEN)
 GET,/api/campus/course-plan/student/<student_id>,/api/campus/course-plan/student/S112001,,老師查看學生選課與重修狀況,401,403,403,403,OK,OK,OK,老師僅能看自己導師班
 POST,/api/campus/course-plan/student/<student_id>/check,/api/campus/course-plan/student/S112001/check,"{""offering_ids"": []}",老師試排學生選課檢查,401,403,403,403,OK,OK,OK,老師僅能看自己導師班
 PUT,/api/campus/course-plan/student/<student_id>/advisory,/api/campus/course-plan/student/S112001/advisory,"{""offering_ids"": [], ""note"": ""建議""}",老師送出選課建議與同步課表,401,403,403,403,OK,OK,OK,老師僅能看自己導師班

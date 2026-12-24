@@ -562,7 +562,9 @@ def list_announcements():
     student_id = u["student_id"] if u and u["role"] in ("學生", "家長") else None
     class_name = u["class_name"] if u and u["role"] == "學生" else None
     try:
-        rows = deps.get_dashboard_source().list_announcements(class_name, student_id)
+        # 只給教職員的公告 (信箱匯入、公告對象只寫「全體教職員」) 只有老師和行政人員看得到
+        include_staff = bool(u and u["role"] in STAFF_ROLES)
+        rows = deps.get_dashboard_source().list_announcements(class_name, student_id, include_staff=include_staff)
     except Exception:
         rows = []
     added = set()

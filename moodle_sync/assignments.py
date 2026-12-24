@@ -98,8 +98,8 @@ class MoodleMergedSource(DashboardSource):
     def list_schedule(self, class_name, student_id):
         return self._base.list_schedule(class_name, student_id)
 
-    def list_announcements(self, class_name, student_id):
-        return self._base.list_announcements(class_name, student_id)
+    def list_announcements(self, class_name, student_id, include_staff=False):
+        return self._base.list_announcements(class_name, student_id, include_staff=include_staff)
 
     def mark_announcement_read(self, student_id, announcement_id):
         return self._base.mark_announcement_read(student_id, announcement_id)
