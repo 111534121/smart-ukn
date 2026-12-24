@@ -634,15 +634,18 @@ def _scholarship(qtype, ctx, q):
     match = ctx.get("/api/scholarships/match") if g in ("student", "parent") else None
     who = "孩子" if g == "parent" else "你"
     if isinstance(match, dict) and match.get("status") == "success":
-        eligible = match.get("eligible") or []
-        near = [s for s in match.get("ineligible") or [] if len(s.get("missing") or []) == 1]
+        # 12/24：要看身分別的獎學金不在智慧搜尋列出 (避免從名單看出身分別)，請到獎助學金頁面看
+        eligible = [s for s in match.get("eligible") or [] if not s.get("identity_based")]
+        near = [s for s in match.get("ineligible") or [] if len(s.get("missing") or []) == 1 and not s.get("identity_based")]
+        hidden_note = ["要看身分別的獎學金不在這裡列，請到獎助學金頁面看。"] if any(
+            s.get("identity_based") for s in (match.get("eligible") or []) + (match.get("ineligible") or [])) else []
         if qtype in ("eligibility", "only_topic"):
             first = f"依{who}的成績和身分，目前有 {len(eligible)} 項可以申請" + (f"、{len(near)} 項差一點就符合。" if near else "。")
             lines = [f"✓ {s['name']}" + (f"，{md(s['deadline'])}截止" if s.get("deadline") else "") for s in eligible[:6]]
             lines += [f"✗ {s['name']}，差一項：{s['missing'][0]}" for s in near[:3]]
-            return new_card(t, qtype, first, lines=lines, actions=page)
+            return new_card(t, qtype, first, lines=lines + hidden_note, actions=page)
         if not eligible and qtype in ("how", "when", "amount", "prepare"):
-            return new_card(t, qtype, f"依{who}的成績和身分，目前沒有符合的獎學金。", actions=page)
+            return new_card(t, qtype, f"依{who}的成績和身分，目前沒有符合的獎學金。", lines=hidden_note, actions=page)
         first_due = min(eligible, key=lambda s: s.get("deadline") or "9999", default=None)
         if qtype == "how":
             info = first_due.get("apply") or {}

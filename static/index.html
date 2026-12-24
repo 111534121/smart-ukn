@@ -38,7 +38,7 @@
     <!-- 黑暗模式、介面語言 (site-prefs.js 要早載入，深色才不會閃白) -->
     <link rel="stylesheet" href="/css/theme-dark.css?v=20261220-a">
     <script src="/js/site-prefs.js?v=20261222-a"></script>
-    <script src="/js/i18n-dict.js?v=20261224-roll" defer></script>
+    <script src="/js/i18n-dict.js?v=20261224-demoid" defer></script>
     <script>
         tailwind.config = {
             theme: {
@@ -623,7 +623,7 @@
     <link rel="stylesheet" href="/css/home-portal.css?v=50">
     <link rel="stylesheet" href="/css/campus-access.css?v=49">
 <link rel="stylesheet" href="/css/page-kit.css?v=20261224">
-<script src="/js/page-kit.js?v=20261224-roll"></script>
+<script src="/js/page-kit.js?v=20261224-demoid"></script>
 </head>
 
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-ukn-700 selection:text-white">
@@ -3983,6 +3983,8 @@
             // 獎助學金：即將截止 (後端 is_urgent) 的符合項目個別提醒，其餘合併成一則
             const sch = notifSources.scholarship;
             if (sch && sch.can_apply) {
+                // 12/24：要看身分別的獎學金不放進通知 (避免從通知看出身分別)，到獎助學金頁面才看得到
+                sch.eligible = sch.eligible.filter(s => !s.identity_based);
                 const urgent = sch.eligible.filter(s => s.is_urgent);
                 urgent.forEach(s => {
                     list.push({
@@ -5308,7 +5310,7 @@
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=54"></script>
     <script src="/js/class-registrations.js"></script>
-    <script src="/js/campus-features.js?v=20261224-roll"></script>
+    <script src="/js/campus-features.js?v=20261224-demoid"></script>
     <script src="/js/learning.js?v=20261220-kit"></script>
     <script src="/js/timetable.js?v=20261220-kit"></script>
     <script src="/js/secure-docs.js?v=20261214-3"></script>
@@ -5316,11 +5318,11 @@
     <script src="/js/insights.js?v=20261221-m"></script>
     <script src="/js/midterm-form.js?v=5"></script>
     <script src="/js/projects.js?v=20261221-o"></script>
-    <script src="/js/campus-life.js?v=20261224-roll"></script>
+    <script src="/js/campus-life.js?v=20261224-demoid"></script>
     <script src="/js/im-forms-hub.js?v=20261221-split"></script>
-    <script src="/js/faculty.js?v=20261224-roll"></script>
+    <script src="/js/faculty.js?v=20261224-demoid"></script>
     <script src="/js/reports.js"></script>
-    <script src="/js/applications.js?v=20261224-roll"></script>
+    <script src="/js/applications.js?v=20261224-demoid"></script>
     <script src="/js/student-loan.js?v=20261214-sl"></script>
     <script src="/js/conduct.js?v=20261203-rules"></script>
     <script src="/js/retake.js?v=20261109"></script>

@@ -31,7 +31,7 @@ async function loadScholarshipMatch() {
                 </div>
                 <div class="text-xs text-slate-500">${esc(s.provider || '')} ${s.amount ? '· ' + esc(s.amount) : ''}</div>
                 ${s.missing && s.missing.length ? `<div class="text-xs text-slate-600">${s.missing.map(esc).join('、')}</div>` : ''}
-                ${(s.checks || []).length && s.status === '符合' ? `<div class="text-[11px] text-emerald-800">系統已判斷：${s.checks.map(c => `${esc(c.item)} ${c.passed ? '✓' : '✗'}`).join('・')}</div>` : ''}
+                ${(s.checks || []).length && s.status === '符合' ? `<div class="text-[11px] text-emerald-800">系統已判斷：${s.checks.map(c => `${esc(c.item)}${c.demo ? '（示範資料）' : ''} ${c.passed ? '✓' : '✗'}`).join('・')}</div>` : ''}
                 ${(s.self_checks || []).length ? `<div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded px-2 py-1">要自己勾的條件：${s.self_checks.map(c => esc(c.reason)).join('、')}</div>` : ''}
                 ${schApplyChannel(s, r.can_apply)}
                 ${s.status !== '不符合' ? `<div class="flex flex-wrap gap-x-3 text-xs">
@@ -246,6 +246,7 @@ function schAppCard(a, staff) {
             <div class="flex flex-wrap items-start justify-between gap-2">
                 <div>
                     <div class="font-bold text-sm text-slate-900">${esc(a.scholarship_name)}</div>
+                    ${staff && a.identity ? `<div class="text-[11px] text-slate-600">身分別（僅承辦人核對）：${esc(a.identity)}</div>` : ''}
                     <div class="text-[11px] text-slate-500">${staff ? `${esc(a.student_id)} ${esc(a.student_name)} ${esc(a.class_name)} · ` : ''}送出 ${esc(a.submitted_at.slice(0, 16))}</div>
                 </div>
                 ${statusBadge(a.status, SCH_STATUS_TONE[a.status] || 'gray')}

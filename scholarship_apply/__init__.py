@@ -549,7 +549,15 @@ def review_list():
         return denied
     status = request.args.get("status", RUNNING)
     apps = [a for a in load_applications() if status == "all" or a["status"] == status]
-    return jsonify({"status": "success", "data": [public_view(a, deps.load_student(a["student_id"])) for a in apps]}), 200
+    data = [public_view(a, deps.load_student(a["student_id"])) for a in apps]
+    # 身分別只給獎助學金承辦人核對 (系統管理員不看)；要看身分別的獎學金才附上
+    if session.get("role") not in ("管理員", "系統管理員") and hasattr(deps, "student_identity"):
+        needs = {s["id"] for s in deps.load_scholarships() if s.get("identity_required")}
+        for a, view in zip(apps, data):
+            if a["scholarship_id"] in needs:
+                value, is_demo = deps.student_identity(a["student_id"])
+                view["identity"] = (value or "沒有登記") + ("（示範資料）" if is_demo else "")
+    return jsonify({"status": "success", "data": data}), 200
 
 
 @bp.route("/api/admin/scholarship-applications/<int:app_id>/review", methods=["POST"])

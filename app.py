@@ -4172,15 +4172,26 @@ def load_scholarship_profile(student_id, today):
         profile["grade_level"] = current_academic_term(today)["academic_year"] - profile["admission_year"] + 1
     profile["gpa"] = _num(profile.get("gpa"))
     profile["conduct_score"] = _num(profile.get("conduct_score"))
+    if not profile.get("identity_type"):  # 沒登記真實身分別才用示範資料
+        profile["identity_type"] = demo_identity(student_id) or None
+        profile["identity_demo"] = bool(profile["identity_type"])
     return profile
 
-def student_identity(student_id):
+def demo_identity(student_id):
+    """示範用身分別 (db_migrations/0035 的 demo_identity_overrides，12/29 報告後用 tools/remove_demo_identity.py 移除)"""
+    rows = fetch_db_rows("SELECT identity_type FROM demo_identity_overrides WHERE student_id = %s", (student_id,))
+    return (rows[0].get("identity_type") or "") if rows else ""
+
+
+def student_identity(student_id, with_flag=False):
     """學生登記的身分別 (低收入戶、中低收入戶、身心障礙、原住民…，逗號分隔)；沒登記回傳空字串。
+    students.identity_type 是真實資料；沒登記才看示範用身分別 (with_flag=True 時回傳 (身分別, 是否示範))。
     只給獎助學金比對用：學生本人與獎助學金承辦人看得到，不放進 LINE、通知、智慧搜尋"""
     rows = fetch_db_rows("SELECT identity_type FROM students WHERE student_id = %s", (student_id,))
-    if rows:
-        return rows[0].get("identity_type") or ""
-    return (DEMO_SCHOLARSHIP_PROFILES.get(student_id) or {}).get("identity_type") or ""
+    real = (rows[0].get("identity_type") or "") if rows else (DEMO_SCHOLARSHIP_PROFILES.get(student_id) or {}).get("identity_type") or ""
+    value, is_demo = (real, False) if real else (demo_identity(student_id), True)
+    is_demo = is_demo and bool(value)
+    return (value, is_demo) if with_flag else value
 
 def latest_semester_fails(student_id):
     """回傳 (最近一學期, 該學期不及格科目數)；沒有成績紀錄回傳 (None, 0)"""
@@ -4273,6 +4284,8 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
             self_checks.append({"item": "身分別", "reason": f"{need}：系統查不到，請自己勾選"})
         else:
             add("身分別", bool(set(identities) & set(mine)), need, True, True)
+            if profile.get("identity_demo"):  # 示範用身分別 (0035)：畫面標「示範資料」
+                checks[-1]["demo"] = True
 
     if sch.get("min_gpa") is not None:
         gpa = profile.get("gpa")
@@ -4324,8 +4337,10 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
         "required_docs": scholarship_apply.required_docs(sch),
         "apply": scholarship_apply_info(sch, scholarship_apply.required_docs(sch)),
         "status": status,
-        "checks": [{k: c[k] for k in ("item", "passed", "reason")} for c in checks],
+        "checks": [{**{k: c[k] for k in ("item", "passed", "reason")}, **({"demo": True} if c.get("demo") else {})} for c in checks],
         "self_checks": self_checks,
+        # 要看身分別的獎學金：智慧搜尋、通知中心不列出 (避免從名單看出身分別)
+        "identity_based": bool(identities),
         # 不符合的條件；家長看不到個人條件的原因時以「XX：不符合」表示
         "missing": [c["reason"] or f"{c['item']}：不符合" for c in failed]
     }
@@ -6256,6 +6271,7 @@ scholarship_apply.init_app(app, SimpleNamespace(
     match_for=scholarship_match_for,
     load_scholarships=load_scholarships,
     load_student=_load_student_info,
+    student_identity=lambda sid: student_identity(sid, with_flag=True),
     notify_student=lambda sid, subject: _notify_scholarship_result(sid, subject),
     upload_dir=os.getenv("SCHOLARSHIP_UPLOAD_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "scholarship_uploads")),
 ))
