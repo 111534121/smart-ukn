@@ -476,9 +476,21 @@ def _leave(qtype, ctx, q):
         return new_card(t, "prepare" if qtype == "prepare" else "yesno", first, lines=[text for _, text in kinds if text != hit],
                         source=LEAVE_SOURCE)
     if qtype == "yesno" and re.search(r"補|事後|之後|過了", q) and back:
-        return new_card(t, qtype, f"可以，但要在請假日起 {back} 天內補請，超過就不能在線上補，要洽生輔組。",
-                        lines=[f"事假、公假要提前至少 {ahead} 天申請，不能事後補。" if ahead else "",
-                               f"學生請假辦法第 2 條：突發或不可抗拒的情況，事後 {back} 日內（含假日）完成請假。"])
+        night = rules.get("backfill_days_night")
+        lines = [f"夜間學生（含在職專班）{night} 日內。" if night else "", "從請假的最後一天起算，超過期限請洽生輔組。"]
+        if "事假" in q:
+            first = f"原則上要事先請；突發或不可抗拒的情況，可以在事後 {back} 日內補請，要寫明原因。"
+            lines.append("線上請假時勾選「突發或不可抗拒的情況」並填說明，由老師決定准不准。")
+        elif "公假" in q:
+            first = f"原則上要事先請；時間緊迫來不及事先辦理時，可以在事後 {back} 日內補請，要寫明原因並附公假證明。"
+            lines[0] = ""  # 公假的補辦期限辦法寫 5 日，不分日夜間
+        else:
+            first = f"可以，突發或不可抗拒的情況，事後 {back} 日內（含假日）補請。"
+            lines.append("事假、公假原則上要事先請，補請時要寫明原因，由老師決定准不准。")
+        return new_card(t, qtype, first, lines=lines, source=LEAVE_SOURCE)
+    if qtype == "when" and "期限" in q and flow and back:  # 期限欄本身就是一句完整的規定，不加「受理期間」
+        return new_card(t, qtype, flow.get("deadline_week_info") or "", lines=["從請假的最後一天起算，超過期限請洽生輔組。"],
+                        source=LEAVE_SOURCE) if flow.get("deadline_week_info") else None
     if qtype == "change":
         return new_card(t, qtype, "可以在審核前撤回：送出後還沒有人審核的假單，可以在首頁的請假紀錄按「撤回」；已經審核的就不能改。",
                         lines=["撤回後可以重新請一張正確的假。"])

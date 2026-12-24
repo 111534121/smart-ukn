@@ -100,7 +100,7 @@ def test_scholarship_only_topic_is_personal_when_logged_in(client):
 def test_leave_backfill_uses_the_real_limit(client):
     import app
     card = ask(client, "請假可以事後補嗎", STUDENT)
-    assert card["first"].startswith("可以") and f"{app.LEAVE_BACKFILL_DAYS} 天" in card["first"]
+    assert card["first"].startswith("可以") and f"{app.LEAVE_BACKFILL_DAYS} 日內" in card["first"]
 
 
 def test_internship_can_change(client):
