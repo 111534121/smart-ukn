@@ -18,7 +18,8 @@
 "0025_registry_answers_1222.py",
 "0026_im_flows_ext_283.py",
 "0029_official_faculty_fix_1222.py",
-"0031_cert_exemption_online.py"
+"0031_cert_exemption_online.py",
+"0033_parking_permit_online.py"
 ],
 "checklist_items": [
 {
@@ -3074,13 +3075,16 @@
 "category_name": "總務處 事務組",
 "business_name": "115-1 汽機車停車線上申請（新會員）",
 "steps_json": [
-"登入線上系統申請"
+"在申辦清單按「📤 線上申請」，填車種、車牌、行照車主並上傳駕照與行照影本",
+"線上逐關簽核：導師確認 → 總務處事務組審核",
+"核准後依通知繳清潔費 (繳費機在行政大樓 2 樓教務處外)，繳費單送總務處",
+"到總務處事務組 (行政大樓 1 樓) 領取停車證"
 ],
 "required_docs": "申請方式：線上\n115/08 開放；需上傳駕照、行照；日間部學生不能申請汽車。每學期清潔費：學生機車 200 元、汽車 4,000 元（日夜間部）\n來源：https://ga.ukn.edu.tw/p/450-1022-3806,c1.php?Lang=zh-tw",
 "office_hours": "週一至週五 08:30 - 17:00",
 "office_location": "行政大樓 1 樓 總務處",
 "contact_phone": "02-2632-1181",
-"form_download_url": "https://forms.gle/ifYcJmCcDcgt7xua6",
+"form_download_url": "/forms/parking_permit_form",
 "system_url": "https://forms.gle/ifYcJmCcDcgt7xua6",
 "deadline_week_info": null,
 "related_kb_id": null,
@@ -3092,13 +3096,16 @@
 "category_name": "總務處 事務組",
 "business_name": "115-1 汽機車停車線上申請（舊會員）",
 "steps_json": [
-"登入線上系統申請"
+"在申辦清單按「📤 線上申請」，填車種、車牌、行照車主並上傳駕照與行照影本",
+"線上逐關簽核：導師確認 → 總務處事務組審核",
+"核准後依通知繳清潔費 (繳費機在行政大樓 2 樓教務處外)，繳費單送總務處",
+"到總務處事務組 (行政大樓 1 樓) 領取停車證"
 ],
 "required_docs": "申請方式：線上\n115/08 開放；繳費機在行政大樓二樓教務處外，繳費單送總務處。教職員汽車 3,000 元、機車 200 元\n來源：https://ga.ukn.edu.tw/p/450-1022-3806,c1.php?Lang=zh-tw",
 "office_hours": "週一至週五 08:30 - 17:00",
 "office_location": "行政大樓 1 樓 總務處",
 "contact_phone": "02-2632-1181",
-"form_download_url": "https://forms.gle/PdFekC41NGNcdvET6",
+"form_download_url": "/forms/parking_permit_form",
 "system_url": "https://forms.gle/PdFekC41NGNcdvET6",
 "deadline_week_info": null,
 "related_kb_id": null,

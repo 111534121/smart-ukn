@@ -32,7 +32,7 @@ from flask import (Blueprint, g, has_request_context, jsonify, make_response, re
                    send_from_directory, session, url_for)
 from werkzeug.utils import safe_join, secure_filename
 
-from .forms import COMMON_FIELDS, FORMS, GENERIC_FIELDS, form_code_from_url, stages_for, template_for_item
+from .forms import COMMON_FIELDS, FORMS, GENERIC_FIELDS, form_code_from_url, stages_for, template_for_item, validate_fields
 from .seals import SEAL_MAX_KB, SealStore, name_seal_svg, seal_text
 
 bp = Blueprint("applications", __name__, template_folder="templates")
@@ -699,6 +699,9 @@ def submit_application():
 
     if missing:
         return _error(f"還沒填：{'、'.join(missing)}")
+    invalid = validate_fields(tpl, fields)
+    if invalid:
+        return _error(invalid)
     if not tpl.get("repeatable") and any(a["item_id"] == item_id and a["status"] == STATUS_RUNNING for a in load_applications([student_id])):
         return _error("這個項目已經有一張審核中的申請，請等結果出來或先撤回", 409)
 

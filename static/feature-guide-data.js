@@ -40323,7 +40323,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1024,
+              "line": 1027,
               "function": "_secure_flags"
             },
             {
@@ -40446,7 +40446,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 781,
+              "line": 784,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -40535,7 +40535,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1024,
+              "line": 1027,
               "function": "_secure_flags"
             },
             {
@@ -40620,27 +40620,27 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 725,
+              "line": 728,
               "function": "_drop_draft"
             },
             {
               "file": "applications/__init__.py",
-              "line": 720,
+              "line": 723,
               "function": "_drafts"
             },
             {
               "file": "applications/__init__.py",
-              "line": 776,
+              "line": 779,
               "function": "insert_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 838,
+              "line": 841,
               "function": "_notify_submitted"
             },
             {
               "file": "applications/__init__.py",
-              "line": 800,
+              "line": 803,
               "function": "stage_targets"
             },
             {
@@ -40674,23 +40674,23 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 739,
+          "line": 742,
           "function": "list_drafts",
           "tables": [],
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 739,
+              "line": 742,
               "function": "list_drafts"
             },
             {
               "file": "applications/__init__.py",
-              "line": 720,
+              "line": 723,
               "function": "_drafts"
             },
             {
               "file": "applications/__init__.py",
-              "line": 732,
+              "line": 735,
               "function": "_draft_student"
             }
           ],
@@ -40706,7 +40706,7 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "applications/__init__.py",
-          "line": 749,
+          "line": 752,
           "function": "draft",
           "tables": [
             {
@@ -40728,12 +40728,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 749,
+              "line": 752,
               "function": "draft"
             },
             {
               "file": "applications/__init__.py",
-              "line": 720,
+              "line": 723,
               "function": "_drafts"
             },
             {
@@ -40743,7 +40743,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 725,
+              "line": 728,
               "function": "_drop_draft"
             },
             {
@@ -40773,7 +40773,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 732,
+              "line": 735,
               "function": "_draft_student"
             }
           ],
@@ -40787,13 +40787,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 853,
+          "line": 856,
           "function": "upload_options",
           "tables": [],
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 853,
+              "line": 856,
               "function": "upload_options"
             },
             {
@@ -40810,7 +40810,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "applications/__init__.py",
-          "line": 924,
+          "line": 927,
           "function": "submit_upload",
           "tables": [
             {
@@ -40831,7 +40831,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 781,
+              "line": 784,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -40885,7 +40885,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 924,
+              "line": 927,
               "function": "submit_upload"
             },
             {
@@ -40925,7 +40925,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1024,
+              "line": 1027,
               "function": "_secure_flags"
             },
             {
@@ -40990,17 +40990,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 776,
+              "line": 779,
               "function": "insert_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 838,
+              "line": 841,
               "function": "_notify_submitted"
             },
             {
               "file": "applications/__init__.py",
-              "line": 800,
+              "line": 803,
               "function": "stage_targets"
             },
             {
@@ -41025,17 +41025,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 892,
+              "line": 895,
               "function": "check_upload_files"
             },
             {
               "file": "applications/__init__.py",
-              "line": 870,
+              "line": 873,
               "function": "_check_one_file"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1001,
+              "line": 1004,
               "function": "_secure_docs_from_form"
             }
           ],
@@ -41047,7 +41047,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1080,
+          "line": 1083,
           "function": "low_income_config",
           "tables": [
             {
@@ -41084,7 +41084,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1080,
+              "line": 1083,
               "function": "low_income_config"
             },
             {
@@ -41119,7 +41119,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1024,
+              "line": 1027,
               "function": "_secure_flags"
             },
             {
@@ -41184,7 +41184,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1072,
+              "line": 1075,
               "function": "_low_income_item_id"
             },
             {
@@ -41201,7 +41201,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "applications/__init__.py",
-          "line": 1115,
+          "line": 1118,
           "function": "submit_low_income_application",
           "tables": [
             {
@@ -41237,7 +41237,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 781,
+              "line": 784,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -41306,7 +41306,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1115,
+              "line": 1118,
               "function": "submit_low_income_application"
             },
             {
@@ -41321,7 +41321,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1024,
+              "line": 1027,
               "function": "_secure_flags"
             },
             {
@@ -41411,7 +41411,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 870,
+              "line": 873,
               "function": "_check_one_file"
             },
             {
@@ -41421,32 +41421,32 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 725,
+              "line": 728,
               "function": "_drop_draft"
             },
             {
               "file": "applications/__init__.py",
-              "line": 720,
+              "line": 723,
               "function": "_drafts"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1202,
+              "line": 1205,
               "function": "_attach_secure"
             },
             {
               "file": "applications/__init__.py",
-              "line": 776,
+              "line": 779,
               "function": "insert_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 838,
+              "line": 841,
               "function": "_notify_submitted"
             },
             {
               "file": "applications/__init__.py",
-              "line": 800,
+              "line": 803,
               "function": "stage_targets"
             },
             {
@@ -41471,12 +41471,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1186,
+              "line": 1189,
               "function": "_save_secure"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1072,
+              "line": 1075,
               "function": "_low_income_item_id"
             },
             {
@@ -41495,7 +41495,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1229,
+          "line": 1232,
           "function": "student_loan_config",
           "tables": [
             {
@@ -41517,7 +41517,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1229,
+              "line": 1232,
               "function": "student_loan_config"
             },
             {
@@ -41552,7 +41552,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1024,
+              "line": 1027,
               "function": "_secure_flags"
             },
             {
@@ -41624,7 +41624,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "applications/__init__.py",
-          "line": 1295,
+          "line": 1298,
           "function": "submit_student_loan_application",
           "tables": [
             {
@@ -41660,7 +41660,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 781,
+              "line": 784,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -41729,7 +41729,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1295,
+              "line": 1298,
               "function": "submit_student_loan_application"
             },
             {
@@ -41744,7 +41744,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1024,
+              "line": 1027,
               "function": "_secure_flags"
             },
             {
@@ -41834,7 +41834,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 870,
+              "line": 873,
               "function": "_check_one_file"
             },
             {
@@ -41844,22 +41844,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1202,
+              "line": 1205,
               "function": "_attach_secure"
             },
             {
               "file": "applications/__init__.py",
-              "line": 776,
+              "line": 779,
               "function": "insert_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 838,
+              "line": 841,
               "function": "_notify_submitted"
             },
             {
               "file": "applications/__init__.py",
-              "line": 800,
+              "line": 803,
               "function": "stage_targets"
             },
             {
@@ -41884,7 +41884,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1221,
+              "line": 1224,
               "function": "_student_loan_item_id"
             },
             {
@@ -41894,12 +41894,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1186,
+              "line": 1189,
               "function": "_save_secure"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1250,
+              "line": 1253,
               "function": "_loan_fields"
             }
           ],
@@ -41911,7 +41911,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1345,
+          "line": 1348,
           "function": "stamped_application_pdf",
           "tables": [
             {
@@ -41971,7 +41971,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1345,
+              "line": 1348,
               "function": "stamped_application_pdf"
             },
             {
@@ -42098,7 +42098,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1415,
+          "line": 1418,
           "function": "download_upload",
           "tables": [
             {
@@ -42120,7 +42120,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1415,
+              "line": 1418,
               "function": "download_upload"
             },
             {
@@ -42207,7 +42207,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "applications/__init__.py",
-          "line": 1438,
+          "line": 1441,
           "function": "withdraw_application",
           "tables": [
             {
@@ -42282,7 +42282,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1438,
+              "line": 1441,
               "function": "withdraw_application"
             },
             {
@@ -42344,7 +42344,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1458,
+          "line": 1461,
           "function": "review_list",
           "tables": [
             {
@@ -42366,7 +42366,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1458,
+              "line": 1461,
               "function": "review_list"
             },
             {
@@ -42411,7 +42411,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1024,
+              "line": 1027,
               "function": "_secure_flags"
             },
             {
@@ -42498,7 +42498,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "applications/__init__.py",
-          "line": 1485,
+          "line": 1488,
           "function": "review_application",
           "tables": [
             {
@@ -42573,7 +42573,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1485,
+              "line": 1488,
               "function": "review_application"
             },
             {
@@ -42613,7 +42613,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1024,
+              "line": 1027,
               "function": "_secure_flags"
             },
             {
@@ -42738,22 +42738,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1546,
+              "line": 1549,
               "function": "_notify_reviewed"
             },
             {
               "file": "applications/__init__.py",
-              "line": 800,
+              "line": 803,
               "function": "stage_targets"
             },
             {
               "file": "applications/__init__.py",
-              "line": 822,
+              "line": 825,
               "function": "_thread_info"
             },
             {
               "file": "applications/__init__.py",
-              "line": 816,
+              "line": 819,
               "function": "_office_of"
             },
             {
@@ -42775,13 +42775,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1652,
+          "line": 1655,
           "function": "verify_stamp",
           "tables": [
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 1622,
+              "line": 1625,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -42797,12 +42797,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1652,
+              "line": 1655,
               "function": "verify_stamp"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1628,
+              "line": 1631,
               "function": "lookup_stamp"
             },
             {
@@ -42817,7 +42817,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1620,
+              "line": 1623,
               "function": "_apps_with_stamp_code"
             },
             {
@@ -42844,13 +42844,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1674,
+          "line": 1677,
           "function": "my_seal",
           "tables": [],
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1674,
+              "line": 1677,
               "function": "my_seal"
             },
             {
@@ -42865,7 +42865,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1665,
+              "line": 1668,
               "function": "_seal_auth"
             },
             {
@@ -42882,7 +42882,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "applications/__init__.py",
-          "line": 1718,
+          "line": 1721,
           "function": "upload_my_seal",
           "tables": [
             {
@@ -42926,7 +42926,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "user_seals",
               "file": "applications/__init__.py",
-              "line": 1694,
+              "line": 1697,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -42942,7 +42942,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1718,
+              "line": 1721,
               "function": "upload_my_seal"
             },
             {
@@ -42972,7 +42972,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1688,
+              "line": 1691,
               "function": "_sync_user_seal_db"
             },
             {
@@ -42982,7 +42982,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1665,
+              "line": 1668,
               "function": "_seal_auth"
             }
           ],
@@ -42994,7 +42994,7 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "applications/__init__.py",
-          "line": 1738,
+          "line": 1741,
           "function": "reset_my_seal",
           "tables": [
             {
@@ -43038,7 +43038,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "user_seals",
               "file": "applications/__init__.py",
-              "line": 1710,
+              "line": 1713,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -43054,7 +43054,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1738,
+              "line": 1741,
               "function": "reset_my_seal"
             },
             {
@@ -43079,7 +43079,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1704,
+              "line": 1707,
               "function": "_deactivate_user_seal_db"
             },
             {
@@ -43089,7 +43089,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1665,
+              "line": 1668,
               "function": "_seal_auth"
             },
             {
@@ -43106,13 +43106,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1749,
+          "line": 1752,
           "function": "my_seal_image",
           "tables": [],
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1749,
+              "line": 1752,
               "function": "my_seal_image"
             },
             {
@@ -43127,7 +43127,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1665,
+              "line": 1668,
               "function": "_seal_auth"
             }
           ],
@@ -43139,13 +43139,13 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "applications/__init__.py",
-          "line": 1791,
+          "line": 1794,
           "function": "cancel_sign_link",
           "tables": [],
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1791,
+              "line": 1794,
               "function": "cancel_sign_link"
             },
             {
@@ -43155,7 +43155,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1783,
+              "line": 1786,
               "function": "cancel_session_link"
             },
             {
@@ -43172,13 +43172,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "applications/__init__.py",
-          "line": 1799,
+          "line": 1802,
           "function": "create_sign_link",
           "tables": [],
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1799,
+              "line": 1802,
               "function": "create_sign_link"
             },
             {
@@ -43188,17 +43188,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1783,
+              "line": 1786,
               "function": "cancel_session_link"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1773,
+              "line": 1776,
               "function": "_sign_url"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1665,
+              "line": 1668,
               "function": "_seal_auth"
             },
             {
@@ -43215,23 +43215,23 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1824,
+          "line": 1827,
           "function": "sign_link_qr",
           "tables": [],
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1824,
+              "line": 1827,
               "function": "sign_link_qr"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1773,
+              "line": 1776,
               "function": "_sign_url"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1761,
+              "line": 1764,
               "function": "_qr_svg"
             },
             {
@@ -43241,7 +43241,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1816,
+              "line": 1819,
               "function": "_own_token"
             },
             {
@@ -43251,7 +43251,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1665,
+              "line": 1668,
               "function": "_seal_auth"
             }
           ],
@@ -43263,13 +43263,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1837,
+          "line": 1840,
           "function": "sign_link_status",
           "tables": [],
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1837,
+              "line": 1840,
               "function": "sign_link_status"
             },
             {
@@ -43279,7 +43279,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1816,
+              "line": 1819,
               "function": "_own_token"
             },
             {
@@ -43289,7 +43289,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1665,
+              "line": 1668,
               "function": "_seal_auth"
             }
           ],

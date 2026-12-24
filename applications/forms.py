@@ -78,6 +78,28 @@ FORMS = {
         "attachments": ["檢定成績單正本 (通識教育中心查驗後歸還)", "檢定成績單影本 1 份"],
         "notes": ["檢定成績須為 2 年內有效。", "同一張成績單僅能抵免一次。"],
     },
+    # 12/24 官網學生專區：停車證申請接在既有的「115-1 汽機車停車線上申請 (新／舊會員)」(申辦項目 162、163，更新檔 0033)，
+    # 原本的 Google 表單連結留在 system_url；收費與規定依總務處官網 (https://ga.ukn.edu.tw/p/450-1022-3806,c1.php)
+    "parking_permit_form": {
+        "title": "汽機車停車證申請",
+        "office": "總務處事務組",
+        "intro": "依總務處公告：有駕照的學生可申請機車停車證，日間部學生不能申請汽車。線上送出後依序由導師確認、總務處事務組審核，核准後依通知繳清潔費 (學生機車每學期 200 元) 並領取停車證。",
+        "fields": [
+            {"key": "semester", "label": "申請學期", "example": "115 學年度第 2 學期"},
+            {"key": "vehicle_type", "label": "車種", "example": "機車", "tip": "填「機車」或「汽車」；日間部學生只能申請機車"},
+            {"key": "plate", "label": "車牌號碼", "example": "ABC-1234", "tip": "英文字母與數字，中間用 - 隔開"},
+            {"key": "owner", "label": "行照車主姓名", "example": "王小明"},
+            {"key": "owner_relation", "label": "與車主關係", "example": "本人", "tip": "例：本人、父、母"},
+            {"key": "member_type", "label": "新／舊會員", "example": "新會員", "tip": "上學期已有停車證的填「舊會員」"},
+        ],
+        "signers": [
+            {"name": "導師確認", "icon": "🧑‍🏫", "role": "老師"},
+            {"name": "總務處事務組審核", "icon": "🏢", "role": "行政人員"},
+        ],
+        "attachments": ["駕照影本 (正反面)", "行照影本"],
+        "notes": ["違規停放 B3 停車場每次另收清潔費 100 元。", "車牌或車輛異動請填「汽機車停車申請異動單」。"],
+        "validate": "parking",
+    },
     "graduation_audit_form": {
         "title": "畢業學分資格預審表",
         "office": "教務處註冊組",
@@ -362,11 +384,32 @@ import re
 FORM_SCOPE_DEPT = _os.getenv("FORM_SCOPE_DEPT", "資訊管理科")
 
 
+# 不是資管科、但全校學生都會用到的線上表單，也列在前台清單 (12/24：停車證申請)
+ALWAYS_IN_SCOPE_FORMS = {"parking_permit_form"}
+
+
 def in_form_scope(item):
     """這筆申辦項目要不要出現在前台清單 (0 號「自行上傳申請表」一律保留)"""
     if not FORM_SCOPE_DEPT or str(item.get("item_id", "")) == "0":
         return True
+    if form_code_from_url(item.get("form_download_url")) in ALWAYS_IN_SCOPE_FORMS:
+        return True
     return FORM_SCOPE_DEPT in str(item.get("category_name") or "")
+
+
+def validate_fields(tpl, fields):
+    """個別表單的欄位格式檢查；沒問題回傳 None，否則回傳錯誤訊息"""
+    import re
+    if tpl.get("validate") == "parking":
+        if fields.get("vehicle_type") not in ("機車", "汽車"):
+            return "車種請填「機車」或「汽車」"
+        plate = str(fields.get("plate") or "").upper().replace(" ", "")
+        if not re.fullmatch(r"[A-Z0-9]{2,4}-[A-Z0-9]{2,4}", plate):
+            return "車牌號碼格式不對，例：ABC-1234"
+        fields["plate"] = plate
+        if fields.get("member_type") not in ("新會員", "舊會員"):
+            return "新／舊會員請填「新會員」或「舊會員」"
+    return None
 
 
 # 資管科科網 17 張表單 (名稱去掉前面的 01. 02.) → 線上怎麼辦
