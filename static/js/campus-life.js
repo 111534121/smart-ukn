@@ -2242,3 +2242,95 @@ function ohHandle(event, id) {
     if (action === 'decline' && !reply) { toast('婉拒請寫原因或建議的其他時間', 'error'); return; }
     ohAction(id, action, reply);
 }
+
+// =====================================================================
+// 遺失物招領 (12/24)：登錄撿到的東西 → 失主「這是我的」→ 學務處確認領回；過期自動下架
+// =====================================================================
+
+const LF_COLOR = { '招領中': 'blue', '待確認領回': 'amber', '已領回': 'green', '已下架': 'gray' };
+let lostFoundCache = null;
+
+function lostFoundCard(it) {
+    const active = ['招領中', '待確認領回'].includes(it.status);
+    const claimBtn = active && !it.is_finder && !it.my_claim && lostFoundCache.can_post
+        ? `<details class="mt-1"><summary class="cursor-pointer inline-block text-xs bg-ukn-800 text-white rounded px-3 py-1">🙋 這是我的</summary>
+            <form onsubmit="claimLostFound(event, ${it.id})" class="flex flex-wrap gap-2 mt-2">
+                <input name="note" maxlength="200" required placeholder="寫只有失主知道的特徵 (例：裡面有什麼)" class="flex-1 min-w-0 border border-slate-300 rounded px-2 py-1 text-xs">
+                <button class="text-xs bg-ukn-800 text-white rounded px-3 py-1">送出認領</button></form></details>` : '';
+    const claims = it.can_manage && it.claims?.length ? `<div class="mt-2 space-y-1">${it.claims.map(c => `
+            <div class="text-xs bg-slate-50 border border-slate-200 rounded px-2 py-1.5 flex flex-wrap items-center justify-between gap-2">
+                <span class="min-w-0 break-words">${esc(c.name)} ${esc(c.student_id || c.role)} · ${esc(c.note)} <span class="text-slate-400">${esc(c.at.slice(5, 16))}</span>${c.status !== '待確認' ? ` · ${esc(c.status)}` : ''}</span>
+                ${active ? `<button type="button" onclick="returnLostFound(${it.id}, ${JSON.stringify(c.key).replace(/"/g, '&quot;')}, ${JSON.stringify(c.name).replace(/"/g, '&quot;')})" class="text-xs bg-emerald-700 text-white rounded px-2 py-1 whitespace-nowrap">確認交還</button>` : ''}
+            </div>`).join('')}</div>` : '';
+    return `<li class="rounded border border-slate-200 p-3 flex gap-3">
+        ${it.photo ? `<a href="${esc(it.photo)}" target="_blank" rel="noopener" class="shrink-0"><img src="${esc(it.photo)}" alt="${esc(it.title)}" loading="lazy" class="w-20 h-20 object-cover rounded border border-slate-200"></a>`
+            : `<div class="shrink-0 w-20 h-20 rounded bg-slate-100 flex items-center justify-center text-2xl">🧳</div>`}
+        <div class="min-w-0 flex-1 space-y-1 text-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-semibold text-slate-900 break-words">${esc(it.title)}</span>${statusBadge(it.status, LF_COLOR[it.status] || 'gray')}</div>
+            <div class="text-xs text-slate-600 break-words">📍 ${esc(it.place)} · 🕒 ${esc(it.found_at)} · ${esc(it.category)}</div>
+            ${it.description ? `<div class="text-xs text-slate-500 break-words">${esc(it.description)}</div>` : ''}
+            <div class="text-[11px] text-slate-400">${active ? `招領到 ${esc(it.expires_on)}，過期自動下架` : esc(it.handled_by || '')}${it.claim_count ? ` · ${it.claim_count} 人認領` : ''}${it.returned_to ? ` · ${esc(it.returned_to)}` : ''}</div>
+            ${it.my_claim ? `<div class="text-xs text-amber-800">你已認領 (${esc(it.my_claim.status)})：帶證件到學務處生活輔導組確認</div>` : ''}
+            ${claimBtn}${claims}
+            ${active && (it.is_finder || it.can_manage) ? `<div class="text-right"><button type="button" onclick="withdrawLostFound(${it.id})" class="text-xs border border-slate-300 text-slate-600 rounded px-2 py-1">下架</button></div>` : ''}
+        </div></li>`;
+}
+
+async function loadLostFound() {
+    const body = document.getElementById('lostFoundBody');
+    if (!body) return;
+    if (!isLoggedIn()) { body.innerHTML = loginPrompt('登入後可以登錄撿到的東西或認領自己的東西。'); return; }
+    try {
+        lostFoundCache = await api('/api/campus/lost-found');
+        const r = lostFoundCache;
+        const nowLocal = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        const form = r.can_post ? `
+            <details class="rounded border border-slate-200 bg-slate-50 p-4">
+                <summary class="cursor-pointer font-semibold text-sm text-slate-800">＋ 我撿到東西</summary>
+                <form onsubmit="postLostFound(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm mt-3">
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">東西名稱 *</label><input name="title" maxlength="40" required placeholder="例：藍色水壺" class="w-full border border-slate-300 rounded px-3 py-2"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">類別 *</label><select name="category" class="w-full border border-slate-300 rounded px-3 py-2 bg-white">${r.categories.map(c => `<option>${esc(c)}</option>`).join('')}</select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">撿到地點 *</label><input name="place" maxlength="60" required placeholder="例：第一教學大樓 3F C3080" class="w-full border border-slate-300 rounded px-3 py-2"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">撿到時間 *</label><input type="datetime-local" name="found_at" required max="${nowLocal}" value="${nowLocal}" class="w-full border border-slate-300 rounded px-3 py-2"></div>
+                    <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1">說明（選填，證件請不要拍到號碼）</label><input name="description" maxlength="300" class="w-full border border-slate-300 rounded px-3 py-2"></div>
+                    <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1">照片（選填，JPG／PNG）</label><input type="file" name="photo" accept="image/png,image/jpeg" class="w-full text-xs"></div>
+                    <div class="sm:col-span-2 text-right"><button class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-5 py-2">登錄招領</button></div>
+                </form>
+            </details>` : '';
+        const active = r.data.filter(it => ['招領中', '待確認領回'].includes(it.status)), closed = r.data.filter(it => !['招領中', '待確認領回'].includes(it.status));
+        body.innerHTML = form + `<div class="text-xs text-slate-500 mt-3">招領期限 ${r.keep_days} 天，過期沒人領自動下架${r.is_staff ? '；你是學務處承辦人，可以看到認領人並確認交還' : ''}。</div>`
+            + (active.length ? `<ul class="space-y-2 mt-2">${active.map(lostFoundCard).join('')}</ul>` : '<div class="text-sm text-slate-500 mt-2">目前沒有招領中的東西。</div>')
+            + (closed.length ? `<details class="mt-4"><summary class="cursor-pointer text-xs text-slate-500">${r.is_staff ? '已結案' : '我登錄或認領過的 (已結案)'}（${closed.length}）</summary><ul class="space-y-2 mt-2">${closed.map(lostFoundCard).join('')}</ul></details>` : '');
+    } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`; }
+}
+
+async function postLostFound(event) {
+    event.preventDefault();
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
+    try {
+        const res = await fetch('/api/campus/lost-found', { method: 'POST', body: new FormData(event.target), credentials: 'same-origin' });
+        const r = await res.json();
+        if (!res.ok || r.status === 'error') throw new Error(r.message || '登錄失敗');
+        toast(r.message); loadLostFound();
+    } catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function claimLostFound(event, id) {
+    event.preventDefault();
+    try { const r = await api(`/api/campus/lost-found/${id}/claim`, { json: { note: event.target.note.value } }); toast(r.message); loadLostFound(); }
+    catch (e) { toast(e.message, 'error'); }
+}
+
+async function returnLostFound(id, key, name) {
+    if (!confirm(`確認已核對證件，交還給 ${name}？`)) return;
+    try { const r = await api(`/api/campus/lost-found/${id}/return`, { json: { claim_key: key } }); toast(r.message); loadLostFound(); }
+    catch (e) { toast(e.message, 'error'); }
+}
+
+async function withdrawLostFound(id) {
+    if (!confirm('確定下架這件招領？')) return;
+    try { await api(`/api/campus/lost-found/${id}/withdraw`, { method: 'POST' }); toast('已下架'); loadLostFound(); }
+    catch (e) { toast(e.message, 'error'); }
+}

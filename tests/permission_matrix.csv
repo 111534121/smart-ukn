@@ -534,3 +534,8 @@ GET,/api/projects/teams/<int:team_id>/midterm/sign-status/<token>,/api/projects/
 GET,/projects/<int:team_id>/midterm/<int:version>,/projects/1/midterm/1,,期中審查三方簽核 PDF,403,403,403,403,OK,403,403,組員、指導老師、指定行政帳號
 PUT,/api/projects/midterms/settings,/api/projects/midterms/settings,{},期中審查設定,403,403,403,403,403,403,403,只限 IM_PROJECT_STAFF
 POST,/api/projects/midterms/reminders,/api/projects/midterms/reminders,{},期中審查催繳提醒,403,403,403,403,403,403,403,只限 IM_PROJECT_STAFF
+GET,/api/campus/lost-found,/api/campus/lost-found,,遺失物招領列表,401,OK,OK,OK,OK,OK,OK,認領人資料只有學務處看得到
+POST,/api/campus/lost-found,/api/campus/lost-found,,登錄撿到的東西,401,403,OK,403,OK,OK,OK,
+POST,/api/campus/lost-found/<int:item_id>/claim,/api/campus/lost-found/999999/claim,,認領遺失物 (這是我的),401,403,OK,403,OK,OK,OK,
+POST,/api/campus/lost-found/<int:item_id>/return,/api/campus/lost-found/999999/return,,確認交還失主,401,403,403,403,403,403,OK,學務處承辦人 (工作台分派在學生事務處) 與管理員
+POST,/api/campus/lost-found/<int:item_id>/withdraw,/api/campus/lost-found/999999/withdraw,,下架招領,401,OK,OK,OK,OK,OK,OK,只有登錄的人或學務處，其他回 404

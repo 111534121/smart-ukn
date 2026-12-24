@@ -40,6 +40,7 @@ const FEATURES = [
     { key: 'timetable', tab: 'tab-timetable', name: '課表查詢', icon: '🗓️', group: '校園生活', desc: '查任一班級、老師、教室的課表' },
     { key: 'rent', tab: 'tab-rent', name: '教室與櫃子租借', icon: '🔑', group: '校園生活', desc: '線上看空教室、點格子租櫃子', staff: { name: '教室借用', desc: '線上看空教室、借教室' } },
     { key: 'events', tab: 'tab-events', name: '活動報名', icon: '🎉', group: '校園生活', desc: '線上報名校園活動，查看我的報名與通知狀態' },
+    { key: 'lostfound', tab: 'tab-lostfound', name: '遺失物招領', icon: '🧳', group: '校園生活', desc: '撿到東西登錄招領，掉了東西按「這是我的」，學務處確認領回', onlyRoles: ['學生', ...STAFF_ROLE_LIST] },
     { key: 'map', tab: 'tab-map', name: '校園地圖與老師辦公室', icon: '🗺️', group: '校園生活', desc: '找教室、看老師現在有沒有課、查教師專長與專題指導' },
     { key: 'traffic', tab: 'tab-traffic', name: '天氣與交通', icon: '🚌', group: '校園生活', desc: '目前天氣、預報與上學路線', staff: false },
     { key: 'links', tab: 'tab-links', name: '常用系統', icon: '🔗', group: '校園生活', desc: '直接連到要用的系統', staff: false },

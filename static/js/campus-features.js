@@ -20,6 +20,7 @@ function campusFeaturesInit() {
             else loadLockers();
         },
         'tab-events': () => loadEvents(),
+        'tab-lostfound': () => loadLostFound(),
         'tab-map': () => { loadMap(); loadTeachers(); loadOfficeHourBooking(); },
         'tab-traffic': () => { loadWeatherDetail(); loadTransport(); },
         'tab-notices': loadNotices,
