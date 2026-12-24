@@ -1224,6 +1224,53 @@ SURNAMES = ("陳林黃張李王吳劉蔡楊許鄭謝郭洪曾邱廖賴周徐蘇�
 OTHER_PERSON = re.compile(rf"^([{SURNAMES}][\u4e00-\u9fff]{{2,3}})(?:同學)?的(成績|資料|出缺勤|缺曠|曠課|請假|課表|操行|獎懲|學分|聯絡)")
 
 
+# 12/24：「科主任是誰」「資管科主任」→ 依教師名錄職稱找主任／代理主任 (跟申辦流程科主任關卡同一套判斷，不寫死人名)
+CHAIR_DEPTS = (("資管", "資訊管理科"), ("資訊管理", "資訊管理科"), ("護理", "護理科"), ("視光", "視光科"),
+               ("數位影視", "數位影視動畫科"), ("動畫", "數位影視動畫科"), ("應外", "應用外語科"), ("應用外語", "應用外語科"),
+               ("企管", "企業管理學系"), ("企業管理", "企業管理學系"), ("嬰保", "嬰幼兒保育學系"), ("幼保", "嬰幼兒保育學系"),
+               ("長照", "長期照護學系"), ("長期照護", "長期照護學系"))
+CHAIR_ASK = re.compile(r"(科|系)主任|主任是誰|主任分機|主任找誰")
+NOT_CHAIR = ("副主任", "主任秘書", "中心主任", "處主任", "組主任", "室主任", "院長")
+
+
+def chair_card(question, ctx):
+    q = re.sub(r"\s+", "", str(question or ""))
+    if "主任" not in q or any(w in q for w in NOT_CHAIR) or re.search(r"(中心|處|組|室)(的)?主任", q):
+        return None
+    dept = next((d for alias, d in CHAIR_DEPTS if alias in q), None)
+    if not CHAIR_ASK.search(q) and not dept:
+        return None
+    dept = dept or "資訊管理科"  # 沒講哪一科：本站是資管科的
+    short = {"資訊管理科": "資管科", "企業管理學系": "企管系", "嬰幼兒保育學系": "嬰保系", "長期照護學系": "長照系",
+             "應用外語科": "應外科", "數位影視動畫科": "數位影視動畫科"}.get(dept, dept)
+    try:
+        import applications
+        import faculty
+        profiles = faculty.load_profiles()
+        chair = applications.dept_chair_profile(dept, profiles)
+    except Exception:
+        chair = None
+    where, phone = __import__("campus.official_map", fromlist=["office_location"]).office_location(dept)
+    office = {"office": f"{short}辦公室", "location": where, "phone": phone, "hours": ""}
+    if not chair:
+        return new_card(None, "who", f"教師名錄查不到{short}主任，可以打{short}辦公室問。", contact=office)
+    name = re.sub(r"\s*老師\s*$", "", str(chair.get("name") or "")).strip()
+    acting = applications.chair_rank(chair.get("title")) == 1
+    ext = ""
+    try:
+        from campus.facilities import published_teachers
+        t = next((x for x in published_teachers() if re.sub(r"\s*老師\s*$", "", str(x.get("name") or "")) == name), None)
+        ext = str((t or {}).get("ext") or "").strip()
+    except Exception:
+        pass
+    note = "，".join(x for x in ("代理主任" if acting else "", ext) if x)
+    first = f"{short}主任是{name}" + (f"（{note}）" if note else "") + "。"
+    lines = [f"職稱：{chair.get('title')}"] if chair.get("title") else []
+    lines.append("線上申辦的「科主任簽核」由主任簽；主任還沒有系統帳號時，由科辦代為送簽。")
+    return new_card(None, "who", first, lines=lines, contact=office,
+                    actions=[{"label": "老師辦公室與分機", "url": "/#map", "kind": "link"}])
+
+
 def privacy_card(question, ctx):
     m = OTHER_PERSON.match(str(question or "").strip())
     if not m or m.group(1) in ("高中部", "高年級", "任課老師") or m.group(1) == ctx.full_name:
@@ -1307,7 +1354,7 @@ def build_card(question, ctx, places=(), dates=(), depth=0):
     qtype = types[0] if types else "only_topic"
     done = lambda card: _finish(card, ctx, depth, types)
 
-    direct = privacy_card(q, ctx) or feature_card(q, ctx)
+    direct = privacy_card(q, ctx) or chair_card(q, ctx) or feature_card(q, ctx)
     if direct:
         return done(direct)
 
