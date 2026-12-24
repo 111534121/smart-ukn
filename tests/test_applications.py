@@ -620,12 +620,28 @@ def test_named_teacher_outside_advised_class_can_see_and_sign(client, login, mon
 def test_dept_chair_stage_uses_faculty_directory(client, monkeypatch):
     import faculty
     monkeypatch.setattr(faculty, "load_profiles", lambda: [
-        {"name": "嚴竹華", "title": "副教授兼科主任", "dept_name": "資訊管理科"},
+        {"name": "嚴竹華", "title": "副教授", "dept_name": "資訊管理科"},
+        {"name": "劉璧瑜", "title": "副教授兼護理科副主任", "dept_name": "資訊管理科"},  # 副主任不算
+        {"name": "周建羽", "title": "講師兼資管科代理主任", "dept_name": "資訊管理科"},
         {"name": "某某", "title": "教授兼科主任", "dept_name": "護理科"}])
     app = applications.get_application(1)  # 王小明，資訊管理科（五專）
     with client.application.test_request_context():
-        assert applications.named_signer(app, {"name": "科主任簽核", "role": "老師"}) == "嚴竹華"
+        assert applications.named_signer(app, {"name": "科主任簽核", "role": "老師"}) == "周建羽"
         assert applications.named_signer(app, {"name": "導師簽核", "role": "老師"}) is None
+
+
+def test_chair_rank_by_title_not_name():
+    rank = applications.chair_rank
+    assert rank("助理教授兼科主任") == 0 and rank("教授兼學院院長、科主任") == 0 and rank("主任（兼外語中心主任）") == 0
+    assert rank("講師兼資管科代理主任") == 1
+    for title in ("副教授", "講師兼科副主任", "副教授兼護理科副主任", "教授兼學院院長", "主任秘書", None):
+        assert rank(title) is None, title
+    profiles = [{"name": "周建羽", "title": "講師兼資管科代理主任", "dept_name": "資訊管理科"},
+                {"name": "某甲", "title": "助理教授兼科主任", "dept_name": "資訊管理科"},
+                {"name": "某乙", "title": "教授兼科主任", "dept_name": "護理科"}]
+    assert applications.dept_chair_profile("資訊管理科（五專）", profiles)["name"] == "某甲"  # 有正式主任先找主任
+    assert applications.dept_chair_profile("資訊管理科", profiles[:1])["name"] == "周建羽"  # 沒有就找代理主任
+    assert applications.dept_chair_profile("視光科", profiles) is None
 
 
 # ---------- 查驗電子章 / 過期檔案清除 ----------

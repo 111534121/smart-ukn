@@ -10,7 +10,8 @@ import pytest
 import applications
 from doc_samples import PDF
 
-CHAIR = [{"name": "嚴竹華", "title": "副教授兼科主任", "dept_name": "資訊管理科"}]  # 官網教師名錄；主任目前沒有系統帳號
+CHAIR = [{"name": "嚴竹華", "title": "副教授", "dept_name": "資訊管理科"},
+         {"name": "周建羽", "title": "講師兼資管科代理主任", "dept_name": "資訊管理科"}]  # 官網：資管科代理主任周建羽，目前沒有系統帳號
 
 
 @pytest.fixture(autouse=True)
@@ -81,7 +82,7 @@ def test_chair_stage_notifies_office_not_homeroom(client, login):
 
 def test_chair_with_account_signs_personally(client, login, monkeypatch):
     # 主任有帳號 → 只有主任本人能簽，科辦不在名單內也不會落回導師
-    monkeypatch.setattr(applications.deps, "teacher_username", lambda name: "chair" if name == "嚴竹華" else None)
+    monkeypatch.setattr(applications.deps, "teacher_username", lambda name: "chair" if name == "周建羽" else None)
     login("student1")
     app_id = submit(client).get_json()["data"]["id"]
     app = next(a for a in applications.DEMO_APPLICATIONS if a["id"] == app_id)
@@ -112,7 +113,7 @@ def test_chair_stage_notifies_office_not_homeroom(client, login):
 
 def test_chair_with_account_signs_personally(client, login, monkeypatch):
     # 主任有帳號 → 只有主任本人能簽，科辦不在名單內也不會落回導師
-    monkeypatch.setattr(applications.deps, "teacher_username", lambda name: "chair" if name == "嚴竹華" else None)
+    monkeypatch.setattr(applications.deps, "teacher_username", lambda name: "chair" if name == "周建羽" else None)
     login("student1")
     app_id = submit(client).get_json()["data"]["id"]
     app = next(a for a in applications.DEMO_APPLICATIONS if a["id"] == app_id)

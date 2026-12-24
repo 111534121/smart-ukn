@@ -339,8 +339,30 @@ def _dept_key(name):
     return re.sub(r"[（(].*$", "", str(name or "")).replace("學系", "科").strip()
 
 
+def chair_rank(title):
+    """職稱是不是科 (系) 主任：0 = 主任 (「兼科主任」「主任」)、1 = 代理主任 (「兼資管科代理主任」)、None = 不是。
+    副主任、中心主任、院長不算。職稱用「兼」「、」「（）」分段，每段看結尾是不是「主任」，不寫死人名"""
+    ranks = []
+    for part in re.split(r"[兼、，,／/（）()\s]+", str(title or "")):
+        if not part.endswith("主任") or "副主任" in part or "中心" in part or "院" in part:
+            continue
+        ranks.append(1 if "代理" in part else 0)
+    return min(ranks) if ranks else None
+
+
+def dept_chair_profile(dept_name, profiles=None):
+    """某科的主任 (沒有主任就找代理主任) 的教師名錄資料；查不到回 None"""
+    if profiles is None:
+        import faculty
+        profiles = faculty.load_profiles()
+    dept = _dept_key(dept_name)
+    found = [(chair_rank(p.get("title")), i, p) for i, p in enumerate(profiles)
+             if _dept_key(p.get("dept_name")) == dept and chair_rank(p.get("title")) is not None]
+    return min(found, key=lambda x: x[:2])[2] if found else None
+
+
 def _dept_chair(app):
-    """申請學生所屬科的科主任姓名 (教師名錄職稱有「科主任」)；查不到回 None"""
+    """申請學生所屬科的科主任姓名：依教師名錄職稱找「主任」，沒有主任就找「代理主任」(例：資管科代理主任周建羽)；查不到回 None"""
     cache = g.setdefault("_dept_chairs", {}) if has_request_context() else {}
     student = deps.load_student(app["student_id"]) or {}
     dept = _dept_key(student.get("dept_name"))
@@ -353,8 +375,8 @@ def _dept_chair(app):
         except Exception:  # 教師名錄讀不到就當作不知道誰是主任，沿用導師規則
             logger.warning("讀取教師名錄失敗，科主任關卡改由導師簽", exc_info=True)
             profiles = []
-        cache[dept] = next((_bare_name(p.get("name")) for p in profiles
-                            if "科主任" in str(p.get("title") or "") and _dept_key(p.get("dept_name")) == dept), None)
+        chair = dept_chair_profile(dept, profiles)
+        cache[dept] = _bare_name(chair.get("name")) if chair else None
     return cache[dept]
 
 
