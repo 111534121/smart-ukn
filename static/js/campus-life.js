@@ -31,6 +31,8 @@ async function loadScholarshipMatch() {
                 </div>
                 <div class="text-xs text-slate-500">${esc(s.provider || '')} ${s.amount ? '· ' + esc(s.amount) : ''}</div>
                 ${s.missing && s.missing.length ? `<div class="text-xs text-slate-600">${s.missing.map(esc).join('、')}</div>` : ''}
+                ${(s.checks || []).length && s.status === '符合' ? `<div class="text-[11px] text-emerald-800">系統已判斷：${s.checks.map(c => `${esc(c.item)} ${c.passed ? '✓' : '✗'}`).join('・')}</div>` : ''}
+                ${(s.self_checks || []).length ? `<div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded px-2 py-1">要自己勾的條件：${s.self_checks.map(c => esc(c.reason)).join('、')}</div>` : ''}
                 ${schApplyChannel(s, r.can_apply)}
                 ${s.status !== '不符合' ? `<div class="flex flex-wrap gap-x-3 text-xs">
                     <a href="/scholarship/${Number(s.id)}/form-template" target="_blank" rel="noopener" class="text-ukn-700 hover:underline">📄 下載申請表範本</a>
@@ -51,7 +53,8 @@ async function loadScholarshipMatch() {
         body.innerHTML = section_html('✅ 你可以申請', r.eligible, '目前沒有符合資格的項目') +
             section_html('🟡 差一點就符合', r.partial, '沒有部分符合的項目') +
             (no.length ? `<details class="rounded border border-slate-200 bg-slate-50 p-3"><summary class="cursor-pointer text-xs font-bold text-slate-600">依你的資料目前不符合（${no.length}）</summary>
-                <ul class="mt-2 space-y-1.5">${no.map(x => `<li class="text-xs text-slate-600 break-words"><b class="text-slate-800">${esc(x.name)}</b>：${(x.missing || []).map(esc).join('、')}</li>`).join('')}</ul></details>` : '');
+                <ul class="mt-2 space-y-1.5">${no.map(x => `<li class="text-xs text-slate-600 break-words"><b class="text-slate-800">${esc(x.name)}</b>：${(x.missing || []).map(esc).join('、')}</li>`).join('')}</ul></details>` : '') +
+            ((r.identity_hidden || []).length ? `<div class="text-xs text-slate-500 rounded border border-slate-200 px-3 py-2">另有 ${r.identity_hidden.length} 項要看身分別（${r.identity_hidden.map(x => esc(x.name)).join('、')}），身分別只有學生本人看得到，請學生本人登入查看。</div>` : '');
     } catch (e) {
         section.classList.add('hidden');
         console.error(e);
@@ -126,6 +129,8 @@ function schApplyForm(s) {
                 <div class="text-[11px] text-slate-500">PDF、JPG、PNG，每個檔案 ${SCH_MAX_MB} MB 以內，最多 ${SCH_MAX_FILES} 個；上傳後自動遮蔽個資</div>
                 ${SecureDocs.demoLinks()}
                 <input name="note" maxlength="300" placeholder="備註（選填）" value="${esc(d ? d.note : '')}" oninput="queueScholarshipDraftNote(this, ${id})" class="w-full border border-slate-300 rounded px-2 py-1.5">
+                ${(s.self_checks || []).length ? `<label class="flex items-start gap-2 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded px-2 py-1.5"><input type="checkbox" name="self_confirm" value="1" required class="mt-0.5">
+                    <span>我確認符合：${s.self_checks.map(c => esc(c.reason.replace(/：系統查不到，請自己勾選$/, ''))).join('、')}（系統查不到，請自己勾選，並上傳證明文件）</span></label>` : ''}
                 <div data-sch-draft-status class="text-[11px] text-emerald-700">${schDraftStatus(id)}</div>
                 <div class="flex flex-wrap gap-2">
                     <button class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-3 py-1.5">送出申請</button>
@@ -331,11 +336,7 @@ function renderScholarships() {
                     <span data-sch-fav>${scholarshipFavButton(s)}</span>
                 </div>
             </div>
-            <div class="space-y-1.5">${s.criteria.map((c, ci) => `
-                <label class="flex items-start gap-2 text-sm ${s.can_check ? 'cursor-pointer' : 'cursor-not-allowed text-slate-500'}">
-                    <input type="checkbox" data-crit="${ci}" onchange="updateScholarship('${s.id}', true)" ${c.checked ? 'checked' : ''} ${s.can_check ? '' : 'disabled'} class="mt-1 h-4 w-4">
-                    <span>${esc(c.text)}${c.auto_value != null ? `<span class="text-[10px] ${c.auto_value ? 'text-emerald-700' : 'text-rose-700'} ml-1">（系統判斷：${c.auto_value ? '符合' : '不符合'}）</span>` : ''}</span>
-                </label>`).join('')}</div>
+            ${schCriteriaHtml(s)}
             <div data-sch-result class="text-sm font-semibold"></div>
             ${s.can_check ? '' : `<div class="text-[11px] text-slate-500">🔒 ${s.expired ? '已截止，條件不能再勾選' : (isLoggedIn() ? '只有學生本人可以勾選條件' : '登入學生帳號才能勾選條件，勾過的會幫你保存')}</div>`}
             ${(s.prepare || []).length ? `<div class="text-xs text-slate-600"><span class="font-semibold text-slate-700">📋 要準備：</span>${s.prepare.map(esc).join('、')}</div>` : ''}
@@ -345,6 +346,26 @@ function renderScholarships() {
             <ul class="mt-2 space-y-1">${hidden.map(s => `<li class="text-xs text-slate-600 break-words"><b class="text-slate-800">${esc(s.name)}</b>：${s.criteria.filter(c => c.auto_value === false).map(c => esc(c.text)).join('、')}</li>`).join('')}</ul></details>` : '') +
         '<p class="md:col-span-2 text-[11px] text-slate-400">獎助學金項目為示範資料，實際條件與金額以學務處課外活動組或各主辦機關最新公告為準。</p>';
     shown.forEach(s => updateScholarship(s.id));
+}
+
+// 12/24：系統已判斷的條件 (成績、證照、有登記的身分別) 和要自己勾的條件分開顯示；系統判斷的不能改
+function schCriteriaHtml(s) {
+    const rows = s.criteria.map((c, ci) => ({ c, ci }));
+    const sys = rows.filter(r => r.c.source === 'system'), self = rows.filter(r => r.c.source !== 'system');
+    const sysHtml = sys.map(({ c, ci }) => `
+        <label class="flex items-start gap-2 text-sm text-slate-700">
+            <input type="checkbox" data-crit="${ci}" ${c.auto_value ? 'checked' : ''} disabled class="mt-1 h-4 w-4">
+            <span>${esc(c.text)} <span class="text-[11px] font-semibold ${c.auto_value ? 'text-emerald-700' : 'text-rose-700'}">（系統判斷：${c.auto_value ? '符合' : '不符合'}）</span></span>
+        </label>`).join('');
+    const selfHtml = self.map(({ c, ci }) => `
+        <label class="flex items-start gap-2 text-sm ${s.can_check ? 'cursor-pointer' : 'cursor-not-allowed text-slate-500'}">
+            <input type="checkbox" data-crit="${ci}" onchange="updateScholarship('${s.id}', true)" ${c.checked ? 'checked' : ''} ${s.can_check ? '' : 'disabled'} class="mt-1 h-4 w-4">
+            <span>${esc(c.text)}${c.hint && s.can_check ? ` <span class="text-[11px] text-amber-700">（${esc(c.hint)}）</span>` : ''}</span>
+        </label>`).join('');
+    return `<div class="space-y-2">
+        ${sys.length ? `<div class="rounded border border-emerald-100 bg-emerald-50/40 px-2.5 py-2 space-y-1"><div class="text-[11px] font-bold text-emerald-800">系統已判斷</div>${sysHtml}</div>` : ''}
+        ${self.length ? `<div class="rounded border border-amber-100 bg-amber-50/30 px-2.5 py-2 space-y-1"><div class="text-[11px] font-bold text-amber-800">要自己勾的條件</div>${selfHtml}</div>` : ''}
+    </div>`;
 }
 
 // 收藏 (只有學生本人)：收藏後貼在證照牆，通知中心提醒要準備的文件；已截止的只能取消、不能新收藏

@@ -302,6 +302,8 @@ def apply(sch_id):
         return _error("這項獎助學金已經截止")
     if result["status"] != "符合":
         return _error("你目前不符合這項獎助學金的申請資格：" + "、".join(result["missing"]))
+    if result.get("self_checks") and request.form.get("self_confirm") != "1":  # 系統查不到的條件要學生自己勾選確認
+        return _error("請先勾選確認：" + "、".join(c["reason"] for c in result["self_checks"]))
     if any(a["scholarship_id"] == sch_id and a["status"] in (RUNNING, APPROVED) for a in load_applications(student_id)):
         return _error("這項獎助學金你已經申請過了，請到「我的申請」查看進度", 409)
     draft = _drafts(student_id).get(str(sch_id)) or {}

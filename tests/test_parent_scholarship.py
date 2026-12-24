@@ -54,5 +54,9 @@ def test_parent_and_student_see_same_set_of_eligible_scholarships(client, login)
     login("parent1")
     parent_data = client.get("/api/scholarships/match?date=2026-10-01").get_json()
 
-    assert {r["id"] for r in student_data["eligible"]} == {r["id"] for r in parent_data["eligible"]}
-    assert {r["id"] for r in student_data["ineligible"]} == {r["id"] for r in parent_data["ineligible"]}
+    # 12/24：要看身分別的獎學金家長另外列 (身分別只有學生本人看得到)，其他的判定結果一致
+    hidden = {r["id"] for r in parent_data["identity_hidden"]}
+    assert hidden and all("身分" not in str(r) for r in parent_data["identity_hidden"])
+    assert {r["id"] for r in student_data["eligible"]} - hidden == {r["id"] for r in parent_data["eligible"]}
+    assert {r["id"] for r in student_data["ineligible"]} - hidden == {r["id"] for r in parent_data["ineligible"]}
+    assert not any(c["item"] == "身分別" for r in parent_data["eligible"] + parent_data["ineligible"] for c in r["checks"])

@@ -4174,6 +4174,14 @@ def load_scholarship_profile(student_id, today):
     profile["conduct_score"] = _num(profile.get("conduct_score"))
     return profile
 
+def student_identity(student_id):
+    """學生登記的身分別 (低收入戶、中低收入戶、身心障礙、原住民…，逗號分隔)；沒登記回傳空字串。
+    只給獎助學金比對用：學生本人與獎助學金承辦人看得到，不放進 LINE、通知、智慧搜尋"""
+    rows = fetch_db_rows("SELECT identity_type FROM students WHERE student_id = %s", (student_id,))
+    if rows:
+        return rows[0].get("identity_type") or ""
+    return (DEMO_SCHOLARSHIP_PROFILES.get(student_id) or {}).get("identity_type") or ""
+
 def latest_semester_fails(student_id):
     """回傳 (最近一學期, 該學期不及格科目數)；沒有成績紀錄回傳 (None, 0)"""
     rows = fetch_db_rows("SELECT semester, is_passed FROM student_credits WHERE student_id = %s", (student_id,))
@@ -4228,8 +4236,11 @@ def _fmt(value):
 
 # 【功能：獎助學金資格比對】每個條件 (年級、科系、身分、GPA、操行、前學期不及格) 逐項比對；硬性條件不符 = 不符合，只差成績 = 部分符合
 def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_personal):
-    """逐項比對條件；redact_personal=True (家長) 時個人條件不回傳具體數值"""
+    """逐項比對條件；redact_personal=True (家長) 時個人條件不回傳具體數值。
+    12/24：身分別有登記的由系統判斷；沒登記 (或家長查看) 的放進 self_checks「系統查不到，請自己勾選」，
+    不影響系統判斷的結果，送件時學生要勾選確認 (scholarship_apply 會檢查)"""
     checks = []
+    self_checks = []
 
     def add(item, passed, reason, hard, personal, near=False):
         checks.append({
@@ -4255,7 +4266,13 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
     identities = _split_list(sch.get("identity_required"))
     if identities:
         mine = _split_list(profile.get("identity_type"))
-        add("身分別", bool(set(identities) & set(mine)), f"限 {'、'.join(identities)} 身分申請", True, True)
+        need = f"限 {'、'.join(identities)} 身分申請"
+        if redact_personal:  # 身分別只有學生本人與獎助學金承辦人看得到
+            self_checks.append({"item": "身分別", "reason": f"{need}（身分別只有學生本人看得到）"})
+        elif not mine:
+            self_checks.append({"item": "身分別", "reason": f"{need}：系統查不到，請自己勾選"})
+        else:
+            add("身分別", bool(set(identities) & set(mine)), need, True, True)
 
     if sch.get("min_gpa") is not None:
         gpa = profile.get("gpa")
@@ -4305,6 +4322,7 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
         "apply": scholarship_apply_info(sch, scholarship_apply.required_docs(sch)),
         "status": status,
         "checks": [{k: c[k] for k in ("item", "passed", "reason")} for c in checks],
+        "self_checks": self_checks,
         # 不符合的條件；家長看不到個人條件的原因時以「XX：不符合」表示
         "missing": [c["reason"] or f"{c['item']}：不符合" for c in failed]
     }
@@ -4360,6 +4378,9 @@ def match_scholarships():
     results.sort(key=lambda r: r["deadline"])
 
     open_items = [r for r in results if r["days_left"] >= 0]
+    # 12/24：家長看不到身分別，要看身分別的獎學金另外列，不放進「可以申請」
+    identity_hidden = [r for r in open_items if is_parent and r["self_checks"]]
+    open_items = [r for r in open_items if r not in identity_hidden]
     eligible = [r for r in open_items if r["status"] == "符合"]
     partial = [r for r in open_items if r["status"] == "部分符合"]
     return jsonify({
@@ -4377,6 +4398,7 @@ def match_scholarships():
         "eligible": eligible,
         "partial": partial,
         "ineligible": [r for r in open_items if r["status"] == "不符合"],
+        "identity_hidden": [{"id": r["id"], "name": r["name"]} for r in identity_hidden],
         # 已截止的不列入符合清單，另外放在已截止區
         "expired": [r for r in results if r["days_left"] < 0]
     }), 200
@@ -4630,7 +4652,8 @@ def notify_scholarship_and_warning():
         if profile:
             fail_info = latest_semester_fails(sid)
             eligible_ids = [sch["id"] for sch in scholarships
-                             if evaluate_scholarship(sch, profile, fail_info, dept_names, today, False)["status"] == "符合"
+                             if (res := evaluate_scholarship(sch, profile, fail_info, dept_names, today, False))["status"] == "符合"
+                             and not res["self_checks"]  # 要學生自己確認身分的不寄「符合資格」信
                              and (datetime.strptime(sch["deadline"], "%Y-%m-%d").date() - today).days >= 0]
             if eligible_ids:
                 sent["scholarship"]["student"] += _notify_once(
@@ -5976,6 +5999,7 @@ campus.init_app(app, SimpleNamespace(
     load_course_map=load_course_map,
     load_student_credits=load_student_credits,
     summarize_credits=summarize_credits,
+    student_identity=lambda sid: student_identity(sid),
     get_dashboard_source=get_dashboard_source,
     save_uploaded_file=save_uploaded_file,
     past_date_error=past_date_error,

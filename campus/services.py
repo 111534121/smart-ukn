@@ -756,7 +756,7 @@ SCHOLARSHIPS = [
                   {"id": "avg", "text": "前一學期沒有不及格科目", "auto": "no_warning"}]},
     {"id": "SCH05", "apply_url": "https://sa.ukn.edu.tw/p/412-1003-4377.php?Lang=zh-tw", "apply_label": "學務處獎助學金公告 (課外活動組協助送件)", "prepare": ["戶口名簿影本 (設籍臺北市證明)", "低收／中低收入戶證明", "在學證明"], "name": "臺北市希望助學金", "category": "市府", "amount": "依核定金額發給（參考金額，依公告為準）", "deadline": "2027-03-30", "office": "臺北市政府社會局（可洽學務處課外活動組協助）",
      "criteria": [{"id": "residence", "text": "學生本人或監護人設籍臺北市"},
-                  {"id": "need", "text": "符合低收入戶、中低收入戶或特殊境遇家庭等經濟弱勢資格"},
+                  {"id": "need", "text": "符合低收入戶、中低收入戶或特殊境遇家庭等經濟弱勢資格", "identity": ["低收入戶", "中低收入戶"]},
                   {"id": "enrolled", "text": "現為在學學生，無休學"}]},
     {"id": "SCH06", "apply_url": "https://special.taiwanjobs.gov.tw/internet/2025/YNGSRH/index.html", "apply_label": "勞動部青年就業方案專區", "prepare": ["畢業證書影本", "勞保投保證明", "就業服務機構媒合紀錄"], "name": "勞動部青年就業讚計畫", "category": "就業", "amount": "依穩定就業情形核發獎勵金（依公告為準）", "deadline": "2027-05-10", "office": "勞動部勞動力發展署（可洽研發處實習就業組）",
      "criteria": [{"id": "grad", "text": "應屆畢業或畢業未滿 1 年"},
@@ -812,14 +812,25 @@ def scholarship_items(student_id=None, with_favs=False):
     auto = auto_answers(student_id) if student_id else None
     favs = set(favorite_scholarships(student_id)) if student_id and with_favs else set()
     checks = scholarship_checks(student_id) if student_id and with_favs else {}
+    # 12/24：身分別只有學生本人比對 (家長、其他人看不到)；有登記且符合 → 系統判斷符合，沒登記 → 系統查不到，請自己勾選
+    idents = set()
+    if student_id and with_favs and hasattr(deps, "student_identity"):
+        idents = {x.strip() for x in str(deps.student_identity(student_id) or "").split(",") if x.strip()}
     today = date.today()
     items = []
     for s in SCHOLARSHIPS:
         crit = []
         saved = checks.get(s["id"]) or []
         for i, c in enumerate(s["criteria"]):
-            val = auto.get(c["auto"]) if auto and c.get("auto") else None
-            crit.append({**c, "auto_value": val, "checked": bool(saved[i]) if i < len(saved) else bool(val)})
+            if c.get("identity"):
+                val = True if idents & set(c["identity"]) else None
+            else:
+                val = auto.get(c["auto"]) if auto and c.get("auto") else None
+            system = val is not None
+            crit.append({k: v for k, v in c.items() if k != "identity"}
+                        | {"auto_value": val, "source": "system" if system else "self",
+                           "hint": "" if system else "系統查不到，請自己勾選",
+                           "checked": bool(val) if system else (bool(saved[i]) if i < len(saved) else False)})
         days_left = (date.fromisoformat(s["deadline"]) - today).days
         items.append({**s, "criteria": crit, "expired": days_left < 0, "days_left": days_left,
                       "favorited": s["id"] in favs, "can_check": bool(with_favs) and days_left >= 0})

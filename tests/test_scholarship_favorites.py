@@ -88,7 +88,9 @@ def test_scholarship_checks_are_saved_for_the_student(login):
     c = login("student1")
     item = sch(c, "SCH01")
     assert item["can_check"] is True
-    assert [x["checked"] for x in item["criteria"]] == values
+    # 12/24：系統判斷的條件 (source=system) 不能改，固定是系統判斷結果；自己勾的才照存
+    assert [x["checked"] for x in item["criteria"] if x["source"] == "self"] == [v for v, x in zip(values, item["criteria"]) if x["source"] == "self"]
+    assert all(x["checked"] == bool(x["auto_value"]) for x in item["criteria"] if x["source"] == "system")
 
 
 def test_expired_scholarship_cannot_be_checked(login):

@@ -52,11 +52,15 @@ def test_filter_follows_student_data(client, login, profiles):
     """同一位學生：身分別變了，能申請的清單就跟著變 (清寒助學金限低收／中低收)"""
     login("student1")
     profiles["S112001"]["identity_type"] = ""
-    before = {r["id"] for r in client.get("/api/scholarships/match?date=2026-10-01").get_json()["eligible"]}
+    before = {r["id"]: r for r in client.get("/api/scholarships/match?date=2026-10-01").get_json()["eligible"]}
     profiles["S112001"]["identity_type"] = "低收入戶"
     profiles["S112001"]["conduct_score"] = 90
-    after = {r["id"] for r in client.get("/api/scholarships/match?date=2026-10-01").get_json()["eligible"]}
-    assert 2 not in before and 2 in after
+    after = {r["id"]: r for r in client.get("/api/scholarships/match?date=2026-10-01").get_json()["eligible"]}
+    # 12/24：沒登記身分別 → 系統查不到，請自己勾選 (列在可以申請，送件要勾選確認)；登記了 → 系統判斷符合
+    assert 2 in before and before[2]["self_checks"] and after[2]["self_checks"] == []
+    profiles["S112001"]["identity_type"] = "原住民"  # 登記了但不是低收／中低收 → 系統判斷不符合
+    no = {r["id"] for r in client.get("/api/scholarships/match?date=2026-10-01").get_json()["ineligible"]}
+    assert 2 in no
 
 
 def test_other_students_data_not_visible(client, login):
