@@ -817,8 +817,8 @@ function renderPlanPreview() {
             <ul class="space-y-1.5">${recs.map(o => {
                 const alts = planSwapChoices(o.offering_id);
                 return `<li class="flex flex-wrap items-center gap-2 bg-white border border-amber-200 rounded px-2 py-1.5">
-                    <span class="min-w-0 flex-1">${planPreview.retake?.has(o.offering_id) ? '<span class="text-[10px] font-bold text-rose-700 bg-rose-100 rounded px-1 mr-1">重修</span>' : ''}<span class="font-semibold text-slate-900">${esc(o.course_name)}</span> <span class="text-slate-500">${esc(o.slot)} · ${o.credits} 學分</span></span>
-                    ${alts.length ? `<select aria-label="換成同時段的課" onchange="swapPlanRec('${esc(o.offering_id)}', this.value)" class="max-w-full border border-slate-300 rounded px-1.5 py-1 bg-white"><option value="">換課…</option>${alts.map(a => `<option value="${esc(a.offering_id)}">${esc(a.course_name)}（${a.credits} 學分）</option>`).join('')}</select>` : ''}
+                    <span class="min-w-0 break-words ${alts.length ? 'w-full sm:w-auto sm:flex-1' : 'flex-1'}">${planPreview.retake?.has(o.offering_id) ? '<span class="text-[10px] font-bold text-rose-700 bg-rose-100 rounded px-1 mr-1">重修</span>' : ''}<span class="font-semibold text-slate-900">${esc(o.course_name)}</span> <span class="text-slate-500">${esc(o.slot)} · ${o.credits} 學分</span></span>
+                    ${alts.length ? `<select aria-label="換成同時段的課" onchange="swapPlanRec('${esc(o.offering_id)}', this.value)" class="min-w-0 flex-1 sm:flex-none sm:max-w-[16rem] max-w-full border border-slate-300 rounded px-1.5 py-1 bg-white"><option value="">換課…</option>${alts.map(a => `<option value="${esc(a.offering_id)}">${esc(a.course_name)}（${a.credits} 學分）</option>`).join('')}</select>` : ''}
                     <button type="button" onclick="dropPlanRec('${esc(o.offering_id)}')" aria-label="取消推薦 ${esc(o.course_name)}" class="shrink-0 w-7 h-7 rounded border border-slate-300 text-slate-600 hover:border-rose-400 hover:text-rose-700">✕</button>
                 </li>`;
             }).join('') || '<li class="text-slate-600">推薦的課都取消了。</li>'}</ul>
