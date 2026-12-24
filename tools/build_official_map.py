@@ -31,7 +31,9 @@ PLACED_BY_REQUEST = {"連章宸", "胡珮高", "杜崇勇"}
 
 # 12/22 依各科系官網師資頁修正 (官網為準，試算表寫錯的字)：產生資料時套用，重新匯入試算表也不會改回去
 OFFICIAL_SITE_NAMES = {"李惠澄": "李惠瀅", "王詩鳳": "王詩嵐", "梁可蕙": "梁可憲", "彭賞鈺": "彭賓鈺"}
-OFFICIAL_SITE_EXT = {"周建羽": "分機 283", "益西曲珍": "分機 280 / 289"}  # 資管科官網導師名單
+# 12/24 資管科官網首頁聯絡人：周建羽 代理主任 分機 280；益西曲珍 依官網導師名單
+OFFICIAL_SITE_EXT = {"周建羽": "分機 280", "益西曲珍": "分機 280 / 289"}
+OFFICIAL_SITE_TITLE = {"周建羽": "代理主任"}  # 地圖上的職稱寫法 (教師、主任…)
 # 試算表沒有、官網有的老師：徐鵬翔 企管系副教授兼研發長 (行政大樓 6F 研究發展處；研究室位置待核對)
 OFFICIAL_SITE_EXTRA = [{"name": "徐鵬翔", "building": "A", "floor": 6, "office": "研究發展處（研究室位置待核對）", "ext": "分機 273 / 107",
                         "dept": "企業管理學系", "unit": "研究發展處", "title": "副教授兼研發長", "uncertain": True}]
@@ -48,6 +50,10 @@ def apply_official_site_fixes(data):
         ext = OFFICIAL_SITE_EXT.get(t["name"])
         if ext and t.get("ext") != ext:
             t["ext"] = ext
+            changed += 1
+        title = OFFICIAL_SITE_TITLE.get(t["name"])
+        if title and t.get("title") != title:
+            t["title"] = title
             changed += 1
     names = {t["name"] for t in data["teachers"]}
     for extra in OFFICIAL_SITE_EXTRA:

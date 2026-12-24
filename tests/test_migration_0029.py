@@ -100,7 +100,7 @@ def test_map_files_match_official_site():
         for old in ("李惠澄", "王詩鳳", "梁可蕙", "彭賞鈺"):
             assert old not in t, (path, old)
         assert {"李惠瀅", "王詩嵐", "梁可憲", "彭賓鈺"} <= set(t)
-        assert t["周建羽"]["ext"] == "分機 283" and t["益西曲珍"]["ext"] == "分機 280 / 289"
+        assert t["周建羽"]["ext"] == "分機 280" and t["益西曲珍"]["ext"] == "分機 280 / 289"
         assert t["徐鵬翔"]["dept"] == "企業管理學系" and t["徐鵬翔"]["ext"] == "分機 273 / 107"
         assert b.apply_official_site_fixes(data) == 0  # 已經套過
     assert official_map.office_location("資訊管理科")[1] == "02-2632-1181 分機 282"
