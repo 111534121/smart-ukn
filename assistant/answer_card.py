@@ -472,7 +472,7 @@ def _leave(qtype, ctx, q):
         elif hit:
             first = f"要，{hit}"
         else:
-            first = "要，線上請假時要上傳證明文件，缺證明會以曠課論；心理假不用附。"
+            first = "要，線上請假時要上傳證明文件，缺證明會以曠課論；心理假每學期 5 日內不用附。"
         return new_card(t, "prepare" if qtype == "prepare" else "yesno", first, lines=[text for _, text in kinds if text != hit],
                         source=LEAVE_SOURCE)
     if qtype == "yesno" and re.search(r"補|事後|之後|過了", q) and back:
