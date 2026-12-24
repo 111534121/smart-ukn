@@ -622,6 +622,14 @@ async function unlinkGoogle() {
     setTimeout(() => toast(linked ? `已綁定 Google 帳號 ${linked}，下次可以在登入頁按「使用 Google 帳號登入」` : err, linked ? 'success' : 'error'), 800);
 })();
 
+// 報修表單「在校園地圖上看」：網址帶 ?map=C3080 (或大樓代碼) → 打開校園地圖並標出位置
+(function openMapFromQuery() {
+    const target = new URLSearchParams(location.search).get('map');
+    if (!target || target.length > 40) return;
+    history.replaceState(null, '', location.pathname + '#map');
+    setTimeout(() => { switchTab('tab-map'); findOnMap(target, { term: target, target, auto: true }); }, 800);
+})();
+
 // ---------- 綁定 LINE：取代碼，在官方帳號聊天室輸入 (或選單「設定常用功能」) ----------
 
 let lineBindModalOpen = false;

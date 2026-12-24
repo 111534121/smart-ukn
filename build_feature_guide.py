@@ -25,7 +25,7 @@ FEATURES = [
     ('checklist', '行政申請流程', '校務', '/api/checklists|/api/checklist|/api/student/my-applications|/api/campus/checklist-docs|/api/campus/forms', '讀取申請步驟與應備文件，保存個人的勾選進度；表單可隨時查詢並加入常用。'),
     ('calendar', '行事曆與期限提醒', '校務', '/api/calendar|/api/academic-calendar|/api/deadlines|/api/school-calendar|/api/admin/school-calendar|/api/campus/calendar|/api/campus/my-events', '整合校曆、申辦期限與個人行程，依日期回傳事件。'),
     ('scholarship', '獎助學金檢核', '校務', '/api/scholarships|/api/admin/notify/scholarship-warning|/api/admin/scholarship-applications', '比對獎助學金條件與學生資料，回傳符合情況或發出提醒。'),
-    ('services', '宿舍與總務申請', '校務', '/api/campus/dorm|/api/campus/reimburse|/api/campus/services', '檢查申請內容與權限，記錄送件及審核進度；含宿舍外宿／晚歸請假 (宿舍管理員審核，家長可查看)。'),
+    ('services', '宿舍與總務申請', '校務', '/api/campus/dorm|/api/campus/reimburse|/api/campus/services', '檢查申請內容與權限，記錄送件及審核進度；含宿舍外宿／晚歸請假 (宿舍管理員審核，家長可查看)；校園報修沿用行政案件「設備報修申請（事務組）」，地點選大樓、樓層、教室並連到校園地圖。'),
     ('reports', '報表與文件下載', '校務', '/api/campus/reports', '依報表種類與查詢條件整理資料，提供檢視或下載。'),
     ('rent', '教室與櫃子租借', '校園生活', '/api/campus/rooms|/api/campus/lockers|/api/campus/bookings', '查詢空間與時段，檢查借用限制後保存預約。'),
     ('map', '地圖、辦公室與交通', '校園生活', '/api/campus/map|/api/admin/campus-map|/api/campus/locations|/api/campus/weather|/api/campus/traffic', '讀取並由後台動態維護校園大樓、教室、處室地圖與生活交通資訊。'),

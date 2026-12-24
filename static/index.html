@@ -38,7 +38,7 @@
     <!-- 黑暗模式、介面語言 (site-prefs.js 要早載入，深色才不會閃白) -->
     <link rel="stylesheet" href="/css/theme-dark.css?v=20261220-a">
     <script src="/js/site-prefs.js?v=20261222-a"></script>
-    <script src="/js/i18n-dict.js?v=20261224-dorm" defer></script>
+    <script src="/js/i18n-dict.js?v=20261224-repair" defer></script>
     <script>
         tailwind.config = {
             theme: {
@@ -623,7 +623,7 @@
     <link rel="stylesheet" href="/css/home-portal.css?v=50">
     <link rel="stylesheet" href="/css/campus-access.css?v=49">
 <link rel="stylesheet" href="/css/page-kit.css?v=20261224">
-<script src="/js/page-kit.js?v=20261224-dorm"></script>
+<script src="/js/page-kit.js?v=20261224-repair"></script>
 </head>
 
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-ukn-700 selection:text-white">
@@ -2054,7 +2054,11 @@
         <div id="tab-services" class="tab-content hidden space-y-6">
             <section class="bg-white rounded border border-slate-200 p-6 space-y-3">
                 <h2 class="ukn-title text-xl font-bold text-slate-900">行政申請與補件</h2>
-                <a href="/admin-workbench" class="inline-block bg-ukn-800 text-white rounded px-4 py-2">開啟行政案件工作台 →</a>
+                <div class="flex flex-wrap gap-2">
+                    <a href="/admin-workbench" class="inline-block bg-ukn-800 text-white rounded px-4 py-2">開啟行政案件工作台 →</a>
+                    <a href="/admin-workbench?kind=%E8%A8%AD%E5%82%99%E5%A0%B1%E4%BF%AE%E7%94%B3%E8%AB%8B%EF%BC%88%E4%BA%8B%E5%8B%99%E7%B5%84%EF%BC%89" class="inline-block border border-ukn-300 text-ukn-800 bg-white rounded px-4 py-2">🛠 校園報修（教室、設備、公共空間、宿舍）</a>
+                </div>
+                <p class="text-xs text-slate-500">報修選大樓、樓層和教室，可以在校園地圖上看位置；由總務處事務組受理、派工、驗收，進度在工作台看得到。</p>
             </section>
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-5">
                 <div class="border-b border-slate-100 pb-3">
@@ -5270,7 +5274,7 @@
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=54"></script>
     <script src="/js/class-registrations.js"></script>
-    <script src="/js/campus-features.js?v=20261224-dorm"></script>
+    <script src="/js/campus-features.js?v=20261224-repair"></script>
     <script src="/js/learning.js?v=20261220-kit"></script>
     <script src="/js/timetable.js?v=20261220-kit"></script>
     <script src="/js/secure-docs.js?v=20261214-3"></script>
@@ -5278,11 +5282,11 @@
     <script src="/js/insights.js?v=20261221-m"></script>
     <script src="/js/midterm-form.js?v=5"></script>
     <script src="/js/projects.js?v=20261221-o"></script>
-    <script src="/js/campus-life.js?v=20261224-dorm"></script>
+    <script src="/js/campus-life.js?v=20261224-repair"></script>
     <script src="/js/im-forms-hub.js?v=20261221-split"></script>
     <script src="/js/faculty.js?v=20261128-merge"></script>
     <script src="/js/reports.js"></script>
-    <script src="/js/applications.js?v=20261224-dorm"></script>
+    <script src="/js/applications.js?v=20261224-repair"></script>
     <script src="/js/student-loan.js?v=20261214-sl"></script>
     <script src="/js/conduct.js?v=20261203-rules"></script>
     <script src="/js/retake.js?v=20261109"></script>

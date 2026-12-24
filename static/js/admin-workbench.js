@@ -130,6 +130,12 @@
         $('mine').parentElement.hidden = student;
         $('kind').innerHTML = option('', '請選擇申請類別') + Object.entries(config.workflows).filter(([,v]) => v.roles.includes(user.role)).map(([k,v]) => option(k, `${v.office} · ${k}`)).join('');
         $('requestFields').innerHTML = ''; $('requestGuide').innerHTML = '';
+        // 從校務首頁「校園報修」連過來：?kind=設備報修申請（事務組） → 直接打開新增申請並選好類別
+        const presetKind = new URLSearchParams(location.search).get('kind');
+        if (presetKind && config.workflows[presetKind] && !$('newRequest').hidden && [...$('kind').options].some(o => o.value === presetKind)) {
+            $('kind').value = presetKind; $('newRequest').open = true; renderRequestFields();
+            setTimeout(() => $('newRequest').scrollIntoView({ block: 'start' }), 0);
+        }
         $('officeFilter').innerHTML = option('', '全部處室') + offices();
         if (!student && !isAdmin && config.office) $('officeFilter').value = config.office;
         $('officeSettings').hidden = !isAdmin;
@@ -157,10 +163,58 @@
         const list = Object.entries(config.workflows).filter(([,v]) => v.office === name);
         $('officeWorkflowInfo').innerHTML = name ? `<h3>${esc(name)} · 作業流程</h3>${list.length ? list.map(([k,v]) => workflowSummary(k,v)).join('') : '<p class="muted">尚無申辦流程，請由管理員新增。</p>'}` : '<p class="muted">選擇單位可查看該單位的申辦項目、應備資料與作業步驟。</p>';
     }
+    // 全校報修 (12/24)：「設備位置」改成選地點類型、大樓、樓層、教室／空間 (資料來自校園地圖)，組成一行文字存進同一個欄位，流程不變
+    const WHERE_FIELD = '設備位置';
+    const WHERE_TYPES = ['教室', '實驗室／電腦教室', '辦公室／處室', '公共空間（走廊、廁所、樓梯、電梯）', '戶外／校園設施', '宿舍'];
+    let mapInfo = null;
+    async function loadMapInfo() {
+        if (mapInfo) return mapInfo;
+        const r = await api('/api/campus/map');
+        mapInfo = { buildings: (r.buildings || []).filter(b => b.floors), spaces: [...(r.rooms || []).map(x => ({ building: x.building, floor: x.floor, name: x.room_id || x.name })), ...(r.spaces || []).map(x => ({ building: x.building, floor: x.floor, name: x.code || x.name }))] };
+        return mapInfo;
+    }
+    function floorLabel(n) { return n < 0 ? `B${-n}` : `${n}F`; }
+    function whereFieldHtml() {
+        return `<fieldset class="repair-where" data-where><legend>${esc(WHERE_FIELD)}（選大樓、樓層，再填教室或位置）</legend><div class="formgrid">
+            <label>地點類型<select data-where-type>${WHERE_TYPES.map(t => option(t, t)).join('')}</select></label>
+            <label>大樓<select data-where-building required><option value="">讀取校園地圖…</option></select></label>
+            <label>樓層<select data-where-floor required><option value="">先選大樓</option></select></label>
+            <label>教室／位置<input data-where-room list="repairRoomList" maxlength="60" required placeholder="例：C3080、2 樓男廁、電梯口"></label>
+            </div><datalist id="repairRoomList"></datalist><input type="hidden" data-answer="${esc(WHERE_FIELD)}">
+            <p class="muted" data-where-preview>還沒選地點</p><a data-where-map href="/#map" target="_blank" rel="noopener" hidden>在校園地圖上看這個位置 ↗</a></fieldset>`;
+    }
+    async function setupWherePicker() {
+        const box = document.querySelector('[data-where]');
+        if (!box) return;
+        const q = sel => box.querySelector(sel);
+        try { await loadMapInfo(); } catch { q('[data-where-building]').outerHTML = '<input data-where-building required placeholder="校園地圖讀不到，請直接填大樓">'; }
+        if (mapInfo && q('select[data-where-building]')) q('[data-where-building]').innerHTML = option('', '請選擇大樓') + mapInfo.buildings.map(b => option(b.code, `${b.name}（${b.code}）`)).join('');
+        const refreshFloors = () => {
+            const b = mapInfo?.buildings.find(x => x.code === q('[data-where-building]').value);
+            const floors = b ? [...Array(b.basements || 0).keys()].map(i => -(b.basements - i)).concat([...Array(b.floors).keys()].map(i => i + 1)) : [];
+            q('[data-where-floor]').innerHTML = b ? option('', '請選擇樓層') + floors.map(n => option(String(n), floorLabel(n))).join('') : option('', '先選大樓');
+        };
+        const compose = () => {
+            const code = q('[data-where-building]').value, b = mapInfo?.buildings.find(x => x.code === code);
+            const floor = q('[data-where-floor]').value, room = q('[data-where-room]').value.trim();
+            const rooms = (mapInfo?.spaces || []).filter(x => x.building === code && String(x.floor) === floor && x.name);
+            $('repairRoomList').innerHTML = [...new Set(rooms.map(x => x.name))].map(n => `<option value="${esc(n)}">`).join('');
+            const text = code && floor && room ? `${b ? b.name + '（' + code + '）' : code} ${floorLabel(Number(floor))} ${room}｜${q('[data-where-type]').value}` : '';
+            q('[data-answer]').value = text;
+            q('[data-where-preview]').textContent = text ? '會送出：' + text : '還沒選完地點';
+            const link = q('[data-where-map]');
+            link.hidden = !code;
+            link.href = '/?map=' + encodeURIComponent(/^[A-Z]+\d/.test(room) ? room : code);
+        };
+        q('[data-where-building]').addEventListener('change', () => { refreshFloors(); compose(); });
+        box.addEventListener('input', compose); box.addEventListener('change', compose);
+        compose();
+    }
     function renderRequestFields() {
         const spec = config.workflows[$('kind').value];
-        $('requestFields').innerHTML = spec ? spec.fields.map(f => `<label>${esc(f)}<input data-answer="${esc(f)}" maxlength="1000" required></label>`).join('') : '';
+        $('requestFields').innerHTML = spec ? spec.fields.map(f => f === WHERE_FIELD ? whereFieldHtml() : `<label>${esc(f)}<input data-answer="${esc(f)}" maxlength="1000" required></label>`).join('') : '';
         $('requestGuide').innerHTML = spec ? workflowSummary($('kind').value, spec) : '';
+        setupWherePicker();
     }
     function updateDemoLogin() { $('demoLogin').href = '/login?demo=' + encodeURIComponent($('demoAccount').value); }
     function renderWorkflowChoices() {
@@ -240,6 +294,7 @@
         busy(form.querySelector('button'), async () => {
             const body = new FormData(form), answers = {};
             document.querySelectorAll('[data-answer]').forEach(el => { answers[el.dataset.answer] = el.value; });
+            if (document.querySelector('[data-where]') && !answers[WHERE_FIELD]) throw new Error('請選好大樓、樓層並填教室或位置');
             body.set('answers',JSON.stringify(answers));
             const result = await api('/api/campus/admin-cases', {method:'POST', body});
             form.reset(); renderRequestFields(); message(result.message); await refresh(); await openCase(result.data.id);
