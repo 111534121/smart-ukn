@@ -329,7 +329,7 @@ def local_answer(flows, rules, question=""):
         parts.append(f"你可能要辦理「{main['business_name']}」，由{main.get('category_name') or '承辦單位'}受理"
                      + (f"（{where}）。" if where else "。"))
         if main.get("deadline_week_info"):
-            parts.append(f"受理期間：{main['deadline_week_info'].rstrip('。')}。")
+            parts.append(f"受理期間：{str(main['deadline_week_info']).rstrip('。')}。")
         if len(flows) > 1:
             parts.append("另外也可能和這些有關：" + "、".join(f"「{f['business_name']}」" for f in flows[1:]) + "。")
     regs = [r for r in rules if not r.get("feature")]
