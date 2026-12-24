@@ -2136,3 +2136,109 @@ async function remindNotice(id, button) {
     catch (e) { toast(e.message, 'error'); }
     finally { button.disabled = false; }
 }
+
+// =====================================================================
+// 預約 Office Hour／輔導老師 (擴充教師名錄的 Office Hour：學生預約 → 老師或學務處確認)
+// =====================================================================
+
+const OH_COLOR = { '待確認': 'amber', '已確認': 'green', '已婉拒': 'red', '已取消': 'gray' };
+let ohHosts = null;
+
+function ohBookingCard(b) {
+    const host = b.host_kind === 'counselor' ? b.host_name : `${b.host_name} 老師`;
+    const active = ['待確認', '已確認'].includes(b.status);
+    return `<li class="rounded border border-slate-200 p-3 space-y-1 text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-semibold text-slate-900 break-words">${esc(b.date)} ${esc(b.start)}–${esc(b.end)} · ${b.can_handle ? `${esc(b.student_name)} <span class="text-[11px] text-slate-500">${esc(b.class_name || b.student_id)}</span>` : esc(host)}</div>
+            ${statusBadge(b.status, OH_COLOR[b.status] || 'gray')}
+        </div>
+        <div class="text-xs text-slate-500 break-words">📍 ${esc(b.location || '')} · 想談：${esc(b.topic)}${b.note ? ` · ${esc(b.note)}` : ''}</div>
+        ${b.reply ? `<div class="text-xs text-slate-600 break-words">回覆：${esc(b.reply)}${b.handled_by ? `（${esc(b.handled_by)}）` : ''}</div>` : ''}
+        ${active && b.is_mine ? `<div class="text-right"><button type="button" onclick="ohAction(${b.id}, 'cancel')" class="text-xs border border-slate-300 text-slate-600 rounded px-2 py-1">取消預約</button></div>` : ''}
+        ${active && b.can_handle ? `<form onsubmit="ohHandle(event, ${b.id})" class="flex flex-wrap gap-2 items-center pt-1">
+            <input name="reply" maxlength="200" placeholder="回覆 (婉拒必填，可寫建議時間)" class="flex-1 min-w-0 border border-slate-300 rounded px-2 py-1 text-xs">
+            ${b.status === '待確認' ? '<button name="act" value="confirm" class="text-xs bg-emerald-700 text-white rounded px-3 py-1">確認</button>' : ''}
+            <button name="act" value="decline" class="text-xs border border-rose-300 text-rose-700 rounded px-3 py-1">婉拒</button>
+        </form>` : ''}
+    </li>`;
+}
+
+async function loadOfficeHourBooking(presetHost) {
+    const body = document.getElementById('officeHourBody');
+    if (!body) return;
+    if (!isLoggedIn()) { body.innerHTML = loginPrompt('登入學生帳號即可預約老師 Office Hour 或輔導老師。'); return; }
+    try {
+        const mine = await api('/api/campus/office-hours/mine');
+        if (currentUser.role !== '學生') {
+            const handles = currentUser.role === '老師' || mine.counseling_staff;
+            body.innerHTML = handles ? (mine.data.length ? `<div class="text-sm text-slate-600">${currentUser.role === '老師' ? '學生預約你的 Office Hour' : '學生預約輔導老師'}：</div><ul class="space-y-2">${mine.data.map(ohBookingCard).join('')}</ul>`
+                : '<div class="text-sm text-slate-500">目前沒有學生預約。</div>') : '<div class="text-sm text-slate-500">學生可以在這裡預約老師的 Office Hour 或學輔中心輔導老師。</div>';
+            return;
+        }
+        if (!ohHosts) ohHosts = await api('/api/campus/office-hours/hosts');
+        const counselor = ohHosts.data.filter(h => h.kind === 'counselor'), teachers = ohHosts.data.filter(h => h.kind === 'teacher');
+        body.innerHTML = `
+            <form id="ohForm" onsubmit="submitOfficeHour(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm rounded border border-slate-200 bg-slate-50 p-4">
+                <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1">找誰 *</label>
+                    <select name="host_id" onchange="ohHostChanged()" required class="w-full border border-slate-300 rounded px-3 py-2 bg-white">
+                        <option value="">請選擇</option>
+                        <optgroup label="學生輔導中心">${counselor.map(h => `<option value="${esc(h.id)}">${esc(h.name)}</option>`).join('')}</optgroup>
+                        <optgroup label="老師 Office Hour">${teachers.map(h => `<option value="${esc(h.id)}">${esc(h.name)} 老師${h.unit ? `（${esc(h.unit)}）` : ''}</option>`).join('')}</optgroup>
+                    </select>
+                    <div id="ohHostInfo" class="text-xs text-slate-500 mt-1 break-words"></div></div>
+                <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1">時段 *（接下來 ${ohHosts.days_ahead} 天）</label>
+                    <select name="slot" required class="w-full border border-slate-300 rounded px-3 py-2 bg-white"><option value="">先選老師</option></select></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">想談的事情 *</label><select name="topic" required class="w-full border border-slate-300 rounded px-3 py-2 bg-white"></select></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">備註（選填）</label><input name="note" maxlength="200" class="w-full border border-slate-300 rounded px-3 py-2"></div>
+                <div class="sm:col-span-2 text-right"><button class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-5 py-2">送出預約</button></div>
+            </form>
+            <div class="mt-4"><div class="text-xs font-bold text-slate-500 mb-2">我的預約</div>
+                ${mine.data.length ? `<ul class="space-y-2">${mine.data.map(ohBookingCard).join('')}</ul>` : '<div class="text-sm text-slate-500">還沒有預約。</div>'}</div>`;
+        if (presetHost) { document.querySelector('#ohForm [name=host_id]').value = presetHost; ohHostChanged(); }
+    } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`; }
+}
+
+async function ohHostChanged() {
+    const form = document.getElementById('ohForm');
+    const id = form.host_id.value, host = ohHosts.data.find(h => h.id === id);
+    const info = document.getElementById('ohHostInfo');
+    form.topic.innerHTML = (host?.kind === 'counselor' ? ohHosts.counselor_topics : ohHosts.topics).map(t => `<option>${esc(t)}</option>`).join('');
+    if (!host) { form.slot.innerHTML = '<option value="">先選老師</option>'; info.textContent = ''; return; }
+    info.textContent = `📍 ${host.location || '—'}${host.ext ? ' · ☎️ ' + host.ext : ''}${host.demo_hours ? ' · 開放時段為示範，正式心理諮商也可走「學生資訊系統 → 學務系統 → 諮商申請系統」' : ''}`;
+    form.slot.innerHTML = '<option value="">讀取時段…</option>';
+    try {
+        const r = await api(`/api/campus/office-hours/slots?host=${encodeURIComponent(id)}`);
+        const free = r.data.filter(s => !s.taken);
+        form.slot.innerHTML = free.length ? '<option value="">請選擇</option>' + free.map(s => `<option value="${esc(s.date + '|' + s.start)}">${esc(s.date.slice(5))}（週${WEEKDAY_TEXT[s.weekday] || ''}）${esc(s.start)}–${esc(s.end)}</option>`).join('')
+            : '<option value="">接下來沒有可預約的時段</option>';
+    } catch (e) { form.slot.innerHTML = `<option value="">${esc(e.message)}</option>`; }
+}
+
+function openOfficeHourBooking(hostId) {
+    loadOfficeHourBooking(hostId).then(() => document.getElementById('officeHourSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+}
+
+async function submitOfficeHour(event) {
+    event.preventDefault();
+    const f = Object.fromEntries(new FormData(event.target));
+    const [day, start] = (f.slot || '').split('|');
+    const btn = event.target.querySelector('button:not([type="button"])');
+    if (btn) btn.disabled = true;
+    try { const r = await api('/api/campus/office-hours/book', { json: { host_id: f.host_id, date: day, start, topic: f.topic, note: f.note } }); toast(r.message); loadOfficeHourBooking(); }
+    catch (e) { toast(e.message, 'error'); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+async function ohAction(id, action, reply = '') {
+    if (action === 'cancel' && !confirm('確定取消這個預約？')) return;
+    try { await api(`/api/campus/office-hours/${id}`, { json: { action, reply } }); toast('已更新'); loadOfficeHourBooking(); }
+    catch (e) { toast(e.message, 'error'); }
+}
+
+function ohHandle(event, id) {
+    event.preventDefault();
+    const action = event.submitter?.value || 'confirm';
+    const reply = event.target.reply.value.trim();
+    if (action === 'decline' && !reply) { toast('婉拒請寫原因或建議的其他時間', 'error'); return; }
+    ohAction(id, action, reply);
+}

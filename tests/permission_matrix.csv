@@ -127,6 +127,11 @@ POST,/api/campus/notices/<int:notice_id>/read,/api/campus/notices/999999/read,,�
 GET,/api/campus/map,/api/campus/map,,校園地圖,OK,OK,OK,OK,OK,OK,OK,
 GET,/api/campus/map/find,/api/campus/map/find?q=A101,,找教室,OK,OK,OK,OK,OK,OK,OK,
 GET,/api/campus/teachers,/api/campus/teachers,,老師辦公室,OK,OK,OK,OK,OK,OK,OK,
+GET,/api/campus/office-hours/hosts,/api/campus/office-hours/hosts,,可預約的老師與輔導老師,401,OK,OK,OK,OK,OK,OK,登入即可看 (Office Hour 名錄本來就公開)
+GET,/api/campus/office-hours/slots,/api/campus/office-hours/slots?host=c:counselor,,可預約時段,401,OK,OK,OK,OK,OK,OK,只回時段是否被約，不含學生資料
+POST,/api/campus/office-hours/book,/api/campus/office-hours/book,,預約 Office Hour／輔導老師,401,403,OK,403,403,403,403,
+GET,/api/campus/office-hours/mine,/api/campus/office-hours/mine,,我的預約 (老師看預約自己的、學務處看輔導預約),401,OK,OK,OK,OK,OK,OK,只回自己可處理或自己的預約
+POST,/api/campus/office-hours/<int:booking_id>,/api/campus/office-hours/999999,,取消／確認／婉拒預約,401,OK,OK,OK,OK,OK,OK,找不到或不是自己的回 404
 GET,/api/campus/rooms,/api/campus/rooms,,空教室,OK,OK,OK,OK,OK,OK,OK,
 POST,/api/campus/rooms/book,/api/campus/rooms/book,,借教室,401,403*,OK,OK,OK,OK,OK,訪客目前可以使用，但前端 isLoggedIn() 把訪客當成未登入；campus/common.py 的 @require() 應排除訪客 (待組內確認)
 GET,/api/campus/rooms/bookings,/api/campus/rooms/bookings,,我的借用,401,403*,OK,OK,OK,OK,OK,訪客目前可以使用，但前端 isLoggedIn() 把訪客當成未登入；campus/common.py 的 @require() 應排除訪客 (待組內確認)

@@ -349,15 +349,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 2507
+          "line": 2514
         },
         {
           "file": "static/index.html",
-          "line": 3044
+          "line": 3051
         },
         {
           "file": "static/index.html",
-          "line": 3229
+          "line": 3236
         },
         {
           "file": "static/login.html",
@@ -3068,31 +3068,31 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 2897
+          "line": 2904
         },
         {
           "file": "static/index.html",
-          "line": 2921
+          "line": 2928
         },
         {
           "file": "static/index.html",
-          "line": 2988
+          "line": 2995
         },
         {
           "file": "static/index.html",
-          "line": 3040
+          "line": 3047
         },
         {
           "file": "static/index.html",
-          "line": 3066
+          "line": 3073
         },
         {
           "file": "static/index.html",
-          "line": 3077
+          "line": 3084
         },
         {
           "file": "static/index.html",
-          "line": 3114
+          "line": 3121
         },
         {
           "file": "static/js/approval-queue.js",
@@ -3314,15 +3314,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 3306
+          "line": 3313
         },
         {
           "file": "static/index.html",
-          "line": 3307
+          "line": 3314
         },
         {
           "file": "static/index.html",
-          "line": 4366
+          "line": 4373
         },
         {
           "file": "static/js/campus-features.js",
@@ -9126,23 +9126,23 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 4251
+          "line": 4258
         },
         {
           "file": "static/index.html",
-          "line": 4800
+          "line": 4807
         },
         {
           "file": "static/index.html",
-          "line": 4828
+          "line": 4835
         },
         {
           "file": "static/index.html",
-          "line": 5002
+          "line": 5009
         },
         {
           "file": "static/index.html",
-          "line": 5098
+          "line": 5105
         }
       ]
     },
@@ -10269,7 +10269,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 3154
+          "line": 3161
         },
         {
           "file": "static/staff-admin.html",
@@ -11960,7 +11960,7 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 3209
+          "line": 3216
         },
         {
           "file": "static/js/campus-features.js",
@@ -12145,15 +12145,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 5047
+          "line": 5054
         },
         {
           "file": "static/index.html",
-          "line": 5071
+          "line": 5078
         },
         {
           "file": "static/index.html",
-          "line": 5076
+          "line": 5083
         }
       ]
     },
@@ -15334,11 +15334,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/faculty.js",
-          "line": 241
+          "line": 242
         },
         {
           "file": "static/js/faculty.js",
-          "line": 265
+          "line": 266
         },
         {
           "file": "static/js/staff-hub.js",
@@ -16419,31 +16419,31 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 4416
+          "line": 4423
         },
         {
           "file": "static/index.html",
-          "line": 4418
+          "line": 4425
         },
         {
           "file": "static/index.html",
-          "line": 4444
+          "line": 4451
         },
         {
           "file": "static/index.html",
-          "line": 4448
+          "line": 4455
         },
         {
           "file": "static/index.html",
-          "line": 4669
+          "line": 4676
         },
         {
           "file": "static/index.html",
-          "line": 4709
+          "line": 4716
         },
         {
           "file": "static/index.html",
-          "line": 4751
+          "line": 4758
         },
         {
           "file": "static/staff-admin.html",
@@ -18114,23 +18114,23 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 2690
+          "line": 2697
         },
         {
           "file": "static/index.html",
-          "line": 3284
+          "line": 3291
         },
         {
           "file": "static/index.html",
-          "line": 3517
+          "line": 3524
         },
         {
           "file": "static/index.html",
-          "line": 3554
+          "line": 3561
         },
         {
           "file": "static/index.html",
-          "line": 5194
+          "line": 5201
         },
         {
           "file": "static/staff-admin.html",
@@ -21788,7 +21788,7 @@ window.FEATURE_GUIDE = {
       "id": "map",
       "name": "地圖、辦公室與交通",
       "group": "校園生活",
-      "summary": "讀取並由後台動態維護校園大樓、教室、處室地圖與生活交通資訊。",
+      "summary": "讀取並由後台動態維護校園大樓、教室、處室地圖與生活交通資訊；學生可預約老師 Office Hour 與學輔中心輔導老師 (老師本人或學務處確認)。",
       "routes": [
         {
           "url": "/api/campus/map",
@@ -23102,6 +23102,392 @@ window.FEATURE_GUIDE = {
             }
           ],
           "storage": []
+        },
+        {
+          "url": "/api/campus/office-hours/hosts",
+          "methods": [
+            "GET"
+          ],
+          "file": "campus/office_hours.py",
+          "line": 134,
+          "function": "list_hosts",
+          "tables": [],
+          "files": [
+            {
+              "file": "campus/office_hours.py",
+              "line": 134,
+              "function": "list_hosts"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 51,
+              "function": "hosts"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 39,
+              "function": "_teacher_hosts"
+            }
+          ],
+          "storage": []
+        },
+        {
+          "url": "/api/campus/office-hours/slots",
+          "methods": [
+            "GET"
+          ],
+          "file": "campus/office_hours.py",
+          "line": 141,
+          "function": "list_slots",
+          "tables": [],
+          "files": [
+            {
+              "file": "campus/office_hours.py",
+              "line": 141,
+              "function": "list_slots"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 67,
+              "function": "slots_for"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 59,
+              "function": "_no_class"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 35,
+              "function": "bookings"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 55,
+              "function": "find_host"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 51,
+              "function": "hosts"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 39,
+              "function": "_teacher_hosts"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → office_hour_bookings"
+          ]
+        },
+        {
+          "url": "/api/campus/office-hours/book",
+          "methods": [
+            "POST"
+          ],
+          "file": "campus/office_hours.py",
+          "line": 150,
+          "function": "book",
+          "tables": [
+            {
+              "name": "users",
+              "file": "campus/office_hours.py",
+              "line": 115,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 3752
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 66
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 384,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 236
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 397
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 389,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 236
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 397
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/office_hours.py",
+              "line": 150,
+              "function": "book"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 67,
+              "function": "slots_for"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 59,
+              "function": "_no_class"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 35,
+              "function": "bookings"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 114,
+              "function": "_teacher_targets"
+            },
+            {
+              "file": "app.py",
+              "line": 2038,
+              "function": "fetch_db_rows"
+            },
+            {
+              "file": "app.py",
+              "line": 257,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 119,
+              "function": "_notify"
+            },
+            {
+              "file": "app.py",
+              "line": 366,
+              "function": "write_audit_log"
+            },
+            {
+              "file": "app.py",
+              "line": 359,
+              "function": "client_ip"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 55,
+              "function": "find_host"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 51,
+              "function": "hosts"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 39,
+              "function": "_teacher_hosts"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → office_hour_bookings"
+          ]
+        },
+        {
+          "url": "/api/campus/office-hours/mine",
+          "methods": [
+            "GET"
+          ],
+          "file": "campus/office_hours.py",
+          "line": 190,
+          "function": "mine",
+          "tables": [],
+          "files": [
+            {
+              "file": "campus/office_hours.py",
+              "line": 190,
+              "function": "mine"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 108,
+              "function": "can_handle"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 104,
+              "function": "teacher_name"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 93,
+              "function": "counseling_staff"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 127,
+              "function": "public"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 35,
+              "function": "bookings"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → office_hour_bookings"
+          ]
+        },
+        {
+          "url": "/api/campus/office-hours/<int:booking_id>",
+          "methods": [
+            "POST"
+          ],
+          "file": "campus/office_hours.py",
+          "line": 199,
+          "function": "update",
+          "tables": [
+            {
+              "name": "users",
+              "file": "campus/office_hours.py",
+              "line": 115,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 3752
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 66
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 384,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 236
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 397
+                }
+              ]
+            },
+            {
+              "name": "audit_logs",
+              "file": "app.py",
+              "line": 389,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 493
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 236
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 397
+                }
+              ]
+            }
+          ],
+          "files": [
+            {
+              "file": "campus/office_hours.py",
+              "line": 199,
+              "function": "update"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 108,
+              "function": "can_handle"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 104,
+              "function": "teacher_name"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 93,
+              "function": "counseling_staff"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 35,
+              "function": "bookings"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 114,
+              "function": "_teacher_targets"
+            },
+            {
+              "file": "app.py",
+              "line": 2038,
+              "function": "fetch_db_rows"
+            },
+            {
+              "file": "app.py",
+              "line": 257,
+              "function": "get_db_connection"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 127,
+              "function": "public"
+            },
+            {
+              "file": "campus/office_hours.py",
+              "line": 119,
+              "function": "_notify"
+            },
+            {
+              "file": "app.py",
+              "line": 366,
+              "function": "write_audit_log"
+            },
+            {
+              "file": "app.py",
+              "line": 359,
+              "function": "client_ip"
+            }
+          ],
+          "storage": [
+            "data/campus_store.json → office_hour_bookings"
+          ]
         }
       ],
       "frontend": [
@@ -23148,6 +23534,26 @@ window.FEATURE_GUIDE = {
         {
           "file": "static/js/campus-life.js",
           "line": 1214
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 2171
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 2178
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 2210
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 2227
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 2234
         },
         {
           "file": "static/js/campus-shell.js",
@@ -23420,11 +23826,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 2183
+          "line": 2190
         },
         {
           "file": "static/index.html",
-          "line": 2613
+          "line": 2620
         },
         {
           "file": "static/staff-admin.html",
@@ -26256,15 +26662,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 5149
+          "line": 5156
         },
         {
           "file": "static/index.html",
-          "line": 5158
+          "line": 5165
         },
         {
           "file": "static/index.html",
-          "line": 5173
+          "line": 5180
         },
         {
           "file": "static/js/campus-shell.js",
@@ -27353,7 +27759,7 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 4161
+          "line": 4168
         },
         {
           "file": "static/js/campus-features.js",
@@ -37770,11 +38176,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 3461
+          "line": 3468
         },
         {
           "file": "static/index.html",
-          "line": 3486
+          "line": 3493
         },
         {
           "file": "static/staff-admin.html",
@@ -50224,7 +50630,7 @@ window.FEATURE_GUIDE = {
       "frontend": []
     }
   ],
-  "routeCount": 433,
+  "routeCount": 438,
   "schemaCount": 66,
   "schema": {
     "academic_calendar": [

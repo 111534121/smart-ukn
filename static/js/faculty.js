@@ -230,6 +230,7 @@ function renderFacultyResults(data) {
                 ${(hasTimetable || mapLocation) ? `<div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
                     ${hasTimetable ? `<button type="button" onclick="showTeacherTimetable(${safeNameArg})" class="text-xs border border-slate-300 rounded px-2.5 py-1 hover:border-ukn-500">🗓️ 看課表</button>` : ''}
                     ${mapLocation ? `<button type="button" onclick="showOnMap(${safeMapArg})" class="text-xs border border-slate-300 rounded px-2.5 py-1 hover:border-ukn-500">在地圖上看 🗺️</button>` : ''}
+                    ${officeHours.length && typeof openOfficeHourBooking === 'function' && currentUser.role === '學生' ? `<button type="button" onclick="openOfficeHourBooking(${JSON.stringify('t:' + t.name).replace(/"/g, '&quot;')})" class="text-xs bg-ukn-800 text-white rounded px-2.5 py-1">📅 預約 Office Hour</button>` : ''}
                 </div>` : ''}
             </article>`;
     }).join('') : `<div class="lg:col-span-2 p-6 text-center text-sm text-slate-500 bg-slate-50 rounded border border-slate-200">
