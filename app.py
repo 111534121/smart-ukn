@@ -2113,6 +2113,12 @@ def search_knowledge():
 
     if len(user_query) < 1:
         return jsonify({"status": "error", "message": "搜尋關鍵字字數不能為空"}), 400
+    if is_care(user_query):  # 關懷轉介：不比對、不記錄，直接給學生輔導中心與安心專線
+        c, h = CARE_CARD["center"], CARE_CARD["hotline"]
+        return jsonify({"status": "success", "matched": False, "is_synonym_matched": False, "official_term": "",
+                        "search_term": user_query, "care": CARE_CARD, "checklist": [], "all_matches": [],
+                        "answer": f"{CARE_CARD['first']}{c['office']}：{c['location']}，{c['phone']}；"
+                                  f"緊急時請撥{h['name']} {h['phone']}（{h['hours']}）。"}), 200
 
     conn = get_db_connection()
     synonym_map = {}
@@ -2225,6 +2231,8 @@ def submit_search_feedback():
 
     if not query_text:
         return jsonify({"status": "error", "message": "query 為必填"}), 400
+    if is_care(query_text):  # 關懷轉介的搜尋完全不記錄
+        return jsonify({"status": "success", "message": "感謝您的評價與回饋！"}), 201
     if helpful_raw not in (0, 1, True, False, "0", "1", "true", "false"):
         return jsonify({"status": "error", "message": "helpful 須為是/否"}), 400
     is_helpful = 1 if helpful_raw in (1, True, "1", "true") else 0
@@ -6043,6 +6051,7 @@ google_login.init_app(app, SimpleNamespace(
 import assistant
 
 from assistant import site_features as assistant_site_features
+from assistant.care import CARE_CARD, is_care
 
 def load_synonyms_for_assistant():
     """同義詞轉成 {口語關鍵字: [官方名稱…]} 字典，供智慧搜尋比對用。

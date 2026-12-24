@@ -6,6 +6,7 @@ AI 申辦小幫手 (/api/assistant/ask)
 2. 有設定 Claude 時 (安裝 anthropic 套件，且設定 ANTHROPIC_API_KEY 或 ASSISTANT_AI=claude)，
    請 Claude 只根據檢索到的資料寫一段口語回答；沒設定、呼叫失敗或被拒絕時改用固定格式的回答
 3. 查不到時記錄到「學生未命中搜尋詞彙」，管理員可在後台補同義詞
+4. 關懷轉介 (care.py) 最優先：先給學生輔導中心和安心專線，不記錄、不送 AI
 
 app.py 呼叫 assistant.init_app(app, deps) 註冊；deps 提供 load_checklists、load_rules、load_synonyms、
 log_search、record_unmatched_query、contacts，
@@ -27,6 +28,7 @@ from datetime import date
 from . import search_stats as stats
 from .answer_card import (CARD_TOPICS, DISCLAIMER, TOPIC_BY_KEY, TYPE_LABEL, Ctx, build_card, followups_for,
                           role_group)
+from .care import CARE_CARD, is_care, other_question
 from .logic import MAX_QUESTION_LEN, date_sentence, date_status, local_answer, match_dates, retrieve
 from .site_features import suggest_offices
 
@@ -180,12 +182,36 @@ def ask():
     question = str(data.get("question", "")).strip()
     if not question:
         return jsonify({"status": "error", "message": "請輸入要找的關鍵字，一個字也可以，例如「假」「獎學」"}), 400
+    if is_care(question):  # 最優先：在字數、次數限制和所有判斷之前
+        return jsonify(_care_search(question)), 200
     if len(question) > MAX_QUESTION_LEN:
         return jsonify({"status": "error", "message": f"問題請在 {MAX_QUESTION_LEN} 字以內"}), 400
     # 只有會呼叫 Claude (依用量計費) 時才限制次數；純資料庫比對不花錢，展示時怎麼問都可以
     if claude_enabled() and _too_many(request.remote_addr or "unknown"):
         return jsonify({"status": "error", "message": "問得太頻繁了，請稍後再試"}), 429
+    return jsonify(_search(question)), 200
 
+
+def _care_search(question):
+    """關懷轉介：最上面是輔導中心與安心專線；另外有問別的事而且對得到，原本的回答照常放下面。整段不記錄、不送 AI"""
+    result = {"status": "success", "question": question, "care": CARE_CARD, "card": None, "disclaimer": DISCLAIMER, "matched": False,
+              "mode": "local", "answer": "", "understood_as": [], "flows": [], "rules": [], "contacts": [],
+              "office_suggested": False, "places": [], "dates": [], "fallback": False, "digest": None}
+    rest = other_question(question)
+    if rest and len(rest) <= MAX_QUESTION_LEN:
+        try:
+            normal = _search(rest, private=True)
+        except Exception as e:  # 其他查詢出錯也一定要給輔導資訊；記錄只留錯誤種類，不留問題內容
+            log.error("智慧搜尋：關懷轉介下方的回答失敗 (%s)", type(e).__name__)
+            return result
+        card = normal["card"]
+        if card and (card["topic"] or card["type"] not in ("no_topic", "no_data")):
+            result = {**normal, "question": question, "care": CARE_CARD}
+    return result
+
+
+def _search(question, private=False):
+    """一般搜尋；private=True (關懷轉介) 時不寫任何紀錄、不呼叫 Claude"""
     found = retrieve(question, deps.load_checklists(), deps.load_rules(), deps.load_synonyms())
     # 固定分類要排除的本站功能 (例：「助學貸款」只差一個字配到「獎助學金檢核」，但貸款不是獎助學金)
     from .topics import match_topic
@@ -199,12 +225,13 @@ def ask():
     today = date.today()
     dates = match_dates(question, found["terms"], _load_dates(), today) if not found.get("fallback") else []
     matched = bool(flows or rules or places or dates)
-    deps.log_search(question, matched)
-    if not matched:
+    if not private:
+        deps.log_search(question, matched)
+    if not matched and not private:
         deps.record_unmatched_query(question)
 
     answer, mode = None, "local"
-    if (flows or rules) and claude_enabled():
+    if (flows or rules) and not private and claude_enabled():
         answer = ask_claude(question, flows, rules)
         mode = "claude" if answer else "local"
     if not answer:
@@ -228,19 +255,21 @@ def ask():
     except Exception:  # 整理頁出錯不影響原本的搜尋結果
         log.exception("智慧搜尋：整理頁產生失敗")
         digest = None
+    noted = "" if private else "你的問題已經記錄下來，管理員會補上答案。"
     if not matched and office_hit:
         c = contacts[0]
         answer = (f"資料庫還沒有這件事的申辦流程，這類問題通常由「{c['office']}」承辦（{c['location']}，{c['phone']}），"
-                  f"建議直接洽詢。你的問題已經記錄下來，管理員會補上答案。")
+                  f"建議直接洽詢。{noted}")
     if not answer:
         # 不要回空白泡泡：明確說找不到，並提示怎麼換個說法
         answer = (f"找不到和「{question}」相關的資料，可以換個說法試試看，例如加上「申請」「辦法」「在哪」，"
-                  "或改用更短的關鍵字。你的問題已經記錄下來，管理員會補上答案。")
+                  f"或改用更短的關鍵字。{noted}")
 
     card = None
     try:
         card = answer_card_for(question, today)
-        stats.record_search(card, role_group(session.get("role")))
+        if not private:
+            stats.record_search(card, role_group(session.get("role")))
     except Exception:  # 回答卡出錯不影響原本的搜尋結果
         log.exception("智慧搜尋：回答卡產生失敗")
 
@@ -250,7 +279,7 @@ def ask():
             if "資訊管理" in str(f.get("category_name") or ""):
                 f["form_download_url"] = None
 
-    return jsonify({
+    return {
         "status": "success",
         "question": question,
         "card": card,
@@ -261,13 +290,13 @@ def ask():
         "understood_as": found["terms"],
         "flows": flow_list,
         "rules": [_rule_payload(s, r) for s, r in found["rules"]],
-        "contacts": [] if matched else contacts,
+        "contacts": [] if matched or private else contacts,  # 前端這一區會寫「已記錄下來」
         "office_suggested": (not matched) and office_hit,
         "places": places,
         "dates": [_date_payload(d, rules, today) for d in dates],
         "fallback": bool(found.get("fallback")),
         "digest": digest,
-    }), 200
+    }
 
 
 @bp.route("/api/assistant/status", methods=["GET"])
@@ -330,7 +359,7 @@ SUGGEST_MAX = 6
 def suggest():
     """自動完成：最多 6 個 (主題、追問題目、申辦流程名稱)；只比對字，不記錄"""
     q = str(request.args.get("q", "")).strip()
-    if not q:
+    if not q or is_care(q):
         return jsonify({"status": "success", "data": []}), 200
     if len(q) > MAX_QUESTION_LEN:
         return jsonify({"status": "error", "message": f"最多 {MAX_QUESTION_LEN} 字"}), 400

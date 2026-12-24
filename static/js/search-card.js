@@ -8,16 +8,27 @@ const SUGGEST_MAX = 6;
 const cardPlaces = [];  // 回答卡裡「在地圖上看」的地點，按鈕只帶編號
 
 // ---------- 最近搜尋：只存在這台瀏覽器，不傳到伺服器 ----------
+// 關懷轉介的字 (assistant/care.py 同一份，tests/test_care.py 會比對)：不存最近搜尋，打字建議也不送出去
+const CARE_WORDS = ['壓力很大', '壓力好大', '壓力太大', '壓力超大', '撐不下去', '撐不住', '不想活', '活不下去', '想死', '自殺', '輕生',
+    '自殘', '自傷', '傷害自己', '結束生命', '想不開', '想放棄', '好難過'];
+const CARE_EXCLUDES = ['減輕', '年輕', '來自'];
+
+function isCareText(text) {
+    let t = String(text || '').replace(/\s/g, '');
+    CARE_EXCLUDES.forEach(w => { t = t.split(w).join('□'); });
+    return CARE_WORDS.some(w => t.includes(w));
+}
+
 function recentSearches() {
     try {
         const list = JSON.parse(localStorage.getItem(RECENT_SEARCH_KEY) || '[]');
-        return Array.isArray(list) ? list.filter(x => typeof x === 'string' && x.trim()).slice(0, RECENT_SEARCH_MAX) : [];
+        return Array.isArray(list) ? list.filter(x => typeof x === 'string' && x.trim() && !isCareText(x)).slice(0, RECENT_SEARCH_MAX) : [];
     } catch (e) { return []; }
 }
 
 function addRecentSearch(q) {
     const text = String(q || '').trim().slice(0, 200);
-    if (!text) return;
+    if (!text || isCareText(text)) return;
     try { localStorage.setItem(RECENT_SEARCH_KEY, JSON.stringify([text, ...recentSearches().filter(x => x !== text)].slice(0, RECENT_SEARCH_MAX))); } catch (e) { /* 無痕模式 */ }
 }
 
@@ -64,7 +75,22 @@ function cardBodyHtml(c, big) {
         ${actions ? `<div class="flex flex-wrap gap-2">${actions}</div>` : ''}`;
 }
 
-function answerCardHtml(c) {
+// 關懷轉介：放在最上面，語氣放軟；沒有 👍👎、不追問
+function careCardHtml(care) {
+    if (!care || !care.center) return '';
+    const c = care.center, h = care.hotline;
+    return `
+        <section class="rounded-lg border border-emerald-300 bg-emerald-50 p-4 sm:p-5 space-y-3 min-w-0" data-care-card aria-label="可以找人聊聊">
+            <p class="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed break-words">${escapeHtml(care.first)}</p>
+            <ul class="space-y-2 text-sm sm:text-base text-slate-800 leading-relaxed break-words">
+                <li><span class="font-semibold">${escapeHtml(c.office)}</span>：${escapeHtml(c.location)}，<a href="tel:${escapeHtml(c.tel)}" class="text-ukn-800 underline font-semibold">${escapeHtml(c.phone)}</a></li>
+                <li><span class="font-semibold">預約</span>：${escapeHtml(c.booking)}</li>
+                <li><span class="font-semibold">緊急時</span>：${escapeHtml(h.name)} <a href="tel:${escapeHtml(h.phone)}" class="text-ukn-800 underline font-semibold">${escapeHtml(h.phone)}</a>（${escapeHtml(h.hours)}）</li>
+            </ul>
+        </section>`;
+}
+
+function answerCardHtml(c, feedback = true) {
     if (!c || !c.first) return '';
     const contact = c.contact && c.contact.office ? `<p class="border-t border-slate-200 pt-3 text-sm text-slate-600 break-words" data-card-contact>
             <span class="font-semibold text-slate-800">承辦單位</span> ${[c.contact.office, c.contact.location, c.contact.phone].filter(Boolean).map(escapeHtml).join('　')}</p>` : '';
@@ -81,12 +107,12 @@ function answerCardHtml(c) {
                     <div class="px-3 pb-3 space-y-2">${cardBodyHtml(f.card, false)}</div></details>`).join('')}</div>` : ''}
             ${contact}
         </section>
-        <div class="flex flex-wrap items-center gap-2 text-sm text-slate-600" data-card-feedback>
+        ${!feedback ? '' : `<div class="flex flex-wrap items-center gap-2 text-sm text-slate-600" data-card-feedback>
             <span>這個回答有幫助嗎？</span>
             ${[['up', '👍', '有幫助'], ['down', '👎', '沒幫助']].map(([v, icon, name]) => `<button type="button" aria-label="${name}"
                 data-topic="${escapeHtml(c.topic || '')}" data-type="${escapeHtml(c.type || '')}" onclick="sendCardFeedback(this, '${v}')"
                 class="rounded border border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-50">${icon}</button>`).join('')}
-        </div>`;
+        </div>`}`;
 }
 
 async function sendCardFeedback(btn, vote) {
@@ -148,6 +174,7 @@ function attachSearchSuggest(input, onPick) {
         clearTimeout(timer);
         const q = input.value.trim(), mine = ++seq;
         if (!q) { show(recentSearches(), true); return; }
+        if (isCareText(q)) { close(); return; }  // 建議是用網址參數查的，會留在伺服器連線紀錄，所以不送
         timer = setTimeout(async () => {
             try {
                 const res = await api(`/api/assistant/suggest?q=${encodeURIComponent(q)}`);
