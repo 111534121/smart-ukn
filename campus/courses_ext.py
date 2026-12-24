@@ -678,11 +678,16 @@ def _shortfall_types(audit):
     return short
 
 
-def recommend_plan(offerings, passed, base_ids, cap, short_types=frozenset()):
+def recommend_plan(offerings, passed, base_ids, cap, short_types=frozenset(), retake=None, busy_days=frozenset(),
+                   retake_missing=()):
     """純函式 (pytest 直接呼叫)。
     offerings：offerings_with_course() 的格式 (可以帶 blocked)；passed：已及格課號 (支援 `in`)；
     base_ids：目前已排入的課 (只保留必修)；cap：這次最多排幾學分。
-    回傳 {base, recommended, total, skipped:[{course_name, reason}], reason (排不滿的原因或 None)}"""
+    12/24 重修優先：retake = 以前沒通過的課 (支援 `in`，例 Passed(failed))，必修的重修課排在選修前面；
+    挑不衝堂的班，同一天本來就有課 (busy_days = 星期幾，不用多到校一天) 的班優先；
+    retake_missing = 沒通過、下學期也沒開的必修課名 (列進排不進去的原因)。
+    回傳 {base, recommended, total, skipped:[{course_name, reason}], reason (排不滿的原因或 None),
+          retake (排進去的重修開課代碼), retake_skipped:[{course_name, reason}]}"""
     by_id = {o["offering_id"]: o for o in offerings}
     chosen = []
     for oid in base_ids:
@@ -706,13 +711,47 @@ def recommend_plan(offerings, passed, base_ids, cap, short_types=frozenset()):
             return f"擋修：需先通過「{o.get('prerequisite_name') or pre}」"
         return None
 
+    # 12/24 重修優先：以前沒通過的必修課先排 (選修之後才補)，排不進去列原因
+    recommended, skipped = [], []
+    retake_added, retake_skipped = [], [{"course_name": n, "reason": "下學期沒有開這門課"} for n in retake_missing]
+    retake_courses = {}
+    if retake is not None:
+        for o in offerings:
+            if _is_required(o) and o["course_id"] in retake and o["course_id"] not in passed:
+                retake_courses.setdefault(o["course_id"], []).append(o)
+    for secs in sorted(retake_courses.values(), key=lambda secs: secs[0]["course_id"]):
+        name = secs[0]["course_name"]
+        if any(c["course_id"] == secs[0]["course_id"] for c in chosen):
+            retake_added += [c["offering_id"] for c in chosen if c["course_id"] == secs[0]["course_id"]]
+            continue  # 目前的課已經有這門 (例如已排的必修)
+        why = secs[0].get("off_term") or (reason_of(secs[0]) if secs[0].get("prerequisite_id") else None)
+        if why:
+            retake_skipped.append({"course_name": name, "reason": why})
+            continue
+        if total + secs[0]["credits"] > cap:
+            retake_skipped.append({"course_name": name, "reason": "再加會超過學分上限"})
+            continue
+        days = set(busy_days) | {c["weekday"] for c in chosen}
+        open_secs = [o for o in secs if not o.get("blocked") and not any(_overlap(o, c) for c in chosen)]
+        open_secs.sort(key=lambda o: (o["weekday"] not in days, o["weekday"], o["period_start"]))
+        if not open_secs:
+            clash = next((c for o in secs for c in chosen if _overlap(o, c)), None)
+            retake_skipped.append({"course_name": name, "reason": f"每一班都跟「{clash['course_name']}」衝堂" if clash
+                                   else (secs[0].get("blocked") or "每一班都不能選")})
+            continue
+        pick = open_secs[0]
+        chosen.append(pick)
+        recommended.append(pick["offering_id"])
+        retake_added.append(pick["offering_id"])
+        total += pick["credits"]
+    skipped += retake_skipped
+
     # 候選：選修 (不是必修) 的每門課，同一門課多班時一起考慮
     courses = {}
     for o in offerings:
         if not _is_required(o):
             courses.setdefault(o["course_id"], []).append(o)
     order = sorted(courses.values(), key=lambda secs: (secs[0].get("course_type") not in short_types, -secs[0]["credits"], secs[0]["course_id"]))
-    recommended, skipped = [], []
     for secs in order:
         name = secs[0]["course_name"]
         if any(c["course_id"] == secs[0]["course_id"] for c in chosen):
@@ -735,8 +774,8 @@ def recommend_plan(offerings, passed, base_ids, cap, short_types=frozenset()):
 
     reason = None
     if cap - total >= 3:
-        clashes = [s for s in skipped if "衝堂" in s["reason"]]
-        blocked = [s for s in skipped if s["reason"].startswith(("擋修", "已經及格"))]
+        clashes = [s for s in skipped if "衝堂" in s["reason"] and s not in retake_skipped]
+        blocked = [s for s in skipped if s["reason"].startswith(("擋修", "已經及格")) and s not in retake_skipped]
         if not any(s["reason"] == "再加會超過學分上限" for s in skipped):
             parts = []
             if clashes:
@@ -744,7 +783,11 @@ def recommend_plan(offerings, passed, base_ids, cap, short_types=frozenset()):
             if blocked:
                 parts.append(f"{len(blocked)} 門已經修過或擋修")
             reason = ("排不滿：" + "、".join(parts) + "，下學期開的選修只剩這些能選") if parts else "排不滿：下學期開的選修都已經排進去了"
-    return {"base": base, "recommended": recommended, "total": total, "skipped": skipped, "reason": reason, "cap": cap}
+    if retake_skipped:  # 重修排不進去一定要說原因 (不管有沒有排滿)
+        why = "重修排不進去：" + "、".join(f"{s['course_name']}（{s['reason']}）" for s in retake_skipped)
+        reason = why + ("；" + reason if reason else "")
+    return {"base": base, "recommended": recommended, "total": total, "skipped": skipped, "reason": reason, "cap": cap,
+            "retake": retake_added, "retake_skipped": retake_skipped}
 
 
 def _parse_base_ids():
@@ -770,7 +813,20 @@ def recommend_for(student_id, base_ids):
         audit = deps.graduation_audit(student_id) if getattr(deps, "graduation_audit", None) else None
     except Exception:
         audit = None
-    result = recommend_plan(offerings, passed, base_ids, cap, _shortfall_types(audit))
+    # 12/24 重修優先：沒通過的課 (課號或課名、上下學期、同義課名都比對)；班級課表有課的那幾天排重修不用多到校
+    retake = Passed(failed) if failed else None
+    missing = []
+    if failed:
+        names = {c["course_id"]: c["course_name"] for c in deps.load_course_map()}
+        for cid in sorted(failed):
+            one = Passed({cid})
+            if not any(o["course_id"] in one for o in offerings):
+                n = names.get(cid) or cid
+                if not n.endswith(")"):  # 正式課號結尾 B 是下學期那一門，另一門 (上學期) 標 (一)
+                    n += "(二)" if cid.endswith("B") else "(一)" if f"{cid}B" in names else ""
+                missing.append(n)
+    busy = {int(r["weekday"]) for r in _class_rows(student_id) if r.get("weekday") is not None}
+    result = recommend_plan(offerings, passed, base_ids, cap, _shortfall_types(audit), retake, busy, list(dict.fromkeys(missing)))
     ids = result["base"] + result["recommended"]
     check, message = evaluate_plan(ids, passed, failed, (lo, hi), fixed) if ids else ({"credits": {"remaining": None, "progress_score": None, "earned": earned, "projected": earned, "threshold": deps.graduation_threshold}}, None)
     if message:

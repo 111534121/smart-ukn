@@ -777,7 +777,7 @@ async function autoPlan() {
         r = await api('/api/campus/course-plan/recommend', { json: { offering_ids: [...planChosen] } });
     } catch (e) { toast(e.message, 'error'); if (btn) btn.disabled = false; return; }
     if (btn) btn.disabled = false;
-    planPreview = { prev: planPreview ? planPreview.prev : new Set(planChosen), recommended: new Set(r.recommended), reason: r.reason, cap: r.cap };
+    planPreview = { prev: planPreview ? planPreview.prev : new Set(planChosen), recommended: new Set(r.recommended), reason: r.reason, cap: r.cap, retake: new Set(r.retake || []) };
     planChosen = new Set(r.offering_ids);
     if (!r.recommended.length) toast(r.reason || '沒有可以再推薦的選修', 'error');
     refreshPlanBlocks();
@@ -813,7 +813,7 @@ function renderPlanPreview() {
             <ul class="space-y-1.5">${recs.map(o => {
                 const alts = planSwapChoices(o.offering_id);
                 return `<li class="flex flex-wrap items-center gap-2 bg-white border border-amber-200 rounded px-2 py-1.5">
-                    <span class="min-w-0 flex-1"><span class="font-semibold text-slate-900">${esc(o.course_name)}</span> <span class="text-slate-500">${esc(o.slot)} · ${o.credits} 學分</span></span>
+                    <span class="min-w-0 flex-1">${planPreview.retake?.has(o.offering_id) ? '<span class="text-[10px] font-bold text-rose-700 bg-rose-100 rounded px-1 mr-1">重修</span>' : ''}<span class="font-semibold text-slate-900">${esc(o.course_name)}</span> <span class="text-slate-500">${esc(o.slot)} · ${o.credits} 學分</span></span>
                     ${alts.length ? `<select aria-label="換成同時段的課" onchange="swapPlanRec('${esc(o.offering_id)}', this.value)" class="max-w-full border border-slate-300 rounded px-1.5 py-1 bg-white"><option value="">換課…</option>${alts.map(a => `<option value="${esc(a.offering_id)}">${esc(a.course_name)}（${a.credits} 學分）</option>`).join('')}</select>` : ''}
                     <button type="button" onclick="dropPlanRec('${esc(o.offering_id)}')" aria-label="取消推薦 ${esc(o.course_name)}" class="shrink-0 w-7 h-7 rounded border border-slate-300 text-slate-600 hover:border-rose-400 hover:text-rose-700">✕</button>
                 </li>`;
@@ -2117,7 +2117,7 @@ function advisorRecHtml() {
     const gp = r.graduation_progress || {};
     return `<div class="rounded border border-amber-300 bg-amber-50 p-3 space-y-1.5 text-xs">
         <div class="font-bold text-amber-900 text-sm">推薦選課結果（${esc(r.plan_term || '')}）：${esc(r.summary)}</div>
-        ${names.length ? `<div class="flex flex-wrap gap-1">${names.map(o => `<span class="rounded bg-white border border-amber-200 px-1.5 py-0.5">${esc(o.course_name)}（${esc(o.slot)}）</span>`).join('')}</div>` : ''}
+        ${names.length ? `<div class="flex flex-wrap gap-1">${names.map(o => `<span class="rounded bg-white border border-amber-200 px-1.5 py-0.5">${(r.retake || []).includes(o.offering_id) ? '<span class="text-[10px] font-bold text-rose-700">重修</span> ' : ''}${esc(o.course_name)}（${esc(o.slot)}）</span>`).join('')}</div>` : ''}
         ${r.reason ? `<div class="text-amber-800">${esc(r.reason)}</div>` : ''}
         ${gp.percent != null ? `<div class="text-slate-700"><strong>${gp.percent}%</strong>：以上推薦的課都修過後會達到的比例（已修 ${gp.earned} ＋ 這學期 ${gp.projected - gp.earned}）÷ 畢業 ${gp.threshold} 學分</div>` : ''}
         <div class="text-slate-500">只是結果預覽，學生那邊不會變；要給學生請按下面「送出選課建議」。</div>
