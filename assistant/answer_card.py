@@ -862,8 +862,13 @@ def _credits(qtype, ctx, q):
                         source=rule_source(rule) if lines else None)
     if kind == "general":
         text, src = fact("大學部要修哪些通識？", "六大領域修滿 14 學分，每科 2 學分。", credits.GENERAL_URL, "教務處常見問答")
-        return new_card(t, qtype, f"大學部要在{text}這是大學部的規定，五專不適用。",
-                        lines=["五專的通識學分，本站還沒有整理，請看各科的修業科目表或洽教務處課程與教學組。"], source=src)
+        im = sum(int(c["credits"]) for c in _im_courses(ctx) if c.get("category") == "進階分類通識")
+        college = f"大學部要在{text}"
+        if not im:
+            return new_card(t, qtype, college + "這是大學部的規定，五專不適用。", source=src)
+        return new_card(t, qtype, f"{college}五專資管科：進階分類通識 {im} 學分（只適用資管科）。",
+                        lines=[f"{im} 學分是資管科修業科目表裡的「進階分類通識」，不是五專全部的通識學分。",
+                               "五專其他科，請看各科的修業科目表或洽教務處課程與教學組。"], source=src)
     if kind == "minor":
         return new_card(t, qtype, "輔系至少要修 20 學分，由各系從專業必修科目指定，而且要在主系的畢業學分以外加修。",
                         lines=["適用學士班四年制，二年級到四年級上學期可以申請；五專沒有輔系的資料。", "每個系指定的科目不同，實際學分看該系的輔系科目表。"],

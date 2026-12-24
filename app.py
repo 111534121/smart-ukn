@@ -6122,9 +6122,9 @@ def graduation_totals():
 
 
 def im_curriculum_courses():
-    """資管科修業科目表的必修與選修 [{course_name, credits}]"""
+    """資管科修業科目表的必修與選修 [{course_name, credits, category}]"""
     cur = load_curriculum("CS", 111) or {}
-    return [{"course_name": c["name"], "credits": c["credits"]} for c in (cur.get("required") or []) + (cur.get("electives") or [])]
+    return [{"course_name": c["name"], "credits": c["credits"], "category": c.get("category", "選修")} for c in (cur.get("required") or []) + (cur.get("electives") or [])]
 
 
 def term_credits(group):
