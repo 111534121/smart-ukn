@@ -748,6 +748,8 @@ def submit_application():
         return _error("這個項目已經有一張審核中的申請，請等結果出來或先撤回", 409)
 
     stages = stages_for(tpl)
+    if homeroom_missing(student_id, stages):
+        return _error(NO_HOMEROOM_MESSAGE)
     business_name = str(data.get("business_name") or item["business_name"]).strip()
     app_id = insert_application(student_id, item_id, code, business_name, fields, stages)
     _drop_draft(student_id, item_id)  # 送出了，暫存就不用留
@@ -816,6 +818,25 @@ def draft(item_id):
         _drafts(student_id)[str(item_id)] = {"fields": fields, "business_name": item["business_name"], "saved_at": saved_at}
         store.save()
     return jsonify({"status": "success", "message": f"已暫存（{saved_at[:16]}），下次打開這張申請會自動帶入", "saved_at": saved_at}), 200
+
+
+NO_HOMEROOM_MESSAGE = "你的班級還沒設定班導，請洽科辦"
+
+
+def is_homeroom_stage(stage):
+    """導師關卡 (「指導老師」不算)"""
+    name = str(stage.get("name") or "")
+    return stage.get("role") == "老師" and "導師" in name.replace("指導老師", "")
+
+
+def homeroom_missing(student_id, stages):
+    """12/24：申請有導師關卡、學生的班級卻沒設定班導 → 送出就擋下 (不然那一關沒有人能簽，會一直卡住)。
+    回傳錯誤訊息；有班導或沒有導師關卡回 None"""
+    lookup = getattr(deps, "class_advisor", None)
+    if not lookup or not any(is_homeroom_stage(st) for st in stages):
+        return None
+    class_name = (deps.load_student(student_id) or {}).get("class_name")
+    return None if class_name and lookup(class_name) else NO_HOMEROOM_MESSAGE
 
 
 def insert_application(student_id, item_id, code, business_name, fields, stages):
@@ -986,6 +1007,8 @@ def submit_upload():
     if len(reason) > FIELD_MAX or len(phone) > 30:
         return _error(f"說明最多 {FIELD_MAX} 字")
     route = kind["route"]  # 簽章關卡由申請種類決定，學生不能自己改
+    if homeroom_missing(student_id, [ROUTE_BY_KEY[k] for k in route]):  # 檔案還沒存就先擋
+        return _error(NO_HOMEROOM_MESSAGE)
     files = request.files
     form_files = files.getlist("form")
     attachment_files = files.getlist("attachments")
@@ -1168,6 +1191,8 @@ def submit_low_income_application():
     student_id = session["student_id"]
     item_id = _low_income_item_id()
     tpl = FORMS[LOW_INCOME_FORM_CODE]
+    if homeroom_missing(student_id, stages_for(tpl)):  # 檔案還沒存就先擋
+        return _error(NO_HOMEROOM_MESSAGE)
 
     if any((a.get("form_code") == LOW_INCOME_FORM_CODE or a.get("item_id") == item_id) and a["status"] == STATUS_RUNNING
            for a in load_applications([student_id])):
@@ -1348,6 +1373,8 @@ def submit_student_loan_application():
     student_id = session["student_id"]
     if any(a.get("form_code") == STUDENT_LOAN_FORM_CODE and a["status"] == STATUS_RUNNING for a in load_applications([student_id])):
         return _error("你已有一張審核中的就學貸款申請，請等審核結果，或先撤回再重送", 409)
+    if homeroom_missing(student_id, stages_for(FORMS[STUDENT_LOAN_FORM_CODE])):  # 檔案還沒存就先擋
+        return _error(NO_HOMEROOM_MESSAGE)
     msg, fields = _loan_fields(request.form)
     if msg:
         return _error(msg)

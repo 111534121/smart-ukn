@@ -606,6 +606,7 @@ def test_named_teacher_outside_advised_class_can_see_and_sign(client, login, mon
         return {**s, "class_name": "資管一甲"} if s else s
     monkeypatch.setattr(applications.deps, "load_student", other_class)
     monkeypatch.setattr(applications.deps, "teacher_username", lambda name: "teacher1" if name == "彭賓鈺" else None)
+    monkeypatch.setattr(applications.deps, "class_advisor", lambda c: "林導師")  # 資管一甲有班導 (不是 teacher1)，才送得出去
     login("student2")
     app_id = submit(client, fields={**WITHDRAW_FIELDS, "teacher": "彭賓鈺 老師"}).get_json()["data"]["id"]
     client.post("/api/auth/logout")

@@ -6288,6 +6288,8 @@ applications.init_app(app, SimpleNamespace(
     notify_student=notify_student,
     # 任課教師／科主任關卡：指定的老師有帳號才限本人簽 (函式定義在下面，用 lambda 延後查)
     teacher_username=lambda name: _teacher_username(name),
+    # 班級導師 (沒設定班導時，有導師關卡的申請送出就擋下)
+    class_advisor=lambda class_name: find_class_advisor(class_name),
     forms_folder=FORMS_FOLDER,
     # 學生上傳的申請表、老師章圖檔 (data/ 不進 git，也不能用網址直接打開)
     upload_dir=os.getenv("APPLICATION_UPLOAD_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "application_uploads")),
