@@ -1055,6 +1055,20 @@ LOW_INCOME_FORM_CODE = "low_income_waiver_form"
 LOW_INCOME_ITEM_ID = 6
 
 
+def item_id_for_form(code):
+    """申辦清單裡用這張本站表單 (/forms/<code>) 的項目編號；沒有回 None (例：證照學分抵免提醒的「申請抵免」)"""
+    for c in deps.load_checklists():
+        if form_code_from_url(c.get("form_download_url")) == code:
+            return int(c["item_id"])
+    return None
+
+
+def latest_application(student_id, item_id):
+    """這位學生這個申辦項目最近一次的線上申請 (沒有回 None)；撤回的不算"""
+    return next((a for a in load_applications([student_id])
+                 if int(a.get("item_id") or -1) == int(item_id) and a.get("status") != STATUS_WITHDRAWN), None)
+
+
 def _low_income_item_id():
     for c in deps.load_checklists():
         if form_code_from_url(c.get("form_download_url")) == LOW_INCOME_FORM_CODE:

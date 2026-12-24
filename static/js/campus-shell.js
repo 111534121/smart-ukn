@@ -923,9 +923,13 @@ async function enablePushNotifications() {
 async function loadHomeCertReminder() {
     if (currentUser.role !== '學生') return;
     try {
-        const items = (await api('/api/campus/certs/exemption-reminder')).data;
-        if (!items.length) return;
-        document.getElementById('homeCertReminderList').innerHTML = items.map(r =>
+        const res = await api('/api/campus/certs/exemption-reminder');
+        const items = res.data || [], ready = (res.ready || []).filter(r => !r.application);
+        if (!items.length && !ready.length) return;
+        // 已經考到、還沒申請的放最前面，按「申請抵免」直接開線上申辦 (導師 → 科主任 → 教務處)
+        document.getElementById('homeCertReminderList').innerHTML = ready.map(r =>
+            `<li class="flex flex-wrap items-center justify-between gap-2"><span>✅ 已有 <strong>${escapeHtml(r.cert_name)}</strong> → 可抵免「${escapeHtml(r.exempts_course)}」${r.credits} 學分</span>${r.apply_item_id != null ? `<button type="button" data-cert-exempt="${escapeHtml(JSON.stringify({ id: r.apply_item_id, prefill: r.prefill }))}" onclick="applyCertExemption(this)" class="text-xs font-bold rounded bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1">申請抵免</button>` : ''}</li>`).join('')
+            + items.map(r =>
             `<li>・<strong>${escapeHtml(r.label)}</strong> → 可抵免「${escapeHtml(r.exempts_course)}」${r.credits} 學分</li>`).join('');
         document.getElementById('homeCertReminderCard').classList.remove('hidden');
     } catch (e) { /* 非必要功能，失敗就不顯示 */ }

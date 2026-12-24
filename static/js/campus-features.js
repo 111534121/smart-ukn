@@ -863,13 +863,38 @@ async function loadCertExemptionReminder() {
     const box = document.getElementById('certExemptionReminder');
     if (!box) return;
     try {
-        const items = (await api('/api/campus/certs/exemption-reminder')).data;
-        if (!items.length) { box.innerHTML = ''; return; }
-        box.innerHTML = `<div class="rounded border border-ukn-200 bg-ukn-50 p-4 text-sm space-y-1.5">
+        const res = await api('/api/campus/certs/exemption-reminder');
+        const items = res.data || [], ready = res.ready || [];
+        if (!items.length && !ready.length) { box.innerHTML = ''; return; }
+        box.innerHTML = `${ready.length ? `<div class="rounded border border-emerald-200 bg-emerald-50 p-4 text-sm space-y-2 mb-3">
+            <div class="font-bold text-emerald-900">✅ 你已經有可以抵免學分的證照，可以線上申請抵免：</div>
+            ${ready.map(certExemptionReadyRow).join('')}
+            <div class="text-[11px] text-emerald-800">送出後依序由導師、科主任、教務處註冊組簽核，進度在「線上申請」看得到。</div>
+        </div>` : ''}
+        ${items.length ? `<div class="rounded border border-ukn-200 bg-ukn-50 p-4 text-sm space-y-1.5">
             <div class="font-bold text-ukn-900">📣 這些證照現在就有管道可以考，考到還能申請學分抵免：</div>
             ${items.map(r => `<div class="text-xs text-ukn-800">・<strong>${esc(r.label)}</strong> → 可抵免「${esc(r.exempts_course)}」共 ${r.credits} 學分（${esc(r.note)}申請請洽 ${esc(r.office)}）</div>`).join('')}
-        </div>`;
+        </div>` : ''}`;
     } catch (e) { /* 非必要功能，失敗就不顯示 */ }
+}
+
+// 證照學分抵免：已持有可抵免證照的一列 —— 還沒申請顯示「申請抵免」(開既有線上申辦表單並帶入資料)，申請過顯示進度
+function certExemptionReadyRow(r) {
+    const app = r.application;
+    const action = app
+        ? `<button type="button" onclick="switchTab('tab-checklist')" class="text-xs rounded border border-emerald-300 bg-white px-2 py-1 text-emerald-800 hover:border-emerald-500">申請${esc(app.status)}・看進度</button>`
+        : (r.apply_item_id != null
+            ? `<button type="button" data-cert-exempt="${esc(JSON.stringify({ id: r.apply_item_id, prefill: r.prefill }))}" onclick="applyCertExemption(this)" class="text-xs font-bold rounded bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5">申請抵免</button>`
+            : `<span class="text-xs text-slate-500">請洽 ${esc(r.office)}</span>`);
+    return `<div class="flex flex-wrap items-center justify-between gap-2 rounded bg-white border border-emerald-100 px-3 py-2">
+        <div class="text-xs text-slate-700 min-w-0"><strong>${esc(r.cert_name)}</strong> → 抵免「${esc(r.exempts_course)}」共 ${r.credits} 學分</div>
+        ${action}
+    </div>`;
+}
+
+function applyCertExemption(btn) {
+    const d = JSON.parse(btn.dataset.certExempt);
+    openApplyModal(d.id, null, d.prefill);
 }
 
 // 獎懲與幹部 (T18)：學生、家長 GET /api/campus/records/mine；班導在學生個人總覽看

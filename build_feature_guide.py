@@ -19,7 +19,7 @@ FEATURES = [
     ('class', '我的導師班與學生總覽', '導師班', '/api/teacher/class-overview|/api/teacher/student-profile', '檢查導師班與學生授權，整合班級或學生的學習狀況。'),
     ('counseling', '導生關懷紀錄', '導師班', '/api/campus/counseling', '檢查班級與紀錄權限，儲存晤談、追蹤進度並提供匯出。'),
     ('warning', '學業預警', '學習', '/api/student/early-warning', '檢查查詢權限與授權，分析未通過科目和擋修風險。'),
-    ('certs', '證照與競賽成果', '學習', '/api/campus/certs|/api/certificates|/api/competitions', '上傳成果並保存紀錄，由授權人員審核與統計。'),
+    ('certs', '證照與競賽成果', '學習', '/api/campus/certs|/api/certificates|/api/competitions', '上傳成果並保存紀錄，由授權人員審核與統計；英文證照達標可直接「申請抵免」，走線上逐關簽核 (導師 → 科主任 → 教務處註冊組)。'),
     ('faculty', '教師專長與我的課表', '學習', '/api/faculty|/api/admin/faculty|/api/campus/teachers|/api/admin/teachers|/api/admin/schedules', '查詢教師專長、課表與辦公室資料，提供個人或管理端維護（含改班級、改教室即時同步）；教職員送出的老師名錄異動由管理員審核。'),
     ('assistant', '智慧搜尋與校規瀏覽', '校務', '/api/assistant|/api/campus/rules/tree', '比對申請流程與規章，依設定產生問題回覆；也可直接瀏覽全部分類與申辦流程。'),
     ('checklist', '行政申請流程', '校務', '/api/checklists|/api/checklist|/api/student/my-applications|/api/campus/checklist-docs|/api/campus/forms', '讀取申請步驟與應備文件，保存個人的勾選進度；表單可隨時查詢並加入常用。'),

@@ -162,7 +162,7 @@ setInterval(() => {
     if (['學生', '家長'].includes(currentUser?.role) && document.visibilityState === 'visible') loadOnlineApps();
 }, 120000);
 
-async function openApplyModal(itemId, retryOf = null) {
+async function openApplyModal(itemId, retryOf = null, preset = null) {
     if (currentUser.role !== '學生') {
         openModal('線上申請', loginPrompt(currentUser.role === '訪客' ? '線上申請需要登入學生帳號。' : '線上申請僅限學生本人送出。'));
         return;
@@ -173,7 +173,10 @@ async function openApplyModal(itemId, retryOf = null) {
     // 退件重送帶原本內容；不然有暫存就帶暫存
     let previous = retryOf ? (onlineAppsCache.find(a => a.id === retryOf)?.fields || {}) : {};
     let draftNote = '';
-    if (!retryOf) {
+    if (preset) {  // 從別的功能帶過來的內容 (例：證照學分抵免提醒的「申請抵免」帶入證照與抵免科目)
+        previous = { ...preset };
+        draftNote = '已帶入你的證照資料，請確認後送出';
+    } else if (!retryOf) {
         try {
             const d = (await api(`/api/applications/drafts/${itemId}`)).data;
             if (d && d.fields) { previous = d.fields; draftNote = `已帶入你 ${String(d.saved_at || '').slice(0, 16)} 暫存的內容`; }

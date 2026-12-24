@@ -8,6 +8,7 @@
 - 第一次連上 MySQL 時，自動把 campus_store.json 裡學生上傳的紀錄搬進 certificates
 """
 import json
+import re
 
 from flask import Blueprint, request
 
@@ -22,12 +23,12 @@ MAX_FILES = 4
 # match_keywords 命中其一即視為持有該類證照；之後若有更多抵免規則，照同樣格式往下加即可。
 CERT_EXEMPTION_RULES = [
     {
-        "id": "toeic550", "match_keywords": ["多益", "TOEIC"], "label": "多益 (TOEIC) 550 分以上",
+        "id": "toeic550", "match_keywords": ["多益", "TOEIC"], "min_score": 550, "label": "多益 (TOEIC) 550 分以上",
         "exempts_course": "基礎英文(一)、基礎英文(二)", "credits": 4, "office": "教務處註冊組",
         "note": "通過全民英檢中高級、多益 550 分以上或同等國際英語檢定標準者，得申請抵免。",
     },
     {
-        "id": "gept_mid", "match_keywords": ["全民英檢", "GEPT"], "label": "全民英檢 (GEPT) 中高級複試通過",
+        "id": "gept_mid", "match_keywords": ["全民英檢", "GEPT"], "levels": ["中高級", "高級", "優級"], "label": "全民英檢 (GEPT) 中高級複試通過",
         "exempts_course": "基礎英文(一)、基礎英文(二)", "credits": 4, "office": "教務處註冊組",
         "note": "通過全民英檢中高級、多益 550 分以上或同等國際英語檢定標準者，得申請抵免。",
     },
@@ -43,15 +44,66 @@ DEMO_CONTESTS_AND_WORKS = [
 ]
 
 
+RULE_ONLY_KEYS = ("match_keywords", "min_score", "levels")
+
+
+def meets_rule(rule, cert_name):
+    """證照名稱有沒有達到這條抵免門檻：多益要寫出 550 分以上、全民英檢要中高級以上 (初級、中級不算)"""
+    name = str(cert_name or "")
+    if not any(kw in name for kw in rule["match_keywords"]):
+        return False
+    if rule.get("min_score"):
+        return any(int(x) >= rule["min_score"] for x in re.findall(r"\d{3}", name))
+    if rule.get("levels"):
+        return any(level in name for level in rule["levels"])
+    return True
+
+
+EXEMPTION_FORM_CODE = "english_waiver_form"  # 申請抵免用既有線上申辦的「通識外語證照免修 / 學分抵免申請書」
+
+
 def exemption_reminder(student_id):
     """回傳這位學生「還沒有，但考到可以抵免學分」的證照清單；已持有同一條規則的證照就不再提醒"""
     held = [i["name"] for i in submissions() if i["student_id"] == student_id and i["status"] == "已通過"]
     reminders = []
+    # 同一門課已經有一張達標的證照 (例：多益 600 分) 就不用再提醒考另一種 (全民英檢中高級)
+    covered = {r["exempts_course"] for r in CERT_EXEMPTION_RULES if any(meets_rule(r, name) for name in held)}
     for rule in CERT_EXEMPTION_RULES:
-        already = any(kw in name for name in held for kw in rule["match_keywords"])
-        if not already:
-            reminders.append({k: v for k, v in rule.items() if k != "match_keywords"})
+        if rule["exempts_course"] not in covered:
+            reminders.append({k: v for k, v in rule.items() if k not in RULE_ONLY_KEYS})
     return reminders
+
+
+def cert_score_text(cert_name):
+    """證照名稱裡的分數或級數 (例「多益測驗 600 分」→「600 分」、「全民英檢中高級」→「中高級」)，帶入申請表的成績欄"""
+    name = cert_name or ""
+    m = re.search(r"(\d{3})\s*分?", name)
+    if m:
+        return f"{m.group(1)} 分"
+    return next((lv for lv in ("優級", "中高級", "高級", "中級", "初級") if lv in name), "")
+
+
+def exemption_ready(student_id):
+    """12/24：已經考到 (班導確認過) 可以抵免的證照 → 「申請抵免」走既有線上申辦逐關簽核 (導師 → 科主任 → 教務處)。
+    同一門課只列一次；已經送過的帶申請狀態，不再出現申請按鈕"""
+    import applications
+    approved = [i for i in submissions() if i["student_id"] == student_id and i["status"] == "已通過"]
+    item_id = applications.item_id_for_form(EXEMPTION_FORM_CODE)
+    latest = applications.latest_application(student_id, item_id) if item_id is not None else None
+    ready, courses = [], set()
+    for rule in CERT_EXEMPTION_RULES:
+        cert = next((c for c in approved if meets_rule(rule, c["name"])), None)
+        if not cert or rule["exempts_course"] in courses:
+            continue
+        courses.add(rule["exempts_course"])
+        ready.append({**{k: v for k, v in rule.items() if k not in RULE_ONLY_KEYS},
+                      "cert_name": cert["name"], "cert_date": cert.get("issue_date") or "",
+                      "apply_item_id": item_id,
+                      "application": ({"id": latest["id"], "status": latest["status"]} if latest else None),
+                      "prefill": {"exam_name": cert["name"], "score": cert_score_text(cert["name"]),
+                                  "exam_date": cert.get("issue_date") or "",
+                                  "course_name": f"{rule['exempts_course']}  共 {rule['credits']} 學分"}})
+    return ready
 
 
 # =====================================================================
@@ -376,7 +428,7 @@ def review(item_id):
 def exemption_reminder_route():
     """提醒：現在有管道可以考、考到能申請學分抵免的證照（只列出還沒持有的）"""
     sid = current_user()["student_id"]
-    return ok(data=exemption_reminder(sid))
+    return ok(data=exemption_reminder(sid), ready=exemption_ready(sid))
 
 
 @bp.route("/api/campus/certs/stats", methods=["GET"])
