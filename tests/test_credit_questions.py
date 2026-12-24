@@ -35,8 +35,9 @@ def test_same_answer_for_everyone(client, user, q, first):
 @pytest.mark.parametrize("q", ["每學期可以修幾學分", "這學期最多可以選幾學分", "可以修幾學分"])
 def test_term_limits_by_identity(client, q):
     card = ask(client, q)
-    assert card["first"] == ("每學期可以修的學分看學制和年級：五專 1～3 年級 20～32 學分；五專 4～5 年級 12～28 學分；"
-                             "大學部 1～3 年級 15～25 學分；大學部 4 年級 9～25 學分。")
+    assert card["first"] == ("每學期可以修的學分看學制和年級：五專 1～3 年級 20～32 學分；五專 4～5 年級 12～28 學分；二專在職專班 9～28 學分；"
+                             "大學部 1～3 年級 15～25 學分；大學部 4 年級 9～25 學分；"
+                             "進修學士班暨二年制在職專班 9～25 學分。")
     for program in CREDIT_LIMITS_BY_PROGRAM:  # 訪客看得到每個學制
         assert any(x.startswith(program) for x in card["lines"])
     assert ask(client, q, STUDENT)["first"] == "你的學制是五專 4～5 年級，每學期最少 12 學分、最多 28 學分。"

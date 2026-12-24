@@ -885,7 +885,7 @@ def _credits(qtype, ctx, q):
             first = f"{who}的學制是{mine['who']}，每學期最少 {mine['min']} 學分、最多 {mine['max']} 學分。"
         else:
             first = "每學期可以修的學分看學制和年級：" + "；".join(
-                f"{who} {lo}～{hi} 學分" for who, lo, hi in info["table"] if who.startswith(("五專", "大學部"))) + "。"
+                f"{who} {lo}～{hi} 學分" for who, lo, hi in info["table"]) + "。"
         return new_card(t, qtype, first, lines=table + [f"資料來源：{info['source']}。"])
     name = credits.course_name(q)
     rows = credits.find_courses(name, _im_courses(ctx))
