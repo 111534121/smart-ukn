@@ -31,14 +31,14 @@ async function loadScholarshipMatch() {
                 </div>
                 <div class="text-xs text-slate-500">${esc(s.provider || '')} ${s.amount ? '· ' + esc(s.amount) : ''}</div>
                 ${s.missing && s.missing.length ? `<div class="text-xs text-slate-600">${s.missing.map(esc).join('、')}</div>` : ''}
-                ${(s.checks || []).length && s.status === '符合' ? `<div class="text-[11px] text-emerald-800">系統已判斷：${s.checks.map(c => `${esc(c.item)}${c.demo ? '（示範資料）' : ''} ${c.passed ? '✓' : '✗'}`).join('・')}</div>` : ''}
-                ${(s.self_checks || []).length ? `<div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded px-2 py-1">要自己勾的條件：${s.self_checks.map(c => esc(c.reason)).join('、')}</div>` : ''}
+                ${(s.checks || []).length && s.status !== '不符合' ? `<div class="text-[11px] text-emerald-800">系統已判斷：${s.checks.map(c => `${esc(c.item)}${c.demo ? '（示範資料）' : ''} ${c.passed ? '✓' : '✗'}`).join('・')}</div>` : ''}
+                ${(s.self_checks || []).length ? `<div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded px-2 py-1">要先確認：${s.self_checks.map(c => esc(c.reason)).join('、')}</div>` : ''}
                 ${schApplyChannel(s, r.can_apply)}
                 ${s.status !== '不符合' ? `<div class="flex flex-wrap gap-x-3 text-xs">
                     <a href="/scholarship/${Number(s.id)}/form-template" target="_blank" rel="noopener" class="text-ukn-700 hover:underline">📄 下載申請表範本</a>
                     <a href="/scholarship/${Number(s.id)}/form-template?mode=sample" target="_blank" rel="noopener" class="text-ukn-700 hover:underline">看填寫範例（含示範印章）</a>
                 </div>` : ''}
-                ${r.can_apply && s.status === '符合' ? schApplyForm(s) : ''}
+                ${r.can_apply && s.status !== '不符合' ? schApplyForm(s) : ''}
             </div>`;
 
         const section_html = (title, items, emptyText) => `
@@ -49,11 +49,12 @@ async function loadScholarshipMatch() {
             </div>`;
 
         // 12/17：依登入者的基本資料與成績篩選，先列能申請的；不符合的收起來 (看得到原因)
-        const no = r.ineligible || [];
-        body.innerHTML = section_html('✅ 你可以申請', r.eligible, '目前沒有符合資格的項目') +
-            section_html('🟡 差一點就符合', r.partial, '沒有部分符合的項目') +
-            (no.length ? `<details class="rounded border border-slate-200 bg-slate-50 p-3"><summary class="cursor-pointer text-xs font-bold text-slate-600">依你的資料目前不符合（${no.length}）</summary>
-                <ul class="mt-2 space-y-1.5">${no.map(x => `<li class="text-xs text-slate-600 break-words"><b class="text-slate-800">${esc(x.name)}</b>：${(x.missing || []).map(esc).join('、')}</li>`).join('')}</ul></details>` : '') +
+        // 12/24：分成確定符合／要確認／不符合；差一點的放在不符合最前面並標出來
+        const no = [...(r.partial || []), ...(r.ineligible || [])];
+        body.innerHTML = section_html('✅ 確定符合', r.eligible, '目前沒有確定符合的項目') +
+            section_html('🟡 要確認（身分別沒登記或系統沒有成績紀錄）', r.confirm || [], '沒有要確認的項目') +
+            (no.length ? `<details class="rounded border border-slate-200 bg-slate-50 p-3"><summary class="cursor-pointer text-xs font-bold text-slate-600">不符合（${no.length}）</summary>
+                <ul class="mt-2 space-y-1.5">${no.map(x => `<li class="text-xs text-slate-600 break-words"><b class="text-slate-800">${esc(x.name)}</b>${x.near ? '<span class="text-amber-700">（差一點）</span>' : ''}：${(x.missing || []).map(esc).join('、')}</li>`).join('')}</ul></details>` : '') +
             ((r.identity_hidden || []).length ? `<div class="text-xs text-slate-500 rounded border border-slate-200 px-3 py-2">另有 ${r.identity_hidden.length} 項要看身分別（${r.identity_hidden.map(x => esc(x.name)).join('、')}），身分別只有學生本人看得到，請學生本人登入查看。</div>` : '');
     } catch (e) {
         section.classList.add('hidden');
@@ -77,7 +78,7 @@ function schApplyChannel(s, canApply) {
             ${canApply ? `<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer" class="inline-block bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-3 py-1.5">到${esc(a.label)} ↗</a>` : ''}
             <details><summary class="cursor-pointer text-ukn-700">怎麼申請</summary><div class="mt-1">${steps}</div></details></div>`;
     }
-    return `<details class="rounded border border-amber-200 bg-amber-50/50 p-2 text-xs" ${s.status === '符合' ? 'open' : ''}>
+    return `<details class="rounded border border-amber-200 bg-amber-50/50 p-2 text-xs" ${s.status === '確定符合' ? 'open' : ''}>
         <summary class="cursor-pointer font-semibold text-amber-900"><span class="inline-block border border-amber-300 bg-white rounded px-1.5 py-0.5 mr-1">紙本申請</span>辦理程序</summary>
         <div class="mt-1.5 space-y-1.5">${steps}
             <div class="text-slate-600 break-words">送件地點：${esc(a.office)}・${esc(a.location)}・${esc(a.phone)}</div>
@@ -135,7 +136,7 @@ function schApplyForm(s) {
                 ${SecureDocs.demoLinks()}
                 <input name="note" maxlength="300" placeholder="備註（選填）" value="${esc(d ? d.note : '')}" oninput="queueScholarshipDraftNote(this, ${id})" class="w-full border border-slate-300 rounded px-2 py-1.5">
                 ${(s.self_checks || []).length ? `<label class="flex items-start gap-2 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded px-2 py-1.5"><input type="checkbox" name="self_confirm" value="1" required class="mt-0.5">
-                    <span>我確認符合：${s.self_checks.map(c => esc(c.reason.replace(/：系統查不到，請自己勾選$/, ''))).join('、')}（系統查不到，請自己勾選，並上傳證明文件）</span></label>` : ''}
+                    <span>我確認：${s.self_checks.map(c => esc(c.reason.replace(/：系統查不到，請自己勾選$/, ''))).join('、')}（系統查不到，請自己勾選，並上傳證明文件）</span></label>` : ''}
                 <div data-sch-draft-status class="text-[11px] text-emerald-700">${schDraftStatus(id)}</div>
                 <div class="flex flex-wrap gap-2">
                     <button class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-3 py-1.5">送出申請</button>

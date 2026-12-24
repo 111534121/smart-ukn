@@ -4135,8 +4135,10 @@ def update_or_delete_quick_link(link_id):
 # ==========================================
 # 11h. 獎助學金資格比對 (/api/scholarships/match)
 #      依登入學生的年級、科系、GPA、操行、身分別與前學期成績逐筆比對。
-#      - 不符合：硬性條件 (年級、科系、身分別) 不符，本來就不是適用對象
-#      - 部分符合：硬性條件都符合，只差成績類門檻 (GPA、操行、前學期無不及格)
+#      分三種 (12/24)：
+#      - 確定符合：系統查得到的條件全部通過，沒有查不到的
+#      - 要確認：沒有不通過的，但身分別沒登記或沒有成績紀錄，系統判斷不了
+#      - 不符合：有條件沒通過；只差一點成績的另外標 near (「差一點就符合」)
 #      家長可查看子女的比對結果，但個人條件只顯示符合／不符合，不顯示具體數值。
 # ==========================================
 
@@ -4255,11 +4257,11 @@ def list_visitor_faq():
 def _fmt(value):
     return int(value) if float(value).is_integer() else value
 
-# 【功能：獎助學金資格比對】每個條件 (年級、科系、身分、GPA、操行、前學期不及格) 逐項比對；硬性條件不符 = 不符合，只差成績 = 部分符合
+# 【功能：獎助學金資格比對】每個條件 (年級、科系、身分、GPA、操行、前學期不及格) 逐項比對；全過 = 確定符合，有查不到的 = 要確認，有沒過的 = 不符合
 def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_personal):
     """逐項比對條件；redact_personal=True (家長) 時個人條件不回傳具體數值。
-    12/24：身分別有登記的由系統判斷；沒登記 (或家長查看) 的放進 self_checks「系統查不到，請自己勾選」，
-    不影響系統判斷的結果，送件時學生要勾選確認 (scholarship_apply 會檢查)"""
+    12/24：身分別有登記的由系統判斷；沒登記 (或家長查看)、沒有成績紀錄的放進 self_checks「系統查不到，請自己勾選」，
+    結果算「要確認」不算符合，送件時學生要勾選確認 (scholarship_apply 會檢查)"""
     checks = []
     self_checks = []
 
@@ -4287,7 +4289,7 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
     identities = _split_list(sch.get("identity_required"))
     if identities:
         mine = _split_list(profile.get("identity_type"))
-        need = f"限 {'、'.join(identities)} 身分申請"
+        need = f"符合{'、'.join(identities)}身分才能申請"
         if redact_personal:  # 身分別只有學生本人與獎助學金承辦人看得到
             self_checks.append({"item": "身分別", "reason": f"{need}（身分別只有學生本人看得到）"})
         elif not mine:
@@ -4299,34 +4301,34 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
 
     if sch.get("min_gpa") is not None:
         gpa = profile.get("gpa")
-        gap = round(sch["min_gpa"] - gpa, 2) if gpa is not None else None
-        add("GPA", gpa is not None and gap <= 0,
-            f"GPA 需 {_fmt(sch['min_gpa'])}，你目前 {gpa if gpa is not None else '無資料'}"
-            + (f"，還差 {gap}" if gap and gap > 0 else ""),
-            False, True, near=gap is not None and gap <= SCHOLARSHIP_NEAR_GPA)
+        if gpa is None:
+            self_checks.append({"item": "GPA", "reason": f"GPA 需 {_fmt(sch['min_gpa'])}：系統查不到，請自己勾選"})
+        else:
+            gap = round(sch["min_gpa"] - gpa, 2)
+            add("GPA", gap <= 0, f"GPA 需 {_fmt(sch['min_gpa'])}，你目前 {gpa}" + (f"，還差 {gap}" if gap > 0 else ""),
+                False, True, near=gap <= SCHOLARSHIP_NEAR_GPA)
 
     if sch.get("min_conduct") is not None:
         conduct = profile.get("conduct_score")
-        gap = round(sch["min_conduct"] - conduct, 2) if conduct is not None else None
-        add("操行成績", conduct is not None and gap <= 0,
-            f"操行成績需 {_fmt(sch['min_conduct'])} 分，你目前 {_fmt(conduct) if conduct is not None else '無資料'} 分"
-            + (f"，還差 {_fmt(gap)} 分" if gap and gap > 0 else ""),
-            False, True, near=gap is not None and gap <= SCHOLARSHIP_NEAR_CONDUCT)
+        if conduct is None:
+            self_checks.append({"item": "操行成績", "reason": f"操行成績需 {_fmt(sch['min_conduct'])} 分：系統查不到，請自己勾選"})
+        else:
+            gap = round(sch["min_conduct"] - conduct, 2)
+            add("操行成績", gap <= 0, f"操行成績需 {_fmt(sch['min_conduct'])} 分，你目前 {_fmt(conduct)} 分"
+                + (f"，還差 {_fmt(gap)} 分" if gap > 0 else ""), False, True, near=gap <= SCHOLARSHIP_NEAR_CONDUCT)
 
     if sch.get("no_fail_required"):
         semester, fails = fail_info
-        add("前學期無不及格", fails == 0, f"需前學期無不及格科目，你在 {semester} 學期有 {fails} 科不及格", False, True,
-            near=fails <= SCHOLARSHIP_NEAR_FAILS)
+        if semester is None:  # 沒有成績紀錄不等於沒有不及格
+            self_checks.append({"item": "前學期無不及格", "reason": "前學期無不及格科目：系統查不到，請自己勾選"})
+        else:
+            add("前學期無不及格", fails == 0, f"需前學期無不及格科目，你在 {semester} 學期有 {fails} 科不及格", False, True,
+                near=fails <= SCHOLARSHIP_NEAR_FAILS)
 
     failed = [c for c in checks if not c["passed"]]
-    if not failed:
-        status = "符合"
-    elif all(not c["hard"] and c["near"] for c in failed):
-        # 差一點就符合：身分、年級、科系都對，沒過的成績條件每一項都只差一點
-        status = "部分符合"
-    else:
-        # 硬性條件不符，或成績差距太大 (例如 GPA 需 3.5 只有 2.0)，都不算「差一點」
-        status = "不符合"
+    status = "不符合" if failed else "要確認" if self_checks else "確定符合"
+    # 差一點就符合：身分、年級、科系都對，沒過的成績條件每一項都只差一點；差距太大 (例如 GPA 需 3.5 只有 2.0) 不算
+    near_miss = bool(failed) and all(not c["hard"] and c["near"] for c in failed)
 
     # 12/24：deadline 是 None = 長期受理 (沒有截止日，不會過期)
     days_left = (datetime.strptime(sch["deadline"], "%Y-%m-%d").date() - today).days if sch.get("deadline") else None
@@ -4347,10 +4349,12 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
         "required_docs": scholarship_apply.required_docs(sch),
         "apply": scholarship_apply_info(sch, scholarship_apply.required_docs(sch)),
         "status": status,
+        "near": near_miss,
         "checks": [{**{k: c[k] for k in ("item", "passed", "reason")}, **({"demo": True} if c.get("demo") else {})} for c in checks],
         "self_checks": self_checks,
         # 要看身分別的獎學金：智慧搜尋、通知中心不列出 (避免從名單看出身分別)
         "identity_based": bool(identities),
+        "identity_need": f"符合{'、'.join(identities)}身分才能申請" if identities else "",
         # 不符合的條件；家長看不到個人條件的原因時以「XX：不符合」表示
         "missing": [c["reason"] or f"{c['item']}：不符合" for c in failed]
     }
@@ -4414,10 +4418,11 @@ def match_scholarships():
 
     open_items = [r for r in results if r["days_left"] is None or r["days_left"] >= 0]
     # 12/24：家長看不到身分別，要看身分別的獎學金另外列，不放進「可以申請」
-    identity_hidden = [r for r in open_items if is_parent and r["self_checks"]]
+    identity_hidden = [r for r in open_items if is_parent and r["identity_based"]]
     open_items = [r for r in open_items if r not in identity_hidden]
-    eligible = [r for r in open_items if r["status"] == "符合"]
-    partial = [r for r in open_items if r["status"] == "部分符合"]
+    eligible = [r for r in open_items if r["status"] == "確定符合"]
+    confirm = [r for r in open_items if r["status"] == "要確認"]
+    partial = [r for r in open_items if r["near"]]
     return jsonify({
         "status": "success",
         "today": today.isoformat(),
@@ -4426,13 +4431,15 @@ def match_scholarships():
         "student": {"student_id": student_id, "full_name": profile.get("full_name")},
         "summary": {
             "eligible_count": len(eligible),
+            "confirm_count": len(confirm),
             "partial_count": len(partial),
             "nearest_deadline_days": next((r["days_left"] for r in eligible if not r["rolling"]), None),
             "nearest_deadline_name": next((r["name"] for r in eligible if not r["rolling"]), None)
         },
-        "eligible": eligible,
-        "partial": partial,
-        "ineligible": [r for r in open_items if r["status"] == "不符合"],
+        "eligible": eligible,     # 確定符合
+        "confirm": confirm,       # 要確認 (身分別沒登記、沒有成績紀錄)
+        "partial": partial,       # 不符合，但只差一點
+        "ineligible": [r for r in open_items if r["status"] == "不符合" and not r["near"]],
         "identity_hidden": [{"id": r["id"], "name": r["name"]} for r in identity_hidden],
         # 已截止的不列入符合清單，另外放在已截止區
         "expired": [r for r in results if r["days_left"] is not None and r["days_left"] < 0]
@@ -4688,8 +4695,7 @@ def notify_scholarship_and_warning():
         if profile:
             fail_info = latest_semester_fails(sid)
             eligible_ids = [sch["id"] for sch in scholarships
-                             if (res := evaluate_scholarship(sch, profile, fail_info, dept_names, today, False))["status"] == "符合"
-                             and not res["self_checks"]  # 要學生自己確認身分的不寄「符合資格」信
+                             if evaluate_scholarship(sch, profile, fail_info, dept_names, today, False)["status"] == "確定符合"  # 「要確認」的不寄「符合資格」信
                              and (not sch.get("deadline") or (datetime.strptime(sch["deadline"], "%Y-%m-%d").date() - today).days >= 0)]
             if eligible_ids:
                 sent["scholarship"]["student"] += _notify_once(
@@ -6171,12 +6177,21 @@ def internal_get(path):
 
 
 def scholarship_class_count():
-    """老師：導師班有幾位學生至少符合一項獎學金 (只回人數，名單要到「我的導師班」看)"""
+    """老師：導師班的獎學金比對人數 {"sure": 確定符合至少一項, "confirm": 沒有確定符合但有要確認的,
+    "identity": 後者之中要確認身分的人數}；只回人數，不回名單"""
     cls = session.get("advised_class") if session.get("role") == "老師" else None
     if not cls:
         return None
-    return sum(1 for sid in _get_class_student_ids(cls) or []
-               if any(r.get("status") == "符合" for r in scholarship_match_for(sid).values()))
+    n = {"sure": 0, "confirm": 0, "identity": 0}
+    for sid in _get_class_student_ids(cls) or []:
+        rows = [r for r in scholarship_match_for(sid).values() if r["days_left"] is None or r["days_left"] >= 0]
+        if any(r["status"] == "確定符合" for r in rows):
+            n["sure"] += 1
+            continue
+        waiting = [r for r in rows if r["status"] == "要確認"]
+        n["confirm"] += bool(waiting)
+        n["identity"] += any(c["item"] == "身分別" for r in waiting for c in r["self_checks"])
+    return n
 
 
 def advisee_names():

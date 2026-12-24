@@ -4020,8 +4020,8 @@
                 if (others > 0) {
                     list.push({
                         id: `sch-eligible-${sch.eligible.map(s => s.id).join('_')}`, level: 'info', icon: '💰', style: 'scholarship',
-                        title: `你可能符合 ${sch.eligible.length} 項獎助學金`,
-                        desc: sch.partial.length ? `另有 ${sch.partial.length} 項只差部分條件，點擊查看比對結果。` : '點擊查看比對結果與申請方式。',
+                        title: `你確定符合 ${sch.eligible.length} 項獎助學金`,
+                        desc: (sch.confirm || []).some(s => !s.identity_based) ? `另有 ${sch.confirm.filter(s => !s.identity_based).length} 項要先確認，點擊查看比對結果。` : '點擊查看比對結果與申請方式。',
                         time: sch.eligible[urgent.length].deadline ? `截止 ${sch.eligible[urgent.length].deadline.slice(5).replace('-', '/')}` : '長期受理', tab: 'tab-scholarship'
                     });
                 }
@@ -5341,7 +5341,7 @@
     <script src="/js/insights.js?v=20261221-m"></script>
     <script src="/js/midterm-form.js?v=5"></script>
     <script src="/js/projects.js?v=20261221-o"></script>
-    <script src="/js/campus-life.js?v=20261224-demoid"></script>
+    <script src="/js/campus-life.js?v=20261224-match"></script>
     <script src="/js/im-forms-hub.js?v=20261221-split"></script>
     <script src="/js/faculty.js?v=20261224-demoid"></script>
     <script src="/js/reports.js"></script>

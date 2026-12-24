@@ -54,7 +54,7 @@ def test_match_system_judged_vs_self(client, login):
     r = next(x for x in client.get("/api/scholarships/match?date=2026-10-01").get_json()["eligible"] if x["id"] == CLEAN)
     assert r["self_checks"] == [] and any(c["item"] == "身分別" and c["passed"] for c in r["checks"])
     login("student2")
-    r = next(x for x in client.get("/api/scholarships/match?date=2026-10-01").get_json()["eligible"] if x["id"] == CLEAN)
+    r = next(x for x in client.get("/api/scholarships/match?date=2026-10-01").get_json()["confirm"] if x["id"] == CLEAN)
     assert [c["item"] for c in r["self_checks"]] == ["身分別"] and "系統查不到，請自己勾選" in r["self_checks"][0]["reason"]
     assert not any(c["item"] == "身分別" for c in r["checks"])
 

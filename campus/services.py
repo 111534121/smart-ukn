@@ -786,13 +786,14 @@ def auto_answers(student_id):
         scores = []
     avg = round(sum(scores) / len(scores), 1) if scores else None
     has_cert = any(c["student_id"] == student_id and ("乙級" in c["cert_name"] or "甲級" in c["cert_name"]) for c in deps.certificates)
-    failed = [r for r in records if not r["is_passed"]]
+    failed = [r for r in records if r["semester"] == last_sem and not r["is_passed"]]  # 條件寫的是「前一學期」
     return {
         "avg": avg,
-        "avg_80": avg is not None and avg >= 80,
-        "avg_60": avg is not None and avg >= 60,
+        # 沒有成績紀錄時是 None (系統查不到，學生自己確認)，不當成符合也不當成不符合
+        "avg_80": avg >= 80 if avg is not None else None,
+        "avg_60": avg >= 60 if avg is not None else None,
         "has_cert": has_cert,
-        "no_warning": len(failed) == 0,
+        "no_warning": len(failed) == 0 if records else None,
     }
 
 
@@ -835,7 +836,7 @@ def scholarship_items(student_id=None, with_favs=False):
         saved = checks.get(s["id"]) or []
         for i, c in enumerate(s["criteria"]):
             if c.get("identity"):
-                val = True if idents & set(c["identity"]) else None
+                val = bool(idents & set(c["identity"])) if idents else None  # 跟資格比對 (evaluate_scholarship) 同一套
             else:
                 val = auto.get(c["auto"]) if auto and c.get("auto") else None
             system = val is not None

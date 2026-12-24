@@ -300,7 +300,7 @@ def apply(sch_id):
         return _error("找不到這項獎助學金", 404)
     if result["days_left"] is not None and result["days_left"] < 0:
         return _error("這項獎助學金已經截止")
-    if result["status"] != "符合":
+    if result["status"] == "不符合":
         return _error("你目前不符合這項獎助學金的申請資格：" + "、".join(result["missing"]))
     if result.get("self_checks") and request.form.get("self_confirm") != "1":  # 系統查不到的條件要學生自己勾選確認
         return _error("請先勾選確認：" + "、".join(c["reason"] for c in result["self_checks"]))
