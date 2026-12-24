@@ -38,7 +38,7 @@ const ctx = vm.createContext({
         if (url === '/api/campus/course-plan/recommend') return { recommended: ['E1'], offering_ids: ['R1', 'E1'], reason: null, cap: 28 };
         if (url === '/api/campus/course-plan/check') return { issues: [], retake: [], chosen: [], timetable: [], verdict: '可以送出',
             credits: { threshold: 220, earned: 100, planned: 6, selected_total: 6, projected: 106, remaining: 114, progress_score: 48, enough: false, min: 12, max: 28 } };
-        if (url === '/api/campus/course-plan/mine' && opts.method === 'PUT') return { message: '已儲存，共 2 門 6 學分', offering_ids: opts.json.offering_ids, saved_at: '2026-12-16 10:00' };
+        if (url === '/api/campus/course-plan/mine' && opts.method === 'PUT') return { message: '已儲存，共 2 門 6 學分', offering_ids: opts.json.offering_ids, saved_at: '2026-12-16 10:00' };  // 固定日期，跟今天無關
         throw new Error('unexpected ' + url);
     },
 });

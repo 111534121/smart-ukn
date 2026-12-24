@@ -287,6 +287,7 @@ async function loadPlan() {
     const body = document.getElementById('planBody');
     planPreview = null;
     document.getElementById('planConfirmBar')?.remove();
+    body.innerHTML = `<div class="lg:col-span-3">${skeletonHtml('list', 6)}</div><div class="lg:col-span-2">${skeletonHtml('cards', 2)}</div>`;
     let mine = null;
     try {
         const [off, courses, mineRes] = await Promise.all([api('/api/campus/course-plan/offerings'), api('/api/courses'),
@@ -747,8 +748,14 @@ function cancelPlanPreview() {
 }
 
 // 還沒按確定就離開：切換分頁與關閉網頁都提醒
+// 閒置自動登出：還沒儲存的選課先記下課名，重新登入後列出來 (不替學生按確定)
+if (typeof PageKit !== 'undefined') PageKit.onIdleSave(() => {
+    if (!planPreview && !(currentTabId === 'tab-plan' && planOfferings.length && planIsDirty())) return null;
+    const names = planOfferings.filter(o => planChosen.has(o.offering_id)).map(o => o.course_name);
+    return names.length ? `智慧選課還沒儲存的課：${names.join('、')}` : null;
+});
 if (typeof registerTabLeaveGuard === 'function') registerTabLeaveGuard('tab-plan', () => planPreview ? '推薦的課還沒儲存，確定要離開嗎？' : null);
-window.addEventListener('beforeunload', e => { if (planPreview) { e.preventDefault(); e.returnValue = '推薦的課還沒儲存'; } });
+window.addEventListener('beforeunload', e => { if (planPreview && !window.idleLeaving) { e.preventDefault(); e.returnValue = '推薦的課還沒儲存'; } });
 
 // =====================================================================
 // 證照、競賽與作品集
@@ -2043,7 +2050,7 @@ async function loadStaffHome() {
         dormStaff ? Promise.resolve(null) : api('/api/campus/notices/sent').catch(e => ({error: e.message})),
         isTeacher ? api('/api/line/demo-status').catch(() => ({ready: false})) : Promise.resolve({ready: false}),
     ]);
-    const parts = [`<section class="rounded border border-ukn-200 bg-ukn-50 p-5 flex flex-wrap justify-between gap-3"><div><h2 class="text-xl font-bold text-ukn-900">${isTeacher ? '老師今日工作台' : dormStaff ? '宿舍行政工作台' : '今日工作台'}</h2><p class="text-sm mt-1">${esc(currentUser.full_name)} · ${taipeiToday()}${currentUser.advised_class ? ' · 導師班 ' + esc(currentUser.advised_class) : dormStaff ? ' · 住宿管理' : ' · 校務與授課事項'}</p></div><div class="flex flex-wrap items-start gap-2"><button type="button" onclick="openLineBindModal()" class="rounded px-3 py-2 bg-[#06C755] hover:bg-[#05b34c] text-white text-sm font-bold whitespace-nowrap" title="綁定後在 LINE 選單直接看今天的課跟待辦，不用登入網站">🔗 綁定 LINE</button><button type="button" onclick="loadStaffHome()" class="border rounded px-3 py-2 bg-white text-sm whitespace-nowrap">重新整理</button></div></section>`];
+    const parts = [`<section class="rounded border border-ukn-200 bg-ukn-50 p-5 flex flex-wrap justify-between gap-3"><div><h2 class="text-xl font-bold text-ukn-900">${isTeacher ? '老師今日工作台' : dormStaff ? '宿舍行政工作台' : '今日工作台'}</h2><p class="text-sm mt-1">${esc(currentUser.full_name)} · ${taipeiToday()}${currentUser.advised_class ? ' · 導師班 ' + esc(currentUser.advised_class) : dormStaff ? ' · 住宿管理' : ' · 校務與授課事項'}</p></div><div class="flex flex-wrap items-start gap-2"><p class="w-full sm:w-auto sm:self-center text-xs text-slate-600">${lineBindHint()}</p><button type="button" onclick="openLineBindModal()" class="rounded px-3 py-2 bg-[#06C755] hover:bg-[#05b34c] text-white text-sm font-bold whitespace-nowrap">🔗 綁定 LINE</button><button type="button" onclick="loadStaffHome()" class="border rounded px-3 py-2 bg-white text-sm whitespace-nowrap">重新整理</button></div></section>`];
 
     if (isTeacher && lineDemo?.ready) parts.push(`<section class="bg-white rounded border border-ukn-200 p-4 flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold text-ukn-900">LINE 專題測試</h2><p class="text-xs text-slate-600">只發送一則假資料訊息到預設的測試帳號。</p></div><button id="lineDemoSend" type="button" onclick="sendLineDemo()" class="bg-ukn-800 text-white rounded px-4 py-2 text-sm disabled:opacity-50">傳送測試通知 →</button></section>`);
 
