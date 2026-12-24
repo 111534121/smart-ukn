@@ -1075,7 +1075,7 @@ def generic(topic, qtype, ctx, q, flows, rules, dates, places):
             return new_card(topic, qtype, f"「{d['title']}」{md(d['end_date'])}截止{tail}。",
                             lines=[f"{x['title']}：{md(x['end_date'])}" for x in dates[1:5]], contact=contact)
         if flow and flow.get("deadline_week_info"):
-            return new_card(topic, qtype, f"受理期間：{flow['deadline_week_info']}。", contact=contact)
+            return new_card(topic, qtype, f"受理期間：{flow['deadline_week_info'].rstrip('。')}。", contact=contact)
         return not_announced(topic, ctx, contact)
     if qtype == "who":
         if contact:

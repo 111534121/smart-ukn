@@ -626,7 +626,7 @@ DEMO_CHECKLISTS = [
         "contact_phone": "02-2632-1181 分機 464, 412",
         "form_download_url": "/forms/leave_application_form",
         "system_url": "https://ec.ukn.edu.tw/AskLeave/login.aspx",
-        "deadline_week_info": "請假日當日起 3 日內",
+        "deadline_week_info": "事假要事先請；突發或不可抗拒的情況，事後 5 日內（含假日）補請。",
         "related_kb_id": 2,
         "audience": "學生"
     },
