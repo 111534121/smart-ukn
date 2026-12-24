@@ -114,8 +114,11 @@ def test_buildings_six_floors_and_spaces():
     assert any(s["name"] == "教室" and s["code"].split("/") == ["C6010", "C6020", "C6030", "C6070", "C6080",
                                                                "C6090", "C6100", "C6110", "C6120"] for s in c6)
     a6 = " ".join(s["code"] + s["name"] for s in on("A", 6))
-    for word in ("研究發展處", "A602/A603教師研究室", "A606佩普洛會談室", "A608資源教室", "A609國際暨兩岸事務處", "A610原住民族學生資源中心"):
+    for word in ("研究發展處", "A602/A603教師研究室", "A606佩普洛會談室", "A608資源教室", "A610原住民族學生資源中心"):
         assert word in a6
+    # 12/24：A609 國際暨兩岸事務處列在處室 (有分機)，空間清單不重複列
+    assert "國際暨兩岸事務處" not in a6
+    assert any(o["name"] == "國際暨兩岸事務處" and o["floor"] == 6 for o in facilities.OFFICES)
     a5 = " ".join(s["code"] + s["name"] for s in on("A", 5))
     assert "校長室" in a5 and "副校長室" in a5 and "A500/A501/A502教室" in a5
 

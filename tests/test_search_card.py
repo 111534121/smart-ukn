@@ -41,6 +41,30 @@ def test_classify(q, expected):
     assert answer_card.classify(q)[0] == expected
 
 
+# 12/24 修正：換、超過、還是、可以申請幾… 不再誤判，並補口語說法 (試算表 A～G 欄、第 71～74 列)
+@pytest.mark.parametrize("q,expected", [
+    ("交換學生怎麼申請", "how"), ("請假還是要附證明嗎", "yesno"), ("請假超過 3 天要準備什麼", "prepare"),
+    ("暑修可以申請幾學分", "amount"), ("重修還是補修", "compare"), ("畢業門檻是啥", "what"), ("學生證被我弄丟了", "trouble"),
+    ("獎學金哪時候要交", "when"), ("就貸要跑哪一間", "where"), ("曠課太多有什麼後果", "consequence"),
+    ("請病假需要哪些東西", "prepare"),
+    # 相近的說法
+    ("可以換班嗎", "change"), ("實習單位可以更換嗎", "change"), ("請假超過會怎麼處理", "consequence"),
+    ("報名截止是啥時候", "when"), ("休學還是退學比較好", "compare"), ("我可以申請多少獎學金", "amount"),
+    ("我可以申請哪些獎學金", "eligibility"), ("請假還是要請假單嗎", "yesno"),
+])
+def test_classify_1224(q, expected):
+    assert answer_card.classify(q)[0] == expected
+
+
+def test_classify_1224_words_that_must_not_count():
+    assert "change" not in answer_card.classify("交換學生怎麼申請")
+    assert "compare" not in answer_card.classify("請假還是要附證明嗎")
+    assert "consequence" not in answer_card.classify("請假超過 3 天要準備什麼")
+    assert "eligibility" not in answer_card.classify("暑修可以申請幾學分")
+    assert "what" not in answer_card.classify("開學是啥時候")
+    assert answer_card.core_words("交換學生怎麼申請") == "交換學生"
+
+
 def test_classify_does_not_mix_up_similar_words():
     assert "where" not in answer_card.classify("差在哪")
     assert "change" not in answer_card.classify("改善計畫")
@@ -293,7 +317,7 @@ def test_card_points_to_results_below_instead_of_saying_no_data(monkeypatch):
     ctx = answer_card.Ctx(None, None, {"flows": flows, "rules": [], "terms": []})
     card = answer_card.build_card("停車證怎麼辦", ctx)
     assert [x["label"] for x in card["suggest"]] == ["115-1 汽機車停車線上申請（新會員）", "汽機車停車申請異動單"]
-    assert card["first"].startswith("你可能想找") and "沒有這項資料" not in card["first"]
+    assert card["first"].startswith("我不太確定你要查什麼，你可能想知道：") and "沒有這項資料" not in card["first"]
 
 
 def test_student_loan_who_and_flow_follow_verified_info(client):

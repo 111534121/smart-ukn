@@ -989,7 +989,9 @@ CAMPUS_CONTACT_DIRECTORY = [
     {"office": "學務處課外活動組", "location": "行政大樓 1 樓 學務處", "phone": "02-2632-1181 分機 420", "business": "獎助學金、就學貸款、學雜費減免、社團活動"},
     {"office": "學生輔導中心", "location": "行政大樓 1 樓", "phone": "02-2632-1181 分機 440～443（主任 440、心理師 432／442）", "business": "心理諮商、學習與生涯輔導；預約：學生資訊系統 → 學務系統 → 諮商申請系統"},
     {"office": "通識教育中心", "location": "通識教育中心", "phone": "02-2632-1181 分機 592, 598", "business": "通識課程、外語抵免"},
-    {"office": "研究發展處", "location": "研究發展處", "phone": "02-2632-1181 分機 107, 113", "business": "專業證照獎勵 (先送科辦初審)、產學合作"}
+    {"office": "研究發展處", "location": "研究發展處", "phone": "02-2632-1181 分機 107, 113", "business": "專業證照獎勵 (先送科辦初審)、產學合作"},
+    # 位置依 12/22 現場照片；分機依國際處官網
+    {"office": "國際暨兩岸事務處", "location": "行政大樓 6 樓 A609", "phone": "02-2632-1181 分機 105", "business": "交換學生、境外生、國際交流"}
 ]
 
 # ==========================================
@@ -2113,6 +2115,12 @@ def search_knowledge():
 
     if len(user_query) < 1:
         return jsonify({"status": "error", "message": "搜尋關鍵字字數不能為空"}), 400
+    if is_care(user_query):  # 關懷轉介：不比對、不記錄，直接給學生輔導中心與安心專線
+        c, h = CARE_CARD["center"], CARE_CARD["hotline"]
+        return jsonify({"status": "success", "matched": False, "is_synonym_matched": False, "official_term": "",
+                        "search_term": user_query, "care": CARE_CARD, "checklist": [], "all_matches": [],
+                        "answer": f"{CARE_CARD['first']}{c['office']}：{c['location']}，{c['phone']}；"
+                                  f"緊急時請撥{h['name']} {h['phone']}（{h['hours']}）。"}), 200
 
     conn = get_db_connection()
     synonym_map = {}
@@ -2225,6 +2233,8 @@ def submit_search_feedback():
 
     if not query_text:
         return jsonify({"status": "error", "message": "query 為必填"}), 400
+    if is_care(query_text):  # 關懷轉介的搜尋完全不記錄
+        return jsonify({"status": "success", "message": "感謝您的評價與回饋！"}), 201
     if helpful_raw not in (0, 1, True, False, "0", "1", "true", "false"):
         return jsonify({"status": "error", "message": "helpful 須為是/否"}), 400
     is_helpful = 1 if helpful_raw in (1, True, "1", "true") else 0
@@ -6094,6 +6104,7 @@ google_login.init_app(app, SimpleNamespace(
 import assistant
 
 from assistant import site_features as assistant_site_features
+from assistant.care import CARE_CARD, is_care
 
 def load_synonyms_for_assistant():
     """同義詞轉成 {口語關鍵字: [官方名稱…]} 字典，供智慧搜尋比對用。
@@ -6163,6 +6174,35 @@ def graduation_totals():
     return {k: cur.get(k) for k in ("title", "source_url", "total_credits", "required_credits", "elective_credits")}
 
 
+def im_curriculum_courses():
+    """資管科修業科目表的必修與選修 [{course_name, credits, category}]"""
+    cur = load_curriculum("CS", 111) or {}
+    return [{"course_name": c["name"], "credits": c["credits"], "category": c.get("category", "選修")} for c in (cur.get("required") or []) + (cur.get("electives") or [])]
+
+
+def term_credits(group):
+    """每學期學分上下限 (課務組公告，campus/courses_ext.py)：對照表，加上學生／家長孩子自己的學制年級"""
+    from campus import courses_ext as cx
+    table = []
+    for program, by_grade in cx.CREDIT_LIMITS_BY_PROGRAM.items():
+        groups = {}
+        for grade, limit in sorted(by_grade.items()):
+            groups.setdefault(limit, []).append(grade)
+        for (lo, hi), grades in groups.items():
+            who = f"{grades[0]}～{grades[-1]} 年級" if len(grades) > 1 else f"{grades[0]} 年級"
+            table.append((f"{program} {who}" if len(groups) > 1 else program, lo, hi))
+    mine = None
+    if group in ("student", "parent"):
+        # 年級沒登記時看班級名稱 (「資管五忠」→ 5)；畫面只寫區間 (五專 4～5 年級)，跟智慧選課用同一組上下限
+        year = re.search(r"[一二三四五]", str(session.get("class_name") or "")) if group == "student" else None
+        grade = cx.student_grade() or (year and "一二三四五".index(year.group()) + 1)
+        if grade:
+            program = cx.student_program()
+            lo, hi = cx.credit_limits(grade, program)
+            mine = {"who": next(w for w, a, b in table if w.startswith(program) and (a, b) == (lo, hi)), "min": lo, "max": hi}
+    return {"mine": mine, "table": table, "internship_min": cx.FULL_INTERNSHIP_MIN, "source": cx.LIMIT_SOURCE}
+
+
 def _line_is_bound(username):
     from campus import line_binding
     return line_binding.is_bound(username)
@@ -6185,6 +6225,8 @@ assistant.init_app(app, SimpleNamespace(
     scholarship_class_count=scholarship_class_count,
     advisee_names=advisee_names,
     graduation_totals=graduation_totals,
+    load_im_courses=im_curriculum_courses,
+    term_credits=term_credits,
     line_is_bound=_line_is_bound,
     line_bind_minutes=__import__('campus.line_binding', fromlist=['BIND_CODE_TTL']).BIND_CODE_TTL // 60,
 ))

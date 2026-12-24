@@ -102,6 +102,8 @@ OFFICES = [
     {"id": 28, "name": "幼保資源中心（嬰保系）", "building": "CIH", "location": "慈暉樓（樓層待核對）", "phone": ""},
     # 12/22 試算表：A605 是通識教育中心 (行政單位分機表、現場平面圖)，不是應外科主任室
     {"id": 29, "name": "通識教育中心（華語中心）", "building": "A", "floor": 6, "location": "行政大樓 6 樓 A605", "phone": "分機 592（李威侃主任、曾瑞好）"},
+    # 12/22 現場照片：A609 是國際暨兩岸事務處
+    {"id": 30, "name": "國際暨兩岸事務處", "building": "A", "floor": 6, "location": "行政大樓 6 樓 A609", "phone": "分機 105"},
 
 ]
 
@@ -291,6 +293,16 @@ def _map_config():
         if not any(o.get("id") == 29 for o in cfg["offices"]):
             cfg["offices"].append(copy.deepcopy(next(x for x in OFFICES if x["id"] == 29)))
         cfg["rev176"] = True
+        store.save()
+    # 12/24：補上 A609 國際暨兩岸事務處 (同樣只補一次；編號被後台新增的處室用掉就往後排)
+    if not cfg.get("rev1224"):
+        if not any(o.get("name") == "國際暨兩岸事務處" for o in cfg["offices"]):
+            new = copy.deepcopy(next(x for x in OFFICES if x["id"] == 30))
+            used = [o.get("id") or 0 for o in cfg["offices"]]
+            if new["id"] in used:
+                new["id"] = max(used) + 1
+            cfg["offices"].append(new)
+        cfg["rev1224"] = True
         store.save()
     return cfg
 
@@ -483,7 +495,7 @@ OFFICE_ALIASES = {"課務組": "教務處課程與教學組 (課務組)", "註�
                   "資圖中心": "資訊暨圖書中心", "護理科": "護理科辦公室", "應外科": "應用外語科辦公室（外語中心）",
                   "外語中心": "應用外語科辦公室（外語中心）", "長照系": "長期照護學系辦公室", "動畫科": "數位影視動畫科辦公室",
                   "視光科": "視光科辦公室", "嬰保系": "嬰幼兒保育學系辦公室", "幼保系": "嬰幼兒保育學系辦公室",
-                  "企管科": "企業管理科辦公室", "推廣教育": "產學營運暨推廣教育處", "體育組": "體育組辦公室"}
+                  "企管科": "企業管理科辦公室", "國際處": "國際暨兩岸事務處", "推廣教育": "產學營運暨推廣教育處", "體育組": "體育組辦公室"}
 PLACE_CUES = ("在哪", "哪裡", "哪棟", "幾樓", "位置", "怎麼去", "怎麼走", "辦公室", "研究室", "教室", "地圖", "找老師")
 
 

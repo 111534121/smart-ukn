@@ -19,7 +19,8 @@ function loadAssistantHistory() {
 }
 
 function saveAssistantHistory() {
-    try { sessionStorage.setItem(ASSISTANT_HISTORY_KEY, JSON.stringify({ who: assistantWho(), items: assistantHistory.slice(0, ASSISTANT_HISTORY_MAX) })); } catch (e) { /* 無痕模式 */ }
+    const items = assistantHistory.filter(a => !a.care && !isCareText(a.question));  // 關懷轉介的搜尋不存
+    try { sessionStorage.setItem(ASSISTANT_HISTORY_KEY, JSON.stringify({ who: assistantWho(), items: items.slice(0, ASSISTANT_HISTORY_MAX) })); } catch (e) { /* 無痕模式 */ }
 }
 
 async function loadAssistant() {
@@ -270,6 +271,9 @@ function renderAssistantAnswers() {
         if (a.error) {
             return `<article class="rounded border border-rose-200 bg-rose-50 p-4 text-sm"><div class="font-semibold text-slate-900 mb-1">🙋 ${escapeHtml(a.question)}</div><p class="text-rose-700">${escapeHtml(a.error)}</p></article>`;
         }
+        if (a.care && !a.card) {  // 關懷轉介、沒有另外問別的事：只放輔導資訊
+            return `<article class="rounded border border-slate-200 p-3.5 sm:p-4 space-y-3 min-w-0"><div class="font-semibold text-slate-900 break-words">🙋 ${escapeHtml(a.question)}</div>${careCardHtml(a.care)}</article>`;
+        }
         const detail = `
                 <div>
                     <div class="space-y-1 min-w-0">
@@ -315,7 +319,8 @@ function renderAssistantAnswers() {
         return `
             <article class="rounded border ${i === 0 ? 'border-ukn-300' : 'border-slate-200'} p-3.5 sm:p-4 space-y-3 min-w-0">
                 <div class="font-semibold text-slate-900 break-words">🙋 ${escapeHtml(a.question)}</div>
-                ${answerCardHtml(a.card)}
+                ${careCardHtml(a.care)}
+                ${answerCardHtml(a.card, !a.care)}
                 ${a.card ? '<h2 class="pt-2 text-base font-bold text-slate-900" data-digest-heading>相關功能與官網公告</h2>' : ''}
                 ${a.digest || a.card ? `${a.digest ? assistantDigestHtml(a.digest, !!a.card) : ''}
                     <details class="rounded border border-slate-200 bg-slate-50">

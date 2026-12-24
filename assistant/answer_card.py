@@ -16,24 +16,28 @@ from datetime import date, datetime
 
 from campus import scholarship_offices
 
+from . import credits
+
 # ---------- 問題類型 (試算表 A～G 欄) ----------
 # key, 名稱, 判斷順序, 關鍵字, 先拿掉再比的字 (例：「差在哪」不算「在哪裡」)
 QUESTION_TYPES = [
     ("status", "我的狀態", 1, ("我的", "進度", "審核到哪", "通過了嗎", "還差", "我還缺"), ()),
-    ("consequence", "後果", 2, ("會怎樣", "會被", "會不會被", "超過", "沒交", "逾期"), ()),
-    ("trouble", "出狀況", 3, ("掉了", "不見", "遺失", "壞了", "錯了", "忘記", "被退件", "退件", "被退回", "沒通過"), ()),
-    # 不用單一個「退」(免得「退件」被判成這類)；「改善」不算
-    ("change", "取消／修改", 4, ("取消", "撤回", "修改", "更改", "改", "換", "退選", "退出"), ("改善",)),
+    ("consequence", "後果", 2, ("會怎樣", "會被", "會不會被", "超過會", "超過的話", "沒交", "逾期", "後果"), ()),
+    ("trouble", "出狀況", 3, ("掉了", "不見", "遺失", "弄丟", "丟了", "壞了", "錯了", "忘記", "被退件", "退件", "被退回", "沒通過"), ()),
+    # 不用單一個「退」「換」(免得「退件」「交換學生」被判成這類)；「改善」不算
+    ("change", "取消／修改", 4, ("取消", "撤回", "修改", "更改", "改", "換班", "換課", "更換", "退選", "退出"), ("改善",)),
+    # 句子裡有「幾、多少」時讓給「多少」(classify)，例：「暑修可以申請幾學分」
     ("eligibility", "資格", 5, ("符合", "資格", "條件", "能申請", "可以申請", "能不能申請", "可不可以申請"), ()),
-    ("compare", "比較", 6, ("差別", "差在哪", "哪個好", "哪一個", "還是", "比較", "不同"), ()),
-    ("when", "什麼時候", 7, ("何時", "什麼時候", "期限", "截止", "幾號", "哪天"), ()),
+    # 「還是」要前後各有一個主題才算 (_compares_topics)，例：「重修還是補修」；「請假還是要附證明嗎」不算
+    ("compare", "比較", 6, ("差別", "差在哪", "哪個好", "哪一個", "比較", "不同"), ()),
+    ("when", "什麼時候", 7, ("何時", "什麼時候", "哪時候", "啥時候", "期限", "截止", "幾號", "哪天"), ()),
     ("hours", "開放時間", 8, ("幾點", "開到", "營業", "開放時間"), ()),
     ("amount", "多少", 9, ("多少", "多久", "金額", "幾學分", "幾天", "幾次", "要錢", "費用", "收費", "免費"), ()),
-    ("prepare", "要準備什麼", 10, ("準備", "文件", "帶什麼", "附件", "要帶"), ()),
+    ("prepare", "要準備什麼", 10, ("準備", "文件", "帶什麼", "附件", "要帶", "需要哪些"), ()),
     ("form", "下載表單", 11, ("表單", "申請書", "下載", "哪裡拿", "格式", "範本"), ()),
     ("who", "找誰", 12, ("找誰", "誰負責", "承辦", "電話", "分機", "誰簽"), ()),
-    ("where", "在哪裡", 13, ("在哪", "哪裡", "幾樓", "位置", "怎麼去"), ("差在哪",)),
-    ("what", "是什麼", 14, ("是什麼", "什麼意思"), ("什麼時候",)),
+    ("where", "在哪裡", 13, ("在哪", "哪裡", "哪一間", "幾樓", "位置", "怎麼去"), ("差在哪",)),
+    ("what", "是什麼", 14, ("是什麼", "什麼意思", "是啥", "啥意思"), ("什麼時候", "是啥時候")),
     ("yesno", "是非題", 15, ("可以", "能不能", "會不會", "要不要", "是不是", "嗎"), ()),
     ("how", "怎麼辦", 16, ("怎麼", "如何", "流程", "申請", "辦理"), ()),
 ]
@@ -43,11 +47,28 @@ SPECIAL_TYPES = {
 }
 TYPE_LABEL = {k: label for k, label, *_ in QUESTION_TYPES} | SPECIAL_TYPES
 TYPE_ORDER = {k: order for k, _, order, *_ in QUESTION_TYPES}
-TYPE_WORDS = [w for _, _, _, words, _ in QUESTION_TYPES for w in words]
+# 找主題詞時要拿掉的字：各類型的關鍵字，加上要看前後文才算類型的「還是」「超過」
+TYPE_WORDS = [w for _, _, _, words, _ in QUESTION_TYPES for w in words] + ["還是", "超過"]
 
 DISCLAIMER = "搜尋結果整理自學校公告與規章，實際規定以各處室最新公告為準。"
 MAX_FOLLOWUPS = 5
 FILLER = re.compile(r"請問|太多|我想要|我想|我要|想要|一下|的|了|呢|吧|啊|？|\?|！|!|，|,|。|\s")
+
+
+ASKS_NUMBER = re.compile(r"幾(?!乎)|多少")
+# 「A 還是 B」能拿來比的主題：回答卡的主題詞 (不含地點類的「處、組、樓」)，加上常拿來比、但沒有專屬主題的事
+COMPARE_EXTRA = ("休學", "退學", "復學", "轉系", "轉學", "停修", "退選", "加選", "抵免", "暑修", "寒修", "二技", "升學", "就業",
+                 "住宿", "宿舍", "外宿", "通勤")
+
+
+def _compares_topics(q):
+    """「還是」前後各有一個不同的主題才算比較；用「嗎」結尾的是在確認一件事，不是二選一"""
+    before, sep, after = re.sub(r"\s", "", q).lower().partition("還是")
+    if not sep or re.search(r"嗎[？?。!！]*$", after):
+        return False
+    words = [w for t in CARD_TOPICS if not t.get("needs_place") for w in t["triggers"]] + list(COMPARE_EXTRA)
+    left, right = {w for w in words if w in before}, {w for w in words if w in after}
+    return bool(left and right and left != right)
 
 
 def classify(question):
@@ -58,8 +79,11 @@ def classify(question):
         text = q
         for ex in excludes:
             text = text.replace(ex, "")
-        if any(w in text for w in words):
+        if any(w in text for w in words) or (key == "compare" and _compares_topics(q)):
             hits.append((order, key))
+    if ASKS_NUMBER.search(q) and (TYPE_ORDER["eligibility"], "eligibility") in hits:  # 「資格」讓給「多少」
+        hits.remove((TYPE_ORDER["eligibility"], "eligibility"))
+        hits = list({*hits, (TYPE_ORDER["amount"], "amount")})
     return [k for _, k in sorted(hits)]
 
 
@@ -296,7 +320,7 @@ CARD_TOPICS = [
          "teacher": [("導師班誰符合", "我可以申請哪些獎學金"), ("怎麼申請", "獎學金怎麼申請"), ("找誰問", "獎學金找誰")],
          "parent": [("孩子可以申請哪些", "我可以申請哪些獎學金"), ("什麼時候截止", "獎學金什麼時候截止"), ("找誰問", "獎學金找誰")],
          "visitor": [("有哪些獎學金", "我可以申請哪些獎學金"), ("怎麼申請", "獎學金怎麼申請"), ("找誰問", "獎學金找誰")]}},
-    {"key": "leave", "title": "請假", "triggers": ("請假", "假單", "病假", "事假", "公假", "喪假", "補請", "銷假"),
+    {"key": "leave", "title": "請假", "triggers": ("請假", "假單", "病假", "事假", "公假", "喪假", "心理假", "生理假", "補請", "銷假"),
      "office": "學務處生活輔導組", "student_only": True, "flow_ids": (2,), "tab": "/",
      "followups": {
          "student": [("可以事後補嗎", "請假可以事後補嗎"), ("要準備什麼", "請假要準備什麼"), ("我的假單到哪了", "我的請假進度"),
@@ -322,6 +346,16 @@ CARD_TOPICS = [
                      ("表單下載", "專題表單下載"), ("找誰問", "專題找誰")],
          "teacher": [("我指導幾組", "專題"), ("找誰問", "專題找誰")],
          "visitor": [("流程是什麼", "專題怎麼申請"), ("找誰問", "專題找誰")]}},
+    {"key": "exchange", "title": "交換學生", "triggers": ("交換學生", "交換生"), "office": "國際暨兩岸事務處", "student_only": False, "tab": "/",
+     "followups": {"student": [("怎麼申請", "交換學生怎麼申請"), ("要準備什麼", "交換學生要準備什麼"), ("找誰問", "交換學生找誰")]}},
+    # 「學分」不等於「畢業學分」：暑修、每學期、通識、輔系、學分費、單一科目都在這裡 (credits.py 分類)
+    {"key": "credits", "title": "修課學分", "triggers": ("修課學分", "學分上限", "暑修學分", "通識學分", "學分費"),
+     "match": credits.credit_kind, "office": "教務處課程與教學組", "student_only": False, "tab": "/#course-plan",
+     "followups": {
+         "student": [("每學期可以修幾學分", "每學期可以修幾學分"), ("暑修可以修幾學分", "暑修可以修幾學分"), ("通識要修幾學分", "通識要修幾學分"),
+                     ("我還差幾學分", "我還差幾學分"), ("找誰問", "修課學分找誰")],
+         "teacher": [("每學期可以修幾學分", "每學期可以修幾學分"), ("暑修可以修幾學分", "暑修可以修幾學分"), ("通識要修幾學分", "通識要修幾學分"),
+                     ("找誰問", "修課學分找誰")]}},
     {"key": "retake", "title": "推薦選課（重補修）",
      "triggers": ("重補修", "重修", "補修", "推薦選課", "選課輔導", "擋修", "寒暑修"),
      "office": "教務處課程與教學組", "student_only": True, "flow_ids": (37, 23), "tab": "/#retake",
@@ -331,7 +365,7 @@ CARD_TOPICS = [
          "teacher": [("怎麼幫學生跑推薦選課", "推薦選課"), ("擋修是什麼", "擋修是什麼"), ("找誰問", "重補修找誰")],
          "visitor": [("重修和補修差在哪", "重修和補修差在哪"), ("擋修是什麼", "擋修是什麼")]}},
     {"key": "graduation", "title": "畢業學分", "triggers": ("畢業", "學分"),
-     "triggers_re": r"畢業(?!證|生|校友|典禮|照|專題)|學分(?!抵免|費)", "office": "教務處註冊組", "student_only": False,
+     "match": credits.is_graduation, "office": "教務處註冊組", "student_only": False,
      "flow_ids": (4,), "tab": "/#graduation",
      "followups": {
          "student": [("畢業要幾學分", "畢業要幾學分"), ("我還差幾學分", "我還差幾學分"), ("畢業審查怎麼辦", "畢業學分審查怎麼辦"),
@@ -351,6 +385,10 @@ def match_card_topic(question, places=()):
     for t in CARD_TOPICS:
         if t.get("needs_place"):
             if places and any(w in q for w in t["triggers"]):
+                return t
+            continue
+        if t.get("match"):
+            if t["match"](q):
                 return t
             continue
         if re.search(t["triggers_re"], q) if t.get("triggers_re") else any(w in q for w in t["triggers"]):
@@ -393,6 +431,22 @@ def need_login(topic):
 
 
 # ---------- 各主題的回答 ----------
+# 要不要附證明：抄自學生請假辦法原文 (115.01.08 修正) 第 3、6 條；資料庫那一筆只有「全文請點原文」，不能拿來回答
+LEAVE_SOURCE = {"title": "學生請假辦法 (115.01.08 修正)", "doc": "學生請假辦法",
+                "url": "https://ukn05.ukn.edu.tw/var/file/3/1003/img/340/246324739.pdf"}
+
+
+def _three_days_up(q):
+    """問的是 3 日以上：「3 天」「超過 2 天」「五天」「住院」「一週」"""
+    if re.search(r"住院|[一1]個?(?:週|星期|禮拜)", q):
+        return True
+    m = re.search(r"(超過)?\s*(\d+|[一二兩三四五六七八九十])\s*[天日]", q)
+    if not m:
+        return False
+    n = int(m.group(2)) if m.group(2).isdigit() else {"兩": 2}.get(m.group(2)) or "一二三四五六七八九十".index(m.group(2)) + 1
+    return n + bool(m.group(1)) >= 3
+
+
 def _leave(qtype, ctx, q):
     t = TOPIC_BY_KEY["leave"]
     rules = getattr(ctx.deps, "leave_rules", None) or {}
@@ -400,6 +454,27 @@ def _leave(qtype, ctx, q):
                                     rules.get("max_span_days"), rules.get("max_ahead_days"))
     flow = next(iter(topic_flows(t, ctx)), None)
     g = ctx.group
+    if qtype == "prepare" or "證明" in q and qtype in ("yesno", "what", "only_topic"):  # 學生請假辦法第 3、6 條
+        sick = "病假未滿 3 日附就醫證明，3 日以上或住院要附醫院診斷證明。"
+        kinds = [("病假", sick), ("事假", "事假要事先請，未成年要附家長（監護人）簽章的證明文件。"), ("喪假", "喪假要附死亡證明書或訃聞。"),
+                 ("公假", "公假要附公假證明文件。"), ("心理假", "心理假不用附證明，每學期 5 日為限。")]
+        hit = next((text for k, text in kinds if k in q), None)
+        if "生理假" in q:
+            first = "請假辦法沒有寫生理假要附什麼證明（每月至多 1 日），請洽學務處生活輔導組。"
+        elif qtype == "prepare":
+            if hit in (None, sick):  # 沒講假別時先答病假，其他假別列在下面
+                hit = sick
+                first = "病假 3 日以上或住院，要附醫院診斷證明；未滿 3 日附就醫證明。" if _three_days_up(q) else sick
+            else:
+                first = hit
+        elif "心理假" in q:
+            first = "不用，心理假不用附證明，每學期 5 日為限。"
+        elif hit:
+            first = f"要，{hit}"
+        else:
+            first = "要，線上請假時要上傳證明文件，缺證明會以曠課論；心理假每學期 5 日內不用附。"
+        return new_card(t, "prepare" if qtype == "prepare" else "yesno", first, lines=[text for _, text in kinds if text != hit],
+                        source=LEAVE_SOURCE)
     if qtype == "yesno" and re.search(r"補|事後|之後|過了", q) and back:
         return new_card(t, qtype, f"可以，但要在請假日起 {back} 天內補請，超過就不能在線上補，要洽生輔組。",
                         lines=[f"事假、公假要提前至少 {ahead} 天申請，不能事後補。" if ahead else "",
@@ -434,10 +509,6 @@ def _leave(qtype, ctx, q):
                      for x in items[:5]]
             acts = [{"label": "線上請假", "js": "leave", "kind": "action"}] if g == "student" else []
             return new_card(t, qtype, first, lines=lines, actions=acts)
-    if qtype == "prepare" and flow:
-        docs = split_docs(flow.get("required_docs"))
-        if docs:
-            return new_card(t, qtype, f"要 {len(docs)} 樣：" + "、".join(docs) + "。")
     if flow and qtype in ("how", "only_topic"):
         sc = steps_card(flow)
         if sc:
@@ -455,6 +526,12 @@ def _internship(qtype, ctx, q):
     flow_text = "共 4 步：選實習志願（最多 5 個）並上傳履歷 → 送出給導師 → 導師同意 → 傳給科助彙整。"
     steps = ["在「實習志願與履歷」選實習志願 (最多 5 個)、上傳履歷 (個資會自動遮蔽)", "按「送出給導師」",
              "導師同意 (退回時會寫意見，改好再送)", "導師同意後自動傳給資管科科助彙整"]
+    if qtype == "amount" and "學分" in q:  # 資管科修業科目表的實習課
+        rows = credits.find_courses("實習", _im_courses(ctx))
+        if rows:
+            nums = sorted({n for _, n in rows})
+            return new_card(t, qtype, f"資管科的實習課是 {' 或 '.join(str(n) for n in nums)} 學分，看你修的是哪一門。",
+                            lines=[f"{name}：{n} 學分" for name, n in rows], source=_curriculum_source(ctx))
     if g == "teacher" and qtype in ("only_topic", "how", "status", "yesno"):
         d = ctx.data("/api/internship/advisees")
         if isinstance(d, dict):
@@ -718,6 +795,116 @@ def _graduation(qtype, ctx, q):
     return None
 
 
+# 國際暨兩岸事務處官網「交換生資訊」→「康寧大學交換學生申請檢核表」(2026/12/24 查)；分機是官網「聯絡我們」寫的。
+# 位置依 12/22 現場照片是行政大樓 6 樓 A609 (官網還寫 5 樓)；app.py 處室聯絡、campus/facilities.py 地圖要一致
+EXCHANGE_URL = "https://oia.ukn.edu.tw/p/405-1006-41911,c3732.php?Lang=zh-tw"
+EXCHANGE_CONTACT = {"office": "國際暨兩岸事務處", "location": "行政大樓 6 樓 A609", "phone": "02-2632-1181 分機 105", "hours": ""}
+EXCHANGE_DOCS = ("交換學生申請表（導師、系科主任、院長簽章）", "身分證、學生證正反面影本", "中文歷年成績單", "英文歷年成績單",
+                 "中文自傳（去英語或其他語系國家，另附該國語言自傳）", "中文讀書計畫書", "外文讀書計畫書", "外語能力證明（TOEFL、IELTS 或其他）",
+                 "授課老師推薦函兩封", "家長同意書", "切結書", "交換學校要求的文件")
+
+
+def _exchange(qtype, ctx, q):
+    t = TOPIC_BY_KEY["exchange"]
+    contact = dict(EXCHANGE_CONTACT)
+    src = {"title": "康寧大學交換學生申請檢核表（國際暨兩岸事務處）", "doc": "交換學生申請檢核表", "url": EXCHANGE_URL}
+    form = [{"label": "下載申請文件", "url": EXCHANGE_URL, "kind": "external"}]
+    n = len(EXCHANGE_DOCS)
+    if qtype in ("how", "only_topic"):
+        return new_card(t, "how", f"備齊申請檢核表列的 {n} 項文件，向國際暨兩岸事務處申請。",
+                        lines=list(EXCHANGE_DOCS) + ["申請時間和可以去的學校，本站沒有資料，請洽國際暨兩岸事務處。"],
+                        actions=form, contact=contact, source=src)
+    if qtype == "prepare":
+        return new_card(t, qtype, f"要 {n} 項文件，都列在「交換學生申請檢核表」。", lines=list(EXCHANGE_DOCS), actions=form, contact=contact, source=src)
+    if qtype == "form":
+        return new_card(t, qtype, "在「交換學生申請檢核表」頁面下載，申請表、家長同意書、切結書都在同一份檔案。", actions=form, contact=contact, source=src)
+    if qtype == "who":
+        return new_card(t, qtype, f"找{contact['office']}，電話 {contact['phone']}。", contact=contact)
+    return no_data(t, ctx, "這項資料", contact)
+
+
+def _im_courses(ctx):
+    """資管科修業科目表 (curriculum/CS_111.json) 的科目與學分；其他科系本站沒有科目表"""
+    load = getattr(ctx.deps, "load_im_courses", None)
+    return (load() if load else None) or []
+
+
+def _curriculum_source(ctx):
+    totals = getattr(ctx.deps, "graduation_totals", None)
+    tot = (totals() if totals else None) or {}
+    return {"title": tot["title"], "doc": tot["title"], "url": tot.get("source_url", "")} if tot.get("title") else None
+
+
+def _school_rule(ctx, title):
+    """資料庫裡這個標題的規章／常見問答"""
+    return next((r for r in ctx.deps.load_rules() or [] if rule_title(r) == title and str(r.get("content") or "").strip()), None)
+
+
+def _credits(qtype, ctx, q):
+    """修課學分 (assistant/credits.py)：數字用資料庫原文，沒有的就說沒有"""
+    t = TOPIC_BY_KEY["credits"]
+    if qtype in ("who", "where", "when", "hours", "form"):
+        return None
+    kind = credits.credit_kind(q) or "term"
+
+    def fact(title, fallback, url, doc):
+        r = _school_rule(ctx, title)
+        text = re.sub(r"（承辦：.*?）", "", str(r["content"])).strip() if r else fallback
+        return text, {"title": doc, "doc": doc, "url": (r or {}).get("url") or url}
+    if kind == "summer":
+        text, src = fact("暑修可以修幾學分？", "每學年以 12 學分為限，應屆畢業生可加 6 學分。", credits.FAQ_URL, "教務處常見問答")
+        return new_card(t, qtype, f"暑修{text}", source=src)
+    if kind == "summer_fee":
+        text, src = fact("暑修要繳費嗎？", "要，依授課時數計費，開課後原則不退費。", credits.FAQ_URL, "教務處常見問答")
+        first = "暑修依授課時數計費，不是用學分算；本站沒有收費單價的資料，請洽教務處課程與教學組。" if "授課時數" in text else f"暑修{text}"
+        return new_card(t, qtype, first, lines=["開課後原則不退費。"] if "不退費" in text else [], source=src)
+    if kind == "fee":
+        rule = _school_rule(ctx, "重補修與寒暑修規定")
+        lines = [x for x in ("五專、日間學士班隨班重補修不另繳學分費。",) if rule and x.rstrip("。") in rule["content"]]
+        return new_card(t, qtype, "本站沒有學分費金額的資料，請洽教務處課程與教學組。", lines=lines + ["暑修是依授課時數計費。"],
+                        source=rule_source(rule) if lines else None)
+    if kind == "general":
+        text, src = fact("大學部要修哪些通識？", "六大領域修滿 14 學分，每科 2 學分。", credits.GENERAL_URL, "教務處常見問答")
+        im = sum(int(c["credits"]) for c in _im_courses(ctx) if c.get("category") == "進階分類通識")
+        college = f"大學部要在{text}"
+        if not im:
+            return new_card(t, qtype, college + "這是大學部的規定，五專不適用。", source=src)
+        return new_card(t, qtype, f"{college}五專資管科：進階分類通識 {im} 學分（只適用資管科）。",
+                        lines=[f"{im} 學分是資管科修業科目表裡的「進階分類通識」，不是五專全部的通識學分。",
+                               "五專其他科，請看各科的修業科目表或洽教務處課程與教學組。"], source=src)
+    if kind == "minor":
+        return new_card(t, qtype, "輔系至少要修 20 學分，由各系從專業必修科目指定，而且要在主系的畢業學分以外加修。",
+                        lines=["適用學士班四年制，二年級到四年級上學期可以申請；五專沒有輔系的資料。", "每個系指定的科目不同，實際學分看該系的輔系科目表。"],
+                        source={"title": "學生修讀輔系辦法 (104.09.22)", "doc": "學生修讀輔系辦法", "url": credits.MINOR_URL})
+    if kind == "term":
+        limits = getattr(ctx.deps, "term_credits", None)
+        info = limits(ctx.group) if limits else None
+        if not info:
+            return None
+        mine, table = info["mine"], [f"{who}：每學期 {lo}～{hi} 學分" for who, lo, hi in info["table"]]
+        table.append(f"有全學期實習的學期，至少 {info['internship_min']} 學分。")
+        if mine:
+            who = "孩子" if ctx.group == "parent" else "你"
+            first = f"{who}的學制是{mine['who']}，每學期最少 {mine['min']} 學分、最多 {mine['max']} 學分。"
+        else:
+            first = "每學期可以修的學分看學制和年級：" + "；".join(
+                f"{who} {lo}～{hi} 學分" for who, lo, hi in info["table"]) + "。"
+        return new_card(t, qtype, first, lines=table + [f"資料來源：{info['source']}。"])
+    name = credits.course_name(q)
+    rows = credits.find_courses(name, _im_courses(ctx))
+    if rows:
+        if len(rows) == 1:
+            first = f"「{rows[0][0]}」是 {rows[0][1]} 學分（資管科修業科目表）。"
+        else:
+            first = f"資管科修業科目表裡有 {len(rows)} 門：" + "、".join(f"「{n}」{c} 學分" for n, c in rows) + "。"
+        return new_card(t, qtype, first, source=_curriculum_source(ctx))
+    rule = next((r for r in ctx.deps.load_rules() or [] if not r.get("feature") and len(name) >= 2
+                 and re.search(re.escape(name) + r".{0,6}\d+\s*學分", str(r.get("content")))), None)
+    if rule:
+        return new_card(t, qtype, first_sentence(re.sub(r"（承辦：.*?）", "", rule["content"]), 120), source=rule_source(rule))
+    return no_data(t, ctx, f"這項資料（「{name}」的學分數）" if len(name) >= 2 else "這項資料")
+
+
 def _retake(qtype, ctx, q):
     t = TOPIC_BY_KEY["retake"]
     g = ctx.group
@@ -848,7 +1035,7 @@ def _tuition(qtype, ctx, q):
 
 
 HANDLERS = {"tuition": _tuition, "leave": _leave, "internship": _internship, "project": _project, "scholarship": _scholarship,
-            "graduation": _graduation, "retake": _retake, "line": _line}
+            "graduation": _graduation, "credits": _credits, "exchange": _exchange, "retake": _retake, "line": _line}
 
 
 # ---------- 通用規則 (主題沒有專門答案時，用資料庫的流程、規章、期限組回答) ----------
@@ -1171,7 +1358,7 @@ def build_card(question, ctx, places=(), dates=(), depth=0):
                 return done(card)
     if places:
         return done(_place("where", ctx, q, places))
-    # 問法沒有類型詞 (「哪些課要紙本選課」)，但同義詞字典直接對到某一條規定：就用那條回答，不要只列「你可能想找」
+    # 問法沒有類型詞 (「哪些課要紙本選課」)，但同義詞字典直接對到某一條規定：就用那條回答，不要只列「你可能想知道」
     if rules and rule_title(rules[0]) in (found.get("terms") or ()):
         r = rules[0]
         body = re.sub(r"\s+", " ", str(r["content"])).strip()
@@ -1180,7 +1367,7 @@ def build_card(question, ctx, places=(), dates=(), depth=0):
             [rule_title(r) for r in rules[:2]] + [name_of(f) for f in (pool or flows)[:2]]]  # 下面有列結果，就不說「沒有這項資料」
     near += [{"label": t["title"], "q": "LINE" if t["key"] == "line" else t["triggers"][0]} for t in suggest_topics(q)]
     near = list({x["label"]: x for x in near}.values())[:3]
-    card = new_card(None, "no_topic", "你可能想找：" + "、".join(x["label"] for x in near) + "。" if near else
+    card = new_card(None, "no_topic", "我不太確定你要查什麼，你可能想知道：" + "、".join(x["label"] for x in near) + "。" if near else
                     "本站沒有這項資料，可以換個說法再找一次。", suggest=near)
     return done(card)
 
