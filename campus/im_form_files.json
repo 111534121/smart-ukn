@@ -1,5 +1,5 @@
 {
- "_comment": "資管科科網「表單下載」每張表單的附件 (PDF / Word / ODT 直接下載)。key 是表單名稱去掉前面的 01. 02.；重抓：打開 https://im.ukn.edu.tw/p/412-1028-1192.php 的實習表格、專題表格，逐篇看附件。實習成果封面及側標：科網的 ODT 連結錯放成 DOCX，所以這張不列 ODT。實習申請表填寫說明：科網的 DOC 連結 404，只列 PDF、ODT。",
+ "_comment": "資管科科網「表單下載」每張表單的附件 (PDF / Word / ODT 直接下載)。key 是表單名稱去掉前面的 01. 02.；重抓：打開 https://im.ukn.edu.tw/p/412-1028-1192.php 的實習表格、專題表格，逐篇看附件。實習成果封面及側標：科網的 ODT 連結錯放成 DOCX，所以這張不列 ODT。實習申請表填寫說明：科網的 DOC 連結 404，只列 PDF、ODT。每張的第一份就是「開啟 / 列印」直接打開的 PDF。",
  "source": "https://im.ukn.edu.tw/p/412-1028-1192.php?Lang=zh-tw",
  "checked": "2026-12-24",
  "forms": {
@@ -39,16 +39,16 @@
    "page": "https://im.ukn.edu.tw/p/405-1028-2624,c1193.php?Lang=zh-tw",
    "files": [
     {
-     "name": "學生實習請假單",
-     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/200788571.pdf",
-     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/710870449.doc",
-     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/144666887.odt"
-    },
-    {
      "name": "102 實習學生手冊",
      "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/929771160.pdf",
      "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/692224093.doc",
      "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/187855714.odt"
+    },
+    {
+     "name": "學生實習請假單",
+     "pdf": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/200788571.pdf",
+     "word": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/710870449.doc",
+     "odt": "https://im.ukn.edu.tw/var/file/28/1028/img/1258/144666887.odt"
     }
    ]
   },

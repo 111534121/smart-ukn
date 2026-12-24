@@ -25,7 +25,7 @@ def test_every_official_form_has_files():
 
 def test_lookup_by_name():
     row = {"category_name": "資訊管理科", "business_name": "04.實習手冊"}
-    assert [f["name"] for f in im_form_files(row)] == ["學生實習請假單", "102 實習學生手冊"]
+    assert [f["name"] for f in im_form_files(row)] == ["102 實習學生手冊", "學生實習請假單"]
     # 實習週記改連實習系統，一樣找得到附件；科網的錯字「書被」也對得到
     assert im_form_files({"category_name": "資訊管理科", "business_name": "08.實習週記"})
     assert im_form_files({"category_name": "資訊管理科", "business_name": "06.專題成果報告封面及書被格式"})
@@ -41,3 +41,16 @@ def test_forms_api_returns_files(client):
         assert isinstance(f["files"], list)
     if im:  # 示範資料有資管科時，每張都要有附件
         assert all(f["files"] for f in im), [f["title"] for f in im if not f["files"]]
+
+
+def test_open_button_goes_straight_to_pdf(client):
+    """「開啟 / 列印」直接開 PDF，不停在科網文章頁；實習週記改連學校系統的照舊"""
+    forms = {f["business_name"]: f for f in client.get("/api/campus/forms").get_json()["data"] if "資訊管理" in f["office"]}
+    if not forms:
+        return
+    for name, f in forms.items():
+        assert not f["url"].startswith("https://im.ukn.edu.tw/p/"), name  # 不再是文章頁
+        if f["url"].startswith("https://im.ukn.edu.tw/"):
+            assert f["url"] == f["files"][0]["pdf"] and f["page_url"].startswith("https://im.ukn.edu.tw/p/405-1028-"), name
+    assert forms["實習手冊"]["url"] == forms["實習手冊"]["files"][0]["pdf"]
+    assert forms["實習週記"]["url"] == "https://oes3.ukn.edu.tw/~intern/" and forms["實習週記"]["files"]
