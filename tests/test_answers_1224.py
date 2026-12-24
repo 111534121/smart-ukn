@@ -47,6 +47,34 @@ def test_exchange_student(client, user):
     assert ask(client, "交換學生什麼時候截止")["first"] == "本站沒有這項資料，請洽國際暨兩岸事務處。"
 
 
+def test_international_office_is_the_same_everywhere(client):
+    """回答卡、處室聯絡、地圖的國際處位置和分機要一致"""
+    import app as app_module
+    from campus import facilities
+    card = ask(client, "交換學生怎麼申請")["contact"]
+    row = next(c for c in app_module.CAMPUS_CONTACT_DIRECTORY if c["office"] == "國際暨兩岸事務處")
+    office = next(o for o in facilities.OFFICES if o["name"] == "國際暨兩岸事務處")
+    assert card["location"] == row["location"] == office["location"] == "行政大樓 6 樓 A609"
+    assert card["phone"] == row["phone"] and row["phone"].endswith(office["phone"]) and office["phone"] == "分機 105"
+
+
+def test_international_office_is_added_to_a_saved_map_once(client):
+    from campus import facilities
+    from campus.common import store
+    cfg = facilities._map_config()
+    saved = [dict(o) for o in cfg["offices"]]
+    try:
+        cfg["offices"][:] = [o for o in cfg["offices"] if o["name"] != "國際暨兩岸事務處"] + [{"id": 30, "name": "後台新增", "building": "A", "location": "", "phone": ""}]
+        cfg.pop("rev1224")
+        added = [o for o in facilities._map_config()["offices"] if o["name"] == "國際暨兩岸事務處"]
+        assert len(added) == 1 and added[0]["id"] == 31  # 不蓋掉後台用掉的編號
+        cfg["offices"].remove(added[0])
+        assert not any(o["name"] == "國際暨兩岸事務處" for o in facilities._map_config()["offices"])  # 後台刪掉就不再補
+    finally:
+        cfg["offices"][:] = saved
+        store.save()
+
+
 def test_leave_proof_when_the_database_only_has_a_pointer(client, monkeypatch):
     """正式資料庫的「學生請假辦法」內容只有「全文請點原文」，一樣要答得出來"""
     import assistant
