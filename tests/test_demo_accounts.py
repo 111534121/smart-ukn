@@ -35,15 +35,24 @@ class Conn:
         self.db.execute("CREATE TABLE users (user_id INTEGER PRIMARY KEY, username TEXT UNIQUE, password_hash TEXT, role TEXT, "
                         "student_id TEXT, full_name TEXT, permissions TEXT, is_active INTEGER DEFAULT 1, default_password TEXT)")
         self.db.execute("INSERT INTO students VALUES ('111534130')")
+        self.role_type = "enum('學生','家長','教職員','老師','管理員','系統管理員','行政人員','內容管理人員','處室承辦','科助','住宿管理員','訪客')"
+        self.alters = 0
 
     def cursor(self):
-        db = self.db
+        db, conn = self.db, self
 
         class Cur:
             rowcount = 0
             _rows = []
 
             def execute(self, sql, params=()):
+                if sql.startswith("SHOW COLUMNS FROM `users` LIKE 'role'"):  # sqlite 沒有 enum：用 role_type 模擬
+                    self._rows = [("role", conn.role_type)]
+                    return
+                if sql.startswith("ALTER TABLE `users` MODIFY `role`"):
+                    conn.role_type = sql.split("`role` ", 1)[1].removesuffix(" NOT NULL")
+                    conn.alters += 1
+                    return
                 c = db.execute(to_sqlite(sql), params)
                 self.rowcount = c.rowcount
                 self._rows = c.fetchall() if sql.lstrip().upper().startswith("SELECT") else []
@@ -125,3 +134,45 @@ def test_remove_tool_deactivates_when_still_referenced():
 def test_remove_tool_without_tables():
     conn = Conn()
     assert remove_demo_identity.main(conn) == 0
+
+
+def test_0040_imchair_role_and_account():
+    conn = Conn()
+    m = load("0040_demo_imchair.py")
+    m.run(conn)
+    assert "'資管科主任'" in conn.role_type and "'訪客'" in conn.role_type and conn.alters == 1
+    u = user(conn, "imchair")
+    assert u["role"] == "資管科主任" and u["full_name"] == "周建羽" and u["student_id"] is None
+    assert u["password_hash"].startswith("!")  # 還沒設密碼
+    assert conn.db.execute("SELECT COUNT(*) FROM demo_accounts WHERE username = 'imchair'").fetchone()[0] == 1
+    m.run(conn)  # 重跑：不再改 enum、不重建帳號
+    assert conn.alters == 1 and conn.db.execute("SELECT COUNT(*) FROM users WHERE username = 'imchair'").fetchone()[0] == 1
+
+
+def test_enum_with():
+    m = load("0040_demo_imchair.py")
+    assert m.enum_with("enum('學生','家長')", "資管科主任") == "enum('學生','家長','資管科主任')"
+    assert m.enum_with("enum('學生','資管科主任')", "資管科主任") is None
+    assert m.enum_with("", "資管科主任") is None
+
+
+def test_imchair_not_a_teacher_so_office_still_signs_chair_stage(monkeypatch):
+    """imchair 角色不是「老師」：app._teacher_username 只找角色「老師」，所以線上申辦的科主任關卡照舊由科辦代簽"""
+    import app as app_module
+    seen = []
+
+    def fake_rows(sql, params=()):
+        seen.append(sql)
+        rows = [{"username": "imchair", "role": "資管科主任", "full_name": "周建羽"}]
+        return [r for r in rows if "role = '老師'" not in sql or r["role"] == "老師"]
+    monkeypatch.setattr(app_module, "fetch_db_rows", fake_rows)
+    assert app_module._teacher_username("周建羽") is None
+    assert seen and "role = '老師'" in seen[0]
+
+
+def test_remove_tool_removes_imchair_too():
+    conn = Conn()
+    load("0039_demo_parent_111534130.py").run(conn)
+    load("0040_demo_imchair.py").run(conn)
+    remove_demo_identity.main(conn)
+    assert user(conn, "imchair") is None and user(conn, "p111534130") is None
