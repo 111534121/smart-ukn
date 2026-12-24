@@ -551,6 +551,8 @@ def describe(app, student=None):
         "student_name": (student or {}).get("full_name", ""), "class_name": (student or {}).get("class_name", ""),
         "can_withdraw": status == STATUS_RUNNING and session.get("role") == "學生",
         "can_review": can_review(app, (student or {}).get("class_name")),
+        # 目前這一關是科主任關卡、主任沒有帳號 → 由科辦代為送簽 (LINE「我的申請」用來寫「由科辦代為送簽」)
+        "current_by_office": status == STATUS_RUNNING and current < len(stages) and _chair_by_office(app, stages[current]),
         "finished_at": finished_at, "keep_until": keep_until.isoformat() if keep_until else None,
         "keep_days_left": (keep_until - datetime.now().date()).days if keep_until else None,
         "thread": _thread_flags(app["id"]),

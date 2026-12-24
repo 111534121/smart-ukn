@@ -433,7 +433,9 @@ def collect_applications(get, role):
         stages, cur = _list(a.get("stages")), a.get("current_stage") or 0
         if a.get("status") == "審核中" and cur < len(stages):
             who = stage_waiter(stages[cur])
-            add(a["business_name"], f"第 {cur + 1}/{len(stages)} 關：{stages[cur]['name']}" + (f"（等{who}簽核）" if who else ""))
+            # 科主任沒有帳號、由科辦代簽：跟網站提示一致 (applications.reviewer_label)
+            by_office = "，由科辦代為送簽" if who and a.get("current_by_office") else ""
+            add(a["business_name"], f"第 {cur + 1}/{len(stages)} 關：{stages[cur]['name']}" + (f"（等{who}簽核{by_office}）" if who else ""))
         elif a.get("status") == "已退回":
             add(a["business_name"], "被退回，原因請到網站看")
     for a in _list(get("/api/scholarships/applications/mine").get("data")):

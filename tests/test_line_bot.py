@@ -250,6 +250,17 @@ def test_application_stage_names_who_signs_without_teacher_info():
     assert "林志明" not in text and "分機" not in text  # 不放老師個人資料
 
 
+def test_chair_signed_by_office_says_so():
+    """12/24：科主任沒有帳號、由科辦代簽時，LINE 寫「（等科主任簽核，由科辦代為送簽）」，跟網站提示一致"""
+    def row(by_office):
+        app = {"business_name": "校外實習申請", "status": "審核中", "current_stage": 2, "current_by_office": by_office,
+               "stages": [{"name": "線上送出"}, {"name": "導師簽章", "role": "老師"},
+                          {"name": "科主任簽章", "role": "老師"}, {"name": "研究發展處", "role": "行政人員"}, {"name": "完成"}]}
+        return "\n".join(line_bot.collect_applications(lambda p: {"data": [app]} if p == "/api/applications/mine" else {}, "學生"))
+    assert "第 3/5 關：科主任簽章（等科主任簽核，由科辦代為送簽）" in row(True)
+    assert "第 3/5 關：科主任簽章（等科主任簽核）" in row(False)
+
+
 def test_other_text_lists_commands_and_search_link(line):
     bind("student1")
     reply = line("今天天氣如何")

@@ -101,3 +101,21 @@ def test_staff_still_signs_own_office_stage():
         assert applications.can_review(app)
         app["stages"][1] = {"name": "導師簽章", "role": "老師"}
         assert not applications.can_review(app)
+
+
+def test_line_reply_says_office_signs_for_chair(client, login):
+    """LINE「我的申請」：導師關卡寫「等班導簽核」；到科主任關卡 (主任沒帳號) 寫「等科主任簽核，由科辦代為送簽」"""
+    from campus import line_bot
+    login("student1")
+    app_id = submit_internship(client)
+
+    def line_text():
+        mine = client.get("/api/applications/mine").get_json()
+        apps = {"data": [a for a in mine["data"] if a["id"] == app_id]}
+        return "\n".join(line_bot.collect_applications(lambda p: apps if p == "/api/applications/mine" else {}, "學生"))
+    assert "第 2/5 關：導師簽章（等班導簽核）" in line_text()
+
+    login("teacher1")
+    assert client.post(f"/api/applications/{app_id}/review", json={"action": "approve"}).status_code == 200
+    login("student1")
+    assert "第 3/5 關：科主任簽章（等科主任簽核，由科辦代為送簽）" in line_text()
