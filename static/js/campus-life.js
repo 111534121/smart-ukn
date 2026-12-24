@@ -1272,6 +1272,7 @@ function noticeListHtml(inbox, readonly) {
 
 async function loadNotices() {
     const body = document.getElementById('noticesBody');
+    loadClassMeetings();
     if (!isLoggedIn()) { body.innerHTML = loginPrompt('登入後即可收到或發送班級通知。'); return; }
     if (isStaff()) return loadNoticesTeacher();
     if (currentUser.role === '家長') {
@@ -2333,4 +2334,91 @@ async function withdrawLostFound(id) {
     if (!confirm('確定下架這件招領？')) return;
     try { await api(`/api/campus/lost-found/${id}/withdraw`, { method: 'POST' }); toast('已下架'); loadLostFound(); }
     catch (e) { toast(e.message, 'error'); }
+}
+// ---------- 班會紀錄 (campus/class_meetings.py)：幹部填寫、班導核閱、學務處看全部 ----------
+let classMeetingState = { data: [], filter: '' };
+async function loadClassMeetings() {
+    const sec = document.getElementById('classMeetingSection'), body = document.getElementById('classMeetingBody');
+    if (!sec) return;
+    if (!isLoggedIn() || !['學生', '老師'].concat(STAFF_ROLE_LIST || []).includes(currentUser.role)) { sec.classList.add('hidden'); return; }
+    try {
+        const res = await api('/api/campus/class-meetings' + (classMeetingState.filter ? `?class_name=${encodeURIComponent(classMeetingState.filter)}` : ''));
+        if (!res.classes.length && !res.data.length) { sec.classList.add('hidden'); return; }
+        classMeetingState = { ...classMeetingState, ...res };
+        sec.classList.remove('hidden');
+        const head = res.school_wide ? `<div class="flex flex-wrap items-center gap-2 text-sm"><span class="text-slate-600">班級</span>
+                <select onchange="classMeetingState.filter=this.value; loadClassMeetings()" class="border border-slate-300 rounded px-2 py-1.5 bg-white max-w-full">
+                <option value="">全部班級</option>${res.classes.map(c => `<option ${c === classMeetingState.filter ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+                <span class="text-xs text-slate-500">共 ${res.data.length} 筆</span></div>`
+            : res.can_write ? `<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm text-slate-600">${esc(res.my_class)}・您是 <b>${esc(res.position)}</b>，可以填寫班會紀錄</span>
+                <button type="button" onclick="openClassMeetingForm()" class="bg-ukn-800 hover:bg-ukn-900 text-white text-sm font-bold rounded px-4 py-2">＋ 填寫班會紀錄</button></div>`
+            : currentUser.role === '學生' ? '<p class="text-xs text-slate-500">班會紀錄由這學期登記的班級幹部填寫 (班導在「表現紀錄」登記幹部後就能填)；導師核閱後同學都看得到。</p>'
+            : `<p class="text-sm text-slate-600">導師班：${esc(res.my_class || '—')}</p>`;
+        body.innerHTML = head + (res.data.length ? `<div class="space-y-3 mt-3">${res.data.map(classMeetingCard).join('')}</div>`
+            : '<div class="text-sm text-slate-500 mt-3">目前還沒有班會紀錄。</div>');
+    } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`; sec.classList.remove('hidden'); }
+}
+
+function classMeetingCard(m) {
+    const color = m.status === '已核閱' ? 'green' : m.status === '退回修改' ? 'red' : 'amber';
+    const block = (label, text) => text ? `<div><div class="text-xs font-bold text-slate-500">${label}</div><p class="text-sm text-slate-800 whitespace-pre-line break-words">${esc(text)}</p></div>` : '';
+    return `<details id="class-meeting-${m.id}" class="rounded border border-slate-200 px-4 py-3" ${m.can_review || m.status === '退回修改' && m.can_edit ? 'open' : ''}>
+        <summary class="cursor-pointer flex flex-wrap items-center justify-between gap-2">
+            <span class="min-w-0"><span class="font-semibold text-slate-900 break-words">${esc(m.topic)}</span>
+                <span class="block text-xs text-slate-500">${esc(m.class_name)}・${esc(m.meeting_date)}・出席 ${m.attendance}${m.expected ? '／' + m.expected : ''} 人・紀錄 ${esc(m.recorder_position)} ${esc(m.recorder_name)}</span></span>
+            ${statusBadge(m.status, color)}</summary>
+        <div class="space-y-2 mt-3">
+            ${block('主席', m.chair)}${block('討論事項', m.discussion)}${block('決議事項', m.resolutions)}${block('對學校的建議', m.suggestions)}
+            ${m.teacher_comment ? `<div class="text-sm bg-ukn-50 border border-ukn-200 rounded px-3 py-2 break-words"><span class="text-xs font-bold text-ukn-700">導師意見（${esc(m.reviewer)}）：</span>${esc(m.teacher_comment)}</div>` : ''}
+            ${m.can_review ? `<div class="rounded border border-slate-200 bg-slate-50 p-3 space-y-2">
+                <textarea id="cmComment${m.id}" rows="2" maxlength="300" placeholder="導師意見（退回時必填）" class="w-full border border-slate-300 rounded px-3 py-2 text-sm"></textarea>
+                <div class="flex flex-wrap justify-end gap-2"><button type="button" onclick="reviewClassMeeting(${m.id}, 'return')" class="border border-rose-300 text-rose-700 rounded px-4 py-1.5 text-sm">退回修改</button>
+                <button type="button" onclick="reviewClassMeeting(${m.id}, 'approve')" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-4 py-1.5 text-sm">核閱</button></div></div>` : ''}
+            ${m.can_edit ? `<div class="flex flex-wrap justify-end gap-2"><button type="button" onclick="deleteClassMeeting(${m.id})" class="text-sm text-slate-500 hover:text-rose-700 px-2">刪除</button>
+                <button type="button" onclick="openClassMeetingForm(${m.id})" class="border border-ukn-300 text-ukn-800 rounded px-4 py-1.5 text-sm font-semibold">${m.status === '退回修改' ? '修改後重新送出' : '修改'}</button></div>` : ''}
+        </div></details>`;
+}
+
+function openClassMeetingForm(id) {
+    const m = classMeetingState.data.find(x => x.id === id) || {};
+    const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const size = classMeetingState.class_size || '';
+    openModal(`${id ? '修改' : '填寫'}班會紀錄`, `
+        <form onsubmit="submitClassMeeting(event, ${id || 0})" class="space-y-3 text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="block">開會日期<input name="meeting_date" type="date" required max="${today}" value="${esc(m.meeting_date || today)}" class="mt-1 w-full border border-slate-300 rounded px-3 py-2"></label>
+                <label class="block">出席人數${size ? `（全班 ${size} 人）` : ''}<input name="attendance" type="number" required min="1" ${size ? `max="${size}"` : ''} value="${esc(m.attendance || size)}" class="mt-1 w-full border border-slate-300 rounded px-3 py-2"></label>
+            </div>
+            <label class="block">班會主題<input name="topic" required maxlength="60" value="${esc(m.topic || '')}" class="mt-1 w-full border border-slate-300 rounded px-3 py-2"></label>
+            <label class="block">主席<input name="chair" required maxlength="20" value="${esc(m.chair || currentUser.full_name || '')}" class="mt-1 w-full border border-slate-300 rounded px-3 py-2"></label>
+            <label class="block">討論事項<textarea name="discussion" required rows="3" maxlength="1000" class="mt-1 w-full border border-slate-300 rounded px-3 py-2">${esc(m.discussion || '')}</textarea></label>
+            <label class="block">決議事項<textarea name="resolutions" required rows="3" maxlength="1000" class="mt-1 w-full border border-slate-300 rounded px-3 py-2">${esc(m.resolutions || '')}</textarea></label>
+            <label class="block">對學校的建議（選填，只有導師與學生事務處看得到）<textarea name="suggestions" rows="2" maxlength="500" class="mt-1 w-full border border-slate-300 rounded px-3 py-2">${esc(m.suggestions || '')}</textarea></label>
+            <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="border border-slate-300 rounded px-4 py-2">取消</button>
+                <button class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-5 py-2">送出給導師核閱</button></div>
+        </form>`);
+}
+
+async function submitClassMeeting(ev, id) {
+    ev.preventDefault();
+    const data = Object.fromEntries(new FormData(ev.target).entries());
+    try {
+        await api(id ? `/api/campus/class-meetings/${id}` : '/api/campus/class-meetings', { method: id ? 'PUT' : 'POST', body: JSON.stringify(data) });
+        closeModal(); toast('已送出，等待導師核閱'); loadClassMeetings();
+    } catch (e) { toast(e.message, 'error'); }
+}
+
+async function deleteClassMeeting(id) {
+    if (!confirm('確定要刪除這筆班會紀錄嗎？')) return;
+    try { await api(`/api/campus/class-meetings/${id}`, { method: 'DELETE' }); toast('已刪除'); loadClassMeetings(); }
+    catch (e) { toast(e.message, 'error'); }
+}
+
+async function reviewClassMeeting(id, action) {
+    const comment = (document.getElementById(`cmComment${id}`) || {}).value || '';
+    if (action === 'return' && !comment.trim()) { toast('退回請寫原因', 'error'); return; }
+    try {
+        await api(`/api/campus/class-meetings/${id}/review`, { method: 'POST', body: JSON.stringify({ action, comment }) });
+        toast(action === 'approve' ? '已核閱' : '已退回給幹部修改'); loadClassMeetings();
+    } catch (e) { toast(e.message, 'error'); }
 }

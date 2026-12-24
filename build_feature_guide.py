@@ -62,7 +62,7 @@ FEATURES = [
 
     ('links', '常用系統連結', '校園生活', '/api/links', '讀取或維護常用連結，供使用者開啟外部系統。'),
 
-    ('notices', '班級通知與幹部紀錄', '導師班', '/api/campus/notices|/api/campus/groups|/api/campus/records|/api/campus/course-changes', '檢查發送對象與班級權限，保存通知、群組及幹部紀錄；臨時停課／調課通知可一鍵加入個人行事曆。'),
+    ('notices', '班級通知、班會紀錄與幹部紀錄', '導師班', '/api/campus/notices|/api/campus/groups|/api/campus/records|/api/campus/course-changes|/api/campus/class-meetings', '檢查發送對象與班級權限，保存通知、群組及幹部紀錄；臨時停課／調課通知可一鍵加入個人行事曆；班級幹部填寫班會紀錄、班導核閱，學務處看全部班級。'),
 
     ('privacy', '個人偏好、授權與聯絡資料', '系統', '/api/me/preferences|/api/departments|/api/student/privacy-consent|/api/student/emergency-contact', '依帳號讀取或更新科系偏好、資料授權及緊急聯絡資料。'),
 
