@@ -320,7 +320,7 @@ CARD_TOPICS = [
          "teacher": [("導師班誰符合", "我可以申請哪些獎學金"), ("怎麼申請", "獎學金怎麼申請"), ("找誰問", "獎學金找誰")],
          "parent": [("孩子可以申請哪些", "我可以申請哪些獎學金"), ("什麼時候截止", "獎學金什麼時候截止"), ("找誰問", "獎學金找誰")],
          "visitor": [("有哪些獎學金", "我可以申請哪些獎學金"), ("怎麼申請", "獎學金怎麼申請"), ("找誰問", "獎學金找誰")]}},
-    {"key": "leave", "title": "請假", "triggers": ("請假", "假單", "病假", "事假", "公假", "喪假", "補請", "銷假"),
+    {"key": "leave", "title": "請假", "triggers": ("請假", "假單", "病假", "事假", "公假", "喪假", "心理假", "生理假", "補請", "銷假"),
      "office": "學務處生活輔導組", "student_only": True, "flow_ids": (2,), "tab": "/",
      "followups": {
          "student": [("可以事後補嗎", "請假可以事後補嗎"), ("要準備什麼", "請假要準備什麼"), ("我的假單到哪了", "我的請假進度"),
@@ -346,6 +346,8 @@ CARD_TOPICS = [
                      ("表單下載", "專題表單下載"), ("找誰問", "專題找誰")],
          "teacher": [("我指導幾組", "專題"), ("找誰問", "專題找誰")],
          "visitor": [("流程是什麼", "專題怎麼申請"), ("找誰問", "專題找誰")]}},
+    {"key": "exchange", "title": "交換學生", "triggers": ("交換學生", "交換生"), "office": "國際暨兩岸事務處", "student_only": False, "tab": "/",
+     "followups": {"student": [("怎麼申請", "交換學生怎麼申請"), ("要準備什麼", "交換學生要準備什麼"), ("找誰問", "交換學生找誰")]}},
     # 「學分」不等於「畢業學分」：暑修、每學期、通識、輔系、學分費、單一科目都在這裡 (credits.py 分類)
     {"key": "credits", "title": "修課學分", "triggers": ("修課學分", "學分上限", "暑修學分", "通識學分", "學分費"),
      "match": credits.credit_kind, "office": "教務處課程與教學組", "student_only": False, "tab": "/#course-plan",
@@ -436,6 +438,21 @@ def _leave(qtype, ctx, q):
                                     rules.get("max_span_days"), rules.get("max_ahead_days"))
     flow = next(iter(topic_flows(t, ctx)), None)
     g = ctx.group
+    if "證明" in q and qtype in ("yesno", "what", "only_topic", "prepare"):  # 學生請假辦法第 3、6 條
+        rule = _school_rule(ctx, "學生請假辦法")
+        if rule and "缺證明" in rule["content"]:
+            kinds = [("病假", "病假要附就醫證明，3 日以上或住院要附醫院診斷證明。"), ("事假", "事假：未成年要附家長（監護人）簽章的證明文件。"),
+                     ("喪假", "喪假要附死亡證明書或訃聞。"), ("公假", "公假要附公假證明文件。"), ("心理假", "心理假不用附證明，每學期 5 日為限。")]
+            hit = next((text for k, text in kinds if k in q), None)
+            if "心理假" in q:
+                first = "不用，心理假不用附證明，每學期 5 日為限。"
+            elif "生理假" in q:
+                first = "請假辦法沒有寫生理假要附什麼證明（每月至多 1 日），請洽學務處生活輔導組。"
+            elif hit:
+                first = f"要，{hit}"
+            else:
+                first = "要，線上請假時要上傳證明文件，缺證明會以曠課論；心理假不用附。"
+            return new_card(t, "yesno", first, lines=[text for _, text in kinds if text != hit], source=rule_source(rule))
     if qtype == "yesno" and re.search(r"補|事後|之後|過了", q) and back:
         return new_card(t, qtype, f"可以，但要在請假日起 {back} 天內補請，超過就不能在線上補，要洽生輔組。",
                         lines=[f"事假、公假要提前至少 {ahead} 天申請，不能事後補。" if ahead else "",
@@ -757,6 +774,34 @@ def _graduation(qtype, ctx, q):
     return None
 
 
+# 國際暨兩岸事務處官網「交換生資訊」→「康寧大學交換學生申請檢核表」(2026/12/24 查)；分機是官網「聯絡我們」寫的。
+# 官網寫辦公室在行政大樓 5 樓、校園地圖是 6 樓 A609，還沒確認，所以先不寫位置
+EXCHANGE_URL = "https://oia.ukn.edu.tw/p/405-1006-41911,c3732.php?Lang=zh-tw"
+EXCHANGE_CONTACT = {"office": "國際暨兩岸事務處", "location": "", "phone": "02-2632-1181 分機 105", "hours": ""}
+EXCHANGE_DOCS = ("交換學生申請表（導師、系科主任、院長簽章）", "身分證、學生證正反面影本", "中文歷年成績單", "英文歷年成績單",
+                 "中文自傳（去英語或其他語系國家，另附該國語言自傳）", "中文讀書計畫書", "外文讀書計畫書", "外語能力證明（TOEFL、IELTS 或其他）",
+                 "授課老師推薦函兩封", "家長同意書", "切結書", "交換學校要求的文件")
+
+
+def _exchange(qtype, ctx, q):
+    t = TOPIC_BY_KEY["exchange"]
+    contact = dict(EXCHANGE_CONTACT)
+    src = {"title": "康寧大學交換學生申請檢核表（國際暨兩岸事務處）", "doc": "交換學生申請檢核表", "url": EXCHANGE_URL}
+    form = [{"label": "下載申請文件", "url": EXCHANGE_URL, "kind": "external"}]
+    n = len(EXCHANGE_DOCS)
+    if qtype in ("how", "only_topic"):
+        return new_card(t, "how", f"備齊申請檢核表列的 {n} 項文件，向國際暨兩岸事務處申請。",
+                        lines=list(EXCHANGE_DOCS) + ["申請時間和可以去的學校，本站沒有資料，請洽國際暨兩岸事務處。"],
+                        actions=form, contact=contact, source=src)
+    if qtype == "prepare":
+        return new_card(t, qtype, f"要 {n} 項文件，都列在「交換學生申請檢核表」。", lines=list(EXCHANGE_DOCS), actions=form, contact=contact, source=src)
+    if qtype == "form":
+        return new_card(t, qtype, "在「交換學生申請檢核表」頁面下載，申請表、家長同意書、切結書都在同一份檔案。", actions=form, contact=contact, source=src)
+    if qtype == "who":
+        return new_card(t, qtype, f"找{contact['office']}，電話 {contact['phone']}。", contact=contact)
+    return no_data(t, ctx, "這項資料", contact)
+
+
 def _im_courses(ctx):
     """資管科修業科目表 (curriculum/CS_111.json) 的科目與學分；其他科系本站沒有科目表"""
     load = getattr(ctx.deps, "load_im_courses", None)
@@ -964,7 +1009,7 @@ def _tuition(qtype, ctx, q):
 
 
 HANDLERS = {"tuition": _tuition, "leave": _leave, "internship": _internship, "project": _project, "scholarship": _scholarship,
-            "graduation": _graduation, "credits": _credits, "retake": _retake, "line": _line}
+            "graduation": _graduation, "credits": _credits, "exchange": _exchange, "retake": _retake, "line": _line}
 
 
 # ---------- 通用規則 (主題沒有專門答案時，用資料庫的流程、規章、期限組回答) ----------
