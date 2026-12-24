@@ -10,7 +10,7 @@ from datetime import datetime
 BACKUP_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "db_backups")
 NAME = "學生請假申請 (病假/事假)"
 OLD = "請假日當日起 3 日內"
-NEW = "事假要事先請；突發或不可抗拒的情況，事後 5 日內（含假日）補請。"
+NEW = "事假要事先請；突發或不可抗拒的情況，事後 5 日內（含假日）補請，夜間學生（含在職專班）7 日內。"
 
 
 def run(conn):

@@ -1,6 +1,7 @@
 import io
 from datetime import date, timedelta
 
+import pytest
 from PIL import Image
 
 from school_days import leave_range, next_school_day
@@ -113,6 +114,29 @@ def test_deadline_counts_from_the_last_day_of_leave(client, login, no_calendar_b
     client.delete(f"/api/student/leave-requests/{res.get_json()['data']['id']}")
     res = submit(client, start_date=day(8), end_date=day(6))
     assert res.status_code == 400 and "最後一天起算" in res.get_json()["message"] and "生輔組" in res.get_json()["message"]
+
+
+@pytest.mark.parametrize("name,night", [
+    ("資管五忠", False), ("五專資管5F", False), ("日學長照系1A", False), ("二年制在職企管系1A", True), ("夜二視光專2A", True),
+    ("進修企管三忠", True), ("學士後教保專班1A", None), ("", None), (None, None)])
+def test_night_class_from_name(name, night):
+    from campus.courses_ext import is_night_class
+    assert is_night_class(name) is night
+
+
+def test_night_students_get_seven_days(client, login, offline_db, no_calendar_block, monkeypatch):
+    import app as app_module
+    login("student1")
+    day = lambda n: (date.today() - timedelta(days=n)).isoformat()  # noqa: E731
+    monkeypatch.setattr(app_module, "student_class_name", lambda sid: "二年制在職企管系1A")
+    assert client.get(f"/api/student/leave-requests/day-schedule?date={day(1)}").get_json()["backfill_days"] == 7
+    res = submit(client, start_date=day(7), end_date=day(7))
+    assert res.status_code == 201, res.get_json()
+    client.delete(f"/api/student/leave-requests/{res.get_json()['data']['id']}")
+    assert submit(client, start_date=day(8), end_date=day(8)).status_code == 400
+    # 公假的補辦期限辦法寫 5 日，不分日夜間
+    res = submit(client, leave_type="公假", start_date=day(6), end_date=day(6), backfill_confirm=True, backfill_reason="臨時通知")
+    assert res.status_code == 400 and "5 日內" in res.get_json()["message"]
 
 
 def test_only_sick_leave_can_start_today(client, login, offline_db, no_calendar_block):

@@ -50,5 +50,5 @@ def test_other_pages_say_five_days(path):
 
 def test_search_answer(client):
     card = client.post("/api/assistant/ask", json={"question": "請假期限是幾天"}).get_json()["card"]
-    assert card["first"] == "受理期間：事假要事先請；突發或不可抗拒的情況，事後 5 日內（含假日）補請。"
+    assert card["first"].removeprefix("受理期間：") == "事假要事先請；突發或不可抗拒的情況，事後 5 日內（含假日）補請，夜間學生（含在職專班）7 日內。"
     assert app_module.LEAVE_BACKFILL_DAYS == 5  # 線上請假程式也是 5 日

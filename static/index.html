@@ -914,7 +914,7 @@
                                         <option>朝會未到</option>
                                         <option>其他</option>
                                     </select>
-                                    <span class="block text-[11px] text-slate-400 mt-0.5">事假、公假原則上要提前至少一天申請；突發或來不及事先辦理時，事後 5 日內（含假日，從請假最後一天起算）可以補請，要寫明原因。超過期限請洽生輔組</span></label>
+                                    <span class="block text-[11px] text-slate-400 mt-0.5">事假、公假原則上要提前至少一天申請；突發或來不及事先辦理時，事後 5 日內（含假日，從請假最後一天起算）可以補請，要寫明原因；夜間學生（含在職專班）7 日內，公假一律 5 日內。超過期限請洽生輔組</span></label>
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">開始日期</span>
                                     <input id="leaveStart" type="date" required onchange="onLeaveStartChange()"
                                         class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
@@ -2995,7 +2995,7 @@
         }
         // 請假最後一天起 5 日內可以補請；事假、公假當天或事後才請，要勾選情況並填說明 (跟後端的檢查規則一致)
         const LEAVE_MAX_SPAN_DAYS = 30;
-        let leaveBackfillDays = 5;
+        let leaveStudentBackfillDays = 5;  // 夜間學生 (含在職專班) 是 7，由後端依班級回傳
         const isLeaveAheadType = () => ['事假', '公假'].includes(document.getElementById('leaveType').value);
         function leaveDay(offset) {
             const d = new Date();
@@ -3004,6 +3004,7 @@
         }
         function syncLeaveDateLimits() {
             const startInput = document.getElementById('leaveStart'), endInput = document.getElementById('leaveEnd');
+            const leaveBackfillDays = document.getElementById('leaveType').value === '公假' ? 5 : leaveStudentBackfillDays;
             startInput.min = leaveDay(-(leaveBackfillDays + LEAVE_MAX_SPAN_DAYS));
             const endMin = leaveDay(-leaveBackfillDays);
             endInput.min = startInput.value > endMin ? startInput.value : endMin;
@@ -3036,6 +3037,8 @@
                 const res = await fetch(`/api/student/leave-requests/day-schedule?date=${encodeURIComponent(dateStr)}`);
                 const data = await res.json();
                 if (!res.ok || data.status !== 'success') { picker.innerHTML = '<p class="text-rose-500 px-3 py-2">課表讀取失敗</p>'; return; }
+                leaveStudentBackfillDays = data.backfill_days || 5;
+                syncLeaveDateLimits();
                 // 行事曆上這天是放假日或補班補課日時提醒一下，課表仍照平常星期幾顯示 (學校目前未提供補課對應星期)
                 if (data.holiday_info) {
                     const h = data.holiday_info;

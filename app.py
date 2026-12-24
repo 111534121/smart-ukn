@@ -626,7 +626,7 @@ DEMO_CHECKLISTS = [
         "contact_phone": "02-2632-1181 分機 464, 412",
         "form_download_url": "/forms/leave_application_form",
         "system_url": "https://ec.ukn.edu.tw/AskLeave/login.aspx",
-        "deadline_week_info": "事假要事先請；突發或不可抗拒的情況，事後 5 日內（含假日）補請。",
+        "deadline_week_info": "事假要事先請；突發或不可抗拒的情況，事後 5 日內（含假日）補請，夜間學生（含在職專班）7 日內。",
         "related_kb_id": 2,
         "audience": "學生"
     },
@@ -5534,6 +5534,13 @@ def leave_days(record):
     end = datetime.strptime(record["end_date"], "%Y-%m-%d").date()
     return (end - start).days + 1
 
+def leave_backfill_days(leave_type, class_name):
+    """可以在請假最後一天起幾日內補請：日間 5 日、夜間 (含在職專班) 7 日。
+    公假的補辦期限辦法另外寫死 5 日 (第 3 條第 7 款)，不分日夜間；班名看不出日夜間的先照 5 日"""
+    from campus.courses_ext import is_night_class
+    night = is_night_class(class_name) and leave_type != "公假"
+    return LEAVE_BACKFILL_DAYS_NIGHT if night else LEAVE_BACKFILL_DAYS
+
 def is_leave_backfill(record):
     """是不是事後補請：填過補請原因的事假、公假，或送出那天假已經開始過了 (病假等)"""
     return bool(record.get("backfill_reason")) or str(record["start_date"])[:10] < str(record.get("submitted_at") or "")[:10]
@@ -5597,6 +5604,7 @@ secure_docs.register_context("leave", lambda ref: _leave_attachment_visible(ref)
                              lambda ref: _leave_attachment_visible(ref, original=True))
 LEAVE_MAX_DAYS_AHEAD = 90  # 防呆：擋「請 3 年後的假」這種打錯的日期
 LEAVE_BACKFILL_DAYS = 5  # 學生請假辦法 (115.01.08 修正) 第 2 條：突發或不可抗拒因素，事後 5 日內 (含假日) 完成 (智慧搜尋回答卡也引用)
+LEAVE_BACKFILL_DAYS_NIGHT = 7  # 第 4 條：夜間學生 (含在職專班) 7 日內
 LEAVE_AHEAD_TYPES = ("事假", "公假")  # 原則上要事先請
 LEAVE_BACKFILL_CONDITIONS = {"事假": "突發或不可抗拒的情況", "公假": "時間緊迫來不及事先辦理"}  # 事後補請要勾選的情況 (辦法第 2 條、第 3 條第 7 款)
 LEAVE_PERSONAL_AHEAD_DAYS = 1  # 事假至少提前幾天申請
@@ -5648,7 +5656,8 @@ def leave_request_day_schedule():
         holiday_info = describe_day(date_str)
     except Exception:
         pass
-    return jsonify({"status": "success", "data": data, "holiday_info": holiday_info}), 200
+    return jsonify({"status": "success", "data": data, "holiday_info": holiday_info,
+                    "backfill_days": leave_backfill_days("", class_name)}), 200
 
 @app.route("/api/student/leave-requests", methods=["POST"])
 @role_required("學生")
@@ -5673,8 +5682,9 @@ def submit_leave_request():
     if end < start:
         return jsonify({"status": "error", "message": "結束日期不可早於開始日期"}), 400
     # 辦法寫「事後 5 日內」：從請假的最後一天起算，不是從開始日
-    if end < date.today() - timedelta(days=LEAVE_BACKFILL_DAYS):
-        return jsonify({"status": "error", "message": f"已超過事後 {LEAVE_BACKFILL_DAYS} 日內（含假日，從請假最後一天起算）的補請期限，請洽生輔組"}), 400
+    backfill_days = leave_backfill_days(leave_type, student_class_name(session["student_id"]))
+    if end < date.today() - timedelta(days=backfill_days):
+        return jsonify({"status": "error", "message": f"已超過事後 {backfill_days} 日內（含假日，從請假最後一天起算）的補請期限，請洽生輔組"}), 400
     # 事假、公假原則上要事先請 (至少提前一天)；當天或事後才請，要勾選辦法寫的情況並填說明，由老師決定准不准
     backfill_reason = None
     if leave_type in LEAVE_AHEAD_TYPES and start < date.today() + timedelta(days=LEAVE_PERSONAL_AHEAD_DAYS):
@@ -6230,7 +6240,7 @@ assistant.init_app(app, SimpleNamespace(
     # 回答卡 (12/19 交辦二)
     card_contacts=CAMPUS_CONTACT_DIRECTORY + [scholarship_offices.IM_ASSISTANT, scholarship_offices.IM_OFFICE],
     internal_get=internal_get,
-    leave_rules={"backfill_days": LEAVE_BACKFILL_DAYS, "personal_ahead_days": LEAVE_PERSONAL_AHEAD_DAYS,
+    leave_rules={"backfill_days": LEAVE_BACKFILL_DAYS, "backfill_days_night": LEAVE_BACKFILL_DAYS_NIGHT, "personal_ahead_days": LEAVE_PERSONAL_AHEAD_DAYS,
                  "max_span_days": LEAVE_MAX_SPAN_DAYS, "max_ahead_days": LEAVE_MAX_DAYS_AHEAD},
     load_scholarships=load_scholarships,
     scholarship_class_count=scholarship_class_count,
