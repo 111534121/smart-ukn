@@ -9,7 +9,7 @@ import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # 會放官網連結的資料檔；課表資料沒有網址，學校資料紀錄檔 (school_data_snapshot.json) 是抓來的，不重複檢查
-DATA_FILES = ["campus/source_pages.json", "campus/scholarship_offices.json", "links.json", "school_calendar.json",
+DATA_FILES = ["campus/source_pages.json", "campus/scholarship_offices.json", "campus/form_variants.json", "links.json", "school_calendar.json",
               "curriculum/*.json", "learning/data/*.json", "db_migrations/data/*.json"]
 URL_RE = re.compile(r"https?://[^\s\"'<>（）()，。、；「」]+(?:\([^\s\"'<>()]*\)[^\s\"'<>（）()，。、；「」]*)*")
 NAME_KEYS = ("title", "name", "official_term", "business_name", "名稱", "表單名稱", "法規名稱", "system_name", "label", "unit")

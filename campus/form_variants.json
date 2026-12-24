@@ -1,0 +1,45 @@
+{
+  "_comment": "資管科科網公告附的分組版表單 (12/24 從 115 學年「專題初審結果」「專題期中審查結果」公告抓的空白範本，不含學生資料)。表單下載的卡片會多一排「分組版本」按鈕；key 是表單名稱 (去掉編號)。網址是科網的附件下載連結，連結檢查 (tools/data_links.py) 會每天檢查。",
+  "forms": {
+    "專題初審申請單": [
+      {
+        "label": "資訊軟體開發組",
+        "url": "https://im.ukn.edu.tw/app/index.php?Action=downloadfile&file=M292blZjK2NMVjhDbE1Qb1lFdUQ2YlBCS3pjUnQxZ08vMFRQd29ETlE3VWlpS1BDd3lUYzJVUjBLUlV1MVVNU21wdnMrQmwxRkNnNGJQMFpiVVVKNENsVUgrSVRZWEE2WlBKeEFISDFaQms9&fname=NFc0RU5Bb3VHclk2Nm1OcHhSQWpxaWJHUTZnZGU3MlhvaStNb29lVk9jRm9hOU8xVG54VTViSkxkRzlMazFGZnlZNUliSDBpOWxrVzJ2VmcvZWY2UkhnVmxPZGpPQktqUCtVM3loTGYrWkV3MlAxZytJMG94NHpjMG9rWkdSeG5LVlFmNGhOaGNEcGs4bkVBY2ZWa0dRPT0=",
+        "source": "https://im.ukn.edu.tw/p/406-1028-43074,r16.php?Lang=zh-tw",
+        "format": "Word"
+      },
+      {
+        "label": "商務網站經營組：商務網站經營",
+        "url": "https://im.ukn.edu.tw/app/index.php?Action=downloadfile&file=M292blZjK2NMVjhDbE1Qb1lFdUQ2UmZWSDRmbS9rOUpKVStJZ05rT294TGtyL0g3bkFnVk41VHU5a2pubmJMNktoYnR2WkhNZXFYWFY3OWRwQlJJN0hCcmNpUFNaak9QaitVQVlzazRuZWc9&fname=NFc0RU5Bb3VHclk2Nm1OcHhSQWpxaWJHUTZnZGU3MlhvaStNb29lVk9jRUowZkttUXdqWkl1NkdUbGJObGpEWHIwMytwdEJESGNLbm5zS2VCaE1sUHRKNnZLWE8wazlCUlJmYTdRMlhSVTVpSFIvQzNncDRMdDcxaTZIUnU5eVpwWTNscThGZ2VxZXpMMDBqNkt3eVdPYVVPeWtzRE5UZm4rak83SDFmYndVcFZCL2lFMkZ3T21UeWNRQng5V1Fa",
+        "source": "https://im.ukn.edu.tw/p/406-1028-43074,r16.php?Lang=zh-tw",
+        "format": "Word"
+      },
+      {
+        "label": "商務網站經營組：行銷企劃書",
+        "url": "https://im.ukn.edu.tw/app/index.php?Action=downloadfile&file=M292blZjK2NMVjhDbE1Qb1lFdUQ2UmI5amJ6WG5idXJTM2diZUxmNzZ2MDBTYUxzV0tkQnNEVDBiVnArNWN2WktoYnR2WkhNZXFYWFY3OWRwQlJJN0hCcmNpUFNaak9QaitVQVlzazRuZWc9&fname=NFc0RU5Bb3VHclk2Nm1OcHhSQWpxaWJHUTZnZGU3MlhvaStNb29lVk9jRUowZkttUXdqWkl1NkdUbGJObGpEWHIwMytwdEJESGNLbm5zS2VCaE1sUHRKNnZLWE8wazlCUlJmYTdRMlhSVTY0N3ZJdDdFQ0crYTAwNFhKc1ZrbHVvQUUvVlpHbWNuWkZrcFBDdmZtZXY5RTI2SXJMeEF0L25jNDFWNVd6YkNZcFZCL2lFMkZ3T21UeWNRQng5V1Fa",
+        "source": "https://im.ukn.edu.tw/p/406-1028-43074,r16.php?Lang=zh-tw",
+        "format": "Word"
+      },
+      {
+        "label": "商務網站經營組：頻道經營",
+        "url": "https://im.ukn.edu.tw/app/index.php?Action=downloadfile&file=M292blZjK2NMVjhDbE1Qb1lFdUQ2U0RlTUpSQUpRd1loVDVNUkdXQmJSMWYydmsxeVJua3B6ak5oSDRRVDVJeUtoYnR2WkhNZXFYWFY3OWRwQlJJN0hCcmNpUFNaak9QaitVQVlzazRuZWc9&fname=NFc0RU5Bb3VHclk2Nm1OcHhSQWpxaWJHUTZnZGU3MlhvaStNb29lVk9jRUowZkttUXdqWkl1NkdUbGJObGpEWHIwMytwdEJESGNLbm5zS2VCaE1sUHRKNnZLWE8wazlCUlJmYTdRMlhSVTRhZ3NaZktyL0s2YjBQTktobUtJU1pQeHNxV081RzRDcWtSaHIrVVRJaG8vblJmMGFwR1VNU3FhZmJkanpQZGNZPQ==",
+        "source": "https://im.ukn.edu.tw/p/406-1028-43074,r16.php?Lang=zh-tw",
+        "format": "Word"
+      }
+    ],
+    "期中進度審查申請表": [
+      {
+        "label": "資訊軟體開發",
+        "url": "https://im.ukn.edu.tw/app/index.php?Action=downloadfile&file=azlzQTZQWHFOVVRoMU9vOUdZQkZramR2bnNaSHZKSDRGMEhhTE5kZTNYdFBmZW93L2tGNGIyQnZLeW5MaWJnTDhmak5BcExYMFlTQktwYm5HOVdFeS9uUmYwYXBHVU1TcWFmYmRqelBkY1k9&fname=VHlPWG5xTXRqanF3OFhkcCtsZlk2Qit0SGJPbWRaYVJtRlNDVnVtN2RaZlFTZ2pSeGJySDBmMC95Wkd6MUxhUmk1bUlzcVpRckVRc1phaHBLK1ZpbU8zM0JTMGlNZjdLaUcvMC9odjRoMitURGl2aHNnTlFpYnp2dTMwYW1sTy9LVlFmNGhOaGNEcGs4bkVBY2ZWa0dRPT0=",
+        "source": "https://im.ukn.edu.tw/p/406-1028-43440,r16.php?Lang=zh-tw",
+        "format": "Word"
+      },
+      {
+        "label": "商務網站經營",
+        "url": "https://im.ukn.edu.tw/app/index.php?Action=downloadfile&file=azlzQTZQWHFOVVRoMU9vOUdZQkZramR2bnNaSHZKSDRGMEhhTE5kZTNYdXYzS0JPUExPTk81WTB4SjR1RjRoZDhmak5BcExYMFlTQktwYm5HOVdFeS9uUmYwYXBHVU1TcWFmYmRqelBkY1k9&fname=VHlPWG5xTXRqanF3OFhkcCtsZlk2Qit0SGJPbWRaYVJtRlNDVnVtN2RaZlFTZ2pSeGJySDBmMC95Wkd6MUxhUkgvRExBY0FURS91WE1wYUUwRHVreWNjZnE4MHhia3FCVUNFaXE5L2dYSWt6RUJWMTMwVDVZd2NRREdVdWlSTVhLVlFmNGhOaGNEcGs4bkVBY2ZWa0dRPT0=",
+        "source": "https://im.ukn.edu.tw/p/406-1028-43440,r16.php?Lang=zh-tw",
+        "format": "Word"
+      }
+    ]
+  }
+}

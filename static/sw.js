@@ -1,6 +1,6 @@
 // Smart UKN Service Worker：讓網站可加到手機桌面，並在斷線時仍能開啟首頁外殼
 // 更新頁面或靜態檔後請遞增版本號，舊快取會在 activate 時清除
-const CACHE_VERSION = 'smart-ukn-v199';
+const CACHE_VERSION = 'smart-ukn-v200';
 const APP_SHELL = [
     '/',
     '/login',
@@ -10,7 +10,7 @@ const APP_SHELL = [
     '/js/site-prefs.js?v=20261222-a',
     '/js/page-kit.js?v=20261220-b',
     '/css/page-kit.css?v=20261220',
-    '/js/i18n-dict.js?v=20261221-split',
+    '/js/i18n-dict.js?v=20261224-clear',
     '/js/campus-access.js?v=54',
     '/css/campus-access.css?v=49',
     '/img/ukn-logo.png',
@@ -21,7 +21,7 @@ const APP_SHELL = [
     '/js/campus-shell.js?v=20261221-bind',
     '/js/home-portal.js?v=55',
     '/css/home-portal.css?v=50',
-    '/js/campus-features.js?v=20261222-e',
+    '/js/campus-features.js?v=20261224-pullout',
     '/js/learning.js?v=20261220-kit',
     '/js/timetable.js?v=20261220-kit',
     '/js/secure-docs.js?v=20261214-3',
@@ -35,7 +35,7 @@ const APP_SHELL = [
     '/js/search-card.js?v=20261220-card',
     '/js/assistant.js?v=20261220-kit',
     '/js/tour.js?v=20261221-split',
-    '/js/interaction.js?v=20261214-m',
+    '/js/interaction.js?v=20261224-priority',
     '/js/insights.js?v=20261221-m',
     '/js/projects.js?v=20261221-o',
     '/js/im-forms-hub.js?v=20261221-split'

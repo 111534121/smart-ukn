@@ -1,6 +1,8 @@
 """行政服務線上化：宿舍床位申請與進度、總務處報帳 / 成果報告檢查、獎助學金資格自我檢核、
 申辦資料自評表、常用功能置頂設定。
 """
+import json
+import os
 import re
 from datetime import date, datetime
 from functools import wraps
@@ -157,13 +159,47 @@ def _all_forms(include_hidden=False):
             "word_url": f"{url}?download=doc" if tpl else "",
             "example_url": f"{url}?example=1" if tpl else "",
             "other_office": not in_scope,
+            "sign": _sign_info(c),
+            "variants": _form_variants().get(display_name(c["business_name"]), []),
         })
     return forms
 
 
+# 12/24：科網公告附的分組版表單 (專題初審申請單 4 組、期中進度審查申請表 2 組)，見 campus/form_variants.json
+_VARIANTS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "form_variants.json")
+
+
+def _form_variants():
+    try:
+        with open(_VARIANTS_FILE, encoding="utf-8") as f:
+            return json.load(f).get("forms", {})
+    except (OSError, ValueError):
+        return {}
+
+
+# 12/24：表單能不能線上簽核、要經過誰。
+#   online：線上填寫送出 → 老師／行政人員逐關蓋電子章 (applications)；system：專題、實習表單在各自系統由老師審核；
+#   None：格式說明、封面範本這類只供下載，不用簽核
+def _sign_info(item):
+    from applications.forms import online_mode, stages_for, template_for_item
+    im = online_mode(item)
+    if im and im["mode"] == "reference":
+        return None
+    if im and im["mode"] == "projects":
+        return {"mode": "system", "label": f"{im['group']}系統", "task": im["label"],
+                "tab": "tab-internship" if im["group"] == "實習" else "tab-projects",
+                "signers": ["指導老師" if im["group"] == "專題" else "導師"]}
+    _, tpl = template_for_item(item)
+    # 關卡名稱只留「誰簽」：康寧實習指導老師核准 → 康寧實習指導老師、家長同意簽章 → 家長
+    signers = [re.sub(r"(同意簽章|借出登記|評審結果|簽核|核備|核准|核定|存查|收件|回饋|確認|簽名|審核)$", "", s["name"]) or s["name"]
+               for s in stages_for(tpl)[1:-1]]
+    return {"mode": "online", "item_id": int(item["item_id"]), "signers": signers} if signers else None
+
+
 # 【功能：表單下載】表單名稱、業務、處室、口語關鍵字裡找查詢字；三個字以上可錯一個字
 def _form_matches(form, q):
-    text = " ".join(str(form[k]) for k in ("title", "business_name", "office", "keywords")).lower()
+    text = " ".join([str(form[k]) for k in ("title", "business_name", "office", "keywords")]
+                    + [v["label"] for v in form.get("variants") or []]).lower()  # 分組名稱 (頻道經營…) 也找得到
     q = q.lower()
     # 三個字以上打錯一個字也找得到 (例如「畢業審查」找到畢業學分資格預審)；兩個字以內要完全符合
     chars = set(q)

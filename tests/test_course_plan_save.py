@@ -108,6 +108,25 @@ def test_plan_blocked_when_total_credits_would_exceed_graduation_cap(monkeypatch
     assert over["level"] == "error" and "225" in over["message"] and "220" in over["message"]
 
 
+def test_donut_lists_earned_and_planned_courses(monkeypatch):
+    """12/24：圓餅圖點深色 (已修及格)、淺色 (本學期可採計) 要列出是哪些課，學分加起來要跟圖上的數字一樣"""
+    from campus.courses_ext import evaluate_plan, Passed
+    from campus import courses_ext
+
+    fake_course_map = [
+        {"course_id": "ALREADY-1", "course_name": "已修課程一", "credits": 3},
+        {"course_id": "ALREADY-2", "course_name": "已修課程二", "credits": 2},
+        {"course_id": "CS102", "course_name": "程式設計(一)", "credits": 3, "course_type": "必修"},
+    ]
+    monkeypatch.setattr(courses_ext.deps, "load_course_map", lambda: fake_course_map)
+    result, _ = evaluate_plan(["CS102-A"], Passed({"ALREADY-1", "ALREADY-2"}, fake_course_map), set())
+    c = result["credits"]
+    assert [x["course_name"] for x in c["earned_courses"]] == ["已修課程一", "已修課程二"]
+    assert sum(x["credits"] for x in c["earned_courses"]) == c["earned"] == 5
+    assert [x["offering_id"] for x in c["planned_courses"]] == ["CS102-A"]
+    assert sum(x["credits"] for x in c["planned_courses"]) == c["planned"]
+
+
 def test_saved_plan_shows_on_home_timetable(client, login):
     """12/17：智慧選課存好之後，首頁課表也要排進選好的課 (標 planned)；家長看子女也一樣"""
     from campus.common import store

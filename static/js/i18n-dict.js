@@ -265,6 +265,7 @@ window.UKN_I18N = {
     '時段': ['Time slot', '時間帯', '시간대', 'Khung giờ', 'Slot waktu'],
     '再想想': ['Not now', 'もう少し考える', '다시 생각하기', 'Để sau', 'Nanti saja'],
     '推薦選課': ['Recommend courses', 'おすすめ履修', '추천 수강', 'Gợi ý chọn môn', 'Rekomendasi mata kuliah'],
+    '全部取消': ['Clear all', 'すべて解除', '모두 취소', 'Bỏ chọn tất cả', 'Batalkan semua'],
     '開啟': ['Open', '開く', '열기', 'Mở', 'Buka'],
     '實習': ['Internship', 'インターンシップ', '인턴십', 'Thực tập', 'Magang'],
     '專題': ['Project', '専題', '프로젝트', 'Đồ án', 'Proyek'],
