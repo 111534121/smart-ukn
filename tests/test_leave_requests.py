@@ -1,4 +1,7 @@
+import io
 from datetime import date, timedelta
+
+from PIL import Image
 
 from school_days import leave_range, next_school_day
 
@@ -29,10 +32,60 @@ def test_submit_requires_end_date(client, login):
 
 
 def test_submit_rejects_past_start_date_for_personal_leave(client, login):
-    """事假不開放補請，過去的事假要跑實體流程"""
+    """事假事後補請：沒勾「突發或不可抗拒的情況」、沒填說明都不能送出"""
     login("student1")
     yesterday = (date.today() - timedelta(days=1)).isoformat()
-    assert submit(client, leave_type="事假", start_date=yesterday, end_date=yesterday).status_code == 400
+    day = {"leave_type": "事假", "start_date": yesterday, "end_date": yesterday}
+    res = submit(client, **day)
+    assert res.status_code == 400 and "突發或不可抗拒的情況" in res.get_json()["message"]
+    assert submit(client, **day, backfill_reason="家人送醫").status_code == 400  # 沒勾
+    for bad in ("", "急", "啊啊啊啊"):
+        res = submit(client, **day, backfill_confirm=True, backfill_reason=bad)
+        assert res.status_code == 400 and "說明" in res.get_json()["message"]
+
+
+def test_personal_leave_backfill_shows_reason_to_teacher(client, login, offline_db, no_calendar_block):
+    login("student1")
+    day = lambda n: (date.today() - timedelta(days=n)).isoformat()  # noqa: E731
+    ok = {"leave_type": "事假", "backfill_confirm": True, "backfill_reason": "家人臨時送醫"}
+    res = submit(client, start_date=day(6), end_date=day(6), **ok)
+    assert res.status_code == 400 and "生輔組" in res.get_json()["message"]  # 超過期限
+    res = submit(client, start_date=day(1), end_date=day(1), **ok)
+    assert res.status_code == 201, res.get_json()
+    leave_id = res.get_json()["data"]["id"]
+    login("teacher1")
+    row = next(r for r in client.get("/api/leave-requests/review").get_json()["data"] if r["id"] == leave_id)
+    assert row["is_backfill"] is True and row["backfill_reason"] == "家人臨時送醫"
+    alert = next(a for a in client.get("/api/staff/alerts").get_json()["data"] if a["key"] == f"leave-{leave_id}")
+    assert alert["detail"].startswith("事後補請")
+    login("student1")
+    client.delete(f"/api/student/leave-requests/{leave_id}")
+
+
+def test_official_leave_backfill_needs_proof(client, login, offline_db, no_calendar_block):
+    login("student1")
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    form = {"leave_type": "公假", "start_date": yesterday, "end_date": yesterday, "reason": "代表學校比賽"}
+    res = submit(client, **form)
+    assert res.status_code == 400 and "時間緊迫來不及事先辦理" in res.get_json()["message"]
+    form |= {"backfill_confirm": "1", "backfill_reason": "前一天才接到通知"}
+    res = submit(client, **form)
+    assert res.status_code == 400 and "公假證明" in res.get_json()["message"]
+    png = io.BytesIO()
+    Image.new("RGB", (60, 60), "white").save(png, "PNG")
+    res = client.post("/api/student/leave-requests", data={**form, "attachment": (io.BytesIO(png.getvalue()), "公假單.png")}, content_type="multipart/form-data")
+    assert res.status_code == 201, res.get_json()
+    client.delete(f"/api/student/leave-requests/{res.get_json()['data']['id']}")
+
+
+def test_leave_in_advance_is_not_backfill(client, login, offline_db):
+    login("student1")
+    leave_id = submit(client, leave_type="事假").get_json()["data"]["id"]
+    login("teacher1")
+    row = next(r for r in client.get("/api/leave-requests/review").get_json()["data"] if r["id"] == leave_id)
+    assert row["is_backfill"] is False and not row["backfill_reason"]
+    login("student1")
+    client.delete(f"/api/student/leave-requests/{leave_id}")
 
 
 def test_submit_allows_retroactive_leave_within_a_week(client, login, no_calendar_block):

@@ -3292,8 +3292,8 @@ def teacher_student_profile():
         "pending": sum(1 for r in leave_rows if r["status"] == "待審核"),
         "approved": sum(1 for r in leave_rows if r["status"] == "已核准"),
         "rejected": sum(1 for r in leave_rows if r["status"] == "已退回"),
-        "data": [{k: r.get(k) for k in ("id", "leave_type", "start_date", "end_date", "periods", "reason", "status", "review_note", "submitted_at")}
-                 for r in leave_rows[:10]],
+        "data": [{k: r.get(k) for k in ("id", "leave_type", "start_date", "end_date", "periods", "reason", "status", "review_note", "submitted_at", "backfill_reason")}
+                 | {"is_backfill": is_leave_backfill(r)} for r in leave_rows[:10]],
     }
     for item in leaves["data"]:
         for k in ("start_date", "end_date", "submitted_at"):
@@ -5534,6 +5534,10 @@ def leave_days(record):
     end = datetime.strptime(record["end_date"], "%Y-%m-%d").date()
     return (end - start).days + 1
 
+def is_leave_backfill(record):
+    """是不是事後補請：填過補請原因的事假、公假，或送出那天假已經開始過了 (病假等)"""
+    return bool(record.get("backfill_reason")) or str(record["start_date"])[:10] < str(record.get("submitted_at") or "")[:10]
+
 def reviewable_student_ids():
     """目前登入者可審核的學號；None 代表全校"""
     if session.get("role") == "老師":
@@ -5593,7 +5597,8 @@ secure_docs.register_context("leave", lambda ref: _leave_attachment_visible(ref)
                              lambda ref: _leave_attachment_visible(ref, original=True))
 LEAVE_MAX_DAYS_AHEAD = 90  # 防呆：擋「請 3 年後的假」這種打錯的日期
 LEAVE_BACKFILL_DAYS = 5  # 學生請假辦法 (115.01.08 修正) 第 2 條：突發或不可抗拒因素，事後 5 日內 (含假日) 完成 (智慧搜尋回答卡也引用)
-LEAVE_AHEAD_TYPES = ("事假", "公假")  # 要事先請，不能事後補
+LEAVE_AHEAD_TYPES = ("事假", "公假")  # 原則上要事先請
+LEAVE_BACKFILL_CONDITIONS = {"事假": "突發或不可抗拒的情況", "公假": "時間緊迫來不及事先辦理"}  # 事後補請要勾選的情況 (辦法第 2 條、第 3 條第 7 款)
 LEAVE_PERSONAL_AHEAD_DAYS = 1  # 事假至少提前幾天申請
 LEAVE_MAX_SPAN_DAYS = 30  # 單次請假最多幾天
 
@@ -5665,17 +5670,23 @@ def submit_leave_request():
         end = datetime.strptime(end_date, "%Y-%m-%d").date()
     except ValueError:
         return jsonify({"status": "error", "message": "日期格式須為 YYYY-MM-DD"}), 400
-    # 事假、公假要事先請，至少提前一天，不開放事後補請 (需跑實體流程)；
-    # 其他假別 (病假等) 屬於突發狀況，依請假辦法事後 5 日內 (含假日) 補請
-    if leave_type in LEAVE_AHEAD_TYPES:
-        earliest_start = date.today() + timedelta(days=LEAVE_PERSONAL_AHEAD_DAYS)
-        if start < earliest_start:
-            return jsonify({"status": "error", "message": f"{leave_type}須提前至少一天申請，開始日期最早只能選明天；過去的{leave_type}請洽生輔組跑實體補假流程"}), 400
     if end < start:
         return jsonify({"status": "error", "message": "結束日期不可早於開始日期"}), 400
     # 辦法寫「事後 5 日內」：從請假的最後一天起算，不是從開始日
     if end < date.today() - timedelta(days=LEAVE_BACKFILL_DAYS):
         return jsonify({"status": "error", "message": f"已超過事後 {LEAVE_BACKFILL_DAYS} 日內（含假日，從請假最後一天起算）的補請期限，請洽生輔組"}), 400
+    # 事假、公假原則上要事先請 (至少提前一天)；當天或事後才請，要勾選辦法寫的情況並填說明，由老師決定准不准
+    backfill_reason = None
+    if leave_type in LEAVE_AHEAD_TYPES and start < date.today() + timedelta(days=LEAVE_PERSONAL_AHEAD_DAYS):
+        condition = LEAVE_BACKFILL_CONDITIONS[leave_type]
+        if str(data.get("backfill_confirm", "")).strip().lower() not in ("1", "true"):
+            return jsonify({"status": "error", "message": f"{leave_type}原則上要提前至少一天申請；事後補請請勾選「{condition}」並填寫說明"}), 400
+        backfill_reason = str(data.get("backfill_reason", "")).strip()
+        if len(backfill_reason) < 2 or len(set(backfill_reason)) == 1:
+            return jsonify({"status": "error", "message": f"請說明為什麼是「{condition}」（至少 2 個字，不能只重複同一個字）"}), 400
+        backfill_reason = backfill_reason[:255]
+        if leave_type == "公假" and not (request.files.get("attachment") and request.files["attachment"].filename):
+            return jsonify({"status": "error", "message": "公假事後補請要附公假證明文件"}), 400
     if (end - start).days > LEAVE_MAX_SPAN_DAYS:
         return jsonify({"status": "error", "message": "單次請假不可超過 30 天，長期請假請洽生輔組"}), 400
     if start > date.today() + timedelta(days=LEAVE_MAX_DAYS_AHEAD):
@@ -5725,7 +5736,7 @@ def submit_leave_request():
     try:
         record = get_dashboard_source().add_leave_request(
             session["student_id"], leave_type, start_date, end_date, periods, reason[:255],
-            attachment_url=attachment_url, attachment_name=attachment_name)
+            attachment_url=attachment_url, attachment_name=attachment_name, backfill_reason=backfill_reason)
     except Exception as e:
         if leave_doc:
             secure_docs.delete_doc(leave_doc["id"])
@@ -5739,7 +5750,7 @@ def submit_leave_request():
         stu = _load_student_info(session["student_id"]) or {}
         if stu.get("class_name"):
             interaction.push([{"role": "老師", "class": stu["class_name"]}], "application",
-                             f"新假單待審：{stu.get('full_name', session['student_id'])} {leave_type}",
+                             f"新假單待審：{stu.get('full_name', session['student_id'])} {leave_type}" + ("（事後補請）" if is_leave_backfill(record) else ""),
                              f"{start_date}" + (f"～{end_date}" if end_date != start_date else ""),
                              {"tab": "tab-home"}, f"leave:{record['id']}")
     except Exception:
@@ -5778,6 +5789,7 @@ def list_leave_requests_for_review():
         clamped_stage = min(r.get("approval_stage", 1), len(stages))
         return {**r, "full_name": students.get(r["student_id"], {}).get("full_name", ""),
                 "class_name": students.get(r["student_id"], {}).get("class_name") or "",
+                "is_backfill": is_leave_backfill(r),
                 "next_stage": stages[clamped_stage][0] if clamped_stage < len(stages) else None,
                 "approval_stage": clamped_stage, "total_stages": len(stages),
                 "stage_label": stages[clamped_stage - 1][0]}
@@ -5904,7 +5916,7 @@ def staff_alerts():
         items.append({"key": f"leave-{r['id']}", "type": "請假",
                       "goto": "/staff-admin#approvals:leaves" if is_direct_staff else "tab-home",
                       "title": f"{names.get(r['student_id'], r['student_id'])} 申請{r.get('leave_type') or '請假'}，等你審核",
-                      "detail": f"{period} · {r.get('reason') or ''}", "at": str(r.get("created_at") or r["start_date"])[:16], "due_date": ""})
+                      "detail": ("事後補請 · " if is_leave_backfill(r) else "") + f"{period} · {r.get('reason') or ''}", "at": str(r.get("created_at") or r["start_date"])[:16], "due_date": ""})
 
     # 2. 待審核證照 (老師：導師班；行政人員：全校)
     viewer = {"role": role, "advised_class": advised}

@@ -35,7 +35,7 @@ window.ApprovalQueue = (() => {
         return `<tr><td>#${esc(a.id)}<small>${esc(time.replace('T',' ').slice(0,16))}</small></td>
         <td><span class="aqTag ${key}">${types[key][0]}</span></td>
         <td>${esc(a.class_name || '未提供班級')}<small>${esc(a.student_name || a.full_name)}（${esc(a.student_id)}）</small></td>
-        <td>${esc(title)}${a.signing?.recheck?'<small>主任退回重審 · '+esc(a.signing.recheck.note)+'</small>':''}${fileLinks(r,i)}${thread(r)}</td>
+        <td>${esc(title)}${a.is_backfill?'<small>事後補請'+(a.backfill_reason?'：'+esc(a.backfill_reason):'')+'</small>':''}${a.signing?.recheck?'<small>主任退回重審 · '+esc(a.signing.recheck.note)+'</small>':''}${fileLinks(r,i)}${thread(r)}</td>
         <td>${esc(stage)}<small>${a.signing?'初審後送科主任':a.next_stage?'下一關 · '+esc(a.next_stage):'核准後結案'}</small></td>
         <td><button class="aqPrimary" data-i="${i}">預覽並蓋章</button> <button data-i="${i}" class="aqReturn" data-return>退回</button></td></tr>`;
     }
@@ -71,7 +71,7 @@ window.ApprovalQueue = (() => {
     }
     function paperLines(r){
         const {key,a,title}=r;
-        const fields={...a.fields,'事由':a.reason,'節次':a.periods,'說明':a.description || a.note,'發證單位':a.issuer,'日期':a.issue_date,'編號':a.number,'獎項':a.award};
+        const fields={...a.fields,'事由':a.reason,'事後補請':a.is_backfill?(a.backfill_reason||'是'):'','節次':a.periods,'說明':a.description || a.note,'發證單位':a.issuer,'日期':a.issue_date,'編號':a.number,'獎項':a.award};
         const who=[a.class_name,a.student_name || a.full_name,a.student_id].filter(Boolean).join('　');
         return [['申請類別',types[key][0]],['單號 / 時間','#'+a.id+'　'+r.time],['申請人',who],['申請事項',title],
                 ...Object.entries(fields).map(([k,v])=>[a.field_labels?.[k] || k,v]),
