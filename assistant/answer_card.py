@@ -476,9 +476,21 @@ def _leave(qtype, ctx, q):
         return new_card(t, "prepare" if qtype == "prepare" else "yesno", first, lines=[text for _, text in kinds if text != hit],
                         source=LEAVE_SOURCE)
     if qtype == "yesno" and re.search(r"補|事後|之後|過了", q) and back:
-        return new_card(t, qtype, f"可以，但要在請假日起 {back} 天內補請，超過就不能在線上補，要洽生輔組。",
-                        lines=[f"事假、公假要提前至少 {ahead} 天申請，不能事後補。" if ahead else "",
-                               f"學生請假辦法第 2 條：突發或不可抗拒的情況，事後 {back} 日內（含假日）完成請假。"])
+        night = rules.get("backfill_days_night")
+        lines = [f"夜間學生（含在職專班）{night} 日內。" if night else "", "從請假的最後一天起算，超過期限請洽生輔組。"]
+        if "事假" in q:
+            first = f"原則上要事先請；突發或不可抗拒的情況，可以在事後 {back} 日內補請，要寫明原因。"
+            lines.append("線上請假時勾選「突發或不可抗拒的情況」並填說明，由老師決定准不准。")
+        elif "公假" in q:
+            first = f"原則上要事先請；時間緊迫來不及事先辦理時，可以在事後 {back} 日內補請，要寫明原因並附公假證明。"
+            lines[0] = ""  # 公假的補辦期限辦法寫 5 日，不分日夜間
+        else:
+            first = f"可以，突發或不可抗拒的情況，事後 {back} 日內（含假日）補請。"
+            lines.append("事假、公假原則上要事先請，補請時要寫明原因，由老師決定准不准。")
+        return new_card(t, qtype, first, lines=lines, source=LEAVE_SOURCE)
+    if qtype == "when" and "期限" in q and flow and back:  # 期限欄本身就是一句完整的規定，不加「受理期間」
+        return new_card(t, qtype, flow.get("deadline_week_info") or "", lines=["從請假的最後一天起算，超過期限請洽生輔組。"],
+                        source=LEAVE_SOURCE) if flow.get("deadline_week_info") else None
     if qtype == "change":
         return new_card(t, qtype, "可以在審核前撤回：送出後還沒有人審核的假單，可以在首頁的請假紀錄按「撤回」；已經審核的就不能改。",
                         lines=["撤回後可以重新請一張正確的假。"])
@@ -705,24 +717,34 @@ def _scholarship(qtype, ctx, q):
         counter = getattr(ctx.deps, "scholarship_class_count", None)
         n = counter() if counter else None
         if n is not None:
-            return new_card(t, qtype, f"你的導師班有 {n} 位學生符合可以申請的獎學金。",
-                            lines=["這裡只列人數，點進「我的導師班」才看名單。"],
+            first = f"你的導師班有 {n['sure']} 位學生確定符合至少一項獎學金"
+            if n["confirm"]:
+                what = "身分" if n["identity"] == n["confirm"] else "身分或成績" if n["identity"] else "成績"
+                first += f"，另外 {n['confirm']} 位要先確認{what}"
+            return new_card(t, qtype, first + "。",
+                            lines=["「要先確認」是系統查不到身分登記或成績紀錄，不算符合。", "這裡只列人數，不顯示是哪幾位。"],
                             actions=[{"label": "我的導師班", "url": "/#my-class", "kind": "link"}])
     match = ctx.get("/api/scholarships/match") if g in ("student", "parent") else None
     who = "孩子" if g == "parent" else "你"
     if isinstance(match, dict) and match.get("status") == "success":
-        # 12/24：要看身分別的獎學金不在智慧搜尋列出 (避免從名單看出身分別)，請到獎助學金頁面看
-        eligible = [s for s in match.get("eligible") or [] if not s.get("identity_based")]
-        near = [s for s in match.get("ineligible") or [] if len(s.get("missing") or []) == 1 and not s.get("identity_based")]
-        hidden_note = ["要看身分別的獎學金不在這裡列，請到獎助學金頁面看。"] if any(
-            s.get("identity_based") for s in (match.get("eligible") or []) + (match.get("ineligible") or [])) else []
+        # 要看身分別的獎學金：不管學生有沒有登記，一律只寫「符合○○身分才能申請」，不說比對結果 (避免從回答看出身分別)
+        plain = lambda key: [s for s in match.get(key) or [] if not s.get("identity_based")]  # noqa: E731
+        eligible, confirm, near = plain("eligible"), plain("confirm"), plain("partial")
+        idents = sorted((s for key in ("eligible", "confirm", "partial", "ineligible") for s in match.get(key) or []
+                         if s.get("identity_based")), key=lambda s: s["id"])
+        n_ident = len(idents) or len(match.get("identity_hidden") or [])
+        waiting = [f"？ {s['name']}：{'、'.join(c['item'] for c in s['self_checks'])}系統查不到，要先確認" for s in confirm]
+        hidden_note = waiting + [f"？ {s['name']}：{s['identity_need']}" for s in idents]
+        if not idents and n_ident:
+            hidden_note.append(f"另有 {n_ident} 項要看身分別，請學生本人登入查看。")
         if qtype in ("eligibility", "only_topic"):
-            first = f"依{who}的成績和身分，目前有 {len(eligible)} 項可以申請" + (f"、{len(near)} 項差一點就符合。" if near else "。")
+            first = (f"依{who}的成績，目前有 {len(eligible)} 項確定符合" + (f"、{len(confirm)} 項要先確認" if confirm else "")
+                     + (f"；另外 {n_ident} 項要符合特定身分才能申請。" if n_ident else "。"))
             lines = [f"✓ {s['name']}" + (f"，{md(s['deadline'])}截止" if s.get("deadline") else "") for s in eligible[:6]]
-            lines += [f"✗ {s['name']}，差一項：{s['missing'][0]}" for s in near[:3]]
-            return new_card(t, qtype, first, lines=lines + hidden_note, actions=page)
+            lines += hidden_note + [f"✗ {s['name']}，差一點：{'、'.join(s['missing'])}" for s in near[:3]]
+            return new_card(t, qtype, first, lines=lines, actions=page)
         if not eligible and qtype in ("how", "when", "amount", "prepare"):
-            return new_card(t, qtype, f"依{who}的成績和身分，目前沒有符合的獎學金。", lines=hidden_note, actions=page)
+            return new_card(t, qtype, f"依{who}的成績，目前沒有確定符合的獎學金。", lines=hidden_note, actions=page)
         first_due = min(eligible, key=lambda s: s.get("deadline") or "9999", default=None)
         if qtype == "how":
             info = first_due.get("apply") or {}
@@ -731,13 +753,13 @@ def _scholarship(qtype, ctx, q):
                             steps=info.get("steps") or [], actions=page)
         if qtype == "when" and first_due.get("deadline"):
             s = first_due
-            return new_card(t, qtype, f"{who}能申請的最快是「{s['name']}」{md(s['deadline'])}截止，還剩 {days_left(s['deadline'], ctx.today)} 天。",
+            return new_card(t, qtype, f"{who}確定符合的最快是「{s['name']}」{md(s['deadline'])}截止，還剩 {days_left(s['deadline'], ctx.today)} 天。",
                             lines=[f"{x['name']}：{md(x['deadline'])}" for x in eligible if x is not s and x.get("deadline")][:5], actions=page)
         paid = [s for s in eligible if s.get("amount")]
         if qtype == "amount" and paid:
             lo, hi = min(int(s["amount"]) for s in paid), max(int(s["amount"]) for s in paid)
             rng = f"{lo:,} 元" if lo == hi else f"{lo:,}～{hi:,} 元"
-            return new_card(t, qtype, f"{who}能申請的 {len(paid)} 項，金額是 {rng}。",
+            return new_card(t, qtype, f"{who}確定符合的 {len(paid)} 項，金額是 {rng}。",
                             lines=[f"{s['name']}：{int(s['amount']):,} 元" for s in paid[:8]], actions=page)
         if qtype == "prepare":
             return new_card(t, qtype, f"每項不同。以最快截止的「{first_due['name']}」為例，要 {len(first_due.get('required_docs') or [])} 樣："
@@ -1075,7 +1097,7 @@ def generic(topic, qtype, ctx, q, flows, rules, dates, places):
             return new_card(topic, qtype, f"「{d['title']}」{md(d['end_date'])}截止{tail}。",
                             lines=[f"{x['title']}：{md(x['end_date'])}" for x in dates[1:5]], contact=contact)
         if flow and flow.get("deadline_week_info"):
-            return new_card(topic, qtype, f"受理期間：{flow['deadline_week_info']}。", contact=contact)
+            return new_card(topic, qtype, f"受理期間：{flow['deadline_week_info'].rstrip('。')}。", contact=contact)
         return not_announced(topic, ctx, contact)
     if qtype == "who":
         if contact:

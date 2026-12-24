@@ -2,6 +2,8 @@
 
 開課時段 (COURSE_OFFERINGS) 為示範資料，正式上線時改接教務系統的開課資料。
 """
+import re
+
 from flask import Blueprint, request
 
 from .common import deps, error, ok, current_user, require, store, now_str, find_student
@@ -37,6 +39,16 @@ def program_of(class_name):
     if any(w in c for w in ("大學", "四技", "學士", "系")):
         return "大學部"
     return "五專"
+
+
+def is_night_class(class_name):
+    """班名 → 是不是夜間學生 (含在職專班)：True／False；班名看不出來 (學士後教保專班、沒有班名…) 回傳 None，不猜"""
+    c = str(class_name or "")
+    if any(w in c for w in ("在職", "進修", "進學", "夜")):  # 二年制在職企管系1A、夜二視光專2A
+        return True
+    if c.startswith(("五專", "日學")) or re.search(r"[一二三四五][忠孝仁愛]$", c):  # 五專資管5F、日學長照系1A、資管五忠
+        return False
+    return None
 
 
 def credit_limits(grade_level, program="五專"):

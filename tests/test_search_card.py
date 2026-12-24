@@ -94,13 +94,13 @@ def test_answer_card_comes_with_disclaimer(client):
 # ---------- 試算表的例子 ----------
 def test_scholarship_only_topic_is_personal_when_logged_in(client):
     card = ask(client, "獎學金", STUDENT)
-    assert "依你的成績和身分" in card["first"] and "可以申請" in card["first"]
+    assert card["first"].startswith("依你的成績，目前有") and "項確定符合" in card["first"]
 
 
 def test_leave_backfill_uses_the_real_limit(client):
     import app
     card = ask(client, "請假可以事後補嗎", STUDENT)
-    assert card["first"].startswith("可以") and f"{app.LEAVE_BACKFILL_DAYS} 天" in card["first"]
+    assert card["first"].startswith("可以") and f"{app.LEAVE_BACKFILL_DAYS} 日內" in card["first"]
 
 
 def test_internship_can_change(client):
@@ -161,7 +161,7 @@ def test_cross_teacher_leave_counts(client):
 
 def test_cross_teacher_scholarship_count_only(client):
     card = ask(client, "獎學金", TEACHER)
-    assert "導師班" in card["first"] and "位學生" in card["first"]
+    assert card["first"].startswith("你的導師班有 ") and "位學生確定符合至少一項獎學金" in card["first"]
     assert "王小明" not in str(card)
 
 

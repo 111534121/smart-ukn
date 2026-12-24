@@ -914,7 +914,7 @@
                                         <option>朝會未到</option>
                                         <option>其他</option>
                                     </select>
-                                    <span class="block text-[11px] text-slate-400 mt-0.5">事假、公假須提前至少一天申請；其他假別可在事後 5 日內（含假日）補請，過去的事假、公假請洽生輔組跑實體流程</span></label>
+                                    <span class="block text-[11px] text-slate-400 mt-0.5">事假、公假原則上要提前至少一天申請；突發或來不及事先辦理時，事後 5 日內（含假日，從請假最後一天起算）可以補請，要寫明原因；夜間學生（含在職專班）7 日內，公假一律 5 日內。超過期限請洽生輔組</span></label>
                                 <label class="space-y-1"><span class="block font-semibold text-slate-700">開始日期</span>
                                     <input id="leaveStart" type="date" required onchange="onLeaveStartChange()"
                                         class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
@@ -933,6 +933,13 @@
                             <label class="block space-y-1"><span class="block font-semibold text-slate-700">事由</span>
                                 <input id="leaveReason" required minlength="2" maxlength="255" placeholder="例如：發燒就醫"
                                     class="w-full border border-slate-300 rounded px-2 py-1.5"></label>
+                            <div id="leaveBackfillBox" class="hidden rounded border border-amber-300 bg-amber-50 p-3 space-y-2">
+                                <p class="text-xs text-amber-900">這是事後補請，由老師決定准不准。<span id="leaveBackfillProof" class="hidden font-semibold">公假要附公假證明文件。</span></p>
+                                <label class="flex items-start gap-2 font-semibold text-slate-800"><input id="leaveBackfillOk" type="checkbox" class="mt-1"><span id="leaveBackfillCondition"></span></label>
+                                <label class="block space-y-1"><span class="block font-semibold text-slate-700">補請說明（必填，老師看得到）</span>
+                                    <input id="leaveBackfillReason" minlength="2" maxlength="255" placeholder="例如：家人臨時送醫"
+                                        class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                            </div>
                             <label class="block space-y-1"><span class="block font-semibold text-slate-700">附加證明 (選填，PDF／JPG／PNG／WEBP)</span>
                                 <input id="leaveAttachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp"
                                     class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white text-xs"></label>
@@ -2977,37 +2984,45 @@
         function openLeaveModal() {
             document.getElementById('leaveModal').classList.remove('hidden');
             const startInput = document.getElementById('leaveStart'), endInput = document.getElementById('leaveEnd');
-            const min = leaveMinStartDate();
-            startInput.min = min;
-            endInput.min = min;
+            syncLeaveDateLimits();
             if (!startInput.value) {
-                startInput.value = min;
+                startInput.value = leaveDay(isLeaveAheadType() ? 1 : 0);
                 onLeaveStartChange();
             }
         }
         function closeLeaveModal() {
             document.getElementById('leaveModal').classList.add('hidden');
         }
-        // 事假、公假要提前一天；其他假別可回溯 5 天補請 (跟後端的檢查規則一致)
-        function leaveMinStartDate() {
-            const base = new Date();
-            if (['事假', '公假'].includes(document.getElementById('leaveType').value)) base.setDate(base.getDate() + 1);
-            else base.setDate(base.getDate() - 5);
-            return base.toLocaleDateString('sv-SE');
+        // 請假最後一天起 5 日內可以補請；事假、公假當天或事後才請，要勾選情況並填說明 (跟後端的檢查規則一致)
+        const LEAVE_MAX_SPAN_DAYS = 30;
+        let leaveStudentBackfillDays = 5;  // 夜間學生 (含在職專班) 是 7，由後端依班級回傳
+        const isLeaveAheadType = () => ['事假', '公假'].includes(document.getElementById('leaveType').value);
+        function leaveDay(offset) {
+            const d = new Date();
+            d.setDate(d.getDate() + offset);
+            return d.toLocaleDateString('sv-SE');
+        }
+        function syncLeaveDateLimits() {
+            const startInput = document.getElementById('leaveStart'), endInput = document.getElementById('leaveEnd');
+            const leaveBackfillDays = document.getElementById('leaveType').value === '公假' ? 5 : leaveStudentBackfillDays;
+            startInput.min = leaveDay(-(leaveBackfillDays + LEAVE_MAX_SPAN_DAYS));
+            const endMin = leaveDay(-leaveBackfillDays);
+            endInput.min = startInput.value > endMin ? startInput.value : endMin;
+            const type = document.getElementById('leaveType').value;
+            const backfill = isLeaveAheadType() && !!startInput.value && startInput.value < leaveDay(1);
+            document.getElementById('leaveBackfillBox').classList.toggle('hidden', !backfill);
+            document.getElementById('leaveBackfillOk').required = backfill;
+            document.getElementById('leaveBackfillReason').required = backfill;
+            document.getElementById('leaveAttachment').required = backfill && type === '公假';
+            document.getElementById('leaveBackfillProof').classList.toggle('hidden', type !== '公假');
+            document.getElementById('leaveBackfillCondition').textContent = type === '公假' ? '時間緊迫來不及事先辦理' : '突發或不可抗拒的情況';
         }
         function onLeaveTypeChange() {
-            const startInput = document.getElementById('leaveStart');
-            const min = leaveMinStartDate();
-            startInput.min = min;
-            if (startInput.value && startInput.value < min) {
-                startInput.value = min;
-                onLeaveStartChange();
-            }
+            syncLeaveDateLimits();
         }
         // 開始日期一選：結束日期的最小值跟著變 (不能選比開始日期更早的結束日期)，並重新抓那天的課表給他勾節次
         async function onLeaveStartChange() {
-            const startInput = document.getElementById('leaveStart'), endInput = document.getElementById('leaveEnd');
-            endInput.min = startInput.value || endInput.min;
+            syncLeaveDateLimits();
             await loadLeavePeriodPicker();
         }
         async function loadLeavePeriodPicker() {
@@ -3022,6 +3037,8 @@
                 const res = await fetch(`/api/student/leave-requests/day-schedule?date=${encodeURIComponent(dateStr)}`);
                 const data = await res.json();
                 if (!res.ok || data.status !== 'success') { picker.innerHTML = '<p class="text-rose-500 px-3 py-2">課表讀取失敗</p>'; return; }
+                leaveStudentBackfillDays = data.backfill_days || 5;
+                syncLeaveDateLimits();
                 // 行事曆上這天是放假日或補班補課日時提醒一下，課表仍照平常星期幾顯示 (學校目前未提供補課對應星期)
                 if (data.holiday_info) {
                     const h = data.holiday_info;
@@ -3068,6 +3085,10 @@
             payload.set('end_date', document.getElementById('leaveEnd').value);
             payload.set('periods', document.getElementById('leavePeriods').value.trim());
             payload.set('reason', document.getElementById('leaveReason').value.trim());
+            if (!document.getElementById('leaveBackfillBox').classList.contains('hidden')) {
+                payload.set('backfill_confirm', document.getElementById('leaveBackfillOk').checked ? '1' : '');
+                payload.set('backfill_reason', document.getElementById('leaveBackfillReason').value.trim());
+            }
             const file = document.getElementById('leaveAttachment').files[0];
             if (file) payload.set('attachment', file);
             try {
@@ -3086,6 +3107,7 @@
                 showLeaveFormMsg(data.message || (res.ok ? '已送出' : '送出失敗'), res.ok);
                 if (res.ok) {
                     e.target.reset();
+                    syncLeaveDateLimits();
                     document.getElementById('leavePeriodPicker').innerHTML = '<p class="text-slate-400 px-3 py-2">請先選開始日期</p>';
                     loadDashboard();
                     closeLeaveModal();
@@ -3124,6 +3146,7 @@
                                 <span class="text-[11px] border rounded px-1.5 py-0.5 ${tone[r.status] || ''}">${escapeHtml(r.status)}</span>
                             </div>
                             <div class="text-xs text-slate-700">${escapeHtml(r.leave_type)} · ${range}${r.periods ? ` 第 ${escapeHtml(r.periods)} 節` : ''} · ${escapeHtml(r.reason || '')}</div>
+                            ${r.is_backfill ? `<div class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded px-2 py-1"><b>事後補請</b>${r.backfill_reason ? `：${escapeHtml(r.backfill_reason)}` : ''}</div>` : ''}
                             ${r.total_stages > 1 ? `<div class="text-[11px] text-amber-700">多日請假逐級審核：第 ${r.approval_stage}／${r.total_stages} 關 (目前輪到「${escapeHtml(r.stage_label)}」)</div>` : ''}
                             ${r.attachment_url ? SecureDocs.attachmentLink(r.attachment_url, r.attachment_name, 'text-[11px] text-ukn-700 font-semibold hover:underline') : ''}
                             <div class="text-[11px] text-slate-400">送出時間 ${escapeHtml(r.submitted_at)}</div>
@@ -3997,8 +4020,8 @@
                 if (others > 0) {
                     list.push({
                         id: `sch-eligible-${sch.eligible.map(s => s.id).join('_')}`, level: 'info', icon: '💰', style: 'scholarship',
-                        title: `你可能符合 ${sch.eligible.length} 項獎助學金`,
-                        desc: sch.partial.length ? `另有 ${sch.partial.length} 項只差部分條件，點擊查看比對結果。` : '點擊查看比對結果與申請方式。',
+                        title: `你確定符合 ${sch.eligible.length} 項獎助學金`,
+                        desc: (sch.confirm || []).some(s => !s.identity_based) ? `另有 ${sch.confirm.filter(s => !s.identity_based).length} 項要先確認，點擊查看比對結果。` : '點擊查看比對結果與申請方式。',
                         time: sch.eligible[urgent.length].deadline ? `截止 ${sch.eligible[urgent.length].deadline.slice(5).replace('-', '/')}` : '長期受理', tab: 'tab-scholarship'
                     });
                 }
@@ -5310,7 +5333,7 @@
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=54"></script>
     <script src="/js/class-registrations.js"></script>
-    <script src="/js/campus-features.js?v=20261224-merge"></script>
+    <script src="/js/campus-features.js?v=20261224-leave2"></script>
     <script src="/js/learning.js?v=20261220-kit"></script>
     <script src="/js/timetable.js?v=20261220-kit"></script>
     <script src="/js/secure-docs.js?v=20261214-3"></script>
@@ -5318,13 +5341,13 @@
     <script src="/js/insights.js?v=20261221-m"></script>
     <script src="/js/midterm-form.js?v=5"></script>
     <script src="/js/projects.js?v=20261221-o"></script>
-    <script src="/js/campus-life.js?v=20261224-merge"></script>
+    <script src="/js/campus-life.js?v=20261224-match2"></script>
     <script src="/js/im-forms-hub.js?v=20261221-split"></script>
     <script src="/js/faculty.js?v=20261224-merge"></script>
     <script src="/js/reports.js"></script>
     <script src="/js/applications.js?v=20261224-merge"></script>
     <script src="/js/student-loan.js?v=20261214-sl"></script>
-    <script src="/js/conduct.js?v=20261203-rules"></script>
+    <script src="/js/conduct.js?v=20261224-leave"></script>
     <script src="/js/retake.js?v=20261109"></script>
     <script src="/js/forms-finder.js?v=20261224-merge"></script>
     <script src="/js/meetings.js?v=20261029b"></script>

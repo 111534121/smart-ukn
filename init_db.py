@@ -592,6 +592,7 @@ def init_database():
             ("attachment_name", "varchar(255) DEFAULT NULL"),
             ("approval_stage", "int(11) NOT NULL DEFAULT 1 COMMENT '目前卡在第幾關 (依請假天數逐級核准)'"),
             ("stage_history", "text DEFAULT NULL COMMENT '每一關誰、何時、核准或退回、意見 (JSON 陣列，NULL 視為空清單)'"),
+            ("backfill_reason", "varchar(255) DEFAULT NULL"),
         ):
             cursor.execute("""
                 SELECT COUNT(*) FROM information_schema.COLUMNS

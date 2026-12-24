@@ -2,7 +2,7 @@
 獎助學金：資格比對 (差一點符合) → 線上申請上傳文件 → 生輔組審核 → 核准蓋電子章 → 查驗
 
 示範模式 (conftest 讓 MySQL 離線)：student2 (S112002) 符合「品德楷模獎學金」(id 10)，
-student1 (S112001) 操行差 2 分且前學期 1 科不及格 → 部分符合。
+student1 (S112001) 操行差 2 分且前學期 1 科不及格 → 差一點就符合。
 """
 import io
 from datetime import date
@@ -48,19 +48,27 @@ def evaluate(profile=None, fails=0, sch=None):
 
 
 @pytest.mark.parametrize("profile, fails, expected", [
-    ({}, 0, "符合"),
-    ({"gpa": 3.2}, 0, "部分符合"),           # 剛好差 0.3 (浮點數 3.5-3.2 要 round 才會 <= 0.3)
+    ({}, 0, "確定符合"),
+    ({"gpa": 3.2}, 0, "差一點"),           # 剛好差 0.3 (浮點數 3.5-3.2 要 round 才會 <= 0.3)
     ({"gpa": 3.1}, 0, "不符合"),             # 差 0.4，差太多
-    ({"conduct_score": 82}, 0, "部分符合"),   # 差 3 分
+    ({"conduct_score": 82}, 0, "差一點"),   # 差 3 分
     ({"conduct_score": 81}, 0, "不符合"),
-    ({}, 1, "部分符合"),                     # 前學期 1 科不及格
+    ({}, 1, "差一點"),                     # 前學期 1 科不及格
     ({}, 2, "不符合"),
-    ({"gpa": 3.3, "conduct_score": 83}, 1, "部分符合"),  # 每一項都只差一點
+    ({"gpa": 3.3, "conduct_score": 83}, 1, "差一點"),  # 每一項都只差一點
     ({"gpa": 3.3, "conduct_score": 70}, 0, "不符合"),    # 有一項差很多就不算
-    ({"gpa": None}, 0, "不符合"),            # 沒有成績資料不算差一點
+    ({"gpa": None}, 0, "要確認"),            # 沒有成績資料：系統判斷不了，不算符合也不算不符合
+    ({"conduct_score": None}, 0, "要確認"),
+    ({"gpa": None, "conduct_score": 60}, 0, "不符合"),
 ])
 def test_near_match(profile, fails, expected):
-    assert evaluate(profile, fails)["status"] == expected
+    r = evaluate(profile, fails)
+    assert ("差一點" if r["near"] else r["status"]) == expected and (not r["near"] or r["status"] == "不符合")
+
+
+def test_no_grade_record_needs_confirmation():
+    r = app_module.evaluate_scholarship(SCH, dict(BASE), (None, 0), {}, date(2026, 11, 9), False)
+    assert r["status"] == "要確認" and [c["item"] for c in r["self_checks"]] == ["前學期無不及格"]
 
 
 def test_hard_condition_never_partial():

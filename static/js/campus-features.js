@@ -1904,7 +1904,7 @@ async function openStudentCard(studentId) {
     const leaveHtml = lv.data.length ? lv.data.map(r => `<div class="${box} text-sm">
             <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold rounded px-2 py-0.5 ${LEAVE_TONE[r.status] || ''}">${esc(r.status)}</span>
                 <span class="font-semibold">${esc(r.leave_type)}</span><span class="text-slate-600">${mmdd(r.start_date)}${r.end_date && r.end_date !== r.start_date ? `～${mmdd(r.end_date)}` : ''}${r.periods ? ` 第 ${esc(r.periods)} 節` : ''}</span></div>
-            <div class="text-slate-700 mt-1">${esc(r.reason)}</div>${r.review_note ? `<div class="text-xs text-slate-500 mt-0.5">審核備註：${esc(r.review_note)}</div>` : ''}</div>`).join('')
+            <div class="text-slate-700 mt-1">${esc(r.reason)}</div>${r.is_backfill ? `<div class="text-xs text-amber-800 mt-0.5">事後補請${r.backfill_reason ? `：${esc(r.backfill_reason)}` : ''}</div>` : ''}${r.review_note ? `<div class="text-xs text-slate-500 mt-0.5">審核備註：${esc(r.review_note)}</div>` : ''}</div>`).join('')
         : empty('沒有請假紀錄');
 
     const certHtml = ce.data.length ? ce.data.map(i => `<div class="${box} text-sm flex flex-wrap items-center gap-2">

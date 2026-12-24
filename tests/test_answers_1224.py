@@ -84,5 +84,16 @@ def test_leave_proof_when_the_database_only_has_a_pointer(client, monkeypatch):
     assert ask(client, "請假還是要附證明嗎")["first"].startswith("要，線上請假時要上傳證明文件")
 
 
-def test_leave_backfill_answer_is_unchanged(client):
-    assert ask(client, "請假可以事後補嗎", STUDENT)["first"].startswith("可以，但要在請假日起")
+def test_leave_backfill_answer(client):
+    assert ask(client, "請假可以事後補嗎", STUDENT)["first"] == "可以，突發或不可抗拒的情況，事後 5 日內（含假日）補請。"
+
+
+@pytest.mark.parametrize("user", [None, STUDENT])
+@pytest.mark.parametrize("q,first", [
+    ("請假期限是幾天", "事假要事先請；突發或不可抗拒的情況，事後 5 日內（含假日）補請，夜間學生（含在職專班）7 日內。"),
+    ("請假可以事後補嗎", "可以，突發或不可抗拒的情況，事後 5 日內（含假日）補請。"),
+    ("事假可以事後補嗎", "原則上要事先請；突發或不可抗拒的情況，可以在事後 5 日內補請，要寫明原因。"),
+    ("公假可以事後補嗎", "原則上要事先請；時間緊迫來不及事先辦理時，可以在事後 5 日內補請，要寫明原因並附公假證明。"),
+])
+def test_leave_deadline_questions(client, user, q, first):
+    assert ask(client, q, user)["first"] == first

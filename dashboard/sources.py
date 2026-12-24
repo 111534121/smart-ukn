@@ -37,7 +37,7 @@ class DashboardSource:
         raise NotImplementedError
 
     def add_leave_request(self, student_id, leave_type, start_date, end_date, periods, reason,
-                           attachment_url=None, attachment_name=None):
+                           attachment_url=None, attachment_name=None, backfill_reason=None):
         """新增一筆待審核假單，回傳新紀錄"""
         raise NotImplementedError
 
@@ -204,13 +204,13 @@ class MemoryDashboardSource(DashboardSource):
         return sorted(rows, key=lambda r: r["submitted_at"], reverse=True)
 
     def add_leave_request(self, student_id, leave_type, start_date, end_date, periods, reason,
-                           attachment_url=None, attachment_name=None):
+                           attachment_url=None, attachment_name=None, backfill_reason=None):
         record = {
             "id": max((r["id"] for r in self._leave_requests), default=0) + 1,
             "student_id": student_id, "leave_type": leave_type, "start_date": start_date, "end_date": end_date,
             "periods": periods, "reason": reason, "status": LEAVE_PENDING, "review_note": "",
             "submitted_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
-            "attachment_url": attachment_url, "attachment_name": attachment_name,
+            "attachment_url": attachment_url, "attachment_name": attachment_name, "backfill_reason": backfill_reason,
             "approval_stage": 1, "stage_history": [],
         }
         self._leave_requests.append(record)
@@ -319,7 +319,7 @@ class MySQLDashboardSource(DashboardSource):
         return [{**r, "due_at": _fmt(r["due_at"], with_time=True), "submitted": bool(r["submitted"])} for r in rows]
 
     _LEAVE_COLUMNS = ("id, student_id, leave_type, start_date, end_date, periods, reason, status, review_note, "
-                      "submitted_at, attachment_url, attachment_name, approval_stage, stage_history")
+                      "submitted_at, attachment_url, attachment_name, approval_stage, stage_history, backfill_reason")
 
     @staticmethod
     def _leave_row(r):
@@ -346,7 +346,7 @@ class MySQLDashboardSource(DashboardSource):
         return [self._leave_row(r) for r in rows]
 
     def add_leave_request(self, student_id, leave_type, start_date, end_date, periods, reason,
-                           attachment_url=None, attachment_name=None):
+                           attachment_url=None, attachment_name=None, backfill_reason=None):
         conn = self._connect()
         if not conn:
             raise ConnectionError("MySQL 無法連線")
@@ -354,10 +354,10 @@ class MySQLDashboardSource(DashboardSource):
             cursor = conn.cursor()
             cursor.execute("""
                 INSERT INTO leave_requests (student_id, leave_type, start_date, end_date, periods, reason, status,
-                                             submitted_at, attachment_url, attachment_name)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, NOW(), %s, %s)
+                                             submitted_at, attachment_url, attachment_name, backfill_reason)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, NOW(), %s, %s, %s)
             """, (student_id, leave_type, start_date, end_date, periods, reason, LEAVE_PENDING,
-                  attachment_url, attachment_name))
+                  attachment_url, attachment_name, backfill_reason))
             conn.commit()
             new_id = cursor.lastrowid
             cursor.close()

@@ -37,10 +37,11 @@ def test_paper_scholarship_lists_procedure_and_office():
 def test_match_lists_only_what_student_can_apply_with_channel(client, login):
     login("student1")
     d = client.get("/api/scholarships/match?date=2026-10-01").get_json()
-    shown = d["eligible"] + d["partial"]
-    assert all(r["status"] in ("符合", "部分符合") for r in shown)
+    assert all(r["status"] == "確定符合" and not r["self_checks"] for r in d["eligible"])
+    assert all(r["status"] == "要確認" and r["self_checks"] and not r["missing"] for r in d["confirm"])
+    assert all(r["status"] == "不符合" and r["near"] for r in d["partial"])
     assert all(r["status"] == "不符合" and r["missing"] for r in d["ineligible"])  # 不符合的另外列，看得到原因
-    for r in d["eligible"] + d["partial"] + d["ineligible"]:
+    for r in d["eligible"] + d["confirm"] + d["partial"] + d["ineligible"]:
         assert r["apply"]["mode"] in ("線上", "紙本", "本系統")  # 12/24：本系統線上送件 (示範獎學金)
         if r["apply"]["mode"] == "線上":
             assert r["apply"]["url"].startswith("https://")
@@ -52,11 +53,11 @@ def test_filter_follows_student_data(client, login, profiles):
     """同一位學生：身分別變了，能申請的清單就跟著變 (清寒助學金限低收／中低收)"""
     login("student1")
     profiles["S112001"]["identity_type"] = ""
-    before = {r["id"]: r for r in client.get("/api/scholarships/match?date=2026-10-01").get_json()["eligible"]}
+    before = {r["id"]: r for r in client.get("/api/scholarships/match?date=2026-10-01").get_json()["confirm"]}
     profiles["S112001"]["identity_type"] = "低收入戶"
     profiles["S112001"]["conduct_score"] = 90
     after = {r["id"]: r for r in client.get("/api/scholarships/match?date=2026-10-01").get_json()["eligible"]}
-    # 12/24：沒登記身分別 → 系統查不到，請自己勾選 (列在可以申請，送件要勾選確認)；登記了 → 系統判斷符合
+    # 12/24：沒登記身分別 → 系統查不到，請自己勾選 (列在要確認，送件要勾選確認)；登記了 → 系統判斷符合
     assert 2 in before and before[2]["self_checks"] and after[2]["self_checks"] == []
     profiles["S112001"]["identity_type"] = "原住民"  # 登記了但不是低收／中低收 → 系統判斷不符合
     no = {r["id"] for r in client.get("/api/scholarships/match?date=2026-10-01").get_json()["ineligible"]}
