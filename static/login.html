@@ -30,7 +30,7 @@
     <!-- 黑暗模式、介面語言 (site-prefs.js 要早載入，深色才不會閃白) -->
     <link rel="stylesheet" href="/css/theme-dark.css?v=20261220-a">
     <script src="/js/site-prefs.js?v=20261222-a"></script>
-    <script src="/js/i18n-dict.js?v=20261221-split" defer></script>
+    <script src="/js/i18n-dict.js?v=20261224-noidle" defer></script>
     <script>
         tailwind.config = {
             theme: {
@@ -77,8 +77,8 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { scrollbar-width: none; }
     </style>
-<link rel="stylesheet" href="/css/page-kit.css?v=20261220">
-<script src="/js/page-kit.js?v=20261220-b"></script>
+<link rel="stylesheet" href="/css/page-kit.css?v=20261224">
+<script src="/js/page-kit.js?v=20261224-noidle"></script>
 </head>
 <body class="bg-[#f5f6f8] min-h-screen flex flex-col justify-between font-sans antialiased selection:bg-ukn-700 selection:text-white">
 
@@ -121,7 +121,6 @@
             <!-- 1. 在校師生與家長登入表單 -->
             <div id="panel-member" class="space-y-4">
                 <form onsubmit="handleMemberLogin(event)" class="space-y-4 text-xs sm:text-sm">
-                    <div id="idleLogoutMsg" role="status" class="hidden p-3 rounded bg-sky-50 border border-sky-200 text-sky-900 text-xs font-semibold"><span>太久沒有操作，已自動登出。</span> <span id="idleKeptHint" class="hidden">沒送出的內容，重新登入後會列出來。</span></div>
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">帳號 (學號 / 老師、行政人員代號)</label>
                         <input type="text" id="mUsername" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="請輸入學號或教職員代號" required
@@ -464,12 +463,6 @@
             window.location.href = '/auth/google/start?mode=visitor';
         }
         (async () => {
-            // 閒置太久被自動登出 (page-kit.js)
-            if (new URLSearchParams(location.search).has('idle')) {
-                document.getElementById('idleLogoutMsg').classList.remove('hidden');
-                try { document.getElementById('idleKeptHint').classList.toggle('hidden', !sessionStorage.getItem('ukn-idle-kept')); } catch (e) { /* 無痕模式 */ }
-                history.replaceState(null, '', location.pathname);
-            }
             // Google 那邊回來時帶的錯誤訊息 (例如這個 Google 帳號還沒綁定)
             const qs = new URLSearchParams(location.search);
             const err = qs.get('google_error');

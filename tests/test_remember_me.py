@@ -1,5 +1,5 @@
-"""「記住我」與閒置登出 (12/20 確認)：勾了＝自己的電腦，30 天內保持登入；沒勾＝17 分鐘閒置登出、關掉瀏覽器要重新登入。
-畫面上的 15 分鐘提醒在 test_page_kit.js。"""
+"""「記住我」(12/20 確認)：勾了＝自己的電腦，30 天內保持登入；沒勾＝關掉瀏覽器要重新登入。
+12/24 拿掉閒置自動登出：太久沒操作也不會被登出。"""
 import time
 
 import pytest
@@ -43,17 +43,15 @@ def test_remember_keeps_login_30_days(client, clock):
 
 
 @pytest.mark.parametrize("remember", [False, None])
-def test_without_remember_is_browser_session_and_idles_out(client, clock, remember):
+def test_without_remember_is_browser_session_and_never_idles_out(client, clock, remember):
     cookie = sign_in(client, remember)
     assert "Expires=" not in cookie and "Max-Age" not in cookie  # 關掉瀏覽器就失效
     assert me(client)["remember"] is False
-    clock(16)
+    clock(18)  # 以前 17 分鐘沒動作就登出，12/24 拿掉
     assert me(client)["is_authenticated"] is True
-    clock(16)  # 中間有動作就重新算
+    clock(6 * 60)
     assert me(client)["is_authenticated"] is True
-    clock(18)
-    assert me(client)["is_authenticated"] is False
-    assert client.get("/api/student/dashboard").status_code == 401
+    assert client.get("/api/student/dashboard").status_code == 200
 
 
 def test_login_page_defaults_to_not_remembered(client):

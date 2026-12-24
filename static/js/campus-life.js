@@ -164,17 +164,6 @@ async function uploadScholarshipDraftFiles(input, schId) {
     }
 }
 
-// 閒置自動登出前：備註還在等 0.8 秒的自動儲存，先存掉
-if (typeof PageKit !== 'undefined') PageKit.onIdleSave(async () => {
-    let saved = false;
-    for (const [schId, p] of Object.entries(schNotePending)) {
-        clearTimeout(schNoteTimers[schId]);
-        await api(`/api/scholarships/${schId}/draft`, { method: 'PUT', json: { note: p } });
-        saved = true;
-    }
-    return saved ? '獎學金申請的備註已存到暫存' : null;
-});
-
 function queueScholarshipDraftNote(input, schId) {
     clearTimeout(schNoteTimers[schId]);
     input.form.querySelector('[data-sch-draft-status]').textContent = '輸入中…';

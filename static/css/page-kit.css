@@ -1,4 +1,4 @@
-/* 每一頁共用的小功能 (page-kit.js)：跳到主要內容、回到頂端、骨架、資料更新日期、閒置提醒。
+/* 每一頁共用的小功能 (page-kit.js)：跳到主要內容、回到頂端、骨架、資料更新日期。
    不靠 Tailwind，純文字說明頁、行政工作台也能用；深色模式看 html[data-theme="dark"] */
 #skipToMain { position: fixed; left: 8px; top: -60px; z-index: 100; padding: 10px 16px; border-radius: 4px; background: #003377; color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; }
 #skipToMain:focus { top: 8px; outline: 3px solid #ff5511; outline-offset: 2px; }
@@ -21,28 +21,10 @@ main:focus { outline: none; }
 
 .pk-updated { display: inline-block; font-size: 12px; font-weight: 400; color: #64748b; white-space: nowrap; }
 
-#idleWarning, #idleKept { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .55); }
-.pk-card { width: 100%; max-width: 400px; max-height: 85vh; overflow-y: auto; background: #fff; color: #1f2937; border-radius: 8px; padding: 20px; box-shadow: 0 16px 40px rgba(15, 23, 42, .3); font-size: 14px; line-height: 1.7; text-align: left; }
-.pk-card h2 { margin: 0 0 6px; font-size: 18px; font-weight: 700; color: #003377; }
-.pk-card p { margin: 0 0 8px; }
-.pk-count { font-size: 30px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
-.pk-small { font-size: 12px; color: #64748b; }
-.pk-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-.pk-actions button, .pk-kept button { border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; color: #334155; padding: 8px 16px; font: inherit; font-weight: 700; cursor: pointer; }
-.pk-actions [data-idle-stay] { background: #003377; border-color: #003377; color: #fff; }
-.pk-actions button:focus-visible, .pk-kept button:focus-visible { outline: 3px solid #ff5511; outline-offset: 2px; }
-.pk-kept-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.pk-kept button { padding: 2px 10px; font-size: 12px; flex-shrink: 0; }
-.pk-kept pre { margin: 4px 0 12px; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 4px; background: #f8fafc; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; max-height: 160px; overflow-y: auto; }
 
 html[data-theme="dark"] #backToTop { background: #1c2736; border-color: #3a485c; color: #c6d8f0; }
 html[data-theme="dark"] #backToTop:hover { background: #26344a; }
 html[data-theme="dark"] .pk-skel { background: #334155; }
 html[data-theme="dark"] .pk-skel-card { border-color: #334155; }
-html[data-theme="dark"] .pk-updated, html[data-theme="dark"] .pk-small { color: #b6c2d2; }
-html[data-theme="dark"] .pk-card { background: #1c2736; color: #e2e8f0; }
-html[data-theme="dark"] .pk-card h2 { color: #c6d8f0; }
-html[data-theme="dark"] .pk-actions button, html[data-theme="dark"] .pk-kept button { background: #26344a; border-color: #475569; color: #e2e8f0; }
-html[data-theme="dark"] .pk-actions [data-idle-stay] { background: #2f5fa8; border-color: #2f5fa8; color: #fff; }
-html[data-theme="dark"] .pk-kept pre { background: #141d29; border-color: #334155; }
+html[data-theme="dark"] .pk-updated { color: #b6c2d2; }
 @media print { #skipToMain, #backToTop { display: none !important; } }
