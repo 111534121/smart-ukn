@@ -806,7 +806,7 @@ def affairs_submit():
 SCHOLARSHIPS = [
     # 條件都符合時「前往申請」要去哪：internal_id = 本系統可線上上傳文件申請 (對應 /api/scholarships/<id>/apply)；
     # apply_url = 校外或校方系統的申請 / 公告頁
-    {"id": "SCH01", "internal_id": 1, "prepare": ["上學期成績單", "獎學金申請表"], "name": "校內學業優秀獎學金", "category": "校內", "amount": "5,000 元", "deadline": "2027-03-26", "office": "學務處課外活動組",
+    {"id": "SCH01", "internal_id": 1, "prepare": ["上學期成績單", "獎學金申請表"], "name": "學業成績優良獎學金", "category": "校內", "amount": "5,000 元", "deadline": "2027-03-26", "office": "學務處課外活動組",
      "criteria": [{"id": "avg", "text": "前一學期學業平均 80 分以上", "auto": "avg_80"},
                   {"id": "conduct", "text": "前一學期未受記過以上處分", "auto": "no_demerit"},
                   {"id": "credits", "text": "前一學期修習 12 學分以上", "auto": "credits_12"}]},

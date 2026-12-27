@@ -12,15 +12,17 @@ DEMO_SCHOLARSHIP_PROFILES = {
 # 網址取自學校官網「學生專區」(2026-09-24 查核)
 SA_SCHOLARSHIP_NEWS = "https://sa.ukn.edu.tw/p/412-1003-4377.php?Lang=zh-tw"   # 學務處獎助學金訊息
 REMIT_APPLY = "https://ec2.ukn.edu.tw/WebRemit/login.aspx"                      # 學雜費減免暨弱勢助學金申請
+# 12/27 官網辦法 (試算表「獎助學金」分頁的連結，db_migrations/0050～0052)
+ACADEMIC_RULES = "https://ukn05.ukn.edu.tw/var/file/3/1003/img/230284974.docx"   # 學業成績優良獎學金獎勵作業要點
 
 # 示範資料 (與 seed_data.py 一致)。apply_url 為 None 代表沒有線上申請系統，依公告方式申請
 DEMO_SCHOLARSHIPS = [
-    {"id": 1, "name": "校內學業優秀獎學金", "provider": "校內", "amount": 5000, "deadline": "2027-03-25",
-     "apply_url": None, "announcement_url": SA_SCHOLARSHIP_NEWS,
+    {"id": 1, "name": "學業成績優良獎學金", "provider": "校內", "amount": 5000, "deadline": "2027-03-26",
+     "apply_url": None, "announcement_url": ACADEMIC_RULES,
      "description": "前一學期學業平均 80 分以上、未受記過以上處分、修習 12 學分以上。", "min_grade": None, "max_grade": None, "departments": None,
      "min_conduct": None, "identity_required": None, "no_fail_required": 0,
      "min_avg": 80, "min_credits": 12, "no_demerit_required": 1},
-    {"id": 2, "name": "清寒助學金", "provider": "校內", "amount": 10000, "deadline": "2027-03-08",
+    {"id": 2, "name": "清寒助學金", "provider": "校內", "amount": 10000, "deadline": "2027-03-26",
      "apply_url": REMIT_APPLY, "announcement_url": SA_SCHOLARSHIP_NEWS,
      "description": "前一學期學業平均 60 分以上、家庭年所得 70 萬元以下、本學期未領取其他政府助學金。", "min_grade": None, "max_grade": None, "departments": None,
      "min_conduct": None, "identity_required": None, "no_fail_required": 0,

@@ -48,7 +48,7 @@ def _profile(gpa=None):
 
 def test_school_average_judged_not_gpa():
     """12/27 (0049)：學校成績是百分制，條件比前一學期學業平均、修習學分、記過處分；不比 GPA"""
-    sch = {"id": 1, "name": "校內學業優秀獎學金", "min_avg": 80, "min_credits": 12, "no_demerit_required": 1, "deadline": None}
+    sch = {"id": 1, "name": "學業成績優良獎學金", "min_avg": 80, "min_credits": 12, "no_demerit_required": 1, "deadline": None}
     r = app_module.evaluate_scholarship(sch, _profile(3.9), ("114-2", 1), {}, TODAY, False)
     assert r["status"] == "不符合" and "GPA" not in str(r)
     assert "前一學期學業平均需 80 分以上，你 114-2 學期 74 分，還差 6 分" in r["missing"]
