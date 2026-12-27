@@ -1,4 +1,8 @@
-"""下次報告示範：建立有明確標記的門檻、模擬假單與宿舍案件，不覆寫舊進度。"""
+"""下次報告示範：建立有明確標記的門檻、模擬假單與宿舍案件，不覆寫舊進度。
+
+12/27 已停用：直接執行會拒絕並結束。這支會在 S112001 建回「【示範】…小時」缺曠與 DEMO_RISK_* 課程，
+這些已改成資管五忠真實課名 (HRS_01..04)，重跑會讓畫面又出現【示範】字樣。"""
+import sys
 from datetime import datetime, timezone, timedelta
 import app
 from campus.common import deps
@@ -53,4 +57,8 @@ def main():
     print('Saved four measured-hour scenarios, two mock leave requests and two dormitory demonstration cases; no external messages sent.')
 
 
-if __name__=='__main__': main()
+DISABLED_MESSAGE = '這支會建立示範缺曠資料，已停用'
+
+if __name__=='__main__':
+    print(DISABLED_MESSAGE)
+    sys.exit(1)
