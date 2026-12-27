@@ -28,7 +28,7 @@ const FEATURES = [
     { key: 'certs', tab: 'tab-certs', name: '證照與競賽成果', icon: '🏅', group: '個人學習', desc: '上傳證照獎狀，班導確認', staff: { name: '證照審核', desc: '審核學生上傳的證照與獎狀 (班導只看導師班)' } },
     { key: 'warning', tab: 'tab-warning', name: '學業預警', icon: '⚠️', group: '個人學習', desc: '這學期不及格科目與擋修提醒', staff: { group: '導師班', desc: '導師班誰有科目沒過、誰要特別注意（行政人員可用學號查詢）' } },
     { key: 'retake', tab: 'tab-retake', name: '重補修推薦', icon: '🔁', group: '個人學習', desc: '沒過的科目哪班可以補、會不會衝堂' },
-    { key: 'conduct', tab: 'tab-conduct', name: '我的操行', icon: '🎖️', group: '個人學習', desc: '操行成績、獎懲與怎麼算的' },
+    { key: 'conduct', tab: 'tab-conduct', name: '我的操行', icon: '🎖️', group: '個人學習', desc: '操行成績、獎懲與怎麼算的', staff: { name: '導師班操行', desc: '導師班學生的操行成績、填導師評分', otherStaffName: '學生操行', otherStaffDesc: '查看學生操行成績、登錄獎懲' } },
     { key: 'assistant', tab: 'tab-assistant', name: '智慧搜尋', icon: '🔍', group: '申辦服務', desc: '一句話問要辦什麼、怎麼辦，或直接瀏覽全部規章與流程', staff: false },
     { key: 'checklist', tab: 'tab-checklist', name: '行政申請流程', icon: '📝', group: '申辦服務', desc: '要準備什麼、去哪裡辦', staff: false },
     { key: 'calendar', tab: 'tab-calendar', name: '行事曆', icon: '📅', group: '申辦服務', desc: '假日、申辦期限與我的行程' },
@@ -1335,7 +1335,7 @@ function applyStaffView() {
     }
     const keep = FEATURES.filter(f => (f.key !== 'services' || currentUser.role === '管理員' || currentUser.can_manage_dorm) && f.staff !== false && !(f.staff?.roles && !f.staff.roles.includes(currentUser.role)))
         .map(f => (f.staff ? { ...f, ...f.staff } : f))
-        .map(f => (f.otherStaffName && currentUser.role !== '老師' ? { ...f, name: f.otherStaffName, desc: '依學號查詢學生的學分與證照進度' } : f));
+        .map(f => (f.otherStaffName && currentUser.role !== '老師' ? { ...f, name: f.otherStaffName, desc: f.otherStaffDesc || '依學號查詢學生的學分與證照進度' } : f));
     FEATURES.splice(0, FEATURES.length, ...keep);
     // 行政人員沒有導師班：同一頁叫「班級總覽」，可切換班級
     const myClass = featureByKey('my-class');

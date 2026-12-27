@@ -10,6 +10,9 @@ const cdSigned = n => (n > 0 ? `+${n}` : `${n}`);
 
 async function loadConduct() {
     const body = document.getElementById('conductBody');
+    // 標題依身分：學生、家長「我的操行」；老師「導師班操行」；其他教職員「學生操行」(跟選單名稱一致)
+    const title = document.getElementById('conductTitle');
+    if (title) title.textContent = currentUser.role === '老師' ? '導師班操行' : ['學生', '家長', '訪客'].includes(currentUser.role) ? '我的操行' : '學生操行';
     if (currentUser.role === '訪客') { body.innerHTML = loginPrompt('操行成績需要登入學生帳號才看得到。'); return; }
     if (['學生', '家長'].includes(currentUser.role)) {
         try { cdData = await api('/api/conduct/me'); } catch (e) { body.innerHTML = `<p class="text-sm text-rose-700">${escapeHtml(e.message)}</p>`; return; }
