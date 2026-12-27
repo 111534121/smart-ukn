@@ -354,6 +354,7 @@
             <form id="internChoiceForm" onsubmit="Projects.saveChoices(event)" class="space-y-2">
                 <div class="text-sm font-semibold text-slate-700">志願序（最多 ${n} 個，同一個單位只能填一次）${intern.updated_at ? `<span class="font-normal text-xs text-slate-500"> 上次儲存 ${esc(intern.updated_at)}</span>` : ''}</div>
                 <p class="text-xs text-slate-500">選過的單位不會出現在其他志願；改成別的或選「不選／清空」，原本的單位就會回到其他志願的選單。</p>
+                <p class="text-xs text-slate-500">中間空白的志願，存檔時後面的會自動往前補。</p>
                 <p id="internDupWarn" role="alert" class="${dup ? '' : 'hidden'} rounded border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800 break-words">${dup ? `${esc(dup)}：同一個單位只能填一次，請改掉其中一個再儲存。` : ''}</p>
                 ${lost.length ? `<p class="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 break-words">你原本選的單位有 ${lost.length} 個已經不在官網合作單位清單裡，請改選其他單位後儲存。</p>` : ''}
                 ${Array.from({ length: n }, (_, i) => pick(i)).join('')}
