@@ -2356,28 +2356,286 @@ function toggleAllServices() {
     btn.textContent = show ? '收合全部服務 ▴' : '顯示全部服務 ▾';
 }
 
+const ADMIN_GROUP_DESC = {
+    '系統治理': '帳號權限、組織主檔、全校會議與系統健康維護',
+    '稽核與統計': '全校統計決策、搜尋紀錄與學生資料唯讀稽核',
+    '互動服務': '簽核審核、公告發布、廣播留言與跨處室案件',
+    '校務管理': '統計分析、申辦表單、獎助學金、校曆與預警通知',
+    '個人學習': '課程地圖、擋修規則、畢業門檻與師資名錄維護',
+    '校規與搜尋': '規章條文、分類架構、口語同義詞與未命中分析',
+    '總務與服務': '空間教室、置物櫃、訪客預約、跑馬燈與活動管理',
+};
+
+const ADMIN_GROUP_META = {
+    '系統治理': { icon: '🛡️', badge: 'bg-indigo-50 text-indigo-800 border-indigo-200', iconBox: 'bg-indigo-50 border-indigo-100 text-indigo-800' },
+    '稽核與統計': { icon: '📊', badge: 'bg-violet-50 text-violet-800 border-violet-200', iconBox: 'bg-violet-50 border-violet-100 text-violet-800' },
+    '互動服務': { icon: '💬', badge: 'bg-sky-50 text-sky-800 border-sky-200', iconBox: 'bg-sky-50 border-sky-100 text-sky-800' },
+    '校務管理': { icon: '🗂️', badge: 'bg-amber-50 text-amber-800 border-amber-200', iconBox: 'bg-amber-50 border-amber-100 text-amber-800' },
+    '個人學習': { icon: '🎓', badge: 'bg-indigo-50 text-indigo-800 border-indigo-200', iconBox: 'bg-indigo-50 border-indigo-100 text-indigo-800' },
+    '校規與搜尋': { icon: '🔍', badge: 'bg-teal-50 text-teal-800 border-teal-200', iconBox: 'bg-teal-50 border-teal-100 text-teal-800' },
+    '總務與服務': { icon: '🌿', badge: 'bg-emerald-50 text-emerald-800 border-emerald-200', iconBox: 'bg-emerald-50 border-emerald-100 text-emerald-800' },
+};
+
+const ADMIN_SUBGROUPS = {
+    users: '帳號與組織架構', departments: '帳號與組織架構', faculty: '帳號與組織架構',
+    meetings: '系統監控與維護', audit: '系統監控與維護', selfcheck: '系統監控與維護', issues: '系統監控與維護',
+    insights: '統計與搜尋稽核', searchlogs: '統計與搜尋稽核',
+    credits: '學生紀錄唯讀查核', attendance_audit: '學生紀錄唯讀查核', records: '學生紀錄唯讀查核',
+    approvals: '簽核與案件處理', 'ext-workbench': '簽核與案件處理',
+    announcements: '公告、廣播與回饋', comms: '公告、廣播與回饋',
+    reports: '統計、報表與專題實習', internship: '統計、報表與專題實習',
+    checklists: '申辦、獎助與重要日程', scholarships: '申辦、獎助與重要日程', deadlines: '申辦、獎助與重要日程', calendar: '申辦、獎助與重要日程',
+    scholarwarn: '學務預警與獎懲', attendance: '學務預警與獎懲', conduct: '學務預警與獎懲',
+    rules: '規章與同義詞庫', categories: '規章與同義詞庫', synonyms: '規章與同義詞庫',
+    unmatched: '搜尋品質與回饋分析', missed: '搜尋品質與回饋分析', feedback: '搜尋品質與回饋分析',
+    campus: '空間、訪客與校園活動', visitors: '空間、訪客與校園活動', 'ext-events': '空間、訪客與校園活動',
+    anniversary: '首頁與常用連結', links: '首頁與常用連結',
+};
+
+const ADMIN_FEATURE_KEYWORDS = {
+    users: '使用者 新增帳號 停用 角色 密碼 重設 處室',
+    departments: '系所 科系 學院 組織',
+    meetings: '視訊 線上會議 紀錄',
+    audit: '日誌 操作紀錄 異動 稽核 log',
+    selfcheck: '健康檢查 資料庫 測試 維護 正規化',
+    faculty: '教師 老師 辦公室 專長 課表 審核',
+    issues: '回報 錯誤 建議 客服 官網異動',
+    insights: '統計 圖表 決策 審核天數 退件 滿意度',
+    searchlogs: '智慧搜尋 查詢紀錄 關鍵字',
+    credits: '學分 成績單 修課 歷年成績',
+    attendance_audit: '曠課 請假 缺席 出勤',
+    records: '記過 嘉獎 獎懲 幹部 操行',
+    approvals: '請假 假單 蓋章 簽核 證照 低收 學貸 獎學金',
+    announcements: '最新消息 公告 置頂 下架',
+    comms: '通知 停課 調課 廣播 家長 留言',
+    'ext-workbench': '跨處室 案件 工作台 申辦流程',
+    reports: '下載 PDF CSV 文件 表單 檔案',
+    internship: '資管科 實習 專題 志願 廠商 審查',
+    checklists: '申辦 流程 表單 應備文件 步驟',
+    scholarships: '獎學金 助學金 補助 資格 金額',
+    deadlines: '截止日 期限 繳費 申請時間',
+    calendar: '校曆 月曆 假日 放假 學期',
+    scholarwarn: '學業預警 不及格 推播 通知',
+    attendance: '曠課 缺席 扣考 點名 通知',
+    conduct: '操行 獎懲 記過 嘉獎 幹部',
+    coursemap: '選課 必修 選修 擋修 課程地圖 先修',
+    gradreqs: '畢業 學分 證照 門檻',
+    rules: '法規 辦法 規定 校規 學則',
+    categories: '知識庫 分類 目錄',
+    synonyms: '口語 俗稱 對照 關鍵字',
+    unmatched: '查無結果 找不到 未命中',
+    missed: '熱門未命中 趨勢 統計',
+    feedback: '按讚 滿意 回饋 評價',
+    campus: '借教室 空教室 租借 櫃子 置物櫃',
+    visitors: '來賓 預約 校園參觀 登記',
+    anniversary: '校慶 祝福 跑馬燈 首頁橫幅',
+    links: '常用系統 外部網站 入口 連結',
+    'ext-events': '講座 營隊 比賽 活動 報名 簽到',
+};
+
+let adminAllServicesQuery = '';
+let adminAllServicesGroup = 'all';
+
+function normalizeAdminSearchText(s) {
+    return String(s || '').normalize('NFKC').toLowerCase().trim();
+}
+
+function filterAdminAllServices(val) {
+    adminAllServicesQuery = String(val || '');
+    const clearBtn = document.getElementById('allServicesClearBtn');
+    if (clearBtn) clearBtn.classList.toggle('hidden', !adminAllServicesQuery.trim());
+    renderAdminAllServices();
+}
+
+function setAdminAllServicesGroup(group) {
+    adminAllServicesGroup = group || 'all';
+    renderAdminAllServices();
+}
+
+function clearAdminAllServicesFilter() {
+    adminAllServicesQuery = '';
+    adminAllServicesGroup = 'all';
+    const input = document.getElementById('allServicesSearch');
+    if (input) input.value = '';
+    const clearBtn = document.getElementById('allServicesClearBtn');
+    if (clearBtn) clearBtn.classList.add('hidden');
+    renderAdminAllServices();
+}
+
 function renderAdminAllServices() {
     const box = document.getElementById('allServicesGrid');
     if (!box) return;
-    const link = f => {
-        const on = adminPinnedKeys.includes(f.key);
-        return `<div class="flex items-center gap-1 min-w-0">
-            <button type="button" onclick="toggleAdminPin('${f.key}', event)" aria-pressed="${on}"
-                aria-label="${on ? '從常用功能移除' : '加入常用功能'}：${escapeHtml(f.name)}"
-                title="${on ? '從常用功能移除' : '加入常用功能'}"
-                class="shrink-0 w-7 h-7 rounded text-base leading-none cursor-pointer ${on ? 'text-accent-500' : 'text-slate-400 hover:text-accent-500'}">${on ? '★' : '☆'}</button>
-            <button type="button" onclick="openAdminFeature('${f.key}')"
-                class="text-left text-sm text-slate-800 hover:text-ukn-800 hover:underline py-1 min-w-0 cursor-pointer">${escapeHtml(f.name)}</button>
-        </div>`;
+    const allFeatures = getAdminFeatures();
+    const groups = getAdminFeatureGroups();
+    const validGroups = new Set(['all', 'favs', ...groups]);
+    if (!validGroups.has(adminAllServicesGroup)) adminAllServicesGroup = 'all';
+
+    const totalBadge = document.getElementById('allServicesTotalBadge');
+    if (totalBadge) totalBadge.textContent = `共 ${allFeatures.length} 項功能`;
+
+    const qTokens = normalizeAdminSearchText(adminAllServicesQuery).split(/\s+/).filter(Boolean);
+    const matchesQuery = f => {
+        if (!qTokens.length) return true;
+        const sub = ADMIN_SUBGROUPS[f.key] || '';
+        const kw = ADMIN_FEATURE_KEYWORDS[f.key] || '';
+        const hay = normalizeAdminSearchText(`${f.name} ${f.desc || ''} ${f.group} ${sub} ${kw}`);
+        return qTokens.every(tok => hay.includes(tok));
     };
-    box.innerHTML = getAdminFeatureGroups().map(g => {
-        const items = getAdminFeatures().filter(f => f.group === g);
+
+    const filterBar = document.getElementById('allServicesFilterBar');
+    if (filterBar) {
+        const favCount = adminFavItems().length;
+        const pill = (id, label, count, icon = '') => {
+            const active = adminAllServicesGroup === id;
+            const cls = active
+                ? 'bg-ukn-800 text-white border-ukn-800 shadow-sm'
+                : 'bg-white text-slate-700 border-slate-200 hover:border-ukn-300 hover:bg-ukn-50 hover:text-ukn-800';
+            return `<button type="button" onclick="setAdminAllServicesGroup('${escapeHtml(id)}')" aria-pressed="${active}"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer ${cls}">
+                ${icon ? `<span aria-hidden="true">${icon}</span>` : ''}
+                <span>${escapeHtml(label)}</span>
+                <span class="text-[11px] px-1.5 py-0.2 rounded-full ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}">${count}</span>
+            </button>`;
+        };
+        filterBar.innerHTML = [
+            pill('all', '全部', allFeatures.length),
+            pill('favs', '常用功能', favCount, '★'),
+            ...groups.map(g => pill(g, g, allFeatures.filter(f => f.group === g).length, ADMIN_GROUP_META[g]?.icon || '📁')),
+        ].join('');
+    }
+
+    const pinnedBar = document.getElementById('allServicesPinnedBar');
+    if (pinnedBar) {
+        const favs = adminFavItems();
+        const showPinnedBar = adminAllServicesGroup === 'all' && !qTokens.length;
+        pinnedBar.classList.toggle('hidden', !showPinnedBar);
+        if (showPinnedBar) {
+            pinnedBar.innerHTML = `
+                <section class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-accent-500 text-base leading-none" aria-hidden="true">★</span>
+                            <h3 class="text-sm font-bold text-slate-900">我的常用功能</h3>
+                            <span class="text-xs text-slate-500">（已釘選 ${favs.length} / ${ADMIN_MAX_PINNED}）</span>
+                        </div>
+                        ${favs.length ? `<span class="text-[11px] text-slate-500">點名稱直接開啟，點 ★ 可取消釘選</span>` : ''}
+                    </div>
+                    ${favs.length
+                        ? `<div class="flex flex-wrap gap-2">${favs.map(f => `
+                            <div class="inline-flex items-center rounded-lg border border-ukn-200 bg-ukn-50 hover:bg-ukn-100 transition overflow-hidden">
+                                <button type="button" onclick="openAdminFeature('${f.key}')"
+                                    class="inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 text-xs font-semibold text-ukn-900 hover:text-ukn-700 cursor-pointer">
+                                    <span aria-hidden="true">${f.icon}</span>
+                                    <span>${escapeHtml(f.name)}</span>
+                                </button>
+                                <button type="button" onclick="toggleAdminPin('${f.key}', event)"
+                                    aria-label="從常用功能移除：${escapeHtml(f.name)}" title="從常用功能移除"
+                                    class="px-2 py-1.5 text-xs text-accent-500 hover:bg-amber-100 border-l border-ukn-200 cursor-pointer">★</button>
+                            </div>`).join('')}</div>`
+                        : `<p class="text-xs text-slate-500">${ADMIN_FAV_EMPTY}</p>`}
+                </section>`;
+        }
+    }
+
+    const defaultMeta = { icon: '📁', badge: 'bg-slate-100 text-slate-800 border-slate-200', iconBox: 'bg-slate-100 border-slate-200 text-slate-800' };
+    const renderCard = (f, meta) => {
+        const on = adminPinnedKeys.includes(f.key);
         return `
-            <section class="bg-white rounded border border-slate-200 p-4 space-y-3">
-                <h3 class="font-bold text-ukn-900 border-b border-slate-200 pb-2">${escapeHtml(g)}</h3>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-0.5">${items.map(link).join('')}</div>
+            <div class="group relative flex items-stretch rounded-xl border ${on ? 'border-ukn-200 bg-ukn-50' : 'border-slate-200 bg-slate-50/50'} hover:bg-ukn-50 hover:border-ukn-300 p-3.5 transition">
+                <button type="button" onclick="openAdminFeature('${f.key}')" class="flex items-start gap-3 text-left flex-1 min-w-0 pr-8 cursor-pointer">
+                    <span class="w-10 h-10 rounded-lg border flex items-center justify-center text-xl shrink-0 ${meta.iconBox}" aria-hidden="true">${f.icon}</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-sm font-bold text-slate-900 group-hover:text-ukn-800 leading-snug">${escapeHtml(f.name)}</span>
+                        ${f.desc ? `<span class="block text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(f.desc)}</span>` : ''}
+                    </span>
+                </button>
+                <button type="button" onclick="toggleAdminPin('${f.key}', event)" aria-pressed="${on}"
+                    aria-label="${on ? '從常用功能移除' : '加入常用功能'}：${escapeHtml(f.name)}"
+                    title="${on ? '從常用功能移除' : '加入常用功能'}"
+                    class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center text-base leading-none transition cursor-pointer ${on ? 'text-accent-500 bg-accent-50 hover:bg-amber-100' : 'text-slate-400 hover:text-accent-500 hover:bg-slate-100'}">${on ? '★' : '☆'}</button>
+            </div>`;
+    };
+
+    if (adminAllServicesGroup === 'favs') {
+        const favCards = adminFavItems().filter(matchesQuery);
+        box.innerHTML = favCards.length
+            ? `<section class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-lg border bg-amber-50 border-amber-200 text-accent-500 flex items-center justify-center text-lg" aria-hidden="true">★</span>
+                        <div>
+                            <h3 class="font-bold text-base text-slate-900">我的常用功能</h3>
+                            <p class="text-xs text-slate-500">已釘選 ${adminFavItems().length} / ${ADMIN_MAX_PINNED} 項，會同步顯示在上方「常用功能 ▾」與首頁置頂區塊</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    ${favCards.map(f => renderCard(f, ADMIN_GROUP_META[f.group] || defaultMeta)).join('')}
+                </div>
+            </section>`
+            : `<section class="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3">
+                <div class="text-3xl" aria-hidden="true">☆</div>
+                <p class="text-sm font-bold text-slate-800">${qTokens.length ? '常用功能中沒有符合關鍵字的項目' : '還沒有釘選任何常用功能'}</p>
+                <p class="text-xs text-slate-500">${ADMIN_FAV_EMPTY}</p>
+                <button type="button" onclick="clearAdminAllServicesFilter()" class="inline-flex items-center gap-1 rounded-lg bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-semibold px-4 py-2 transition cursor-pointer">瀏覽全部功能</button>
             </section>`;
-    }).join('');
+        return;
+    }
+
+    const sectionsHtml = groups
+        .filter(g => adminAllServicesGroup === 'all' || g === adminAllServicesGroup)
+        .map(g => {
+            const matched = allFeatures.filter(f => f.group === g && matchesQuery(f));
+            if (!matched.length) return '';
+            const meta = ADMIN_GROUP_META[g] || defaultMeta;
+            const subs = [...new Set(matched.map(f => ADMIN_SUBGROUPS[f.key] || g))];
+            const showSubHeader = subs.length > 1;
+            return `
+                <section class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-9 h-9 rounded-lg border flex items-center justify-center text-lg shrink-0 ${meta.iconBox}" aria-hidden="true">${meta.icon}</span>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="font-bold text-base text-slate-900">${escapeHtml(g)}</h3>
+                                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${meta.badge}">${matched.length} 項</span>
+                                </div>
+                                ${ADMIN_GROUP_DESC[g] ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(ADMIN_GROUP_DESC[g])}</p>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        ${subs.map(sub => `
+                            <div class="space-y-2.5">
+                                ${showSubHeader ? `<h4 class="flex items-center gap-2 text-xs font-bold text-slate-700">
+                                    <span class="w-1 h-3.5 rounded-full bg-ukn-600" aria-hidden="true"></span>
+                                    <span>${escapeHtml(sub)}</span>
+                                </h4>` : ''}
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                    ${matched.filter(f => (ADMIN_SUBGROUPS[f.key] || g) === sub).map(f => renderCard(f, meta)).join('')}
+                                </div>
+                            </div>`).join('')}
+                    </div>
+                </section>`;
+        })
+        .filter(Boolean);
+
+    if (!sectionsHtml.length) {
+        const safeQ = escapeHtml(adminAllServicesQuery.trim());
+        box.innerHTML = `
+            <section class="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3">
+                <div class="text-3xl" aria-hidden="true">🔍</div>
+                <p class="text-sm font-bold text-slate-900">找不到符合「${safeQ}」的管理功能</p>
+                <p class="text-xs text-slate-500">請換個關鍵字試試看，或清除篩選瀏覽完整目錄。</p>
+                <div class="pt-1">
+                    <button type="button" onclick="clearAdminAllServicesFilter()"
+                        class="rounded-lg bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-semibold px-4 py-2 transition cursor-pointer">清除篩選條件</button>
+                </div>
+            </section>`;
+        return;
+    }
+
+    box.innerHTML = sectionsHtml.join('');
 }
 
 function renderAdminFavorites() {

@@ -308,6 +308,15 @@ dialog.drawer{margin:0 0 0 auto;width:min(86vw,380px);height:100dvh;max-height:1
 #dashStats strong{font-size:1.5rem;line-height:2rem;color:#0f172a;font-weight:600}
 /* 12/22 實習彙整 (internship-admin.js 用 Tailwind 排版)：不套本頁的大字 b、表格留白 */
 #adminInternshipBody b{display:inline;font-size:inherit;color:inherit}#adminInternshipBody td,#adminInternshipBody th{padding:6px;white-space:normal}#adminInternshipBody table{margin-top:4px}
+/* 12/24 科助端「全部功能」卡片區塊：保留 Tailwind 圓角、底色與間距，不被本頁通用 main button 蓋掉 */
+#view section#officeAllServicesWrap{background:transparent;border:0;padding:0;overflow:visible}
+#officeAllServices button{max-width:none}
+#officeAllServices button.pill-active{background:#003377;color:#fff;border-color:#003377}
+#officeAllServices button.pin-btn{border:0;padding:0;background:transparent}
+#officeAllServices button.pin-btn.is-pinned{background:#fff4ef;color:#ff5511}
+#officeAllServices button.pin-btn:hover{background:#f1f5f9;color:#ff5511}
+#officeAllServices button.card-main{border:0;background:transparent;padding:0}
+#officeAllServices button.card-main:hover{background:transparent}
 #dashStats .summary:nth-child(3){background:#fffbeb;border-color:#fcd34d;color:#92400e}
 #dashStats .summary:nth-child(3) strong{color:inherit}
 #dashStats .summary:hover{border-color:#003377}
@@ -328,7 +337,7 @@ dialog.drawer{margin:0 0 0 auto;width:min(86vw,380px);height:100dvh;max-height:1
                 <button type="button" onclick="go(0)" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="回首頁" aria-label="回主頁"><span data-line-icon="home"></span><span class="hidden sm:inline">回主頁</span></button>
                 <button type="button" onclick="window.open('index.html#faculty','_blank','noopener')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="校園地圖" aria-label="校園地圖"><span data-line-icon="map"></span><span class="hidden sm:inline">校園地圖</span></button>
                 <button type="button" id="fontSizeBtn" onclick="cycleFontSize()" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="調整字體大小" aria-label="調整字級"><span data-line-icon="font"></span><span class="hidden sm:inline">字級：<span id="fontSizeText">標準</span></span></button>
-                <button type="button" onclick="openMenu()" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="全部功能" aria-label="全部功能"><span data-line-icon="menu"></span><span class="hidden sm:inline">全部功能</span></button>
+                <button type="button" onclick="showOfficeAllServices()" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="全部功能" aria-label="全部功能"><span data-line-icon="menu"></span><span class="hidden sm:inline">全部功能</span></button>
             </div>
         </nav>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -366,9 +375,9 @@ dialog.drawer{margin:0 0 0 auto;width:min(86vw,380px);height:100dvh;max-height:1
             </div>
 
             <!-- 桌機主選單：比照學生主頁，只放「首頁」「常用功能 ▾」「全部功能」(由 admin-core.js 產生) -->
-            <nav id="megaNav" class="hidden lg:flex text-[15px] -mb-px" aria-label="行政人員主選單"><button class="mega-btn" onclick="go(0)">首頁</button>
+            <nav id="megaNav" class="hidden lg:flex text-[15px] -mb-px" aria-label="行政人員主選單"><button class="mega-btn" data-office-home onclick="go(0)">首頁</button>
 <button class="mega-btn" onclick="openMenu(true)">常用功能 ▾</button>
-<button class="mega-btn" onclick="openMenu()">全部功能</button></nav></div></header>
+<button class="mega-btn" data-office-all onclick="showOfficeAllServices()">全部功能</button></nav></div></header>
 <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5 mb-10">
 <h1 class="ukn-title"></h1>
 <div id="msg" role="status"></div><div id="view"></div></main>
@@ -442,7 +451,8 @@ function go(n,message=''){
  page=n
 
  modal.close()
- $('#megaNav button').classList.toggle('active',n===0)
+ $('#megaNav [data-office-home]')?.classList.toggle('active',n===0)
+ $('#megaNav [data-office-all]')?.classList.remove('active')
  $('h1').hidden=!n
  $('h1').textContent=titles[n]
  $('#count').textContent=waiting(cases)+waiting(awards)+projects.filter(t=>t.stage.status==='待科助審查'||(t.stage.office_approved&&!t.stage.paper)).length
@@ -576,9 +586,209 @@ function downloadStats(){
  a.download='成果統計示範.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 
+const OFFICE_CATALOG = [
+ { id: 0, icon: '🏠', group: '科務總覽與學生', name: '科務首頁', desc: '查看今日待辦、待審統計與各班收繳進度總覽', kw: '首頁 儀表板 今日待辦 統計' },
+ { id: 1, icon: '🎓', group: '科務總覽與學生', name: '學生資料管理', desc: '查詢資五忠、資五孝班級學生名冊、學號與導師資訊', kw: '名冊 學號 姓名 班級 導師 資五忠 資五孝' },
+ { id: 2, icon: '📝', group: '審核與收繳作業', name: '申請案件管理', desc: '初審學生送出之科內申請案件、轉交主任或退回補件', kw: '審核 簽核 退回 補件 初審 案件' },
+ { id: 4, icon: '📥', group: '審核與收繳作業', name: '資料收繳管理', desc: '建立班級資料收繳任務、追蹤未繳名單並一鍵提醒催繳', kw: '催繳 未繳 名單 截止 繳交' },
+ { id: 5, icon: '🏅', group: '審核與收繳作業', name: '證照與競賽管理', desc: '審核學生上傳之證照與競賽獎狀，並可匯出成果統計 CSV', kw: '證照 獎狀 比賽 統計 CSV 成果' },
+ { id: 6, icon: '🧑‍💻', group: '專題、實習與活動', name: '專題管理', desc: '檢視專題分組、指導老師、期中審查進度與紙本收件狀態', kw: '專題 分組 指導老師 期中 審查 紙本' },
+ { id: 8, icon: '🏢', group: '專題、實習與活動', name: '實習彙整與實習單位維護', desc: '彙整全科學生實習志願序，新增、編輯或管理合作實習廠商', kw: '實習 志願 廠商 單位 履歷 媒合' },
+ { id: 7, icon: '🎉', group: '專題、實習與活動', name: '活動與比賽報名', desc: '管理科內活動、競賽報名名單與出席簽到紀錄', kw: '活動 比賽 報名 簽到 講座' },
+ { id: 3, icon: '📣', group: '公告與資訊', name: '科內公告管理', desc: '發布全科或指定班級公告，並查看各班已讀與未讀人數', kw: '公告 通知 廣播 已讀 未讀 最新消息' },
+];
+const OFFICE_GROUP_META = {
+ '科務總覽與學生': { icon: '🎓', desc: '今日待辦總覽與各班學生名冊查詢', badge: 'bg-indigo-50 text-indigo-800 border-indigo-200', iconBox: 'bg-indigo-50 border-indigo-100 text-indigo-800' },
+ '審核與收繳作業': { icon: '📝', desc: '科內申請初審、資料催繳與證照成果審核', badge: 'bg-amber-50 text-amber-800 border-amber-200', iconBox: 'bg-amber-50 border-amber-100 text-amber-800' },
+ '專題、實習與活動': { icon: '🏢', desc: '畢業專題審查、實習志願彙整與競賽報名', badge: 'bg-emerald-50 text-emerald-800 border-emerald-200', iconBox: 'bg-emerald-50 border-emerald-100 text-emerald-800' },
+ '公告與資訊': { icon: '💬', desc: '科內最新公告發布與班級閱讀進度追蹤', badge: 'bg-sky-50 text-sky-800 border-sky-200', iconBox: 'bg-sky-50 border-sky-100 text-sky-800' },
+};
+const OFFICE_PIN_KEY = 'ukn_im_office_pinned';
+let officePinnedIds = [8, 6, 7, 2];
+try {
+ const savedPins = JSON.parse(localStorage.getItem(OFFICE_PIN_KEY) || 'null');
+ if (Array.isArray(savedPins)) officePinnedIds = savedPins.filter(id => OFFICE_CATALOG.some(item => item.id === id));
+} catch {}
+let officeAllQuery = '';
+let officeAllGroup = 'all';
+
+function toggleOfficePin(id, ev) {
+ if (ev) ev.stopPropagation();
+ officePinnedIds = officePinnedIds.includes(id) ? officePinnedIds.filter(x => x !== id) : [...officePinnedIds, id];
+ try { localStorage.setItem(OFFICE_PIN_KEY, JSON.stringify(officePinnedIds)); } catch {}
+ renderOfficeAllServicesBody();
+}
+
+function filterOfficeAllServices(val) {
+ officeAllQuery = String(val || '');
+ const clearBtn = $('#officeAllClearBtn');
+ if (clearBtn) clearBtn.classList.toggle('hidden', !officeAllQuery.trim());
+ renderOfficeAllServicesBody();
+}
+
+function setOfficeAllGroup(g) {
+ officeAllGroup = g || 'all';
+ renderOfficeAllServicesBody();
+}
+
+function clearOfficeAllFilter() {
+ officeAllQuery = '';
+ officeAllGroup = 'all';
+ const inp = $('#officeAllSearch');
+ if (inp) inp.value = '';
+ $('#officeAllClearBtn')?.classList.add('hidden');
+ renderOfficeAllServicesBody();
+}
+
+function showOfficeAllServices() {
+ toggleSearch(false);
+ modal.close();
+ page = -1;
+ $('#megaNav [data-office-home]')?.classList.remove('active');
+ $('#megaNav [data-office-all]')?.classList.add('active');
+ $('h1').hidden = true;
+ $('#msg').textContent = '';
+ window.scrollTo(0, 0);
+ view.innerHTML = `<section id="officeAllServicesWrap">
+  <div id="officeAllServices" class="space-y-5">
+   <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+     <div>
+      <div class="flex flex-wrap items-center gap-2.5">
+       <h2 class="ukn-title text-xl font-bold text-slate-900 mb-0">全部功能</h2>
+       <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-ukn-50 text-ukn-800 border border-ukn-200">共 ${OFFICE_CATALOG.length} 項科務功能</span>
+      </div>
+      <p class="text-xs text-slate-600 mt-1.5">點選功能卡片即可前往；按卡片右上角 <span class="text-accent-500 font-bold">☆</span> 可加入上方「常用功能 ▾」。</p>
+     </div>
+     <button type="button" onclick="go(0)" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-ukn-700 hover:border-ukn-300 hover:bg-ukn-50 self-start sm:self-auto cursor-pointer">← 回科務首頁</button>
+    </div>
+    <div class="space-y-3 pt-1 border-t border-slate-100">
+     <div class="relative">
+      <label for="officeAllSearch" class="sr-only">快速篩選科務功能</label>
+      <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" aria-hidden="true">🔍</span>
+      <input type="search" id="officeAllSearch" value="${esc(officeAllQuery)}" oninput="filterOfficeAllServices(this.value)" autocomplete="off"
+       placeholder="快速找科務功能… 輸入名稱或關鍵字（例如：名冊、專題、實習、催繳、證照、公告）"
+       class="w-full rounded-lg border border-slate-300 bg-slate-50 focus:bg-white pl-10 pr-16 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-ukn-500">
+      <button type="button" id="officeAllClearBtn" onclick="clearOfficeAllFilter()"
+       class="${officeAllQuery.trim() ? '' : 'hidden '}absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-600 hover:text-ukn-800 px-2.5 py-1 rounded-md">清除</button>
+     </div>
+     <div id="officeAllFilterBar" class="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="科務功能分類篩選"></div>
+    </div>
+   </div>
+   <div id="officeAllPinnedBar" class="hidden"></div>
+   <div id="officeAllGrid" class="space-y-5"></div>
+  </div>
+ </section>`;
+ renderOfficeAllServicesBody();
+}
+
+function renderOfficeAllServicesBody() {
+ const grid = $('#officeAllGrid');
+ if (!grid) return;
+ const groupNames = Object.keys(OFFICE_GROUP_META);
+ const tokens = officeAllQuery.normalize('NFKC').toLowerCase().trim().split(/\s+/).filter(Boolean);
+ const matches = item => !tokens.length || tokens.every(t => (`${item.name} ${item.desc} ${item.group} ${item.kw}`).normalize('NFKC').toLowerCase().includes(t));
+ const favs = officePinnedIds.map(id => OFFICE_CATALOG.find(x => x.id === id)).filter(Boolean);
+
+ const filterBar = $('#officeAllFilterBar');
+ if (filterBar) {
+  const pill = (id, label, count, icon = '') => {
+   const active = officeAllGroup === id;
+   return `<button type="button" onclick="setOfficeAllGroup('${esc(id)}')" aria-pressed="${active}"
+    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer ${active ? 'pill-active shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-ukn-300'}">
+    ${icon ? `<span aria-hidden="true">${icon}</span>` : ''}<span>${esc(label)}</span>
+    <span class="text-[11px] px-1.5 rounded-full ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}">${count}</span>
+   </button>`;
+  };
+  filterBar.innerHTML = [
+   pill('all', '全部', OFFICE_CATALOG.length),
+   pill('favs', '常用功能', favs.length, '★'),
+   ...groupNames.map(g => pill(g, g, OFFICE_CATALOG.filter(x => x.group === g).length, OFFICE_GROUP_META[g].icon)),
+  ].join('');
+ }
+
+ const pinnedBar = $('#officeAllPinnedBar');
+ if (pinnedBar) {
+  const showBar = officeAllGroup === 'all' && !tokens.length;
+  pinnedBar.classList.toggle('hidden', !showBar);
+  if (showBar) {
+   pinnedBar.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm space-y-2.5">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+     <div class="flex items-center gap-2">
+      <span class="text-accent-500 text-base leading-none">★</span>
+      <span class="text-sm font-bold text-slate-900">我的常用功能</span>
+      <span class="text-xs text-slate-500">（已釘選 ${favs.length} 項）</span>
+     </div>
+    </div>
+    ${favs.length ? `<div class="flex flex-wrap gap-2">${favs.map(item => `
+     <button type="button" onclick="go(${item.id})" class="inline-flex items-center gap-1.5 rounded-lg border border-ukn-200 bg-ukn-50 px-3 py-1.5 text-xs font-semibold text-ukn-900 hover:bg-ukn-100 cursor-pointer">
+      <span>${item.icon}</span><span>${esc(item.name)}</span>
+     </button>`).join('')}</div>` : '<p class="text-xs text-slate-500">還沒有常用功能，點下方功能卡片右上角的 ☆ 即可加入。</p>'}
+   </div>`;
+  }
+ }
+
+ const cardHtml = (item, meta) => {
+  const on = officePinnedIds.includes(item.id);
+  return `<div class="group relative flex items-stretch rounded-xl border ${on ? 'border-ukn-200 bg-ukn-50/30' : 'border-slate-200 bg-slate-50/40'} hover:bg-ukn-50 hover:border-ukn-300 p-3.5 transition">
+   <button type="button" onclick="go(${item.id})" class="card-main flex items-start gap-3 text-left flex-1 min-w-0 pr-8 cursor-pointer">
+    <span class="w-10 h-10 rounded-lg border flex items-center justify-center text-xl shrink-0 ${meta.iconBox}" aria-hidden="true">${item.icon}</span>
+    <span class="min-w-0 flex-1">
+     <span class="block text-sm font-bold text-slate-900 group-hover:text-ukn-800 leading-snug">${esc(item.name)}</span>
+     <span class="block text-xs text-slate-600 mt-1 leading-relaxed">${esc(item.desc)}</span>
+    </span>
+   </button>
+   <button type="button" onclick="toggleOfficePin(${item.id}, event)" aria-pressed="${on}"
+    aria-label="${on ? '從常用功能移除' : '加入常用功能'}：${esc(item.name)}" title="${on ? '從常用功能移除' : '加入常用功能'}"
+    class="pin-btn ${on ? 'is-pinned' : 'text-slate-400'} absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center text-base leading-none cursor-pointer">${on ? '★' : '☆'}</button>
+  </div>`;
+ };
+
+ if (officeAllGroup === 'favs') {
+  const list = favs.filter(matches);
+  grid.innerHTML = list.length
+   ? `<div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+      <h3 class="font-bold text-base text-slate-900 border-b border-slate-100 pb-3">★ 我的常用功能</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${list.map(item => cardHtml(item, OFFICE_GROUP_META[item.group])).join('')}</div>
+     </div>`
+   : `<div class="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3">
+      <p class="text-sm font-bold text-slate-800">沒有符合的常用功能</p>
+      <button type="button" onclick="clearOfficeAllFilter()" class="pill-active rounded-lg px-4 py-2 text-xs font-semibold cursor-pointer">瀏覽全部功能</button>
+     </div>`;
+  return;
+ }
+
+ const blocks = groupNames
+  .filter(g => officeAllGroup === 'all' || officeAllGroup === g)
+  .map(g => {
+   const items = OFFICE_CATALOG.filter(x => x.group === g && matches(x));
+   if (!items.length) return '';
+   const meta = OFFICE_GROUP_META[g];
+   return `<div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+    <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+     <span class="w-9 h-9 rounded-lg border flex items-center justify-center text-lg shrink-0 ${meta.iconBox}" aria-hidden="true">${meta.icon}</span>
+     <div>
+      <div class="flex flex-wrap items-center gap-2">
+       <h3 class="font-bold text-base text-slate-900">${esc(g)}</h3>
+       <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${meta.badge}">${items.length} 項</span>
+      </div>
+      <p class="text-xs text-slate-500 mt-0.5">${esc(meta.desc)}</p>
+     </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${items.map(item => cardHtml(item, meta)).join('')}</div>
+   </div>`;
+  }).filter(Boolean);
+
+ grid.innerHTML = blocks.length ? blocks.join('') : `<div class="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3">
+  <p class="text-sm font-bold text-slate-900">找不到符合「${esc(officeAllQuery.trim())}」的科務功能</p>
+  <button type="button" onclick="clearOfficeAllFilter()" class="pill-active rounded-lg px-4 py-2 text-xs font-semibold cursor-pointer">清除篩選條件</button>
+ </div>`;
+}
+
 function openMenu(common=false){
- const ids=common?[8,6,7,2]:titles.map((_,i)=>i)
- popup(common?'常用功能':'資管科科務中心','<div id="links">'+ids.map(i=>btn(titles[i],'go('+i+')')).join('')+'</div><a class="block my-4 text-ukn-800" href="/logout">登出系統</a>')
+ const ids=common?(officePinnedIds.length?officePinnedIds:[8,6,7,2]):titles.map((_,i)=>i)
+ const itemRow=i=>{const c=OFFICE_CATALOG.find(x=>x.id===i);return `<button type="button" onclick="go(${i})"><span class="font-semibold">${c?c.icon+' ':''}${esc(titles[i])}</span>${c?`<small class="mt-0.5 text-xs text-slate-500">${esc(c.desc)}</small>`:''}</button>`}
+ popup(common?'★ 常用功能':'資管科科務中心','<div id="links">'+ids.map(itemRow).join('')+'</div>'+(common?'<button type="button" class="mt-3 w-full text-center text-xs font-semibold text-ukn-700" onclick="showOfficeAllServices()">到全部功能設定 →</button>':'<button type="button" class="mt-3 w-full text-center text-xs font-semibold text-ukn-700" onclick="showOfficeAllServices()">展開完整「全部功能」總覽 →</button>')+'<a class="block my-4 text-ukn-800" href="/logout">登出系統</a>')
  modal.classList.add('drawer')
  $('#mobileMenuBtn').setAttribute('aria-expanded','true')
 }

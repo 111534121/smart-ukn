@@ -90,16 +90,64 @@ const FEATURE_SUBGROUPS = {
     'course-plan': '選課與修業', course: '選課與修業', retake: '選課與修業', graduation: '選課與修業',
     indicators: '成績與預警', warning: '成績與預警', conduct: '成績與預警',
     placement: '升學規劃', twotech: '升學規劃',
-    projects: '專題與成果', certs: '專題與成果',
+    projects: '專題與成果', internship: '專題與成果', certs: '專題與成果',
     makeup: '教學',
-    timetable: '空間與地圖', rent: '空間與地圖', map: '空間與地圖', events: '活動與生活', traffic: '活動與生活', links: '活動與生活',
+    timetable: '空間與地圖', rent: '空間與地圖', map: '空間與地圖', events: '活動與生活', lostfound: '活動與生活', traffic: '活動與生活', links: '活動與生活',
 };
 // 小標題與功能的顯示順序 (沒列到的照 FEATURES 原本順序排在後面)
 const FEATURE_SUBGROUP_ORDER = ['選課與修業', '成績與預警', '升學規劃', '專題與成果'];
 const FEATURE_KEY_ORDER = ['course-plan', 'course', 'retake', 'graduation', 'indicators', 'warning', 'conduct', 'placement', 'twotech', 'projects', 'internship', 'certs'];
 const orderIndex = (list, v) => { const i = list.indexOf(v); return i === -1 ? list.length : i; };
 // 每個模組的一句話 (全部功能頁標題下方)
-const FEATURE_GROUP_DESC = { '互動服務': '通知、溝通、回饋', '申辦服務': '找資料、線上申請、期限與文件', '個人學習': '修課、成績與學習進度', '校園生活': '空間、活動與交通', '校務管理': '統計、分析與決策' };
+const FEATURE_GROUP_DESC = { '互動服務': '通知、溝通、回饋', '申辦服務': '找資料、線上申請、期限與文件', '個人學習': '修課、成績與學習進度', '校園生活': '空間、活動與交通', '校務管理': '統計、分析與決策', '導師班': '班級出缺勤、預警與關懷追蹤', '常用工具': '快速導覽、地圖、外部系統與問題回報' };
+const FEATURE_GROUP_META = {
+    '互動服務': { icon: '💬', badge: 'bg-sky-50 text-sky-800 border-sky-200', iconBox: 'bg-sky-50 border-sky-100 text-sky-800' },
+    '申辦服務': { icon: '📝', badge: 'bg-amber-50 text-amber-800 border-amber-200', iconBox: 'bg-amber-50 border-amber-100 text-amber-800' },
+    '個人學習': { icon: '🎓', badge: 'bg-indigo-50 text-indigo-800 border-indigo-200', iconBox: 'bg-indigo-50 border-indigo-100 text-indigo-800' },
+    '校園生活': { icon: '🌿', badge: 'bg-emerald-50 text-emerald-800 border-emerald-200', iconBox: 'bg-emerald-50 border-emerald-100 text-emerald-800' },
+    '校務管理': { icon: '📊', badge: 'bg-violet-50 text-violet-800 border-violet-200', iconBox: 'bg-violet-50 border-violet-100 text-violet-800' },
+    '導師班': { icon: '🏫', badge: 'bg-teal-50 text-teal-800 border-teal-200', iconBox: 'bg-teal-50 border-teal-100 text-teal-800' },
+    '常用工具': { icon: '🧰', badge: 'bg-slate-100 text-slate-800 border-slate-200', iconBox: 'bg-slate-100 border-slate-200 text-slate-800' },
+};
+// 口語搜尋詞對照：讓使用者在「全部功能」輸入日常用詞 (如「請假」「扣考」「學貸」「置物櫃」) 也能馬上找到對應功能卡片
+const FEATURE_KEYWORDS = {
+    'my-schedule': '授課 課表 Office Hour 請假審核 簽核',
+    'my-class': '導師 班級 學生 名單 出缺勤 班級總覽',
+    'course-plan': '智慧選課 排課 衝堂 撞課 必修 選修 推薦選課 學分',
+    indicators: 'GPA 成績單 扣考 進度 趨勢 學分',
+    placement: '排名 PR 班排 科排 GPA 成績分布',
+    twotech: '升學 統測 書審 二技 學校 志願',
+    projects: '專題 分組 指導老師 初審 期中 期末 報告',
+    internship: '實習 履歷 志願 廠商 單位 媒合',
+    makeup: '補課 調課 停課 空堂 共同空堂',
+    'class-attendance': '點名 曠課 請假 缺席 扣考 出勤',
+    counseling: '約談 輔導 關懷 紀錄 追蹤 導生',
+    course: '擋修 學分 必修 選修 科目 修課進度',
+    graduation: '畢業 門檻 證照點數 學分 總表',
+    certs: '證照 獎狀 比賽 競賽 便利貼 證照牆 審核',
+    warning: '被當 不及格 預警 缺曠 扣考 緊急聯絡人 個資授權',
+    retake: '重修 補修 隨班附讀 被當 衝堂',
+    conduct: '操行 記過 嘉獎 小功 大功 獎懲 幹部',
+    assistant: '校規 法規 請假 退選 停修 抵免 問問題 FAQ 搜尋',
+    checklist: '表單 下載 流程 處室 申辦 請假 休學 復學 抵免 紙本',
+    calendar: '月曆 放假 國定假日 期中考 期末考 寒假 暑假 截止日',
+    scholarship: '獎學金 助學金 補助 清寒 申請',
+    'low-income': '低收 中低收 減免 學雜費 免住宿 清寒',
+    'student-loan': '學貸 貸款 對保 台灣銀行 撥款 學雜費',
+    services: '住宿 宿舍 床位 總務 報帳 核銷 審核',
+    reports: '下載 PDF CSV 報表 文件 表單 公告',
+    timetable: '課表 教室 老師 班級 空堂 節次',
+    rent: '借教室 空教室 置物櫃 櫃子 租借 空間',
+    events: '活動 講座 營隊 比賽 報名 簽到',
+    lostfound: '失物 遺失 撿到 東西 學務處 招領',
+    map: '地圖 教室在哪 辦公室 專長 老師 分機 大樓',
+    traffic: '公車 捷運 YouBike 路線 停車 天氣 下雨 氣溫',
+    links: 'Moodle 校務行政 圖書館 信箱 外部系統 所有系統 購書',
+    'notif-center': '通知 提醒 待辦 未讀 推播 留言 進度',
+    insights: '統計 圖表 報表 滿意度 審核天數 退件 決策',
+    notices: '停課 調課 補課 廣播 導師通知 回條 班級',
+    meetings: '視訊 會議 線上 邀請碼 直播 通話',
+};
 
 const HOME_TAB = 'tab-home';
 const tabLoaders = {};          // 分頁第一次打開時要執行的載入函式 (campus-features.js 註冊)
@@ -228,7 +276,8 @@ function renderNav() {
         + `<button type="button" class="mega-btn" data-tab="tab-assistant" onclick="switchTab('tab-assistant')">智慧搜尋</button>`
         // 12/16：智慧選課 (含推薦選課) 放在智慧搜尋右邊；老師、行政人員沒有選課檢查就不顯示
         + (featureByKey('course-plan') ? `<button type="button" class="mega-btn" data-tab="tab-plan" onclick="switchTab('tab-plan')">智慧選課</button>` : '')
-        + `<button type="button" class="mega-btn" data-favs aria-haspopup="true" aria-expanded="false">常用功能 ▾</button>`;
+        + `<button type="button" class="mega-btn" data-favs aria-haspopup="true" aria-expanded="false">常用功能 ▾</button>`
+        + `<button type="button" class="mega-btn" data-tab="tab-allservices" onclick="switchTab('tab-allservices')">全部功能</button>`;
     favMenu?.destroy();  // 換身分會重畫選單，舊按鈕的監聽先拿掉
     favMenu = setupHoverMenu({
         button: nav.querySelector('[data-favs]'), panel: document.getElementById('megaPanel'),
@@ -374,48 +423,325 @@ function openFavPanel() {
     btn?.setAttribute('aria-expanded', 'true');
 }
 
+let allServicesQuery = '';
+let allServicesActiveGroup = 'all';
+
+function normalizeAllServicesText(s) {
+    return String(s || '').normalize('NFKC').toLowerCase().trim();
+}
+
+function filterAllServices(val) {
+    allServicesQuery = String(val || '');
+    const clearBtn = document.getElementById('allServicesClearBtn');
+    if (clearBtn) clearBtn.classList.toggle('hidden', !allServicesQuery.trim());
+    renderAllServices();
+}
+
+function setAllServicesGroup(group) {
+    allServicesActiveGroup = group || 'all';
+    renderAllServices();
+}
+
+function clearAllServicesFilter() {
+    allServicesQuery = '';
+    allServicesActiveGroup = 'all';
+    const input = document.getElementById('allServicesSearch');
+    if (input) input.value = '';
+    const clearBtn = document.getElementById('allServicesClearBtn');
+    if (clearBtn) clearBtn.classList.add('hidden');
+    renderAllServices();
+}
+
+function getAllServicesCatalog() {
+    const groups = [...FEATURE_GROUPS, ...(FEATURES.some(f => f.group === '導師班') && !FEATURE_GROUPS.includes('導師班') ? ['導師班'] : [])];
+    const sections = [];
+    groups.forEach(g => {
+        const items = FEATURES.filter(f => f.group === g)
+            .map((f, i) => [f, i])
+            .sort((a, b) => (orderIndex(FEATURE_KEY_ORDER, a[0].key) - orderIndex(FEATURE_KEY_ORDER, b[0].key)) || (a[1] - b[1]))
+            .map(([f]) => ({
+                key: f.key,
+                name: f.name,
+                icon: f.icon || '📌',
+                desc: f.desc || '',
+                group: g,
+                subgroup: FEATURE_SUBGROUPS[f.key] || '其他',
+                keywords: FEATURE_KEYWORDS[f.key] || '',
+                pinnable: true,
+                action: `switchTab('${f.tab}')`,
+            }));
+        if (g === '個人學習' && currentUser?.role === '學生') {
+            items.push({
+                key: 'ext-moodle',
+                name: 'Moodle 數位學習 ↗',
+                icon: '💻',
+                desc: '前往學校 Moodle 平台查看課程教材與繳交線上作業',
+                group: g,
+                subgroup: '選課與修業',
+                keywords: 'Moodle 數位學習 教材 作業 遠距 線上課程',
+                pinnable: false,
+                href: STUDENT_MOODLE_URL,
+            });
+        }
+        if (g === '互動服務') {
+            items.push({
+                key: 'tool-issue-feedback',
+                name: '問題反映',
+                icon: '📮',
+                desc: '回報系統問題、資料異常或提供改善建議',
+                group: g,
+                subgroup: '回饋',
+                keywords: '回報 客服 錯誤 建議 意見 回饋 報修',
+                pinnable: false,
+                action: 'openIssueReport()',
+            });
+        }
+        if (items.length) sections.push({ group: g, items });
+    });
+
+    const toolItems = [
+        ...(featureByKey('links') ? [{
+            key: 'tool-links',
+            name: '常用系統',
+            icon: '🔗',
+            desc: '快速連結校務行政、Moodle、圖書館等校內外常用網站',
+            group: '常用工具',
+            subgroup: '快速捷徑',
+            keywords: '所有系統 外部連結 校務系統 入口',
+            pinnable: false,
+            action: "switchTab('tab-links')",
+        }] : []),
+        ...(featureByKey('map') ? [{
+            key: 'tool-map',
+            name: '校園地圖',
+            icon: '🗺️',
+            desc: '查詢各棟大樓教室位置、老師辦公室與即時授課狀態',
+            group: '常用工具',
+            subgroup: '快速捷徑',
+            keywords: '大樓 位置 教室 老師辦公室 導航',
+            pinnable: false,
+            action: "switchTab('tab-map')",
+        }] : []),
+        {
+            key: 'tool-tour',
+            name: '網站導覽',
+            icon: '🧭',
+            desc: '重新開啟互動式導覽，一步一步認識本身分常用功能',
+            group: '常用工具',
+            subgroup: '快速捷徑',
+            keywords: '新手 教學 指引 說明 操作導覽',
+            pinnable: false,
+            action: 'startSiteTour()',
+        },
+        {
+            key: 'tool-report',
+            name: '問題反映',
+            icon: '📮',
+            desc: '遇到操作問題或想提供建議，直接送出給管理團隊',
+            group: '常用工具',
+            subgroup: '快速捷徑',
+            keywords: '回報 錯誤 建議 客服 意見',
+            pinnable: false,
+            action: 'openIssueReport()',
+        },
+    ];
+    sections.push({ group: '常用工具', items: toolItems });
+    return sections;
+}
+
 function renderAllServices() {
     const box = document.getElementById('allServicesGrid');
     if (!box) return;
-    const groups = [...FEATURE_GROUPS, ...(FEATURES.some(f => f.group === '導師班') && !FEATURE_GROUPS.includes('導師班') ? ['導師班'] : [])];
-    // 每個功能旁邊一顆星：按了加進「常用功能」(LINE 常用功能也是同一份清單)，這頁本身不會少東西
-    const link = f => {
-        const on = pinnedKeys.includes(f.key);
-        return `<div class="flex items-center gap-1 min-w-0">
-            <button type="button" onclick="togglePin('${f.key}', event)" aria-pressed="${on}" aria-label="${on ? '從常用功能移除' : '加入常用功能'}：${escapeHtml(f.name)}"
-                title="${on ? '從常用功能移除' : '加入常用功能'}" class="shrink-0 w-7 h-7 rounded text-base leading-none ${on ? 'text-accent-500' : 'text-slate-400 hover:text-accent-500'}">${on ? '★' : '☆'}</button>
-            <button type="button" onclick="switchTab('${f.tab}')" class="text-left text-sm text-slate-800 hover:text-ukn-800 hover:underline py-1 min-w-0">${escapeHtml(f.name)}</button>
-        </div>`;
+    const sections = getAllServicesCatalog();
+    const validGroups = new Set(['all', 'favs', ...sections.map(s => s.group)]);
+    if (!validGroups.has(allServicesActiveGroup)) allServicesActiveGroup = 'all';
+
+    const qTokens = normalizeAllServicesText(allServicesQuery).split(/\s+/).filter(Boolean);
+    const matchesQuery = item => {
+        if (!qTokens.length) return true;
+        const hay = normalizeAllServicesText(`${item.name} ${item.desc} ${item.group} ${item.subgroup} ${item.keywords}`);
+        return qTokens.every(tok => hay.includes(tok));
     };
-    const cards = groups.map(g => {
-        const items = FEATURES.filter(f => f.group === g)
-            .map((f, i) => [f, i]).sort((a, b) => (orderIndex(FEATURE_KEY_ORDER, a[0].key) - orderIndex(FEATURE_KEY_ORDER, b[0].key)) || (a[1] - b[1])).map(([f]) => f);
-        if (!items.length) return '';
-        const subs = [...new Set(items.map(f => FEATURE_SUBGROUPS[f.key] || '其他'))]
-            .map((sub, i) => [sub, i]).sort((a, b) => (orderIndex(FEATURE_SUBGROUP_ORDER, a[0]) - orderIndex(FEATURE_SUBGROUP_ORDER, b[0])) || (a[1] - b[1])).map(([sub]) => sub);
-        return `
-            <section class="bg-white rounded border border-slate-200 p-4 space-y-3">
-                <h3 class="font-bold text-ukn-900 border-b border-slate-200 pb-2 flex flex-wrap items-baseline gap-x-2">${escapeHtml(g)}${FEATURE_GROUP_DESC[g] ? `<span class="text-xs font-normal text-slate-500">${escapeHtml(FEATURE_GROUP_DESC[g])}</span>` : ''}</h3>
-                ${subs.map(sub => `
-                    <div>
-                        <h4 class="text-xs font-semibold text-slate-600 mb-1">${escapeHtml(sub)}</h4>
-                        <div class="grid grid-cols-2 gap-x-3">${items.filter(f => (FEATURE_SUBGROUPS[f.key] || '其他') === sub).map(link).join('')}</div>
-                    </div>`).join('')}
-                ${g === '個人學習' && currentUser.role === '學生' ? `<a href="${STUDENT_MOODLE_URL}" target="_blank" rel="noopener noreferrer" class="block text-sm text-slate-800 hover:text-ukn-800 hover:underline">Moodle 數位學習 ↗</a>` : ''}
-                ${g === '互動服務' ? `<div><h4 class="text-xs font-semibold text-slate-600 mb-1">回饋</h4><button type="button" onclick="openIssueReport()" class="text-left text-sm text-slate-800 hover:text-ukn-800 hover:underline py-1 pl-8">問題反映</button></div>` : ''}
+
+    const uniqueFeatureCount = sections
+        .filter(s => s.group !== '常用工具')
+        .reduce((sum, s) => sum + s.items.length, 0);
+    const totalBadge = document.getElementById('allServicesTotalBadge');
+    if (totalBadge) totalBadge.textContent = `共 ${uniqueFeatureCount} 項服務`;
+
+    const filterBar = document.getElementById('allServicesFilterBar');
+    if (filterBar) {
+        const favCount = favItems().length;
+        const pill = (id, label, count, icon = '') => {
+            const active = allServicesActiveGroup === id;
+            const cls = active
+                ? 'bg-ukn-800 text-white border-ukn-800 shadow-sm'
+                : 'bg-white text-slate-700 border-slate-200 hover:border-ukn-300 hover:bg-ukn-50 hover:text-ukn-800';
+            return `<button type="button" onclick="setAllServicesGroup('${escapeHtml(id)}')" aria-pressed="${active}"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer ${cls}">
+                ${icon ? `<span aria-hidden="true">${icon}</span>` : ''}
+                <span>${escapeHtml(label)}</span>
+                <span class="text-[11px] px-1.5 py-0.2 rounded-full ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}">${count}</span>
+            </button>`;
+        };
+        filterBar.innerHTML = [
+            pill('all', '全部', uniqueFeatureCount),
+            pill('favs', '常用功能', favCount, '★'),
+            ...sections.map(s => pill(s.group, s.group, s.items.length, FEATURE_GROUP_META[s.group]?.icon || '📁')),
+        ].join('');
+    }
+
+    const pinnedBar = document.getElementById('allServicesPinnedBar');
+    if (pinnedBar) {
+        const favs = favItems();
+        const showPinnedBar = allServicesActiveGroup === 'all' && !qTokens.length;
+        pinnedBar.classList.toggle('hidden', !showPinnedBar);
+        if (showPinnedBar) {
+            pinnedBar.innerHTML = `
+                <section class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-accent-500 text-base leading-none" aria-hidden="true">★</span>
+                            <h3 class="text-sm font-bold text-slate-900">我的常用功能</h3>
+                            <span class="text-xs text-slate-500">（已釘選 ${favs.length} / ${MAX_PINNED}）</span>
+                        </div>
+                        ${favs.length ? `<span class="text-[11px] text-slate-500">點名稱直接開啟，點 ★ 可取消釘選</span>` : ''}
+                    </div>
+                    ${favs.length
+                        ? `<div class="flex flex-wrap gap-2">${favs.map(f => `
+                            <div class="inline-flex items-center rounded-lg border border-ukn-200 bg-ukn-50 hover:bg-ukn-100 transition overflow-hidden">
+                                <button type="button" onclick="switchTab('${f.tab}')"
+                                    class="inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 text-xs font-semibold text-ukn-900 hover:text-ukn-700 cursor-pointer">
+                                    <span aria-hidden="true">${f.icon}</span>
+                                    <span>${escapeHtml(f.name)}</span>
+                                </button>
+                                <button type="button" onclick="togglePin('${f.key}', event)"
+                                    aria-label="從常用功能移除：${escapeHtml(f.name)}" title="從常用功能移除"
+                                    class="px-2 py-1.5 text-xs text-accent-500 hover:bg-amber-100 border-l border-ukn-200 cursor-pointer">★</button>
+                            </div>`).join('')}</div>`
+                        : `<p class="text-xs text-slate-500">${FAV_EMPTY}</p>`}
+                </section>`;
+        }
+    }
+
+    const renderCard = (item, meta) => {
+        const on = item.pinnable && pinnedKeys.includes(item.key);
+        const bodyInner = `
+            <span class="w-10 h-10 rounded-lg border flex items-center justify-center text-xl shrink-0 ${meta.iconBox}" aria-hidden="true">${item.icon}</span>
+            <span class="min-w-0 flex-1">
+                <span class="block text-sm font-bold text-slate-900 group-hover:text-ukn-800 leading-snug">${escapeHtml(item.name)}</span>
+                ${item.desc ? `<span class="block text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(item.desc)}</span>` : ''}
+            </span>`;
+        const mainAction = item.href
+            ? `<a href="${escapeHtml(item.href)}" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 text-left flex-1 min-w-0 ${item.pinnable ? 'pr-8' : ''}">${bodyInner}</a>`
+            : `<button type="button" onclick="${item.action}" class="flex items-start gap-3 text-left flex-1 min-w-0 ${item.pinnable ? 'pr-8' : ''} cursor-pointer">${bodyInner}</button>`;
+        const pinBtn = item.pinnable
+            ? `<button type="button" onclick="togglePin('${item.key}', event)" aria-pressed="${on}"
+                aria-label="${on ? '從常用功能移除' : '加入常用功能'}：${escapeHtml(item.name)}"
+                title="${on ? '從常用功能移除' : '加入常用功能'}"
+                class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center text-base leading-none transition cursor-pointer ${on ? 'text-accent-500 bg-accent-50 hover:bg-amber-100' : 'text-slate-400 hover:text-accent-500 hover:bg-slate-100'}">${on ? '★' : '☆'}</button>`
+            : '';
+        return `<div class="group relative flex items-stretch rounded-xl border ${on ? 'border-ukn-200 bg-ukn-50' : 'border-slate-200 bg-slate-50/50'} hover:bg-ukn-50 hover:border-ukn-300 p-3.5 transition">${mainAction}${pinBtn}</div>`;
+    };
+
+    if (allServicesActiveGroup === 'favs') {
+        const favCards = favItems().map(f => ({
+            key: f.key,
+            name: f.name,
+            icon: f.icon || '📌',
+            desc: f.desc || '',
+            group: f.group,
+            subgroup: FEATURE_SUBGROUPS[f.key] || '其他',
+            keywords: FEATURE_KEYWORDS[f.key] || '',
+            pinnable: true,
+            action: `switchTab('${f.tab}')`,
+        })).filter(matchesQuery);
+
+        box.innerHTML = favCards.length
+            ? `<section class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-lg border bg-amber-50 border-amber-200 text-accent-500 flex items-center justify-center text-lg" aria-hidden="true">★</span>
+                        <div>
+                            <h3 class="font-bold text-base text-slate-900">我的常用功能</h3>
+                            <p class="text-xs text-slate-500">已釘選 ${favItems().length} / ${MAX_PINNED} 項，會同步顯示在上方「常用功能 ▾」與 LINE 選單</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    ${favCards.map(item => renderCard(item, FEATURE_GROUP_META[item.group] || FEATURE_GROUP_META['常用工具'])).join('')}
+                </div>
+            </section>`
+            : `<section class="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3">
+                <div class="text-3xl" aria-hidden="true">☆</div>
+                <p class="text-sm font-bold text-slate-800">${qTokens.length ? '常用功能中沒有符合關鍵字的項目' : '還沒有釘選任何常用功能'}</p>
+                <p class="text-xs text-slate-500">${FAV_EMPTY}</p>
+                <button type="button" onclick="clearAllServicesFilter()" class="inline-flex items-center gap-1 rounded-lg bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-semibold px-4 py-2 transition cursor-pointer">瀏覽全部功能</button>
             </section>`;
-    });
-    cards.push(`
-        <section class="bg-white rounded border border-slate-200 p-4 space-y-3">
-            <h3 class="font-bold text-ukn-900 border-b border-slate-200 pb-2">常用工具</h3>
-            <div class="grid grid-cols-2 gap-x-3">
-                <button type="button" onclick="switchTab('tab-links')" class="text-left text-sm text-slate-800 hover:text-ukn-800 hover:underline py-1">常用系統</button>
-                <button type="button" onclick="switchTab('tab-map')" class="text-left text-sm text-slate-800 hover:text-ukn-800 hover:underline py-1">校園地圖</button>
-                <button type="button" onclick="startSiteTour()" class="text-left text-sm text-slate-800 hover:text-ukn-800 hover:underline py-1">網站導覽</button>
-                <button type="button" onclick="openIssueReport()" class="text-left text-sm text-slate-800 hover:text-ukn-800 hover:underline py-1">問題反映</button>
-            </div>
-        </section>`);
-    box.innerHTML = cards.join('');
+        return;
+    }
+
+    const renderedSections = sections
+        .filter(sec => allServicesActiveGroup === 'all' || sec.group === allServicesActiveGroup)
+        .map(sec => {
+            const matched = sec.items.filter(matchesQuery);
+            if (!matched.length) return '';
+            const meta = FEATURE_GROUP_META[sec.group] || FEATURE_GROUP_META['常用工具'];
+            const subs = [...new Set(matched.map(item => item.subgroup || '其他'))]
+                .map((sub, i) => [sub, i])
+                .sort((a, b) => (orderIndex(FEATURE_SUBGROUP_ORDER, a[0]) - orderIndex(FEATURE_SUBGROUP_ORDER, b[0])) || (a[1] - b[1]))
+                .map(([sub]) => sub);
+            const showSubHeader = subs.length > 1;
+            return `
+                <section class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-9 h-9 rounded-lg border flex items-center justify-center text-lg shrink-0 ${meta.iconBox}" aria-hidden="true">${meta.icon}</span>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="font-bold text-base text-slate-900">${escapeHtml(sec.group)}</h3>
+                                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${meta.badge}">${matched.length} 項</span>
+                                </div>
+                                ${FEATURE_GROUP_DESC[sec.group] ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(FEATURE_GROUP_DESC[sec.group])}</p>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        ${subs.map(sub => `
+                            <div class="space-y-2.5">
+                                ${showSubHeader ? `<h4 class="flex items-center gap-2 text-xs font-bold text-slate-700">
+                                    <span class="w-1 h-3.5 rounded-full bg-ukn-600" aria-hidden="true"></span>
+                                    <span>${escapeHtml(sub)}</span>
+                                </h4>` : ''}
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                    ${matched.filter(item => (item.subgroup || '其他') === sub).map(item => renderCard(item, meta)).join('')}
+                                </div>
+                            </div>`).join('')}
+                    </div>
+                </section>`;
+        })
+        .filter(Boolean);
+
+    if (!renderedSections.length) {
+        const safeQ = escapeHtml(allServicesQuery.trim());
+        box.innerHTML = `
+            <section class="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3">
+                <div class="text-3xl" aria-hidden="true">🔍</div>
+                <p class="text-sm font-bold text-slate-900">找不到符合「${safeQ}」的功能</p>
+                <p class="text-xs text-slate-500">試試看換個關鍵字，或前往「智慧搜尋」查詢全校規章與行政申辦流程。</p>
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <button type="button" onclick="clearAllServicesFilter()"
+                        class="rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2 transition cursor-pointer">清除篩選條件</button>
+                    ${typeof homeAsk === 'function' && featureByKey('assistant') && allServicesQuery.trim()
+                        ? `<button type="button" onclick="homeAsk(document.getElementById('allServicesSearch')?.value || '')"
+                            class="rounded-lg bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-semibold px-4 py-2 transition cursor-pointer">用「智慧搜尋」查「${safeQ}」➔</button>`
+                        : ''}
+                </div>
+            </section>`;
+        return;
+    }
+
+    box.innerHTML = renderedSections.join('');
 }
 
 // 手機選單每個分類預設收起來，點了才展開那一類 (跟首頁「常用服務」的顯示全部服務同樣邏輯)
