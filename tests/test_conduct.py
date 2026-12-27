@@ -127,3 +127,19 @@ def test_grade_cap_after_offset():
     assert grade_cap(merit_offset(pts(-3), r), r)[0] == "乙"       # 仍有記過 → 最高乙等
     assert grade_cap(merit_offset(pts(1, -3), r), r)[0] == "甲"    # 嘉獎抵掉 1 分，剩 2 次申誡 → 只是不得評優
     assert grade_cap(merit_offset(pts(-9), r), r)[0] == "丙"       # 大過 → 最高丙等
+
+
+def test_approved_online_leaves_count_in_conduct(monkeypatch):
+    """12/27：操行缺曠扣分讀 student_attendance_records (學校缺曠 + 已核准線上假單)"""
+    import app as app_module
+    monkeypatch.setattr(conduct.deps, "current_semester", lambda: "115-1")
+    monkeypatch.setattr(conduct, "DEMO_SETTINGS", {})
+    leave = {"date": "2026-09-30", "course_name": "投資管理", "type": "事假", "hours": 30, "source": "leave_request"}
+    monkeypatch.setattr(app_module, "student_attendance_records", lambda sid, leave_rows=None: [leave])
+    with app_module.app.test_request_context("/"):
+        report = conduct.build_report("S999999")
+    cur = next(r for r in report if r["semester"] == "115-1")
+    assert cur["attendance"]["leaves"]["事假"]["count"] == 30
+    # 事假超過 24 節的 6 節才扣 (每節 0.2)
+    assert cur["attendance"]["leaves"]["事假"]["deduct"] == 1.2
+    assert cur["full_attendance"] is False

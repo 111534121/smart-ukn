@@ -6596,7 +6596,8 @@ conduct.init_app(app, SimpleNamespace(
     load_student=_load_student_info,
     list_students=list_students,
     class_student_ids=_get_class_student_ids,
-    attendance_records=lambda student_id: get_attendance_source().list_records(student_id),
+    # 12/27：缺曠扣分也算已核准的線上假單 (和缺曠統計同一套 student_attendance_records：同一天同一科學校紀錄已有就不重複算)
+    attendance_records=lambda student_id: student_attendance_records(student_id),
     term_of=term_of,
     current_semester=lambda: term_of(datetime.now().date().isoformat()),
 ))
