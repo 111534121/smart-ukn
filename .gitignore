@@ -1,6 +1,8 @@
 __pycache__/
 *.pyc
 db_backups/
+# 看守程式、網站、ngrok 的紀錄 (有舊網址、登入紀錄)；整個資料夾都不上傳，不只 *.log
+logs/
 data/
 .pytest_cache/
 .pytest-tmp-admin-*/
