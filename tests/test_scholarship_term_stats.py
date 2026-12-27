@@ -149,3 +149,13 @@ def test_im_contest_follows_official_rule():
     assert r["self_checks"][0]["item"] == "參加資管科專題競賽並獲優勝（第一～三名或佳作）" and not r["identity_based"]
     nur = app_module.evaluate_scholarship(sch, {**_profile(), "dept_id": "NUR"}, ("114-2", 1), {}, TODAY, False)
     assert nur["status"] == "不符合"
+
+
+@pytest.mark.parametrize("sch_id", [6, 8])
+def test_no_source_rules_become_by_office(sch_id):
+    """產學合作、護理科實習：沒有出處的操行分數、年級拿掉，改「條件依承辦單位公告」(要確認)；科系限制保留"""
+    sch = next(s for s in app_module.DEMO_SCHOLARSHIPS if s["id"] == sch_id)
+    assert sch["min_conduct"] is None and sch["min_grade"] is None and not sch["no_fail_required"]
+    r = app_module.evaluate_scholarship(sch, {**_profile(), "dept_id": sch["departments"]}, ("114-2", 1), {}, TODAY, False)
+    assert r["status"] == "要確認" and [c["item"] for c in r["checks"]] == ["科系"]
+    assert r["self_checks"][0]["item"] == "申請條件" and r["self_checks"][0]["short"] == "條件依承辦單位公告"
