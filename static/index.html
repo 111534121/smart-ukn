@@ -1962,14 +1962,14 @@
 
         <!-- 獎助學金資格自我檢核 -->
         <div id="tab-scholarship" class="tab-content hidden space-y-6">
-            <!-- 系統自動比對 (/api/scholarships/match)：依在校成績、GPA、操行、身分別等資料自動判定，
+            <!-- 系統自動比對 (/api/scholarships/match)：依前一學期學業平均、修習學分、獎懲、操行、身分別等資料自動判定 (12/27 起不比 GPA)，
                  Email 通知「您有符合資格的獎助學金」就是依這份結果寄出的 -->
             <section id="scholarshipMatchSection"
                 class="hidden bg-white rounded border border-ukn-200 p-4 sm:p-7 space-y-4">
                 <div class="border-b border-slate-100 pb-3 flex items-start justify-between gap-2">
                     <div>
                         <h2 class="ukn-title text-xl font-bold text-slate-900">依你的資料可以申請的獎學金</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-1">依年級、科系、身分別、GPA、操行與成績自動篩選；線上的直接連到學校系統，紙本的列辦理程序。</p>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">依年級、科系、身分別、前一學期學業平均、修習學分、操行與獎懲自動篩選；線上的直接連到學校系統，紙本的列辦理程序。</p>
                         <span data-updated="scholarships"></span>
                     </div>
                     <span id="scholarshipMatchParentNote"
