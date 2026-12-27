@@ -4172,7 +4172,8 @@ def load_scholarships():
              "min_avg": _num(r.get("min_avg")), "min_credits": r.get("min_credits"),
              "no_demerit_required": int(r.get("no_demerit_required") or 0),
              "self_check_items": r.get("self_check_items"), "self_check_private": int(r.get("self_check_private") or 0),
-             "academic_note": r.get("academic_note")} for r in rows]
+             "academic_note": r.get("academic_note"), "min_year_conduct": _num(r.get("min_year_conduct")),
+             "year_all_pass": int(r.get("year_all_pass") or 0)} for r in rows]
 
 def load_scholarship_profile(student_id, today):
     """比對用的學生資料：年級、科系、GPA、操行、身分別"""
@@ -4247,7 +4248,8 @@ def scholarship_term_stats(student_id, today=None):
     records = load_student_credits(student_id)
     term = previous_term(records, today)
     if not term:
-        return {"term": None, "avg": None, "credits": None, "fails": None, "demerits": None, "no_credit": 0}
+        return {"term": None, "avg": None, "credits": None, "fails": None, "demerits": None, "no_credit": 0,
+                "year": None, "year_terms": [], "year_conduct": None, "year_conduct_source": "", "year_fails": None}
     credits = {c["course_id"]: c.get("credits") for c in load_course_map()}
     rows = [r for r in records if r["semester"] == term]
     scored = [(float(r["score"]), credits.get(r["course_id"])) for r in rows if r.get("score") is not None]
@@ -4256,7 +4258,31 @@ def scholarship_term_stats(student_id, today=None):
     avg = round(sum(score * c for score, c in weighted) / total, 1) if total else None
     return {"term": term, "avg": avg, "credits": _fmt(total) if total else 0,
             "fails": sum(1 for r in rows if not r["is_passed"]), "demerits": _demerits_in(student_id, term),
-            "no_credit": sum(1 for _, c in scored if c is None)}  # 課程地圖查不到學分的科目數 (不算進平均)
+            "no_credit": sum(1 for _, c in scored if c is None),  # 課程地圖查不到學分的科目數 (不算進平均)
+            **_year_stats(student_id, records, term)}
+
+
+CONDUCT_COURSE = "CR101"  # 每學期的操行成績 (0 學分)
+
+
+def _year_stats(student_id, records, term):
+    """12/27 學業成績優良獎學金 (官網：學年度上、下學期操行平均 80 分以上、所修科目均及格)：
+    學年 = 前一學期所屬的學年 (例：114-2 → 114 學年 = 114-1＋114-2)。操行優先用每學期的操行成績 (CR101)，
+    沒有的話用學籍資料的操行成績 (students.conduct_score，沒有分學期，畫面會寫出來源)"""
+    year = str(term).split("-")[0]
+    terms = {f"{year}-1", f"{year}-2"}
+    rows = [r for r in records if r["semester"] in terms]
+    conduct = [float(r["score"]) for r in rows if r["course_id"] == CONDUCT_COURSE and r.get("score") is not None]
+    source = "學期操行成績" if conduct else ""
+    value = round(sum(conduct) / len(conduct), 1) if conduct else None
+    if value is None:
+        db = fetch_db_rows("SELECT conduct_score FROM students WHERE student_id = %s", (student_id,))
+        raw = (db[0].get("conduct_score") if db else (DEMO_SCHOLARSHIP_PROFILES.get(student_id) or {}).get("conduct_score"))
+        if raw is not None:
+            value, source = round(float(raw), 1), "學籍資料"
+    return {"year": year, "year_terms": sorted({r["semester"] for r in rows}), "year_conduct": value,
+            "year_conduct_source": source,
+            "year_fails": sum(1 for r in rows if r["course_id"] != CONDUCT_COURSE and not r["is_passed"])}
 
 
 def latest_semester_fails(student_id):
@@ -4388,6 +4414,29 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
                 False, True)
             checks[-1]["short"] = "前一學期有記過處分"
 
+    # 12/27 學業成績優良獎學金 (官網原文)：學年上、下學期操行平均、所修科目全部及格
+    if sch.get("min_year_conduct") is not None:
+        need, value = _fmt(sch["min_year_conduct"]), stats.get("year_conduct")
+        if value is None:
+            self_checks.append({"item": "學年操行平均", "reason": f"學年上、下學期操行平均需 {need} 分以上：系統查不到操行成績，請自己勾選",
+                                "short": f"學年操行平均需 {need} 分以上，系統查不到"})
+        else:
+            gap = round(sch["min_year_conduct"] - value, 1)
+            mine = (f"你 {stats['year']} 學年平均 {_fmt(value)} 分" if stats.get("year_conduct_source") == "學期操行成績"
+                    else f"你的操行成績 {_fmt(value)} 分（學籍資料，沒有分學期）")
+            add("學年操行平均", gap <= 0, f"學年上、下學期操行平均需 {need} 分以上，{mine}" + (f"，還差 {_fmt(gap)} 分" if gap > 0 else ""),
+                False, True, near=gap <= SCHOLARSHIP_NEAR_CONDUCT)
+            checks[-1]["short"] = f"操行還差 {_fmt(gap)} 分" if gap > 0 else ""
+    if sch.get("year_all_pass"):
+        if not stats.get("year_terms"):
+            self_checks.append({"item": "學年全部及格", "reason": "學年所修科目全部及格：系統查不到成績紀錄，請自己勾選",
+                                "short": "學年所修科目全部及格，系統查不到成績紀錄"})
+        else:
+            n = stats.get("year_fails") or 0
+            add("學年全部及格", n == 0, f"需 {stats['year']} 學年所修科目全部及格，你有 {n} 科不及格", False, True,
+                near=n <= SCHOLARSHIP_NEAR_FAILS)
+            checks[-1]["short"] = f"{n} 科不及格" if n else ""
+
     # 系統判斷不了、要看公告的條件 (學校沒寫分數、班上排名、條件依承辦單位公告) → 請學生自己確認；附參考數字
     if sch.get("academic_note"):
         note = sch["academic_note"]
@@ -4397,7 +4446,7 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
             if profile.get("conduct_score") is not None and not redact_personal:
                 ref = f"你目前操行成績 {_fmt(profile['conduct_score'])} 分（僅供參考）"
         elif "學業" in note:
-            item, ref = "學業標準", avg_ref.replace("你 ", "")
+            item, ref = ("學業排名" if "排名" in note else "學業標準"), avg_ref.replace("你 ", "")
         self_checks.append({"item": item, "reason": f"{note}：系統判斷不了，請看公告後自己勾選",
                             "short": note, "url": sch.get("announcement_url") or "", **({"ref": ref} if ref else {})})
 
@@ -4683,6 +4732,9 @@ def _clean_scholarship_payload(data):
     self_items = [x.strip() for x in re.split(r"[｜|\n]", str(data.get("self_check_items") or "")) if x.strip()]
     if any(len(x) > 60 for x in self_items) or len(self_items) > 5:
         return None, "自己勾選的條件最多 5 項、每項 60 字以內"
+    min_year_conduct, err = _opt_float("min_year_conduct", 0, 100, "學年操行平均")
+    if err:
+        return None, err
     min_conduct, err = _opt_float("min_conduct", 0.0, 100.0, "最低操行分數")
     if err:
         return None, err
@@ -4713,6 +4765,8 @@ def _clean_scholarship_payload(data):
         "self_check_items": "｜".join(self_items)[:300] or None,
         "self_check_private": _flag(data.get("self_check_private")) if self_items else 0,
         "academic_note": str(data.get("academic_note") or "").strip()[:200] or None,
+        "min_year_conduct": min_year_conduct,
+        "year_all_pass": _flag(data.get("year_all_pass")),
     }, None
 
 
@@ -4723,7 +4777,8 @@ def _flag(value):
 # 後台新增／修改獎助學金寫進資料庫的欄位 (min_gpa 欄位保留但不再使用)
 SCHOLARSHIP_FIELDS = ("name", "provider", "amount", "deadline", "apply_url", "announcement_url", "description",
                       "min_grade", "max_grade", "departments", "min_conduct", "identity_required", "no_fail_required",
-                      "min_avg", "min_credits", "no_demerit_required", "self_check_items", "self_check_private", "academic_note")
+                      "min_avg", "min_credits", "no_demerit_required", "self_check_items", "self_check_private", "academic_note",
+                      "min_year_conduct", "year_all_pass")
 
 
 def _scholarships_use_db():

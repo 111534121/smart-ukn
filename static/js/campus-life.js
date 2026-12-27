@@ -355,7 +355,7 @@ function renderScholarships() {
         <button type="button" onclick="filterScholarshipCategory('')" class="shrink-0 text-xs font-bold px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-full ${!scholarshipCategory ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">全部</button>
         ${cats.map(c => `<button type="button" onclick="filterScholarshipCategory('${esc(c)}')" class="shrink-0 text-xs font-bold px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-full ${scholarshipCategory === c ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${esc(c)}</button>`).join('')}
         </div>` : '';
-    body.innerHTML = catBar + (scholarshipAuto?.avg != null ? `<div class="md:col-span-2 text-xs text-slate-600 bg-ukn-50 border border-ukn-100 rounded px-3 py-2">已依你的成績自動判斷部分條件（${esc(scholarshipAuto.term || '上')} 學期平均 ${scholarshipAuto.avg} 分，依學分加權${scholarshipAuto.credits != null ? `、修 ${scholarshipAuto.credits} 學分` : ''}），其他請自己勾選。</div>` : '') +
+    body.innerHTML = catBar + (scholarshipAuto?.avg != null ? `<div class="md:col-span-2 text-xs text-slate-600 bg-ukn-50 border border-ukn-100 rounded px-3 py-2">已依你的成績自動判斷部分條件（${esc(scholarshipAuto.term || '上')} 學期平均 ${scholarshipAuto.avg} 分，依學分加權${scholarshipAuto.credits != null ? `、修 ${scholarshipAuto.credits} 學分` : ''}${scholarshipAuto.year_conduct != null ? `、操行 ${scholarshipAuto.year_conduct} 分` : ''}），其他請自己勾選。</div>` : '') +
         shown.map(s => `
         <div class="rounded border ${s.expired ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-slate-200 bg-white'} p-3.5 sm:p-4 space-y-3" data-sch="${s.id}" id="sch-card-${esc(s.id)}">
             <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">

@@ -19,11 +19,12 @@ IM_CONTEST_RULES = "https://ukn05.ukn.edu.tw/var/file/3/1003/img/1391/653212101.
 
 # 示範資料 (與 seed_data.py 一致)。apply_url 為 None 代表沒有線上申請系統，依公告方式申請
 DEMO_SCHOLARSHIPS = [
-    {"id": 1, "name": "學業成績優良獎學金", "provider": "校內", "amount": 5000, "deadline": "2027-03-26",
+    {"id": 1, "name": "學業成績優良獎學金", "provider": "校內", "amount": 3000, "deadline": "2027-03-26",
      "apply_url": None, "announcement_url": ACADEMIC_RULES,
-     "description": "前一學期學業平均 80 分以上、未受記過以上處分、修習 12 學分以上。", "min_grade": None, "max_grade": None, "departments": None,
+     "description": "當學年度上、下學期學業成績平均分數前三至五名（班級 51 人以上 5 名、41～50 人 4 名、41 人以下 3 名），且學年度上、下學期操行成績平均 80 分以上、所修科目均及格：第 1 名 3,000 元、第 2 名 2,000 元、第 3 名 1,000 元、第 4 名 800 元、第 5 名 500 元為上限。",
+     "min_grade": None, "max_grade": None, "departments": None,
      "min_conduct": None, "identity_required": None, "no_fail_required": 0,
-     "min_avg": 80, "min_credits": 12, "no_demerit_required": 1},
+     "min_year_conduct": 80, "year_all_pass": 1, "academic_note": "班上學業平均前 3～5 名（依班級人數），排名請以學校公告為準"},
     {"id": 2, "name": "清寒助學金", "provider": "校內", "amount": 10000, "deadline": "2027-03-26",
      "apply_url": REMIT_APPLY, "announcement_url": SA_SCHOLARSHIP_NEWS,
      "description": "前一學期學業平均 60 分以上、家庭年所得 70 萬元以下、本學期未領取其他政府助學金。", "min_grade": None, "max_grade": None, "departments": None,
@@ -75,7 +76,8 @@ DEMO_SCHOLARSHIPS = [
 
 # 12/27 (db_migrations/0049)：條件照學校寫法 (百分制學業平均、修習學分、記過處分、學生自己勾選的條件)，不再用示範 GPA
 SCHOLARSHIP_CRITERIA_DEFAULTS = {"min_avg": None, "min_credits": None, "no_demerit_required": 0,
-                                 "self_check_items": None, "self_check_private": 0, "academic_note": None}
+                                 "self_check_items": None, "self_check_private": 0, "academic_note": None,
+                                 "min_year_conduct": None, "year_all_pass": 0}  # 學年操行平均、學年全部及格 (0054)
 for _s in DEMO_SCHOLARSHIPS:
     for _k, _v in SCHOLARSHIP_CRITERIA_DEFAULTS.items():
         _s.setdefault(_k, _v)

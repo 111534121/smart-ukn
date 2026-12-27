@@ -806,10 +806,11 @@ def affairs_submit():
 SCHOLARSHIPS = [
     # 條件都符合時「前往申請」要去哪：internal_id = 本系統可線上上傳文件申請 (對應 /api/scholarships/<id>/apply)；
     # apply_url = 校外或校方系統的申請 / 公告頁
-    {"id": "SCH01", "internal_id": 1, "prepare": ["上學期成績單", "獎學金申請表"], "name": "學業成績優良獎學金", "category": "校內", "amount": "5,000 元", "deadline": "2027-03-26", "office": "學務處課外活動組",
-     "criteria": [{"id": "avg", "text": "前一學期學業平均 80 分以上", "auto": "avg_80"},
-                  {"id": "conduct", "text": "前一學期未受記過以上處分", "auto": "no_demerit"},
-                  {"id": "credits", "text": "前一學期修習 12 學分以上", "auto": "credits_12"}]},
+    {"id": "SCH01", "internal_id": 1, "prepare": ["上學期成績單", "獎學金申請表"], "name": "學業成績優良獎學金", "category": "校內", "amount": "第 1 名 3,000 元為上限", "deadline": "2027-03-26", "office": "學務處課外活動組",
+     # 12/27 照官網原文 (學業成績優良獎學金獎勵作業要點)；跟資格比對 (db_migrations/0054) 同一套
+     "criteria": [{"id": "rank", "text": "班上學業平均前 3～5 名（依班級人數），排名請以學校公告為準"},
+                  {"id": "conduct", "text": "學年上、下學期操行平均 80 分以上", "auto": "year_conduct_80"},
+                  {"id": "pass", "text": "學年所修科目全部及格", "auto": "year_all_pass"}]},
     {"id": "SCH02", "apply_url": "https://ec2.ukn.edu.tw/WebRemit/login.aspx", "apply_label": "學雜費減免暨弱勢助學金申請系統", "prepare": ["家庭年所得證明 (國稅局所得清單)", "戶口名簿影本", "上學期成績單", "獎學金申請表"], "name": "清寒助學金", "category": "校內", "amount": "10,000 元", "deadline": "2027-03-26", "office": "學務處課外活動組",
      "criteria": [{"id": "income", "text": "家庭年所得 70 萬元以下"},
                   {"id": "avg", "text": "前一學期學業平均 60 分以上", "auto": "avg_60"},
@@ -867,6 +868,11 @@ def auto_answers(student_id):
         "no_warning": stats["fails"] == 0 if has_term and stats.get("fails") is not None else None,
         "no_demerit": stats["demerits"] == 0 if has_term and stats.get("demerits") is not None else None,
         "credits_12": stats["credits"] >= 12 if has_term and stats.get("credits") is not None else None,
+        # 12/27 學業成績優良 (官網)：學年操行平均 80 分以上、學年所修科目全部及格
+        "year": stats.get("year"),
+        "year_conduct": stats.get("year_conduct"),
+        "year_conduct_80": stats["year_conduct"] >= 80 if stats.get("year_conduct") is not None else None,
+        "year_all_pass": stats["year_fails"] == 0 if stats.get("year_terms") else None,
     }
 
 
@@ -881,9 +887,24 @@ def favorite_scholarships(student_id):
     return [i for i in favs if i in SCHOLARSHIP_BY_ID]
 
 
-# 學生自己勾的條件也要保存 (重新整理、重新登入後還在)：scholarship_checks = {學號: {獎學金 id: [true, false, ...]}}
+# 學生自己勾的條件也要保存 (重新整理、重新登入後還在)：scholarship_checks = {學號: {獎學金 id: {條件 id: true/false}}}
+# 12/27 起依條件 id 存 (條件改了，舊的勾選不會套到別的條件上)；舊資料是照順序的 [true, false, ...]，條件 id 跟存的時候一樣才沿用
 def scholarship_checks(student_id):
     return dict(store.section("scholarship_checks", dict).get(student_id) or {})
+
+
+# 舊格式 (照順序的清單) 存的時候各獎學金的條件 id；條件換過的 (SCH01 12/27 照官網改) 舊勾選不沿用
+LEGACY_CRITERIA_IDS = {"SCH01": ("avg", "conduct", "credits")}
+
+
+def _saved_checks(sch, saved):
+    """學生存過的勾選 → {條件 id: bool}"""
+    if isinstance(saved, dict):
+        return {k: bool(v) for k, v in saved.items()}
+    ids = [c["id"] for c in sch["criteria"]]
+    if not isinstance(saved, list) or tuple(LEGACY_CRITERIA_IDS.get(sch["id"], ids)) != tuple(ids):
+        return {}
+    return {cid: bool(v) for cid, v in zip(ids, saved)}
 
 
 def _internal_id(name):
@@ -906,7 +927,7 @@ def scholarship_items(student_id=None, with_favs=False):
     items = []
     for s in SCHOLARSHIPS:
         crit = []
-        saved = checks.get(s["id"]) or []
+        saved = _saved_checks(s, checks.get(s["id"]))
         for i, c in enumerate(s["criteria"]):
             if c.get("identity"):
                 val = bool(idents & set(c["identity"])) if idents else None  # 跟資格比對 (evaluate_scholarship) 同一套
@@ -916,7 +937,7 @@ def scholarship_items(student_id=None, with_favs=False):
             crit.append({k: v for k, v in c.items() if k != "identity"}
                         | {"auto_value": val, "source": "system" if system else "self",
                            "hint": "" if system else "系統查不到，請自己勾選",
-                           "checked": bool(val) if system else (bool(saved[i]) if i < len(saved) else False)})
+                           "checked": bool(val) if system else bool(saved.get(c["id"]))})
         days_left = (date.fromisoformat(s["deadline"]) - today).days if s.get("deadline") else None  # None = 長期受理
         expired = days_left is not None and days_left < 0
         internal = s.get("internal_id") or _internal_id(s.get("internal_name"))
@@ -948,7 +969,7 @@ def save_scholarship_checks(sch_id):
     sid = current_user()["student_id"]
     with store.lock:
         section = store.section("scholarship_checks", dict)
-        section[sid] = {**(section.get(sid) or {}), sch_id: [bool(c) for c in checks]}
+        section[sid] = {**(section.get(sid) or {}), sch_id: {c["id"]: bool(v) for c, v in zip(s["criteria"], checks)}}
         store.save()
     return ok(message="已保存勾選", checks=[bool(c) for c in checks])
 

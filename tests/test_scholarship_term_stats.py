@@ -38,7 +38,10 @@ def test_previous_term_skips_summer_and_current():
 def test_term_stats_weighted_average(fake_grades):
     s = app_module.scholarship_term_stats("X", TODAY)
     # (90×3 + 50×2) / 5 = 74.0；CR101 (0 學分) 和暑修不算
-    assert s == {"term": "114-2", "avg": 74.0, "credits": 5, "fails": 1, "demerits": 1, "no_credit": 0}
+    assert {k: s[k] for k in ("term", "avg", "credits", "fails", "demerits", "no_credit")} == \
+        {"term": "114-2", "avg": 74.0, "credits": 5, "fails": 1, "demerits": 1, "no_credit": 0}
+    # 114 學年 (114-1＋114-2)：操行用 CR101 的學期操行成績 (114-2 85 分)；不及格 1 科 (B)，暑修 114-5 不算
+    assert (s["year"], s["year_conduct"], s["year_conduct_source"], s["year_fails"]) == ("114", 85.0, "學期操行成績", 1)
 
 
 def _profile(gpa=None):
@@ -48,7 +51,7 @@ def _profile(gpa=None):
 
 def test_school_average_judged_not_gpa():
     """12/27 (0049)：學校成績是百分制，條件比前一學期學業平均、修習學分、記過處分；不比 GPA"""
-    sch = {"id": 1, "name": "學業成績優良獎學金", "min_avg": 80, "min_credits": 12, "no_demerit_required": 1, "deadline": None}
+    sch = {"id": 1, "name": "測試獎學金", "min_avg": 80, "min_credits": 12, "no_demerit_required": 1, "deadline": None}
     r = app_module.evaluate_scholarship(sch, _profile(3.9), ("114-2", 1), {}, TODAY, False)
     assert r["status"] == "不符合" and "GPA" not in str(r)
     assert "前一學期學業平均需 80 分以上，你 114-2 學期 74 分，還差 6 分" in r["missing"]
@@ -159,3 +162,53 @@ def test_no_source_rules_become_by_office(sch_id):
     r = app_module.evaluate_scholarship(sch, {**_profile(), "dept_id": sch["departments"]}, ("114-2", 1), {}, TODAY, False)
     assert r["status"] == "要確認" and [c["item"] for c in r["checks"]] == ["科系"]
     assert r["self_checks"][0]["item"] == "申請條件" and r["self_checks"][0]["short"] == "條件依承辦單位公告"
+
+
+def _year_profile(conduct=82.0, source="學期操行成績", fails=0, terms=("114-1", "114-2")):
+    return {**_profile(), "term_stats": {"term": "114-2", "avg": 88.0, "credits": 9, "fails": 0, "demerits": 0, "year": "114",
+                                         "year_terms": list(terms), "year_conduct": conduct, "year_conduct_source": source,
+                                         "year_fails": fails}}
+
+
+def test_academic_award_follows_official_rule():
+    """學業成績優良獎學金 (官網原文)：班上學業平均前 3～5 名 → 要確認 (附學期平均)；
+    學年上、下學期操行平均 80 分以上、所修科目全部及格由系統判斷；第 1 名 3,000 元為上限"""
+    sch = next(s for s in app_module.DEMO_SCHOLARSHIPS if s["id"] == 1)
+    assert sch["amount"] == 3000 and sch["min_avg"] is None and sch["min_credits"] is None and not sch["no_demerit_required"]
+    r = app_module.evaluate_scholarship(sch, _year_profile(), ("114-2", 0), {}, TODAY, False)
+    assert r["status"] == "要確認" and [(c["item"], c["passed"]) for c in r["checks"]] == [("學年操行平均", True), ("學年全部及格", True)]
+    rank = r["self_checks"][0]
+    assert rank["item"] == "學業排名" and "排名請以學校公告為準" in rank["short"] and rank["ref"].startswith("114-2 學期平均 88 分")
+    bad = app_module.evaluate_scholarship(sch, _year_profile(conduct=75, fails=2), ("114-2", 0), {}, TODAY, False)
+    assert bad["status"] == "不符合" and "學年上、下學期操行平均需 80 分以上，你 114 學年平均 75 分，還差 5 分" in bad["missing"]
+    assert "需 114 學年所修科目全部及格，你有 2 科不及格" in bad["missing"]
+    # 沒有學期操行成績：用學籍資料的操行成績，寫出來源
+    src = app_module.evaluate_scholarship(sch, _year_profile(conduct=78, source="學籍資料"), ("114-2", 0), {}, TODAY, False)
+    assert any("學籍資料，沒有分學期" in m for m in src["missing"])
+    # 沒有成績紀錄：請自己勾選
+    none = app_module.evaluate_scholarship(sch, _year_profile(conduct=None, terms=()), ("114-2", 0), {}, TODAY, False)
+    assert [c["item"] for c in none["self_checks"]] == ["學年操行平均", "學年全部及格", "學業排名"]
+    # 家長看不到數字
+    p = app_module.evaluate_scholarship(sch, _year_profile(conduct=75, fails=2), ("114-2", 0), {}, TODAY, True)
+    assert not any(re.search(r"\d", m) for m in p["missing"]) and "ref" not in p["self_checks"][0]
+
+
+def test_catalog_academic_matches_match(monkeypatch):
+    """「獎助學金」頁下方清單的學業成績優良跟資格比對同一套條件與數字"""
+    item = services.SCHOLARSHIP_BY_ID["SCH01"]
+    assert [c["text"] for c in item["criteria"]] == ["班上學業平均前 3～5 名（依班級人數），排名請以學校公告為準",
+                                                      "學年上、下學期操行平均 80 分以上", "學年所修科目全部及格"]
+    monkeypatch.setattr(services.deps, "scholarship_term_stats", lambda sid: {
+        "term": "114-2", "avg": 88.0, "credits": 9, "fails": 0, "demerits": 0, "year": "114", "year_terms": ["114-1", "114-2"],
+        "year_conduct": 80.0, "year_conduct_source": "學期操行成績", "year_fails": 2}, raising=False)
+    a = services.auto_answers("X")
+    assert a["year_conduct_80"] is True and a["year_all_pass"] is False
+
+
+def test_saved_checks_follow_criterion_ids():
+    """學生存的勾選依條件 id 對應：條件換過 (SCH01 照官網改)，舊的照順序勾選不會套到新條件上"""
+    sch = services.SCHOLARSHIP_BY_ID["SCH01"]
+    assert services._saved_checks(sch, [True, False, False]) == {}  # 舊條件 (平均 80…) 時存的
+    assert services._saved_checks(sch, {"rank": True}) == {"rank": True}
+    other = services.SCHOLARSHIP_BY_ID["SCH02"]
+    assert services._saved_checks(other, [True, False, True]) == {"income": True, "avg": False, "other": True}

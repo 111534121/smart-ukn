@@ -659,6 +659,8 @@ def init_database():
               `self_check_items` varchar(300) DEFAULT NULL COMMENT '系統查不到、請學生自己勾選的條件，｜分隔',
               `self_check_private` tinyint(1) NOT NULL DEFAULT 0 COMMENT '自己勾選的條件屬隱私 (家庭所得等)，比照身分別',
               `academic_note` varchar(200) DEFAULT NULL COMMENT '學業標準沒有明確數字時的說明',
+              `min_year_conduct` decimal(5,2) DEFAULT NULL COMMENT '學年上、下學期操行平均最低分',
+              `year_all_pass` tinyint(1) NOT NULL DEFAULT 0 COMMENT '學年所修科目全部及格',
               PRIMARY KEY (`id`),
               KEY `idx_scholarship_deadline` (`deadline`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

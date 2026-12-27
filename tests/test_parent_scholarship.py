@@ -28,8 +28,8 @@ def test_student_sees_full_reasons_and_can_apply(client, login):
     assert data["can_apply"] is True
     assert data["student"]["student_id"] == "S112001"
     book_award = next(r for r in data["partial"] + data["ineligible"] if r["id"] == 1)
-    # 學生自己可以看到前一學期學業平均 (百分制) 的數字，知道自己差多少；12/27 起不比 GPA
-    assert any("學業平均需 80 分以上" in m and "還差" in m for m in book_award["missing"])
+    # 學生自己看得到具體原因 (12/27 學業成績優良照官網：學年所修科目全部及格)；不比 GPA
+    assert any("學年所修科目全部及格，你有" in m and "科不及格" in m for m in book_award["missing"])
     assert "GPA" not in str(book_award)
 
 

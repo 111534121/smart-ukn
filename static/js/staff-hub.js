@@ -1014,6 +1014,8 @@
         document.getElementById('schSelfItems').value = String(s.self_check_items || '').split('｜').filter(Boolean).join('\n');
         document.getElementById('schSelfPrivate').checked = !!s.self_check_private;
         document.getElementById('schAcademicNote').value = s.academic_note || '';
+        document.getElementById('schMinYearConduct').value = s.min_year_conduct ?? '';
+        document.getElementById('schYearAllPass').checked = !!s.year_all_pass;
         document.getElementById('schMinConduct').value = s.min_conduct ?? '';
         document.getElementById('schNoFail').checked = !!s.no_fail_required;
         document.getElementById('schDepts').value = s.departments || '';
@@ -1042,6 +1044,8 @@
             self_check_items: document.getElementById('schSelfItems').value.trim(),
             self_check_private: document.getElementById('schSelfPrivate').checked ? 1 : 0,
             academic_note: document.getElementById('schAcademicNote').value.trim(),
+            min_year_conduct: document.getElementById('schMinYearConduct').value.trim(),
+            year_all_pass: document.getElementById('schYearAllPass').checked ? 1 : 0,
             min_conduct: document.getElementById('schMinConduct').value.trim(),
             no_fail_required: document.getElementById('schNoFail').checked ? 1 : 0,
             departments: document.getElementById('schDepts').value.trim(),
