@@ -44,6 +44,12 @@
                 const note = document.getElementById('projDemoNote'), team = mine.data && mine.data.team;
                 if (note) note.hidden = !!(team && !team.demo);
                 renderStudent();
+            } else if (currentUser && currentUser.role === '家長') {
+                // 家長看不到組別資料 (後端只開放學生本人、老師、行政)：不顯示虛構組別說明，改給家長版說明
+                const note = document.getElementById('projDemoNote');
+                if (note) note.hidden = true;
+                paint(el, '<p class="text-sm text-slate-600">專題組別與審查進度只開放學生本人和老師查看；想了解孩子的專題進度，可以請孩子用學生帳號登入一起看，或洽詢導師。</p>');
+                if (elIntern) paint(elIntern, '<p class="text-sm text-slate-600">實習志願只開放學生本人和老師查看；想了解孩子的實習志願，可以請孩子用學生帳號登入一起看，或洽詢導師。</p>');
             } else {
                 const isHomeroom = currentUser.role === '老師' && currentUser.advised_class;
                 const [adv, results, intern, advisees, summary, sites, official] = await Promise.all([api('/api/projects/advising'), api('/api/projects/results'),
@@ -54,6 +60,9 @@
                     api('/api/projects/official-reviews').catch(() => ({ data: null }))]);
                 state = { adv: adv.data, results: results.data, intern: intern.data, advisees: advisees.data, summary: summary.data,
                     sites: sites.data, official: official.data, filter: state.filter || 'todo', offKind: state.offKind || '初審' };
+                // 12/27：老師／行政看得到真實組別 (例 #24) 時，不再寫「組別是虛構資料」(展示組別卡片上各自標「展示」)
+                const staffNote = document.getElementById('projDemoNote');
+                if (staffNote) staffNote.hidden = ((adv.data && adv.data.teams) || []).some(t => !t.demo);
                 renderStaff();
             }
         } catch (e) {
