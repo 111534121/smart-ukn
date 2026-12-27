@@ -38,7 +38,12 @@ if hasattr(sys.stdout, "reconfigure"):
 
 
 def run(cmd, timeout=600):
-    p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    try:
+        p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired as e:
+        # 12/24：超時不要讓整個檢查當掉 (前面通過的項目也看不到)，回報成這一項沒通過
+        out = e.stdout.decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+        return 124, out + f"\n超過 {timeout} 秒還沒跑完，已停止"
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
@@ -133,7 +138,11 @@ def check_merge_hygiene():
 
 def check_pytest():
     xml_path = os.path.join(tempfile.mkdtemp(), "pytest.xml")
-    code, out = run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={xml_path}"], timeout=900)
+    # 12/21 跑 803 秒、12/24 超過 900 秒 (測試越來越多)：放寬到 30 分鐘，超時另外講清楚
+    code, out = run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={xml_path}"], timeout=1800)
+    if code == 124 and not os.path.exists(xml_path):
+        return {"name": "pytest 自動測試", "ok": False, "summary": "pytest 超過 30 分鐘還沒跑完，已停止 (可能有測試卡住)",
+                "details": ["\n".join(out.strip().splitlines()[-15:])]}
     if not os.path.exists(xml_path):
         tail = "\n".join(out.strip().splitlines()[-15:])
         return {"name": "pytest 自動測試", "ok": False, "summary": "pytest 無法執行 (是不是沒安裝？請執行 pip install -r requirements-dev.txt)", "details": [tail]}
