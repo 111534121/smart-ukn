@@ -138,3 +138,14 @@ def test_conduct_award_follows_official_rule():
     assert r["status"] == "要確認" and not r["near"] and c["item"] == "操行排名" and "排名請以學校公告為準" in c["short"]
     assert c["ref"] == "你目前操行成績 86 分（僅供參考）" and c["url"].endswith("615294833.docx")
     assert "ref" not in app_module.evaluate_scholarship(sch, _profile(), ("114-2", 1), {}, TODAY, True)["self_checks"][0]
+
+
+def test_im_contest_follows_official_rule():
+    """資管科專題競賽獎學金 (官網：本科在學學生參加資管科專題競賽並獲優勝)：沒有年級限制，限資管科，得獎由學生自己勾"""
+    sch = next(s for s in app_module.DEMO_SCHOLARSHIPS if s["id"] == 5)
+    assert sch["name"] == "資管科專題競賽獎學金" and sch["min_grade"] is None and sch["amount"] == 900
+    r = app_module.evaluate_scholarship(sch, _profile(), ("114-2", 1), {"CS": "資訊管理科"}, TODAY, False)
+    assert r["status"] == "要確認" and [c["item"] for c in r["checks"]] == ["科系"]
+    assert r["self_checks"][0]["item"] == "參加資管科專題競賽並獲優勝（第一～三名或佳作）" and not r["identity_based"]
+    nur = app_module.evaluate_scholarship(sch, {**_profile(), "dept_id": "NUR"}, ("114-2", 1), {}, TODAY, False)
+    assert nur["status"] == "不符合"

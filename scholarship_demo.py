@@ -15,6 +15,7 @@ REMIT_APPLY = "https://ec2.ukn.edu.tw/WebRemit/login.aspx"                      
 # 12/27 官網辦法 (試算表「獎助學金」分頁的連結，db_migrations/0050～0052)
 ACADEMIC_RULES = "https://ukn05.ukn.edu.tw/var/file/3/1003/img/230284974.docx"   # 學業成績優良獎學金獎勵作業要點
 CONDUCT_RULES = "https://ukn05.ukn.edu.tw/var/file/3/1003/img/615294833.docx"    # 操行成績優良獎學金頒發作業要點 (專科部)
+IM_CONTEST_RULES = "https://ukn05.ukn.edu.tw/var/file/3/1003/img/1391/653212101.pdf"  # 資管科專題競賽獎學金獎勵要點
 
 # 示範資料 (與 seed_data.py 一致)。apply_url 為 None 代表沒有線上申請系統，依公告方式申請
 DEMO_SCHOLARSHIPS = [
@@ -36,10 +37,12 @@ DEMO_SCHOLARSHIPS = [
      "apply_url": None, "announcement_url": SA_SCHOLARSHIP_NEWS,
      "description": "教育部補助持有身心障礙證明之學生。", "min_grade": None, "max_grade": None, "departments": None,
      "min_conduct": None, "identity_required": "身心障礙", "no_fail_required": 0},
-    {"id": 5, "name": "資訊管理科專題研究獎學金", "provider": "校內", "amount": 8000, "deadline": "2027-03-15",
-     "apply_url": None, "announcement_url": SA_SCHOLARSHIP_NEWS,
-     "description": "鼓勵高年級學生投入專題研究，需檢附專題計畫書。", "min_grade": 3, "max_grade": 5, "departments": "CS",
-     "min_conduct": None, "identity_required": None, "no_fail_required": 0},
+    {"id": 5, "name": "資管科專題競賽獎學金", "provider": "校內", "amount": 900, "deadline": "2027-03-15",
+     "apply_url": None, "announcement_url": IM_CONTEST_RULES,
+     "description": "資管科在學學生參加本科指導辦理之「資管科專題競賽」並獲優勝的隊伍：軟體開發組、軟體應用組各頒第一名 900 元、第二名 800 元、第三名 600 元、佳作 300 元，依資管科公告由得獎學生領取。",
+     "min_grade": None, "max_grade": None, "departments": "CS",
+     "min_conduct": None, "identity_required": None, "no_fail_required": 0,
+     "self_check_items": "參加資管科專題競賽並獲優勝（第一～三名或佳作）"},
     {"id": 6, "name": "產學合作企業獎學金", "provider": "校外", "amount": 20000, "deadline": "2027-03-10",
      "apply_url": None, "announcement_url": SA_SCHOLARSHIP_NEWS,
      "description": "產學合作企業提供資訊管理科學生申請，錄取者可優先參加企業實習。", "min_grade": 1, "max_grade": 5, "departments": "CS",

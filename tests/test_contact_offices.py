@@ -24,7 +24,7 @@ def test_office_follows_the_sheet(name, office):
 
 def test_general_and_department_defaults():
     assert so.office_of("清寒助學金")["office"] == so.office_of("")["office"] == "學務處課外活動組"
-    assert so.office_of("資訊管理科專題研究獎學金", "CS")["office"] == "資管科科助"
+    assert so.office_of("資管科專題競賽獎學金", "CS")["office"] == "資管科科助"
     assert so.office_of("護理科實習獎學金", ["NUR"])["office"] == "護理科"
 
 
