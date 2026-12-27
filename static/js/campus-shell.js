@@ -568,6 +568,14 @@ function renderAllServices() {
         .reduce((sum, s) => sum + s.items.length, 0);
     const totalBadge = document.getElementById('allServicesTotalBadge');
     if (totalBadge) totalBadge.textContent = `共 ${uniqueFeatureCount} 項服務`;
+    // 12/27：訪客沒有帳號可以存常用功能，不顯示 ☆、已釘選幾項，改寫「登入後可釘選」
+    const canPin = isLoggedIn();
+    const hint = document.getElementById('allServicesHint');
+    if (hint) {
+        hint.innerHTML = canPin
+            ? '點選功能卡片即可前往；按卡片右上角 <span class="text-accent-500 font-bold">☆</span> 可加入上方「常用功能」（最多 12 個，存在帳號裡）。'
+            : '點選功能卡片即可前往；登入後可按 <span class="text-accent-500 font-bold">☆</span> 釘選自己的常用功能。';
+    }
 
     const filterBar = document.getElementById('allServicesFilterBar');
     if (filterBar) {
@@ -602,10 +610,11 @@ function renderAllServices() {
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
                             <span class="text-accent-500 text-base leading-none" aria-hidden="true">★</span>
-                            <h3 class="text-sm font-bold text-slate-900">我的常用功能</h3>
-                            <span class="text-xs text-slate-500">（已釘選 ${favs.length} / ${MAX_PINNED}）</span>
+                            <h3 class="text-sm font-bold text-slate-900">${canPin ? '我的常用功能' : '常用功能'}</h3>
+                            ${canPin ? `<span class="text-xs text-slate-500">（已釘選 ${favs.length} / ${MAX_PINNED}）</span>` : ''}
                         </div>
-                        ${favs.length ? `<span class="text-[11px] text-slate-500">點名稱直接開啟，點 ★ 可取消釘選</span>` : ''}
+                        ${!canPin ? `<span class="text-[11px] text-slate-500">登入後可釘選自己的常用功能</span>`
+                            : favs.length ? `<span class="text-[11px] text-slate-500">點名稱直接開啟，點 ★ 可取消釘選</span>` : ''}
                     </div>
                     ${favs.length
                         ? `<div class="flex flex-wrap gap-2">${favs.map(f => `
@@ -615,17 +624,18 @@ function renderAllServices() {
                                     <span aria-hidden="true">${f.icon}</span>
                                     <span>${escapeHtml(f.name)}</span>
                                 </button>
-                                <button type="button" onclick="togglePin('${f.key}', event)"
+                                ${canPin ? `<button type="button" onclick="togglePin('${f.key}', event)"
                                     aria-label="從常用功能移除：${escapeHtml(f.name)}" title="從常用功能移除"
-                                    class="px-2 py-1.5 text-xs text-accent-500 hover:bg-amber-100 border-l border-ukn-200 cursor-pointer">★</button>
+                                    class="px-2 py-1.5 text-xs text-accent-500 hover:bg-amber-100 border-l border-ukn-200 cursor-pointer">★</button>` : ''}
                             </div>`).join('')}</div>`
-                        : `<p class="text-xs text-slate-500">${FAV_EMPTY}</p>`}
+                        : `<p class="text-xs text-slate-500">${canPin ? FAV_EMPTY : '登入後可釘選常用功能'}</p>`}
                 </section>`;
         }
     }
 
     const renderCard = (item, meta) => {
-        const on = item.pinnable && pinnedKeys.includes(item.key);
+        const pinnable = item.pinnable && canPin;
+        const on = pinnable && pinnedKeys.includes(item.key);
         const bodyInner = `
             <span class="w-10 h-10 rounded-lg border flex items-center justify-center text-xl shrink-0 ${meta.iconBox}" aria-hidden="true">${item.icon}</span>
             <span class="min-w-0 flex-1">
@@ -633,9 +643,9 @@ function renderAllServices() {
                 ${item.desc ? `<span class="block text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(item.desc)}</span>` : ''}
             </span>`;
         const mainAction = item.href
-            ? `<a href="${escapeHtml(item.href)}" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 text-left flex-1 min-w-0 ${item.pinnable ? 'pr-8' : ''}">${bodyInner}</a>`
-            : `<button type="button" onclick="${item.action}" class="flex items-start gap-3 text-left flex-1 min-w-0 ${item.pinnable ? 'pr-8' : ''} cursor-pointer">${bodyInner}</button>`;
-        const pinBtn = item.pinnable
+            ? `<a href="${escapeHtml(item.href)}" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 text-left flex-1 min-w-0 ${pinnable ? 'pr-8' : ''}">${bodyInner}</a>`
+            : `<button type="button" onclick="${item.action}" class="flex items-start gap-3 text-left flex-1 min-w-0 ${pinnable ? 'pr-8' : ''} cursor-pointer">${bodyInner}</button>`;
+        const pinBtn = pinnable
             ? `<button type="button" onclick="togglePin('${item.key}', event)" aria-pressed="${on}"
                 aria-label="${on ? '從常用功能移除' : '加入常用功能'}：${escapeHtml(item.name)}"
                 title="${on ? '從常用功能移除' : '加入常用功能'}"
@@ -663,8 +673,8 @@ function renderAllServices() {
                     <div class="flex items-center gap-2.5">
                         <span class="w-9 h-9 rounded-lg border bg-amber-50 border-amber-200 text-accent-500 flex items-center justify-center text-lg" aria-hidden="true">★</span>
                         <div>
-                            <h3 class="font-bold text-base text-slate-900">我的常用功能</h3>
-                            <p class="text-xs text-slate-500">已釘選 ${favItems().length} / ${MAX_PINNED} 項，會同步顯示在上方「常用功能 ▾」與 LINE 選單</p>
+                            <h3 class="font-bold text-base text-slate-900">${canPin ? '我的常用功能' : '常用功能'}</h3>
+                            <p class="text-xs text-slate-500">${canPin ? `已釘選 ${favItems().length} / ${MAX_PINNED} 項，會同步顯示在上方「常用功能 ▾」與 LINE 選單` : '登入後可釘選常用功能'}</p>
                         </div>
                     </div>
                 </div>
@@ -675,7 +685,7 @@ function renderAllServices() {
             : `<section class="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3">
                 <div class="text-3xl" aria-hidden="true">☆</div>
                 <p class="text-sm font-bold text-slate-800">${qTokens.length ? '常用功能中沒有符合關鍵字的項目' : '還沒有釘選任何常用功能'}</p>
-                <p class="text-xs text-slate-500">${FAV_EMPTY}</p>
+                <p class="text-xs text-slate-500">${canPin ? FAV_EMPTY : '登入後可釘選常用功能'}</p>
                 <button type="button" onclick="clearAllServicesFilter()" class="inline-flex items-center gap-1 rounded-lg bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-semibold px-4 py-2 transition cursor-pointer">瀏覽全部功能</button>
             </section>`;
         return;

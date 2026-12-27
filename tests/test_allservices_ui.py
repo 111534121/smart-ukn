@@ -106,7 +106,13 @@ for (const role of ['學生', '老師', '家長', '訪客', '住宿管理員']) 
   const pinnedBar = dom.get('allServicesPinnedBar').innerHTML;
   assert.ok(grid.includes('<section'), role + ' 應渲染分類卡片');
   assert.ok(filterBar.includes('常用功能'), role + ' 應有分類篩選按鈕');
-  assert.ok(pinnedBar.includes('我的常用功能'), role + ' 應有我的常用功能快速列');
+  if (role === '訪客') {
+    // 12/27：訪客沒有帳號可存常用功能，改顯示「登入後可釘選」，不顯示已釘選幾項與 ☆
+    assert.ok(pinnedBar.includes('常用功能') && pinnedBar.includes('登入後可釘選'), '訪客 應顯示登入後可釘選');
+    assert.ok(!pinnedBar.includes('已釘選') && !grid.includes('togglePin'), '訪客 不應顯示已釘選與 ☆');
+  } else {
+    assert.ok(pinnedBar.includes('我的常用功能'), role + ' 應有我的常用功能快速列');
+  }
 
   if (role === '學生') {
     // 實習志願與履歷應歸在「專題與成果」而非「其他」，且顯示圖示與說明文字
