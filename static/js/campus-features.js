@@ -1725,7 +1725,7 @@ async function deleteCounseling(id) {
 // T16 我的導師班 (總覽)：GET /api/teacher/class-overview
 // =====================================================================
 
-const STUDY_TONE = { '很嚴重': 'bg-rose-600 text-white', '要注意': 'bg-amber-500 text-white', '有科目沒過': 'bg-sky-100 text-sky-800',
+const STUDY_TONE = { '需優先關心': 'bg-rose-600 text-white', '要注意': 'bg-amber-500 text-white', '有科目沒過': 'bg-sky-100 text-sky-800',
     '正常': 'bg-emerald-100 text-emerald-800', '沒有開放查看': 'bg-slate-100 text-slate-500' };
 let classOverviewData = null;
 let overviewFilter = '';
@@ -2189,6 +2189,7 @@ const ALERT_TILES = [
     { type: '關懷', icon: '📝', label: '追蹤到期', goto: 'tab-counseling' },
     { type: '回條', icon: '📩', label: '待收回條', goto: 'tab-notices' },
     { type: '預警', icon: '⚠️', label: '學業預警', goto: 'tab-myclass' },
+    { type: '暑修未通過', icon: '📘', label: '暑修未通過', goto: 'tab-myclass' },
     { type: '教室借用', icon: '🔑', label: '待審教室借用', goto: '/admin' },
     { type: '宿舍', icon: '🏢', label: '待審宿舍申請', goto: 'tab-services' },
 ];

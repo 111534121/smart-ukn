@@ -3209,7 +3209,7 @@ def teacher_class_overview():
             "counseling": {"count": len(mine), "last_date": mine[0]["talk_date"] if mine else "",
                            "pending": sum(1 for r in mine if r["follow_up"] and not r["follow_up_done"])},
         })
-    # 需要關心的排前面：已扣考 / 學業很嚴重 / 學業要注意 / 快扣考 / 待追蹤
+    # 需要關心的排前面：已扣考 / 學業需優先關心 / 學業要注意 / 快扣考 / 待追蹤
     def concern(x):
         return -(3 * (x["attendance"]["level"] == "banned") + 3 * (x["study"]["level"] == "critical")
                  + 2 * (x["study"]["level"] == "warning") + 2 * (x["attendance"]["level"] == "warning")
@@ -3560,12 +3560,16 @@ def find_class_advisor(class_name):
     return next((u["full_name"] for u in DEMO_USERS if u["role"] == "老師" and u.get("advised_class") == class_name), None)
 
 def compute_early_warning(student_id):
-    """依最近一學期成績計算學業預警：不及格學分超過修習學分一半為「要注意」、超過三分之二為「很嚴重」；並列出因不及格而擋修的課程"""
+    """依最近一個正規學期 (上／下學期) 成績計算學業預警：不及格學分超過修習學分一半為「要注意」、超過三分之二為「需優先關心」；
+    並列出因不及格而擋修的課程。12/27：暑修／重補修 (-3 以後) 不是學期，不算進預警比例 (以前 114-5 暑修 0 分會被當成
+    「這學期不及格 3/3 學分」)，暑修沒過的另外列在 summer_failed (「暑修未通過」)"""
+    from learning.logic import term_label
     records = load_student_credits(student_id)
     course_by_id = {c["course_id"]: c for c in load_course_map()}
     _, failed_ids, _ = summarize_credits(records)
 
-    current_semester = max((r["semester"] for r in records), default=None)
+    regular_terms = {r["semester"] for r in records if REGULAR_TERM.match(str(r["semester"]))}
+    current_semester = max(regular_terms, key=_term_key) if regular_terms else None
     current = [r for r in records if r["semester"] == current_semester]
     credits_of = lambda r: int(course_by_id.get(r["course_id"], {}).get("credits") or 0)
     current_credits = sum(credits_of(r) for r in current)
@@ -3574,9 +3578,9 @@ def compute_early_warning(student_id):
     ratio = failed_credits / current_credits if current_credits else 0
 
     if ratio >= 2 / 3:
-        level, risk_level, title = "critical", "很嚴重", "🚨 這學期不及格的學分超過三分之二"
+        level, risk_level, title = "critical", "需優先關心", "這學期不及格的學分超過三分之二"
     elif ratio >= 1 / 2:
-        level, risk_level, title = "warning", "要注意", "⚠️ 這學期不及格的學分超過一半"
+        level, risk_level, title = "warning", "要注意", "這學期不及格的學分超過一半"
     elif failed_ids:
         level, risk_level, title = "notice", "有科目沒過", "有科目還沒通過，請規劃重補修"
     else:
@@ -3589,6 +3593,12 @@ def compute_early_warning(student_id):
         "course_id": r["course_id"], "course_name": course_label(r["course_id"]),
         "semester": r["semester"], "score": r["score"], "credits": credits_of(r)
     } for r in failed_now]
+    # 暑修／重補修期間沒過、之後也還沒補過的課：另列「暑修未通過」，不算進學期預警
+    passed_ids = {r["course_id"] for r in records if r["is_passed"]}
+    summer_failed = [{
+        "course_id": r["course_id"], "course_name": course_label(r["course_id"]), "semester": r["semester"],
+        "term_label": term_label(r["semester"]), "score": r["score"], "credits": credits_of(r)
+    } for r in records if not REGULAR_TERM.match(str(r["semester"])) and not r["is_passed"] and r["course_id"] not in passed_ids]
     blocked_courses = [{
         "course_id": c["course_id"], "course_name": c["course_name"], "blocked_by": course_label(c["prerequisite_id"])
     } for c in course_by_id.values() if c.get("prerequisite_id") in failed_ids]
@@ -3599,6 +3609,9 @@ def compute_early_warning(student_id):
                        + "、".join(f"{c['course_name']} ({c['score']:g} 分)" if c["score"] is not None else c["course_name"] for c in failed_courses))
     if blocked_courses:
         details.append("因先修科目未通過而擋修：" + "、".join(f"{c['course_name']} (需先通過 {c['blocked_by']})" for c in blocked_courses))
+    if summer_failed:
+        details.append("暑修未通過 (不算進學期預警)：" + "、".join(
+            f"{c['term_label']} {c['course_name']}" + (f" ({c['score']:g} 分)" if c["score"] is not None else "") for c in summer_failed))
     if level in ("warning", "critical"):
         details.append("建議儘速找導師談談，並規劃下學期重補修。")
 
@@ -3611,6 +3624,7 @@ def compute_early_warning(student_id):
         "failed_credits": failed_credits,
         "failed_course_count": len(failed_courses),
         "failed_courses": failed_courses,
+        "summer_failed": summer_failed,
         "blocked_courses": blocked_courses,
         "warning_details": details,
         "advisor_session": "建議找導師談談" if level in ("warning", "critical") else "目前不需要"
@@ -6204,6 +6218,10 @@ def staff_alerts():
                 items.append({"key": f"warning-{s['student_id']}", "type": "預警", "goto": "tab-warning",
                               "title": f"{s['full_name']}：學業{w['risk_level']}，建議找他談談",
                               "detail": f"{w['semester']} 學期不及格 {w['failed_credits']} / {w['current_credits']} 學分", "at": "", "due_date": ""})
+            if w.get("summer_failed"):
+                items.append({"key": f"summer-{s['student_id']}", "type": "暑修未通過", "goto": "tab-warning",
+                              "title": f"{s['full_name']}：暑修未通過 " + "、".join(f"{c['term_label']} {c['course_name']}" for c in w["summer_failed"]),
+                              "detail": "暑修不算進學期預警，可提醒學生安排重補修", "at": "", "due_date": ""})
 
     # 待追蹤關懷與未收齊回條沿用原功能的班級、作者範圍。
     from campus import counseling, messaging

@@ -5092,7 +5092,7 @@
         // 10. 學業預警與個資授權
         // 學業預警明細 (學生本人、家長、老師點開學生時共用)
         function warningDetailHtml(data) {
-            const tone = { '正常': 'bg-emerald-100 text-emerald-800', '有科目沒過': 'bg-sky-100 text-sky-800', '要注意': 'bg-amber-100 text-amber-900', '很嚴重': 'bg-rose-100 text-rose-800' };
+            const tone = { '正常': 'bg-emerald-100 text-emerald-800', '有科目沒過': 'bg-sky-100 text-sky-800', '要注意': 'bg-amber-100 text-amber-900', '需優先關心': 'bg-rose-100 text-rose-800' };
             const list = (title, items) => items.length ? `
                     <div><div class="text-xs font-bold text-slate-700 mb-1">${title}</div>
                     <ul class="text-xs text-slate-700 space-y-1">${items.map(i => `<li class="rounded border border-slate-200 px-3 py-1.5">${i}</li>`).join('')}</ul></div>` : '';
@@ -5102,7 +5102,7 @@
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
                             <div>
                                 <h4 class="font-bold text-slate-900 text-sm sm:text-base">${escapeHtml(data.warning_title)}</h4>
-                                <p class="text-xs text-slate-500">${data.semester ? `依 ${escapeHtml(data.semester)} 學期成績計算；` : ''}不及格學分超過這學期修習學分的一半為「要注意」，超過三分之二為「很嚴重」。</p>
+                                <p class="text-xs text-slate-500">${data.semester ? `依 ${escapeHtml(data.semester)} 學期成績計算；` : ''}不及格學分超過這學期修習學分的一半為「要注意」，超過三分之二為「需優先關心」；暑修／重補修不算進學期預警，沒過的另列「暑修未通過」。</p>
                             </div>
                             <span class="text-xs font-bold px-2.5 py-1 rounded ${tone[data.risk_level] || ''}">${escapeHtml(data.risk_level)}</span>
                         </div>
@@ -5156,8 +5156,8 @@
 
         // 學業預警 (老師版)：班導看導師班全班；教職員 / 管理員依學號查詢
         //   後端 /api/student/early-warning 已限制老師只能查自己導師班，且學生沒有授權導師時只回傳 consent_restricted
-        const WARNING_ORDER = { '很嚴重': 0, '要注意': 1, '有科目沒過': 2, '正常': 3 };
-        const WARNING_TONE = { '正常': 'bg-emerald-100 text-emerald-800', '有科目沒過': 'bg-sky-100 text-sky-800', '要注意': 'bg-amber-100 text-amber-900', '很嚴重': 'bg-rose-100 text-rose-800' };
+        const WARNING_ORDER = { '需優先關心': 0, '要注意': 1, '有科目沒過': 2, '正常': 3 };
+        const WARNING_TONE = { '正常': 'bg-emerald-100 text-emerald-800', '有科目沒過': 'bg-sky-100 text-sky-800', '要注意': 'bg-amber-100 text-amber-900', '需優先關心': 'bg-rose-100 text-rose-800' };
 
         async function fetchWarning(studentId) {
             const res = await fetch(`/api/student/early-warning?student_id=${encodeURIComponent(studentId)}`);
@@ -5190,7 +5190,7 @@
                 const restricted = rows.filter(r => r.w.status === 'consent_restricted').length;
                 panel.innerHTML = `
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                        ${[['很嚴重', count('很嚴重')], ['要注意', count('要注意')], ['有科目沒過', count('有科目沒過')], ['沒有開放導師查看', restricted]].map(([label, n]) => `
+                        ${[['需優先關心', count('需優先關心')], ['要注意', count('要注意')], ['有科目沒過', count('有科目沒過')], ['沒有開放導師查看', restricted]].map(([label, n]) => `
                             <div class="bg-slate-50 p-3 rounded border border-slate-200"><div class="text-slate-500">${label}</div>
                                 <div class="text-lg font-bold ${n && label !== '有科目沒過' ? 'text-rose-700' : 'text-slate-800'} mt-0.5">${n} 人</div></div>`).join('')}
                     </div>
@@ -5357,11 +5357,11 @@
     </script>
     <script src="/js/field-validate.js"></script>
     <script src="/js/hover-menu.js?v=20261220"></script>
-    <script src="/js/campus-shell.js?v=20261227-b"></script>
+    <script src="/js/campus-shell.js?v=20261227-c"></script>
     <script src="/js/home-portal.js?v=55"></script>
     <script src="/js/campus-access.js?v=54"></script>
     <script src="/js/class-registrations.js"></script>
-    <script src="/js/campus-features.js?v=20261227-a"></script>
+    <script src="/js/campus-features.js?v=20261227-b"></script>
     <script src="/js/learning.js?v=20261227-a"></script>
     <script src="/js/timetable.js?v=20261227-a"></script>
     <script src="/js/secure-docs.js?v=20261214-3"></script>
