@@ -1379,6 +1379,9 @@ async function loadCertStats() {
 
 async function loadMySchedule() {
     const body = document.getElementById('myScheduleBody');
+    // 12/27：學生、家長打開「我的課表」看的是自己 (子女) 班級的上課課表，跟首頁「本週課表」同一份資料
+    if (['學生', '家長'].includes(currentUser?.role)) return loadStudentMySchedule(body);
+    if (currentUser?.role !== '老師') { body.innerHTML = '<div class="text-sm text-slate-500">「我的課表」給學生、家長看自己的上課課表，老師看授課課表；請先用學生或老師帳號登入。</div>'; return; }
     try {
         const r = await api('/api/campus/teachers');
         const myName = currentUser.full_name.replace(/\s*老師$/, '');
@@ -1419,6 +1422,22 @@ async function loadMySchedule() {
                 <tbody>${rows}</tbody></table></div>
             ${nightClassesHtml(night)}`;
     } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`; }
+}
+
+async function loadStudentMySchedule(body) {
+    const who = currentUser.role === '家長' ? '孩子' : '你';
+    try {
+        const res = await api('/api/student/week-schedule');
+        const rows = res.data || [];
+        if (!rows.length) {
+            body.innerHTML = `<div class="text-sm text-slate-600">這學期還沒有${who}班級的課表資料，課表公布後會自動顯示；有疑問請洽班導或教務處課務組。</div>`;
+            return;
+        }
+        const courses = [...new Set(rows.map(r => r.course_name).filter(Boolean))];
+        const hours = rows.reduce((n, r) => n + r.period_end - r.period_start + 1, 0);
+        body.innerHTML = `<p class="text-xs text-slate-600 mb-3">${escapeHtml(currentUser.class_name || '')}${currentUser.class_name ? ' · ' : ''}本週 ${hours} 節 · ${courses.length} 門課${rows.some(r => r.planned) ? '（含智慧選課存好的課）' : ''}</p><div id="myScheduleWeek"></div>`;
+        renderWeekScheduleInto(document.getElementById('myScheduleWeek'), res, 'myScheduleMobile');
+    } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${esc(e.message || '課表暫時無法載入，請稍後再試')}</div>`; }
 }
 
 // =====================================================================

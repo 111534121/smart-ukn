@@ -9,14 +9,15 @@ function weekPlannedTag(r) {
 
 const WEEK_NAMES = ['一', '二', '三', '四', '五', '六', '日'];
 // 手機版 (寬度 < 640px) 不畫整週表格 (390px 塞 5 天，課名會斷成 3、4 行)，改成「選星期 → 當天課程清單」
-let weekMobileDay = null;
-let weekMobileData = null;
+// 12/27：「我的課表」(學生、家長) 也用同一個畫法，所以手機版選星期的狀態依區塊分開記 (boxId → {day, data})
+const weekMobileState = {};
 
-function renderWeekMobile() {
-    const box = document.getElementById('dashWeekMobile');
-    if (!box || !weekMobileData) return;
-    const { rows, periods, lastDay, today } = weekMobileData;
-    const day = weekMobileDay;
+function renderWeekMobile(boxId = 'dashWeekMobile') {
+    const box = document.getElementById(boxId);
+    const st = weekMobileState[boxId];
+    if (!box || !st || !st.data) return;
+    const { rows, periods, lastDay, today } = st.data;
+    const day = st.day;
     const list = rows.filter(r => r.weekday === day).sort((a, b) => a.period_start - b.period_start);
     const time = r => {
         const s = (periods[r.period_start] || [])[0] || '';
@@ -27,7 +28,7 @@ function renderWeekMobile() {
         <div class="grid gap-1" style="grid-template-columns: repeat(${lastDay}, minmax(0, 1fr))" role="tablist" aria-label="選星期">
             ${WEEK_NAMES.slice(0, lastDay).map((n, i) => {
                 const d = i + 1, on = d === day, cnt = rows.filter(r => r.weekday === d).length;
-                return `<button type="button" role="tab" aria-selected="${on}" onclick="weekMobileDay=${d}; renderWeekMobile()"
+                return `<button type="button" role="tab" aria-selected="${on}" onclick="weekMobileState['${boxId}'].day=${d}; renderWeekMobile('${boxId}')"
                     class="min-h-11 rounded border text-sm font-semibold leading-tight ${on ? 'bg-ukn-800 border-ukn-800 text-white' : 'bg-white border-slate-200 text-slate-700'}">
                     ${n}${d === today ? `<span class="block text-[10px] font-normal ${on ? 'text-white/80' : 'text-accent-500'}">今天</span>` : `<span class="block text-[10px] font-normal ${on ? 'text-white/80' : 'text-slate-500'}">${cnt ? `${cnt} 堂` : '—'}</span>`}
                 </button>`;
@@ -85,12 +86,18 @@ async function loadWeekSchedule() {
         return;
     }
     card.classList.remove('hidden');
-    const rows = res.data || [];
-    if (!rows.length) {
+    if (!(res.data || []).length) {
         body.innerHTML = '<p class="text-xs text-slate-600">這學期還沒有課表資料。</p>';
         applyWeekScheduleCollapsed();
         return;
     }
+    renderWeekScheduleInto(body, res, 'dashWeekMobile');
+    applyWeekScheduleCollapsed();
+}
+
+// 整週課表畫進 body：電腦是表格，手機 (sm 以下) 是「選星期 → 當天清單」(mobileId 是手機區塊的 id)
+function renderWeekScheduleInto(body, res, mobileId) {
+    const rows = res.data || [];
     const lastPeriod = Math.max(8, ...rows.map(r => r.period_end));
     // 每格：[星期][節次] → 課 (連堂的課只在第一節顯示，後面用 rowspan 合併)
     // 每格：[星期][節次] → 一個區塊 (連堂用 rowspan 合併)。同一天時間重疊的課 (例如自習 3-8 節和補修 6-7 節)
@@ -145,9 +152,9 @@ async function loadWeekSchedule() {
         html += '</tr>';
     }
     const weekend = today > lastDay ? `<p class="text-xs text-slate-600 mb-2">今天週${today === 6 ? '六' : '日'}，沒有課。</p>` : '';
-    weekMobileData = { rows, periods: res.periods || {}, lastDay, today };
-    if (!weekMobileDay || weekMobileDay > lastDay) weekMobileDay = today <= lastDay ? today : 1;
-    body.innerHTML = `${weekend}<div id="dashWeekMobile" class="sm:hidden"></div><div class="hidden sm:block overflow-x-auto">${html}</tbody></table></div>`;
-    renderWeekMobile();
-    applyWeekScheduleCollapsed();
+    const st = weekMobileState[mobileId] || (weekMobileState[mobileId] = { day: null });
+    st.data = { rows, periods: res.periods || {}, lastDay, today };
+    if (!st.day || st.day > lastDay) st.day = today <= lastDay ? today : 1;
+    body.innerHTML = `${weekend}<div id="${mobileId}" class="sm:hidden"></div><div class="hidden sm:block overflow-x-auto">${html}</tbody></table></div>`;
+    renderWeekMobile(mobileId);
 }
