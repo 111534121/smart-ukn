@@ -4,6 +4,7 @@
 - 二技升學建議：各校看什麼 → 你已具備什麼 → 還缺什麼 → 建議做什麼 (不預測錄取、不算機率)
 """
 import math
+import re
 
 MIN_GROUP = 5          # 少於 5 人不算 PR
 NO_DATA = "資料不足"
@@ -35,15 +36,50 @@ def gpa_from_records(records, credits_of):
     return round(sum(score_to_point(r["score"]) * credits_of(r["course_id"]) for r in rows) / total, 2)
 
 
+REGULAR_TERM = re.compile(r"^\d+-[12]$")  # 學年-1 上學期、-2 下學期；-3 是暑修，-4 以後是其他暑修／重補修期間
+
+
+def term_label(semester):
+    """學期代碼給人看的名稱：113-3 → 113 暑修；一般學期照原樣 (113-1)"""
+    sem = str(semester)
+    m = re.match(r"^(\d+)-(\d+)$", sem)
+    if not m or REGULAR_TERM.match(sem):
+        return sem
+    return f"{m.group(1)} 暑修" if m.group(2) == "3" else f"{m.group(1)} 暑修／重補修（{sem}）"
+
+
 def semester_averages(records, credits_of):
-    """[{semester, average, credits}]：每學期學分加權平均 (百分制)"""
+    """[{semester, label, average, credits}]：每學期學分加權平均 (百分制)
+    12/27：只算上、下學期；暑修／重補修 (-3 以後) 不是一個學期，不算進學期平均，另外用 summer_terms 列出"""
     by_sem = {}
     for r in scored_records(records, credits_of):
+        if not REGULAR_TERM.match(str(r["semester"])):
+            continue
         c = credits_of(r["course_id"])
         s = by_sem.setdefault(r["semester"], [0.0, 0])
         s[0] += float(r["score"]) * c
         s[1] += c
-    return [{"semester": k, "average": round(v[0] / v[1], 1), "credits": v[1]} for k, v in sorted(by_sem.items())]
+    return [{"semester": k, "label": term_label(k), "average": round(v[0] / v[1], 1), "credits": v[1]}
+            for k, v in sorted(by_sem.items(), key=lambda kv: _term_sort(kv[0]))]
+
+
+def _term_sort(sem):
+    m = re.match(r"^(\d+)-(\d+)$", str(sem))
+    return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+
+
+def summer_terms(records, credits_of, name_of=None):
+    """暑修／重補修期間的成績 [{semester, label, courses:[{course_id, course_name, score, credits}]}]，
+    不算進學期平均，在趨勢圖下面另外列出"""
+    by_sem = {}
+    for r in scored_records(records, credits_of):
+        sem = str(r["semester"])
+        if REGULAR_TERM.match(sem):
+            continue
+        name = (name_of(r["course_id"]) if name_of else None) or r.get("course_name") or r["course_id"]
+        by_sem.setdefault(sem, []).append({"course_id": r["course_id"], "course_name": name,
+                                           "score": float(r["score"]), "credits": credits_of(r["course_id"])})
+    return [{"semester": k, "label": term_label(k), "courses": v} for k, v in sorted(by_sem.items(), key=lambda kv: _term_sort(kv[0]))]
 
 
 # =====================================================================

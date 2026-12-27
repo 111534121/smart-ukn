@@ -41,16 +41,16 @@ function learnTrendChart(points) {
             ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e2e8f0" stroke-width="1"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#64748b">${v}</text>`).join('')}
             <path d="${path}" fill="none" stroke="#003c9d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
             ${points.map((p, i) => `<g><circle cx="${x(i)}" cy="${y(p.average)}" r="4" fill="#003c9d" stroke="#fff" stroke-width="2"/>
-                <rect x="${x(i) - 16}" y="${T}" width="32" height="${H - T - B}" fill="transparent" tabindex="0" aria-label="${escapeHtml(p.semester)} 平均 ${p.average} 分"
-                    onmouseenter="learnTip(this, '${escapeHtml(p.semester)}', ${p.average}, ${p.credits})" onfocus="learnTip(this, '${escapeHtml(p.semester)}', ${p.average}, ${p.credits})" onclick="learnTip(this, '${escapeHtml(p.semester)}', ${p.average}, ${p.credits})" onmouseleave="learnTip(null)"/>
-                ${(points.length - 1 - i) % every === 0 ? `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#64748b">${escapeHtml(p.semester)}</text>` : ''}</g>`).join('')}
+                <rect x="${x(i) - 16}" y="${T}" width="32" height="${H - T - B}" fill="transparent" tabindex="0" aria-label="${escapeHtml(p.label || p.semester)} 平均 ${p.average} 分"
+                    onmouseenter="learnTip(this, '${escapeHtml(p.label || p.semester)}', ${p.average}, ${p.credits})" onfocus="learnTip(this, '${escapeHtml(p.label || p.semester)}', ${p.average}, ${p.credits})" onclick="learnTip(this, '${escapeHtml(p.label || p.semester)}', ${p.average}, ${p.credits})" onmouseleave="learnTip(null)"/>
+                ${(points.length - 1 - i) % every === 0 ? `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#64748b">${escapeHtml(p.label || p.semester)}</text>` : ''}</g>`).join('')}
             ${(() => { const i = points.length - 1, p = points[i]; return `<text x="${Math.min(x(i), W - R - 4)}" y="${y(p.average) - 10}" text-anchor="end" font-size="12" font-weight="700" fill="#0f172a">${p.average}</text>`; })()}
         </svg>
         <div data-tip class="hidden absolute pointer-events-none bg-slate-900 text-white text-xs rounded px-2 py-1 whitespace-nowrap"></div>
     </div>
     <details class="text-xs"><summary class="cursor-pointer text-slate-600">用表格看</summary>
         <table class="mt-2 w-full text-left"><thead><tr class="text-slate-500"><th class="py-1">學期</th><th>平均</th><th>採計學分</th></tr></thead>
-        <tbody>${points.map(p => `<tr class="border-t border-slate-100"><td class="py-1">${escapeHtml(p.semester)}</td><td>${p.average}</td><td>${p.credits}</td></tr>`).join('')}</tbody></table></details>`;
+        <tbody>${points.map(p => `<tr class="border-t border-slate-100"><td class="py-1">${escapeHtml(p.label || p.semester)}</td><td>${p.average}</td><td>${p.credits}</td></tr>`).join('')}</tbody></table></details>`;
 }
 
 function learnTip(el, sem, avg, credits) {
@@ -82,13 +82,18 @@ async function loadIndicators() {
             <div class="flex justify-between gap-2 text-xs"><span class="font-semibold text-slate-800">${escapeHtml(c.category)}</span><span class="text-slate-600 shrink-0">${c.earned} / ${c.required}${c.remaining ? `<b class="text-amber-800">（差 ${c.remaining}）</b>` : ' ✓'}</span></div>
             ${learnBar(c.earned, c.required)}</li>`).join('')}</ul>` : `<div class="text-xs text-slate-500">${escapeHtml(g.category_note || '')}</div>`}`;
     const trend = !t.available ? `<div class="text-sm text-slate-500">${LEARN_NO_DATA}（至少要有兩個學期的成績）</div>` : learnTrendChart(t.points);
+    // 暑修／重補修不是一個學期，不算進學期平均，另外列在趨勢圖下面
+    const summer = (t.summer || []).length ? `<div class="mt-3 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700" data-summer-terms>
+        <div class="font-semibold text-slate-800">暑修／重補修成績（不算進學期平均）</div>
+        <ul class="mt-1 space-y-0.5">${t.summer.map(s => s.courses.map(c => `<li class="flex justify-between gap-2"><span>${escapeHtml(s.label)}　${escapeHtml(c.course_name)}</span><span class="shrink-0 font-semibold">${c.score} 分</span></li>`).join('')).join('')}</ul>
+        <div class="mt-1 text-slate-500">暑修是在暑假補修的課，不是一個學期，所以上面的學期平均只算上、下學期。</div></div>` : '';
     const warn = !w.available ? `<div class="text-sm text-slate-500">${LEARN_NO_DATA}</div>` : w.items.length ? `<ul class="space-y-2">${w.items.map(i => `
         <li class="rounded border ${i.kind === '缺曠' ? 'border-amber-300 bg-amber-50' : 'border-rose-200 bg-rose-50'} px-3 py-2 text-sm">
             <div class="font-semibold text-slate-900"><span class="text-[11px] font-bold border rounded px-1 mr-1">${escapeHtml(i.kind)}</span>${escapeHtml(i.title)}</div>
             <div class="text-xs text-slate-700 mt-0.5">${escapeHtml(i.advice)}</div></li>`).join('')}</ul>` : '<div class="text-sm text-emerald-700">沒有擋修或扣考風險。</div>';
     body.innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         ${learnCard('畢業進度', grad, g.advice !== LEARN_NO_DATA ? g.advice : '')}
-        ${learnCard('各學期平均成績', trend, t.available ? t.advice : '')}
+        ${learnCard('各學期平均成績', trend + summer, t.available ? t.advice : '')}
     </div>
     ${learnCard('預警', warn, w.available ? w.advice : '')}`;
 }

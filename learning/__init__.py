@@ -115,7 +115,7 @@ def indicators():
     if err:
         return err
     sid = stu["student_id"]
-    credits_of, _ = _credits_of_factory()
+    credits_of, name_of = _credits_of_factory()
     records = deps.load_student_credits(sid)
     audit = deps.graduation_audit(sid)
     passed = {r["course_id"] for r in records if r.get("is_passed")}
@@ -127,7 +127,8 @@ def indicators():
     early = deps.early_warning(sid) if records else None
     return _ok(student={"student_id": sid, "full_name": stu.get("full_name"), "class_name": stu.get("class_name")},
                graduation=logic.graduation_progress(audit, earned, deps.graduation_threshold),
-               trend=logic.trend_summary(logic.semester_averages(records, credits_of)),
+               trend={**logic.trend_summary(logic.semester_averages(records, credits_of)),
+                      "summer": logic.summer_terms(records, credits_of, name_of)},
                warnings=logic.warnings_summary(early, attendance))
 
 
