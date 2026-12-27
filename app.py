@@ -6121,6 +6121,7 @@ campus.init_app(app, SimpleNamespace(
     summarize_credits=summarize_credits,
     student_identity=lambda sid: student_identity(sid),
     load_scholarships=lambda: load_scholarships(),
+    scholarship_term_stats=lambda sid: scholarship_term_stats(sid),
     get_dashboard_source=get_dashboard_source,
     save_uploaded_file=save_uploaded_file,
     past_date_error=past_date_error,

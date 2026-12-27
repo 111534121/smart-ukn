@@ -808,8 +808,8 @@ SCHOLARSHIPS = [
     # apply_url = 校外或校方系統的申請 / 公告頁
     {"id": "SCH01", "internal_id": 1, "prepare": ["上學期成績單", "獎學金申請表"], "name": "校內學業優秀獎學金", "category": "校內", "amount": "5,000 元", "deadline": "2027-03-26", "office": "學務處課外活動組",
      "criteria": [{"id": "avg", "text": "前一學期學業平均 80 分以上", "auto": "avg_80"},
-                  {"id": "conduct", "text": "前一學期未受記過以上處分"},
-                  {"id": "credits", "text": "前一學期修習 12 學分以上"}]},
+                  {"id": "conduct", "text": "前一學期未受記過以上處分", "auto": "no_demerit"},
+                  {"id": "credits", "text": "前一學期修習 12 學分以上", "auto": "credits_12"}]},
     {"id": "SCH02", "apply_url": "https://ec2.ukn.edu.tw/WebRemit/login.aspx", "apply_label": "學雜費減免暨弱勢助學金申請系統", "prepare": ["家庭年所得證明 (國稅局所得清單)", "戶口名簿影本", "上學期成績單", "獎學金申請表"], "name": "清寒助學金", "category": "校內", "amount": "10,000 元", "deadline": "2027-03-26", "office": "學務處課外活動組",
      "criteria": [{"id": "income", "text": "家庭年所得 70 萬元以下"},
                   {"id": "avg", "text": "前一學期學業平均 60 分以上", "auto": "avg_60"},
@@ -844,22 +844,29 @@ SCHOLARSHIPS = [
 
 
 def auto_answers(student_id):
-    records = deps.load_student_credits(student_id)
-    if records:
-        last_sem = max(r["semester"] for r in records)
+    """條件裡系統算得出來的部分。12/27：跟資格比對 (app.scholarship_term_stats) 用同一套數字：
+    前一學期 = 目前學期之前最近一個有成績的正規學期 (不含暑修)，學業平均依學分加權"""
+    stats = deps.scholarship_term_stats(student_id) if hasattr(deps, "scholarship_term_stats") else None
+    if stats is None:  # 舊的呼叫方式 (沒有接上計算函式) 退回簡單平均
+        records = deps.load_student_credits(student_id)
+        last_sem = max((r["semester"] for r in records), default=None)
         scores = [r["score"] for r in records if r["semester"] == last_sem and r["score"] is not None]
-    else:
-        scores = []
-    avg = round(sum(scores) / len(scores), 1) if scores else None
+        stats = {"term": last_sem, "avg": round(sum(scores) / len(scores), 1) if scores else None, "credits": None,
+                 "fails": sum(1 for r in records if r["semester"] == last_sem and not r["is_passed"]) if records else None,
+                 "demerits": None}
+    avg, has_term = stats.get("avg"), stats.get("term") is not None
     has_cert = any(c["student_id"] == student_id and ("乙級" in c["cert_name"] or "甲級" in c["cert_name"]) for c in deps.certificates)
-    failed = [r for r in records if r["semester"] == last_sem and not r["is_passed"]]  # 條件寫的是「前一學期」
     return {
         "avg": avg,
+        "term": stats.get("term"),
+        "credits": stats.get("credits"),
         # 沒有成績紀錄時是 None (系統查不到，學生自己確認)，不當成符合也不當成不符合
         "avg_80": avg >= 80 if avg is not None else None,
         "avg_60": avg >= 60 if avg is not None else None,
         "has_cert": has_cert,
-        "no_warning": len(failed) == 0 if records else None,
+        "no_warning": stats["fails"] == 0 if has_term and stats.get("fails") is not None else None,
+        "no_demerit": stats["demerits"] == 0 if has_term and stats.get("demerits") is not None else None,
+        "credits_12": stats["credits"] >= 12 if has_term and stats.get("credits") is not None else None,
     }
 
 

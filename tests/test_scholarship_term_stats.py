@@ -7,6 +7,7 @@ from datetime import date
 import pytest
 
 import app as app_module
+from campus import services
 
 TODAY = date(2026, 12, 27)  # 115-1
 COURSES = [{"course_id": "A", "credits": 3}, {"course_id": "B", "credits": 2}, {"course_id": "CR101", "credits": 0},
@@ -62,6 +63,18 @@ def test_stored_gpa_still_judged():
     sch = {"id": 1, "name": "成績獎學金", "min_gpa": 3.0, "deadline": None}
     r = app_module.evaluate_scholarship(sch, _profile(3.35), ("114-2", 0), {}, TODAY, False)
     assert r["status"] == "確定符合" and not r["self_checks"]
+
+
+def test_catalog_uses_same_numbers(monkeypatch):
+    monkeypatch.setattr(services.deps, "scholarship_term_stats",
+                        lambda sid: {"term": "114-2", "avg": 74.0, "credits": 5, "fails": 1, "demerits": 0}, raising=False)
+    a = services.auto_answers("X")
+    assert (a["avg"], a["term"], a["avg_80"], a["avg_60"]) == (74.0, "114-2", False, True)
+    assert a["no_warning"] is False and a["no_demerit"] is True and a["credits_12"] is False
+    monkeypatch.setattr(services.deps, "scholarship_term_stats",
+                        lambda sid: {"term": None, "avg": None, "credits": None, "fails": None, "demerits": None}, raising=False)
+    a = services.auto_answers("X")
+    assert a["no_warning"] is None and a["no_demerit"] is None and a["credits_12"] is None  # 查不到不當符合也不當不符合
 
 
 def test_search_line_shows_average_and_old_rules(client, login, monkeypatch):
