@@ -657,3 +657,61 @@ def test_synthetic_midterm(client,login,monkeypatch,tmp_path):
     receive = dict(action="receive",version=1,slides=3,reports=1)
     assert client.post(f"/api/projects/teams/{ids[5]}/midterm/office",json=receive).status_code == 200
     assert client.post(f"/api/projects/teams/{ids[4]}/midterm/office",json=receive).status_code == 409
+
+
+def test_midterm_chair_proxy_when_imchair_has_no_password(client, login, tmp_path, monkeypatch):
+    """12/27：imchair 沒設密碼 (! 開頭記號) → 科主任關卡交給科辦 cs 代簽，不會卡在待科主任複審"""
+    import admin_db
+    from im_projects import midterm
+    monkeypatch.setattr(client.application, "instance_path", str(tmp_path))  # 沒有 imchair.hash
+    monkeypatch.setenv("IM_PROJECT_DIRECTORS", "imchair")
+    monkeypatch.setattr(admin_db, "query_one",
+                        lambda sql, params=(): {"password_hash": "!未設定密碼:ab12", "is_active": 1} if params == ("imchair",) else None)
+    tid = accepted_team(client, login)
+    office = f"/api/projects/teams/{tid}/midterm/office"
+    login("student1")
+    assert submit(client, tid, "proposal").status_code == 200
+    login("teacher1")
+    assert review(client, tid, "proposal", "approve").status_code == 200
+    login("student1")
+    assert submit(client, tid, "midterm").status_code == 200
+    login("teacher1")
+    assert review(client, tid, "midterm", "approve").status_code == 200
+    login("cs")
+    sign_office(client, office, "科助", 1)
+    listing = client.get("/api/projects/midterms").json
+    assert listing["proxy"] is True and listing["data"][0]["stage"]["status"] == "待科主任複審"
+    assert "由科辦代簽" in im_projects.get_team(tid)["stages"]["midterm"]["reviews"][-1]["action"]
+    sign_office(client, office, "科主任", 1)  # 同一個 cs 代簽主任關卡
+    st = im_projects.get_team(tid)["stages"]["midterm"]
+    assert st["status"] == "已通過" and st["office_approved"]
+    assert st["director_signature"]["proxy"] and "科辦代簽" in st["director_signature"]["by"]
+    assert st["reviews"][-1]["action"] == "科主任核准（科辦代簽），待繳紙本"
+    login("student1")
+    titles = [n["title"] for n in client.get("/api/notifications").json["data"]]
+    assert any("科辦代簽" in t for t in titles)
+    assert submit(client, tid, "final").status_code == 200  # 期末已開放
+
+
+def test_midterm_no_proxy_when_imchair_can_log_in(client, login, tmp_path, monkeypatch):
+    """imchair 有密碼時，科辦不能代簽 (維持主任本人簽)"""
+    import admin_db
+    monkeypatch.setattr(client.application, "instance_path", str(tmp_path))
+    monkeypatch.setenv("IM_PROJECT_DIRECTORS", "imchair")
+    monkeypatch.setattr(admin_db, "query_one",
+                        lambda sql, params=(): {"password_hash": "scrypt:abc", "is_active": 1} if params == ("imchair",) else None)
+    tid = accepted_team(client, login)
+    office = f"/api/projects/teams/{tid}/midterm/office"
+    login("student1")
+    assert submit(client, tid, "proposal").status_code == 200
+    login("teacher1")
+    assert review(client, tid, "proposal", "approve").status_code == 200
+    login("student1")
+    assert submit(client, tid, "midterm").status_code == 200
+    login("teacher1")
+    assert review(client, tid, "midterm", "approve").status_code == 200
+    login("cs")
+    sign_office(client, office, "科助", 1)
+    assert client.get("/api/projects/midterms").json["proxy"] is False
+    assert client.post(office.removesuffix("/office") + "/sign-link", json={"version": 1}).status_code == 403
+    assert im_projects.get_team(tid)["stages"]["midterm"]["status"] == "待科主任複審"

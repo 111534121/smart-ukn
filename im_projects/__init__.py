@@ -843,7 +843,8 @@ def office_midterms():
             stage = next(x for x in public["stages"] if x["key"] == "midterm")
             items.append({**{k: public[k] for k in ("id", "name", "topic", "members", "advisor", "thread")},
                           "stage": stage, **tracking.summary(team), "submitted": bool(stage["submitted_at"])})
-    response, status = jsonify(status="success",data=items,director=midterm.director(),settings=tracking.settings()), 200
+    response, status = jsonify(status="success",data=items,director=midterm.director(),proxy=midterm.proxy_chair(),
+                               settings=tracking.settings()), 200
     response.headers["Cache-Control"] = "private, no-store"
     return response, status
 
@@ -888,23 +889,27 @@ def office_decision(team_id):
         elif st["status"] not in ("待科助審查","待科主任複審") or not midterm.allowed(team):
             return _error("目前非您的審查關卡", 409)
         elif action == "reject":
-            label = midterm.ROLES[st["status"]] + "退回補件"
+            proxy = st["status"] == "待科主任複審" and not midterm.director()
+            label = midterm.ROLES[st["status"]] + ("（科辦代簽）" if proxy else "") + "退回補件"
             st["status"] = "已退回"
         else:
-            if not st.get("signature") or (midterm.director() and not st.get("staff_signature")):
+            chair_stage = st["status"] == "待科主任複審"
+            proxy = chair_stage and not midterm.director()
+            if not st.get("signature") or (chair_stage and not st.get("staff_signature")):
                 return _error("缺少前一關簽名")
             try:
                 midterm.confirm_signature(st, data)
             except ValueError as e:
                 return _error(str(e))
-            if midterm.director():
+            if chair_stage:
                 st.update(status="已通過", passed_at=at, office_approved=True)
                 if team["stages"]["final"]["status"] == "未開放":
                     team["stages"]["final"]["status"] = "待送件"
-                label = "科主任核准，待繳紙本"
+                label = "科主任核准（科辦代簽），待繳紙本" if proxy else "科主任核准，待繳紙本"
             else:
                 st["status"] = "待科主任複審"
-                label = "科助初審通過，待科主任複審"
+                label = ("科助初審通過，待科主任複審（主任沒有帳號，由科辦代簽）" if midterm.director_unavailable()
+                         else "科助初審通過，待科主任複審")
         st["reviews"].append(dict(at=at, by=by, action=label, comment=note))
         _save()
     info = _thread_info(team_id)
@@ -915,7 +920,10 @@ def office_decision(team_id):
     _push(_members_targets(team) + [t for t in [_advisor_target(team)] if t], "application",
           f"期中審查 · {label}：{team['name']}", note or label, team)
     if action == "approve":
-        targets = midterm.directors() if not midterm.director() else {"cs"}
+        if label.startswith("科助初審"):  # 下一關是科主任；主任沒有帳號就提醒科辦自己代簽
+            targets = {session["username"]} if midterm.director_unavailable() else midterm.directors()
+        else:
+            targets = {"cs"} if midterm.director() else set()  # 科辦代簽完成的不用再通知自己
         _push([{"user":"user:"+u} for u in targets], "application", label, team["name"], team)
     return _ok(message=label)
 

@@ -1,4 +1,5 @@
 let midtermDates = {};
+let midtermProxy = false;  // 科主任沒有帳號時，科辦可代簽主任關卡 (後端 /api/projects/midterms 回 proxy)
 function midtermStatus(s) {
     if(s.paper) return '紙本已收件';
     if(s.office_approved) return '待收紙本';
@@ -64,6 +65,7 @@ async function loadMidterms(initial=false){
         const result=await officeRequest('',undefined,'GET');
         if(box&&!box.isConnected)return;
         midtermDates=result.settings;
+        midtermProxy=!!result.proxy;
         projects.splice(0,projects.length,...result.data);
         if(!box)return;
         const cfg=midtermDates;
@@ -121,6 +123,8 @@ function midtermCard(t){
     const links=files=>files.map(f=>`<a class="block text-ukn-800 underline break-all" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.label)} · ${esc(f.name)} ↗</a>`).join('');
     let actions=s.status==='待科助審查'
         ?btn('退回補件',`officeAction(${t.id},'reject')`)+btn('簽名送主任複審',`officeAction(${t.id},'approve')`,'primary')
+        :s.status==='待科主任複審'&&midtermProxy  // 科主任沒有帳號 → 科辦代簽主任關卡
+        ?btn('退回補件',`officeAction(${t.id},'reject')`)+btn('代科主任簽核',`officeAction(${t.id},'proxy')`,'primary')
         :s.office_approved&&!s.paper?btn('登記紙本收件',`officeAction(${t.id},'receive')`,'primary'):'';
     if(s.office_approved&&!s.committee)actions+=btn('登錄小組評分',`officeAction(${t.id},'committee')`);
     return `<article class="rounded border p-4 space-y-3 break-words">
@@ -136,7 +140,8 @@ function midtermCard(t){
 }
 function officeAction(id,action){
     const t=projects.find(x=>x.id===id);
-    if(action==='approve')return MidtermReview.open(t,false,()=>go(6,'已送主任複審'));
+    if(action==='approve')return MidtermReview.open(t,false,()=>go(6,midtermProxy?'已送主任關卡（主任沒有帳號，請接著代簽）':'已送主任複審'));
+    if(action==='proxy')return MidtermReview.open(t,'proxy',()=>go(6,'已代科主任簽核，待繳紙本'));
     const label={approve:'核准期中審查',reject:'退回補件',receive:'確認現場紙本收件',committee:'登錄審查小組評分'}[action];
     const required=action==='reject';
     popup(label,`<p>${esc(t.name)} · ${esc(t.topic)}（第 ${t.stage.versions.length+1} 版）</p>

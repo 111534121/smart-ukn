@@ -81,14 +81,41 @@ def office():
                                  session.get("username") in (configured("IM_PROJECT_STAFF") or {"cs"}))  # 沒設定時預設科助帳號 cs (跟 imchair 同樣做法)
 
 
+def _can_log_in(username):
+    """科主任帳號現在能不能登入：資料庫裡要有、沒停用、有設密碼 (! 開頭是「未設定密碼」記號)"""
+    from admin_db import query_one
+    try:
+        row = query_one("SELECT password_hash, is_active FROM users WHERE username=%s", (username,))
+    except Exception:
+        return True  # 查不到資料庫就照舊等主任簽，不要擅自讓科辦代簽
+    if not row:
+        # 資料庫沒有 imchair 時，本機可以用 instance/imchair.hash 登入 (start_midterm_demo.py)
+        return username == "imchair" and os.path.isfile(os.path.join(current_app.instance_path, "imchair.hash"))
+    if row.get("is_active") is not None and int(row["is_active"]) == 0:
+        return False
+    stored = str(row.get("password_hash") or "")
+    return bool(stored) and not stored.startswith("!")
+
+
+def director_unavailable():
+    """12/27：科主任 (imchair) 沒設密碼 / 沒帳號 → 科主任關卡交給科辦 cs 代簽，不要卡在待科主任複審"""
+    return not any(_can_log_in(u) for u in directors())
+
+
+def proxy_chair():
+    return office() and not director() and director_unavailable()
+
+
 def allowed(team):
     if not team or team.get("demo"):
         return False
     st = team["stages"]["midterm"]
-    if any((st.get(k) or {}).get("account") == session.get("username") for k in KEYS.values()):
+    proxy = st["status"] == "待科主任複審" and proxy_chair()
+    # 同一人不能簽兩關；科辦代簽主任關卡是例外 (簽名會註明「科辦代簽」)
+    if not proxy and any((st.get(k) or {}).get("account") == session.get("username") for k in KEYS.values()):
         return False
     return {"審查中": _is_advisor(team), "待科助審查": office() and not director(),
-            "待科主任複審": director()}.get(st["status"], False)
+            "待科主任複審": director() or proxy}.get(st["status"], False)
 
 
 def progress(st):
@@ -181,7 +208,11 @@ def confirm_signature(st, data):
     if st["status"]=="審查中" and score(data.get("score"))!=st["pending_score"]:
         raise ValueError("評分變更後請重新簽名")
     key = KEYS[ROLES[st["status"]]]
-    st[key]=dict(account=session["username"], comment=str(data.get("comment") or "").strip(), score=st.pop("pending_score"),by=info["name"],at=_ts(),image=st.pop("pending_image"))
+    proxy = st["status"] == "待科主任複審" and not director()
+    st[key]=dict(account=session["username"], comment=str(data.get("comment") or "").strip(), score=st.pop("pending_score"),
+                 by=info["name"] + ("（科辦代簽）" if proxy else ""),at=_ts(),image=st.pop("pending_image"))
+    if proxy:
+        st[key]["proxy"] = True
     st.pop("pending_hash")
     st.pop("pending_stage")
 
