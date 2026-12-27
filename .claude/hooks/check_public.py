@@ -60,10 +60,12 @@ elif tunnel:
         problems.append("打不開：" + "、".join(bad))
     detail = "、".join(ok)
 
-line = (f"🌍 公開狀態：已公開 {PUBLIC} → 本機 {PORT}（{detail} 都打得開）" if not problems
-        else "🔒 公開狀態：未全部公開 — " + "；".join(problems))
+# 12/27 使用者要求：公開網址流量留給 12/29 報告，這裡只看本機 4040 的通道狀態和本機 8080，絕不對公開網址發請求；
+# 字樣寫清楚是「本機檢查」，不要讓人以為真的從公開網址打過
+line = (f"🌍 公開狀態：ngrok 通道開著 ({PUBLIC} → 本機 {PORT})；本機檢查 {detail} 都正常 (只查本機，沒有打公開網址)"
+        if not problems else "🔒 公開狀態：有問題 — " + "；".join(problems) + " (只查本機，沒有打公開網址)")
 print(json.dumps({"hookSpecificOutput": {
     "hookEventName": "UserPromptSubmit",
     "additionalContext": f"[自動檢查] {line}。請在這次回覆最開頭原樣寫出這一行公開狀態；"
-                         "若未公開，先修好 (開 ngrok --url 固定網址、用 PORT=8080 開網站) 再處理使用者的要求。"}},
+                         "有問題就先修好 (開 ngrok --url 固定網址、用 PORT=8080 開網站) 再處理使用者的要求；修好後驗證也只打本機 127.0.0.1:8080，不要打公開網址。"}},
     ensure_ascii=False))

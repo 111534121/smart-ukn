@@ -45,3 +45,7 @@ def test_public_status_hook_never_hits_public_url():
     hook = _read(".claude/hooks/check_public.py")
     assert "get(LOCAL + path" in hook and "get(PUBLIC" not in hook
     assert 'PUBLIC = "https://cupped-friday-overdue.ngrok-free.dev"' in hook
+    # PUBLIC 只拿來比對 4040 回報的通道網址、寫在訊息裡，任何 get()/urlopen 都不能打它 (12/29 報告要留流量)
+    import re
+    assert not re.search(r"(get|urlopen|Request)\([^)]*PUBLIC", hook)
+    assert "沒有打公開網址" in hook
