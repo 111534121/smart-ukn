@@ -1,3 +1,6 @@
+// 12/27：班級名稱顯示全名，跟其他頁一致 (後端回傳的是內部代碼「資五忠／資五孝」，篩選仍用代碼)
+const classRegRoomLabel = r => ({'資五忠': '資管五忠', '資五孝': '資管五孝'})[r] || r;
+
 async function showClassRegistrations(root) {
     root.innerHTML = '<p role="status">讀取報名紀錄中…</p>';
     try {
@@ -23,7 +26,7 @@ async function showClassRegistrations(root) {
         root.querySelector('button').onclick = () => showClassRegistrations(root);
         const [room,kind,status] = root.querySelectorAll('select');
         if (rooms.length>1) room.add(new Option('全部班級',''));
-        rooms.forEach(x=>room.add(new Option(x,x)));
+        rooms.forEach(x=>room.add(new Option(classRegRoomLabel(x),x)));
         room.disabled=rooms.length===1;
         for(const s of new Set(data.map(x=>x.status))) status.add(new Option(s,s));
         const query=root.querySelector('input');
@@ -44,7 +47,7 @@ async function showClassRegistrations(root) {
               : '目前沒有符合條件的報名紀錄';
             for(const r of rows){
                 const tr=body.insertRow();
-                for(const v of [r.room,r.student_id,r.name,r.kind,r.title,r.date,r.registered,r.status,r.attended?'已簽到':'未簽到']){
+                for(const v of [classRegRoomLabel(r.room),r.student_id,r.name,r.kind,r.title,r.date,r.registered,r.status,r.attended?'已簽到':'未簽到']){
                     const td=tr.insertCell();
                     td.textContent=v;
                     td.className='p-3 border-b';

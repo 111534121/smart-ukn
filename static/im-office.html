@@ -386,7 +386,7 @@ dialog.drawer{margin:0 0 0 auto;width:min(86vw,380px);height:100dvh;max-height:1
 <script src="/js/midterm-form.js?v=5"></script>
 <script src="/js/midterm-review.js?v=6"></script>
 <script src="/js/midterm-office.js?v=5"></script>
-<script src="/js/class-registrations.js"></script>
+<script src="/js/class-registrations.js?v=20261227-a"></script>
 <script>window.escapeHtml=window.escapeHtml||(v=>String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;"))</script>
 <script src="/js/internship-admin.js?v=20261227-b"></script>
 <script>
@@ -424,7 +424,9 @@ let advisors=null
 function advisorText(room){
  return advisors ? advisors[room]?.join('、') || '尚未設定' : '暫時無法取得'
 }
-const groups=['全科','資五忠','資五孝']
+// 12/27：班級名稱跟其他頁一致用「資管五忠／資管五孝」(後端名冊的 room 是內部代碼「資五忠」，讀進來時換成全名)
+const ROOM_LABEL=r=>({'資五忠':'資管五忠','資五孝':'資管五孝'})[r]||r
+const groups=['全科','資管五忠','資管五孝']
 const members=g=>students.filter(s=>g==='全科'||s.room===g)
 const cases=[],awards=[],notices=[],jobs=[],projects=[]
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -518,7 +520,7 @@ function classProgress(room){
 }
 function home(){
  const stats=[
- ['資五忠學生',members('資五忠').length,'人','go(1)'],['待審案件',waiting(cases),'件','go(2)'],
+ ['資管五忠學生',members('資管五忠').length,'人','go(1)'],['待審案件',waiting(cases),'件','go(2)'],
  ['未繳資料',jobs.reduce((sum,j)=>sum+pending(j).length,0),'件','go(4)'],
  ['待審證照與競賽',waiting(awards),'件','go(5)'],['專題期中審查',projects.length,'組','go(6)'],['實習彙整與單位維護','','','go(8)'],
  ['最新活動訊息',newsCount(),'','showNews()']]
@@ -588,7 +590,7 @@ function downloadStats(){
 
 const OFFICE_CATALOG = [
  { id: 0, icon: '🏠', group: '科務總覽與學生', name: '科務首頁', desc: '查看今日待辦、待審統計與各班收繳進度總覽', kw: '首頁 儀表板 今日待辦 統計' },
- { id: 1, icon: '🎓', group: '科務總覽與學生', name: '學生資料管理', desc: '查詢資五忠、資五孝班級學生名冊、學號與導師資訊', kw: '名冊 學號 姓名 班級 導師 資五忠 資五孝' },
+ { id: 1, icon: '🎓', group: '科務總覽與學生', name: '學生資料管理', desc: '查詢資管五忠、資管五孝班級學生名冊、學號與導師資訊', kw: '名冊 學號 姓名 班級 導師 資五忠 資五孝' },
  { id: 2, icon: '📝', group: '審核與收繳作業', name: '申請案件管理', desc: '初審學生送出之科內申請案件、轉交主任或退回補件', kw: '審核 簽核 退回 補件 初審 案件' },
  { id: 4, icon: '📥', group: '審核與收繳作業', name: '資料收繳管理', desc: '建立班級資料收繳任務、追蹤未繳名單並一鍵提醒催繳', kw: '催繳 未繳 名單 截止 繳交' },
  { id: 5, icon: '🏅', group: '審核與收繳作業', name: '證照與競賽管理', desc: '審核學生上傳之證照與競賽獎狀，並可匯出成果統計 CSV', kw: '證照 獎狀 比賽 統計 CSV 成果' },
@@ -868,8 +870,8 @@ async function loadRoster(){
    if(response.status===403){view.innerHTML='<section><p>這個帳號沒有資管科助權限，請改用科助帳號登入。</p><a class="text-ukn-800 underline" href="/logout">切換帳號</a></section>';return}  // 不要默默跳回登入頁 (12/22)
    if(!response.ok)throw Error()
    const {students:rows,advisors:teachers}=await response.json()
-   advisors=teachers
-   students.push(...rows.map(({id,name,room})=>({id,name,grade:'五年級',room:room||'資五忠'})))  // 12/22：班級照名冊 (資五忠／資五孝)
+   advisors=teachers&&Object.fromEntries(Object.entries(teachers).map(([k,v])=>[ROOM_LABEL(k),v]))
+   students.push(...rows.map(({id,name,room})=>({id,name,grade:'五年級',room:ROOM_LABEL(room||'資五忠')})))  // 12/22：班級照名冊；12/27 顯示成資管五忠／資管五孝
    if(location.hash==='#midterms')go(6)
    else{
      await loadMidterms(true).catch(()=>{})
