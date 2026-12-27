@@ -2562,8 +2562,10 @@ COURSE_MAP_SQL = """
            p.course_name as prerequisite_name
     FROM course_map c
     LEFT JOIN course_map p ON c.prerequisite_id = p.course_id
+    WHERE c.course_id NOT LIKE 'HRS\\_%%'
     ORDER BY c.course_id ASC
 """
+# 12/27：course_id 以 HRS_ 開頭的列只提供缺曠扣考用的全學期時數 (course_semester_hours)，不是課程地圖上的課，修課檢核不列出
 
 # 全校共同的課程類別，「只看本科」時仍會顯示
 PUBLIC_COURSE_TYPES = ("通識教育", "共同必修")
