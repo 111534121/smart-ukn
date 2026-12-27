@@ -583,3 +583,26 @@ def test_workflows_running_tests_install_chinese_font():
     """簽核蓋章要中文字型，GitHub 的 Linux 主機預設沒有"""
     for name in ("check", "coverage", "nightly-tests"):
         assert "fonts-noto-cjk" in open(os.path.join(ROOT, ".github", "workflows", name + ".yml"), encoding="utf-8").read(), name
+
+
+def test_uptime_blocked_waits_longer_and_says_site_may_be_up(github, monkeypatch):
+    """12/27 (#38)：首頁 429、狀態 API 被真人驗證頁擋住 → 等 2 分鐘再試；都一樣就通報，但寫明網站不一定有掛"""
+    blocked = uptime_check.CHALLENGE
+    slept = []
+    problems = uptime_check.check("https://x.example", lambda u: (429 if u.endswith("/") else blocked, 0.1), slept.append)
+    assert slept == [uptime_check.BLOCKED_WAIT] * 2
+    assert uptime_check.only_blocked(problems)
+    assert not uptime_check.only_blocked(["/：連不上"]) and not uptime_check.only_blocked([])
+    monkeypatch.setenv("SITE_URL", "https://x.example")
+    monkeypatch.setattr(uptime_check, "check", lambda site: problems)
+    uptime_check.main()
+    assert "網站不一定有掛" in github.issues[0]["body"]
+
+
+def test_resolve_comments_once_even_if_list_still_shows_closed_issue(github, monkeypatch):
+    """12/27 (#38)：剛關掉的 issue，GitHub 清單可能還列成開著 → 以前同一句「已恢復」貼了 4 次"""
+    notify.report_issue("網站連不上 2026/12/27", "內容", "事件", "說明", prefix="網站連不上")
+    stale = list(github.issues)
+    monkeypatch.setattr(notify, "list_all", lambda path: stale if path.startswith("/issues?") else [])  # 清單一直是舊的
+    assert notify.resolve_issue("網站連不上", "已恢復", "事件", "說明", prefix=True) == 1
+    assert len(github.comments[1]) == 1

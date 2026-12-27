@@ -86,10 +86,10 @@ def list_all(path, max_pages=10):
     return out
 
 
-def find_issue(title, state="open", prefix=False):
-    """同名 issue (最新的一個)；prefix=True 時標題開頭相同就算"""
+def find_issue(title, state="open", prefix=False, skip=()):
+    """同名 issue (最新的一個)；prefix=True 時標題開頭相同就算；skip = 不要的 issue 編號"""
     for issue in list_all(f"/issues?state={state}&sort=created&direction=desc"):
-        if "pull_request" in issue:
+        if "pull_request" in issue or issue["number"] in skip:
             continue
         if issue["title"] == title or (prefix and issue["title"].startswith(title)):
             return issue
@@ -147,10 +147,12 @@ def resolve_issue(title, body, event, summary, prefix=False):
     if not github_ready():
         return 0
     closed = 0
+    done = set()  # 12/27：剛關掉的 issue，GitHub 清單可能還列成開著 → 同一句留言貼了 4 次 (#38)；處理過的不再碰
     while closed < 10:
-        issue = find_issue(title, prefix=prefix)
+        issue = find_issue(title, prefix=prefix, skip=done)
         if not issue:
             break
+        done.add(issue["number"])
         gh("POST", f"/issues/{issue['number']}/comments", {"body": with_mentions(body)})
         gh("PATCH", f"/issues/{issue['number']}", {"state": "closed", "state_reason": "completed"})
         print(f"已關閉 #{issue['number']}")
