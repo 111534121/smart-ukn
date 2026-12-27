@@ -799,6 +799,7 @@ function tabFromHash() {
     const key = decodeURIComponent(location.hash.replace('#', ''));
     if (key === 'faculty') return 'tab-map';
     if (key === 'allservices') return 'tab-allservices';  // LINE 的「請先綁定」訊息連到這裡
+    if (key === 'makeup') return 'tab-makeup';  // 12/27 老師功能：選單不給學生／家長／訪客看，但直接打網址要顯示「這是老師使用的功能」，不是默默回首頁
     if (scholarshipHashId()) return 'tab-scholarship';  // 12/27 智慧搜尋「看身分」的名稱連到某一項 (#scholarship-11)
     return featureByKey(key)?.tab || HOME_TAB;
 }

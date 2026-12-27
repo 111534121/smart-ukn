@@ -142,11 +142,20 @@ OFFICE_HINTS = {
     "研究發展處": ["證照獎勵", "產學", "實習"],
 }
 
+# 12/27：只給某些身分的功能 (智慧搜尋不推薦給其他人；學生、家長、訪客搜「空堂」「補課」不會被帶到老師功能)
+FEATURE_ROLES = {"/#makeup": ("老師", "行政人員")}
+
 RULES = [
     {"id": -(i + 1), "feature": True, "category_id": 0, "category_name": "本站功能", "subcategory": "本站功能",
-     "keyword": name, "official_term": name, "content": desc, "doc_name": "Smart UKN 網站功能", "page": None, "url": url}
+     "keyword": name, "official_term": name, "content": desc, "doc_name": "Smart UKN 網站功能", "page": None, "url": url,
+     **({"roles": list(FEATURE_ROLES[url])} if url in FEATURE_ROLES else {})}
     for i, (name, url, desc, _) in enumerate(SITE_FEATURES)
 ]
+
+
+def rules_for_role(role):
+    """這個身分看得到的本站功能 (沒有 roles 的大家都看得到)"""
+    return [r for r in RULES if not r.get("roles") or role in r["roles"]]
 
 # 口語說法 → [正式名稱…]；同一個說法可以同時對到規章與本站功能 (例：「被當」→ 不及格規定 + 重補修推薦)
 SYNONYMS = {}

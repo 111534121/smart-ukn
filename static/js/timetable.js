@@ -80,7 +80,18 @@ let makeupPicked = new Set(), makeupLast = null;
 
 async function loadMakeup() {
     const form = document.getElementById('makeupForm');
-    if (!isLoggedIn() || !['老師', '行政人員'].includes(currentUser.role)) { form.innerHTML = loginPrompt('登入老師帳號即可使用。'); return; }
+    const intro = document.querySelector('#tab-makeup .border-b p');
+    if (!isLoggedIn() || !['老師', '行政人員'].includes(currentUser.role)) {
+        // 12/27：學生、家長、訪客直接打網址進來 → 說明這是老師功能 (選單和全部功能本來就不顯示)
+        if (intro) intro.classList.add('hidden');
+        document.getElementById('makeupResult').innerHTML = '';
+        form.innerHTML = `<div role="status" class="rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 space-y-1">
+            <div class="font-bold">這是老師使用的功能</div>
+            <div>「補課找時間」給老師找補課的共同空堂並發停調課通知${isLoggedIn() ? '，學生和家長不需要使用。要看自己的課表請到「課表查詢」或首頁的本週課表。' : '；老師請先登入。'}</div>
+            <div class="flex flex-wrap gap-2 pt-1">${isLoggedIn() ? `<button type="button" onclick="switchTab('${HOME_TAB}')" class="border border-amber-400 bg-white rounded px-3 py-1.5 text-sm font-semibold">回首頁</button>` : '<a href="/login" class="border border-amber-400 bg-white rounded px-3 py-1.5 text-sm font-semibold">老師登入</a>'}</div></div>`;
+        return;
+    }
+    if (intro) intro.classList.remove('hidden');
     try { await ttLoadOptions(); } catch (e) { form.innerHTML = `<div class="text-sm text-rose-700">${escapeHtml(e.message)}</div>`; return; }
     const groups = {};
     ttOptions.classes.forEach(c => (groups[c.program] = groups[c.program] || []).push(c));

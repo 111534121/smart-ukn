@@ -8,7 +8,7 @@ if load_dotenv:
     load_dotenv()  # 有安裝 python-dotenv 時讀取專案根目錄的 .env
 
 # pyrefly: ignore[missing-import]
-from flask import Flask, request, jsonify, session, redirect, send_from_directory, make_response, Response
+from flask import Flask, request, jsonify, session, redirect, send_from_directory, make_response, Response, has_request_context
 from flask_cors import CORS
 # pyrefly: ignore [missing-import]
 from werkzeug.security import check_password_hash
@@ -6400,7 +6400,7 @@ def load_rules_for_assistant():
     rules = list(load_rules())
     terms = {str(r.get("official_term") or "") for r in rules}
     rules += [dict(r) for r in OFFICIAL_RULES if r["official_term"] not in terms]
-    return rules + assistant_site_features.RULES
+    return rules + assistant_site_features.rules_for_role(session.get("role") if has_request_context() else None)
 
 def load_dates_for_assistant():
     """智慧搜尋的「相關期限」：首頁的重要期限 + 全校校曆 (都是資料庫優先，離線用示範資料)"""
