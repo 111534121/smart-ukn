@@ -64,3 +64,8 @@ def test_keep_awake_only_runs_by_hand():
     assert list(data[True]) == ["workflow_dispatch"]  # YAML 把 on 讀成 True；不能有排程
     job = data["jobs"]["ping"]
     assert job["timeout-minutes"] < 360 and "sleep 600" in job["steps"][0]["run"]
+    # 12/27：A、B 兩台都叫醒，沒回應的寫出是哪一台；只打 Render，不打 ngrok 公開網址 (流量留給展示)
+    sites = job["steps"][0]["env"]["SITES"]
+    assert "A https://smart-ukn-1210.onrender.com" in sites and "B https://smart-ukn-b.onrender.com" in sites
+    assert "$site/healthz" in job["steps"][0]["run"] and "::warning::$name 台" in job["steps"][0]["run"]
+    assert "ngrok" not in sites

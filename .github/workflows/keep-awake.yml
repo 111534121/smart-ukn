@@ -1,4 +1,5 @@
-# 展示當天手動打開：每 10 分鐘叫醒 Render 一次，時間到自動停。平常不會自己跑
+# 展示當天手動打開：每 10 分鐘叫醒 Render A、B 兩台各一次，時間到自動停。平常不會自己跑
+# 只打 Render 的 /healthz，不打 ngrok 公開網址 (筆電那邊的流量留給展示)
 # 開：Actions → 展示當天叫醒網站 → Run workflow → 選幾小時；提早關：點進執行中的那一次 → Cancel workflow
 # 說明：docs/LINE切回Render步驟.md
 name: 展示當天叫醒網站
@@ -24,20 +25,31 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:
-      - name: 每 10 分鐘打開網站一次
+      - name: 每 10 分鐘叫醒 A、B 兩台
         env:
           HOURS: ${{ inputs.hours }}
-          SITE: https://smart-ukn-1210.onrender.com
+          # A 台 (主)、B 台 (備援)，名稱 網址 一行一台
+          SITES: |
+            A https://smart-ukn-1210.onrender.com
+            B https://smart-ukn-b.onrender.com
         run: |
           end=$(( $(date +%s) + HOURS * 3600 ))
-          bad=0
+          failed=""
           while true; do
-            # 睡著時第一次約 30 秒才醒，給 90 秒，失敗再試 2 次
-            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 --retry 2 --retry-delay 5 "$SITE/healthz" || true)
-            echo "$(TZ=Asia/Taipei date '+%H:%M') 回應 $code"
-            if [ "$code" = "200" ]; then bad=0; else bad=$((bad + 1)); echo "::warning::網站沒有回應 ($code)，請打開 $SITE 確認"; fi
+            failed=""
+            while read -r name site; do
+              [ -n "$site" ] || continue
+              # 睡著時第一次約 30 秒才醒，給 90 秒，失敗再試 2 次
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 --retry 2 --retry-delay 5 "$site/healthz" || true)
+              echo "$(TZ=Asia/Taipei date '+%H:%M') $name 台 $site 回應 $code"
+              if [ "$code" != "200" ]; then
+                failed="$failed $name"
+                echo "::warning::$name 台沒有回應 ($code)，請打開 $site 確認"
+              fi
+            done <<< "$SITES"
             [ $(( $(date +%s) + 600 )) -lt "$end" ] || break
             sleep 600
           done
           echo "時間到，停止叫醒"
-          [ "$bad" -eq 0 ]
+          # 最後一輪還有沒回應的就標成失敗，方便一眼看出來
+          if [ -n "$failed" ]; then echo "::warning::最後一輪沒回應：$failed 台"; exit 1; fi
