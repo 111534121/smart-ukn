@@ -4388,11 +4388,18 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
                 False, True)
             checks[-1]["short"] = "前一學期有記過處分"
 
-    # 學校寫「學業成績達一定標準」沒有數字的 → 依承辦單位公告，請學生自己確認；附學期平均當參考
+    # 系統判斷不了、要看公告的條件 (學校沒寫分數、班上排名、條件依承辦單位公告) → 請學生自己確認；附參考數字
     if sch.get("academic_note"):
-        self_checks.append({"item": "學業標準", "reason": f"{sch['academic_note']}：學校沒有寫分數，請看公告後自己勾選",
-                            "short": sch["academic_note"], "url": sch.get("announcement_url") or "",
-                            **({"ref": avg_ref.replace("你 ", "")} if avg_ref else {})})
+        note = sch["academic_note"]
+        item, ref = "申請條件", ""
+        if "操行" in note:  # 12/27 操行成績優良獎學金：各班操行成績前 3～5 名，排名系統算不出來
+            item = "操行排名"
+            if profile.get("conduct_score") is not None and not redact_personal:
+                ref = f"你目前操行成績 {_fmt(profile['conduct_score'])} 分（僅供參考）"
+        elif "學業" in note:
+            item, ref = "學業標準", avg_ref.replace("你 ", "")
+        self_checks.append({"item": item, "reason": f"{note}：系統判斷不了，請看公告後自己勾選",
+                            "short": note, "url": sch.get("announcement_url") or "", **({"ref": ref} if ref else {})})
 
     # 系統沒有資料的條件 (家庭年所得等)：請學生自己勾選；屬隱私的比照身分別，家長看不到
     private_items = bool(sch.get("self_check_private"))

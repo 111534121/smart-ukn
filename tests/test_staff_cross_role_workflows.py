@@ -173,7 +173,7 @@ def test_student_leave_cert_app_and_scholarship_reviewed_by_staff(client, login,
     app_id = r_app.get_json()["data"]["id"]
 
     login("student2")
-    r_sch = client.post("/api/scholarships/10/apply", data={
+    r_sch = client.post("/api/scholarships/90/apply", data={
         "note": "檢附成績單與導師推薦證明",
         "files": (io.BytesIO(MINIMAL_PDF), "proof.pdf"),
     }, content_type="multipart/form-data")

@@ -127,13 +127,19 @@ def all_form_departments(monkeypatch):
     monkeypatch.setattr(forms_module, "FORM_SCOPE_DEPT", "")
 
 
+# 12/27：「品德楷模獎學金」(id 10) 照官網改成「操行成績優良獎學金」(看班上排名，大家都要確認)，
+# 申請流程測試改用這筆只在測試裡的獎學金 (條件沿用原本的操行 88、前學期無不及格)，網站資料沒有這筆
+TEST_SCHOLARSHIP = {"id": 90, "name": "測試用操行獎學金", "provider": "校內", "amount": 3000, "deadline": "2099-12-31",
+                    "apply_url": None, "announcement_url": None, "description": "測試用",
+                    "min_grade": None, "max_grade": None, "departments": None, "min_conduct": 88, "identity_required": None,
+                    "no_fail_required": 1, "min_avg": None, "min_credits": None, "no_demerit_required": 0,
+                    "self_check_items": None, "self_check_private": 0, "academic_note": None}
+
+
 @pytest.fixture(autouse=True)
 def open_demo_scholarships(monkeypatch):
-    """測試要用「品德楷模獎學金」(id 10) 當作還能申請的獎學金，但它的示範截止日是真實日期 (2026-11-30)，
-    過了那天測試就會壞掉。這裡只在測試時把截止日改到很久以後，網站上的示範資料不受影響。"""
-    for s in app_module.DEMO_SCHOLARSHIPS:
-        if s["id"] == 10:
-            monkeypatch.setitem(s, "deadline", "2099-12-31")
+    """申請流程測試用的獎學金 (id 90)：只在測試時加進示範資料，截止日在很久以後，網站上的示範資料不受影響"""
+    monkeypatch.setattr(app_module, "DEMO_SCHOLARSHIPS", app_module.DEMO_SCHOLARSHIPS + [dict(TEST_SCHOLARSHIP)])
 
 
 

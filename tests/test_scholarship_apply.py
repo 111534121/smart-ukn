@@ -1,7 +1,7 @@
 """
 獎助學金：資格比對 (差一點符合) → 線上申請上傳文件 → 生輔組審核 → 核准蓋電子章 → 查驗
 
-示範模式 (conftest 讓 MySQL 離線)：student2 (S112002) 符合「品德楷模獎學金」(id 10)，
+示範模式 (conftest 讓 MySQL 離線)：student2 (S112002) 符合「測試用操行獎學金」(id 10)，
 student1 (S112001) 操行差 2 分且前學期 1 科不及格 → 差一點就符合。
 """
 import io
@@ -12,7 +12,7 @@ import pytest
 import app as app_module
 import scholarship_apply
 
-SCH_ID = 10
+SCH_ID = 90  # conftest.TEST_SCHOLARSHIP (測試用操行獎學金)
 from doc_samples import PDF, PNG  # 真的小 PDF / PNG：證明文件會被打開來自動遮蔽個資
 
 
@@ -167,7 +167,7 @@ def test_reject_needs_reason(client, login, isolated):
     assert review(client, app_id, "reject").status_code == 400
     res = review(client, app_id, "reject", "缺成績單")
     assert res.status_code == 200 and res.get_json()["data"]["stamp"] is None
-    assert isolated == [("S112002", "【康寧大學】獎助學金「品德楷模獎學金」申請已退回")]
+    assert isolated == [("S112002", "【康寧大學】獎助學金「測試用操行獎學金」申請已退回")]
     # 退回後可以重新送件
     client.post("/api/auth/logout")
     login("student2")
@@ -212,7 +212,7 @@ def test_form_template_needs_login(client):
 def test_form_template_blank_prefills_own_data(client, login):
     login("student2")
     html = client.get(f"/scholarship/{SCH_ID}/form-template").get_data(as_text=True)
-    assert "品德楷模獎學金" in html and "S112002" in html
+    assert "測試用操行獎學金" in html and "S112002" in html
     assert "示範章・僅供參考" not in html and "王小明" not in html
 
 

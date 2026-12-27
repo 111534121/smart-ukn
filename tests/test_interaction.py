@@ -8,7 +8,7 @@ import interaction
 import scholarship_apply
 from doc_samples import PDF
 
-SCH_ID = 10
+SCH_ID = 90  # conftest.TEST_SCHOLARSHIP (測試用操行獎學金)
 
 
 @pytest.fixture(autouse=True)

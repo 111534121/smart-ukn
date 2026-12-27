@@ -57,9 +57,9 @@ def submitted_scholarship_doc(client, login, name="fake_id_copy.pdf"):
     login("student2")
     doc = upload_doc(client, name).get_json()["data"]
     assert confirm(client, doc).status_code == 200
-    res = client.post(f"/api/scholarships/{10}/draft/secure-docs", json={"doc_id": doc["id"]})
+    res = client.post(f"/api/scholarships/{90}/draft/secure-docs", json={"doc_id": doc["id"]})
     assert res.status_code in (200, 201), res.get_json()
-    res = client.post("/api/scholarships/10/apply", data={"note": ""}, content_type="multipart/form-data")
+    res = client.post("/api/scholarships/90/apply", data={"note": ""}, content_type="multipart/form-data")
     assert res.status_code == 201, res.get_json()
     files = res.get_json()["data"]["files"]
     assert files[0]["secure_doc"] == doc["id"] and files[0]["redacted"]

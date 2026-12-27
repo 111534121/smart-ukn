@@ -132,7 +132,8 @@ def required_docs(sch):
     if "所得" in str(sch.get("self_check_items") or ""):  # 12/27 清寒助學金：家庭年所得 70 萬元以下
         docs.append("家庭年所得證明 (國稅局所得清單)")
     # 12/27：成績條件改成前一學期學業平均、修習學分、記過處分 (不再比 GPA)
-    if any(sch.get(k) not in (None, 0, "") for k in ("min_avg", "min_credits", "no_fail_required", "no_demerit_required", "academic_note")):
+    if (any(sch.get(k) not in (None, 0, "") for k in ("min_avg", "min_credits", "no_fail_required", "no_demerit_required"))
+            or any(w in str(sch.get("academic_note") or "") for w in ("學業", "操行"))):
         docs.append("前學期成績單")
     if "計畫書" in str(sch.get("description") or ""):
         docs.append("專題計畫書")

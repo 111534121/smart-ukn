@@ -14,6 +14,7 @@ SA_SCHOLARSHIP_NEWS = "https://sa.ukn.edu.tw/p/412-1003-4377.php?Lang=zh-tw"   #
 REMIT_APPLY = "https://ec2.ukn.edu.tw/WebRemit/login.aspx"                      # 學雜費減免暨弱勢助學金申請
 # 12/27 官網辦法 (試算表「獎助學金」分頁的連結，db_migrations/0050～0052)
 ACADEMIC_RULES = "https://ukn05.ukn.edu.tw/var/file/3/1003/img/230284974.docx"   # 學業成績優良獎學金獎勵作業要點
+CONDUCT_RULES = "https://ukn05.ukn.edu.tw/var/file/3/1003/img/615294833.docx"    # 操行成績優良獎學金頒發作業要點 (專科部)
 
 # 示範資料 (與 seed_data.py 一致)。apply_url 為 None 代表沒有線上申請系統，依公告方式申請
 DEMO_SCHOLARSHIPS = [
@@ -56,11 +57,12 @@ DEMO_SCHOLARSHIPS = [
      "description": "教育部補助學生赴國外研修一學期。", "min_grade": 2, "max_grade": 5, "departments": None,
      "min_conduct": None, "identity_required": None, "no_fail_required": 0,
      "academic_note": "學業標準依承辦單位公告"},
-    {"id": 10, "name": "品德楷模獎學金", "provider": "校內", "amount": 3000, "deadline": "2027-05-10",
-     "apply_url": None, "announcement_url": SA_SCHOLARSHIP_NEWS,
-     "description": "表揚操行表現優良、熱心服務的學生。", "min_grade": None, "max_grade": None, "departments": None,
-     "min_conduct": 88, "identity_required": None, "no_fail_required": 1},
-    # 12/24 示範：長期受理 (deadline None)、限低收／中低收，走本系統線上申請；跟 db_migrations/0034 同一筆
+    {"id": 10, "name": "操行成績優良獎學金", "provider": "校內", "amount": 3000, "deadline": "2027-05-10",
+     "apply_url": None, "announcement_url": CONDUCT_RULES,
+     "description": "當學年度上、下學期各班操行成績前三至五名（班級 51 人以上 5 名、41～50 人 4 名、41 人以下 3 名），頒發獎狀及獎學金：第 1 名 3,000 元、第 2 名 2,000 元、第 3 名 1,000 元、第 4 名 800 元、第 5 名 500 元為上限。",
+     "min_grade": None, "max_grade": None, "departments": None,
+     "min_conduct": None, "identity_required": None, "no_fail_required": 0,
+     "academic_note": "各班操行成績前 3～5 名（依班級人數），排名請以學校公告為準"},
     {"id": 11, "name": "康寧關懷助學金（示範）", "provider": "校內", "amount": 5000, "deadline": None,
      "apply_url": None, "announcement_url": None,
      "description": "示範資料：校內急難與經濟關懷助學金，長期受理、隨時可以線上申請。上傳低收入戶或中低收入戶證明 → 學務處審核 → 核定後發給電子章核定通知。",

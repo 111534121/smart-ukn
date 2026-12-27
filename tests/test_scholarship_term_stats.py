@@ -127,3 +127,14 @@ def test_admin_form_fields_validated():
     assert "最多 5 項" in clean({"name": "測試", "self_check_items": "\n".join("abcdef")})[1]
     # 沒有自己勾選的條件時，隱私勾選不存
     assert clean({"name": "測試", "self_check_private": 1})[0]["self_check_private"] == 0
+
+
+def test_conduct_award_follows_official_rule():
+    """操行成績優良獎學金 (官網：各班操行成績前 3～5 名，沒有固定分數)：不再比操行 88，歸在要確認，附目前操行當參考"""
+    sch = next(s for s in app_module.DEMO_SCHOLARSHIPS if s["id"] == 10)
+    assert sch["name"] == "操行成績優良獎學金" and sch["min_conduct"] is None and not sch["no_fail_required"]
+    r = app_module.evaluate_scholarship(sch, _profile(), ("114-2", 1), {}, TODAY, False)
+    c = r["self_checks"][0]
+    assert r["status"] == "要確認" and not r["near"] and c["item"] == "操行排名" and "排名請以學校公告為準" in c["short"]
+    assert c["ref"] == "你目前操行成績 86 分（僅供參考）" and c["url"].endswith("615294833.docx")
+    assert "ref" not in app_module.evaluate_scholarship(sch, _profile(), ("114-2", 1), {}, TODAY, True)["self_checks"][0]
