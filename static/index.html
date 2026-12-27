@@ -1616,6 +1616,7 @@
                 </div>
                 <div id="attWarning" class="hidden"></div>
                 <div id="attCourseList" class="space-y-2.5"></div>
+                <p class="text-[11px] text-slate-500">時數包含學校缺曠紀錄和已核准的線上請假 (依當天課表換成各科節數，一節算 1 小時；同一天同一科兩邊都有時以學校紀錄為準)。最上面的合計就是下面各科時數加總。</p>
                 <p class="text-[11px] text-slate-400">依學則計算缺曠時數，正式扣考由任課教師與教務處確認。 <span class="cursor-help underline decoration-dotted" title="依官網學則，計算一般缺曠課時數；普通病假亦列入。公假、重大傷病及核准排除情形須另核對。缺少實際時數時顯示估算，正式扣考由任課教師與教務處確認。">ⓘ 詳細</span></p>
             </section>
 
@@ -3242,9 +3243,15 @@
                     showAbsenceSystemNotice(r);
                 }
 
-                document.getElementById('attTotals').innerHTML = ['曠課', '遲到', '病假'].map(t =>
-                    `<span class="px-2.5 py-1 rounded border ${t === '曠課' ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-slate-50 border-slate-200 text-slate-700'}">${t} <strong>${data.totals[t] || 0}</strong> 次</span>`
-                ).join('');
+                // 12/27：最上面的總數跟下面各科同一套計算 (學校缺曠紀錄 + 已核准的線上假單)，用時數；合計 = 下面各科缺曠時數加總
+                const hb = data.hours_by_type || {};
+                const chipCls = t => t === '曠課' ? 'bg-rose-50 border-rose-200 text-rose-800' : t === '合計' ? 'bg-ukn-50 border-ukn-200 text-ukn-900' : 'bg-slate-50 border-slate-200 text-slate-700';
+                const others = Object.keys(hb).filter(t => !['曠課', '病假'].includes(t));
+                document.getElementById('attTotals').innerHTML = [
+                    ...['曠課', '病假', ...others].map(t => `<span class="px-2.5 py-1 rounded border whitespace-nowrap ${chipCls(t)}">${escapeHtml(t)} <strong>${hb[t] || 0}</strong> 小時</span>`),
+                    `<span class="px-2.5 py-1 rounded border whitespace-nowrap ${chipCls('遲到')}">遲到 <strong>${data.late_total ?? data.totals['遲到'] ?? 0}</strong> 次</span>`,
+                    `<span class="px-2.5 py-1 rounded border whitespace-nowrap font-semibold ${chipCls('合計')}" title="下面各科缺曠時數加總">合計 <strong>${data.counted_hours_total ?? 0}</strong> 小時</span>`,
+                ].join('');
 
                 const risky = data.courses.filter(c => c.level !== 'ok');
                 const warning = document.getElementById('attWarning');
@@ -3263,9 +3270,9 @@
                         const bar = c.level === 'banned' ? 'bg-rose-600' : c.level === 'warning' ? 'bg-amber-500' : 'bg-emerald-500';
                         return `
                             <div class="space-y-1">
-                                <div class="flex justify-between text-xs">
-                                    <span class="font-semibold text-slate-800">${escapeHtml(c.course_name)}</span>
-                                    <span class="text-slate-500">缺曠課 ${c.counted_hours ?? c.absent_hours} / ${c.exam_ban_threshold_hours} 小時 · 遲到 ${c.late_count} · 病假 ${c.sick_count}</span>
+                                <div class="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-2 text-xs">
+                                    <span class="font-semibold text-slate-800 min-w-0 break-words">${escapeHtml(c.course_name)}</span>
+                                    <span class="text-slate-500 sm:text-right">缺曠課 ${c.counted_hours ?? c.absent_hours} / ${c.exam_ban_threshold_hours} 小時${Object.keys(c.type_hours || {}).length ? `（${Object.entries(c.type_hours).map(([k, v]) => `${escapeHtml(k)} ${v}`).join('、')}）` : ''}${c.late_count ? ` · 遲到 ${c.late_count} 次` : ''}</span>
                                 </div>
                                 <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden"><div class="${bar} h-1.5 rounded-full" style="width: ${pct}%"></div></div>
                             </div>`;

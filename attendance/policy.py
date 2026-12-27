@@ -49,7 +49,7 @@ def summarize_attendance(records, weekly_hours_by_course, semester_hours_by_cour
             'absent_count': 0, 'late_count': 0, 'sick_count': 0, 'leave_count': 0,
             '_absent': Decimal(0), '_counted': Decimal(0), '_half': Decimal(0), '_ordinary': Decimal(0),
             '_total': total or weekly * SEMESTER_WEEKS,
-            'estimated': total is None, 'manual_review': False,
+            'estimated': total is None, 'manual_review': False, 'type_hours': OrderedDict(),
         })
         kind = r['type']
         if kind == '遲到':
@@ -68,6 +68,8 @@ def summarize_attendance(records, weekly_hours_by_course, semester_hours_by_cour
         if policy == 'manual' or (kind in ('公假', '重大傷病假', '產假') and policy == 'ordinary'):
             c['manual_review'] = True
         c['_counted'] += hours
+        # 各假別時數：跟 counted_hours 同一套 (不算 exempt)，最上面的總數就是各科加總，兩邊對得起來
+        c['type_hours'][kind] = c['type_hours'].get(kind, Decimal(0)) + hours
         if kind == '曠課': c['_absent'] += hours
         if policy == 'half': c['_half'] += hours
         else: c['_ordinary'] += hours
@@ -90,8 +92,17 @@ def summarize_attendance(records, weekly_hours_by_course, semester_hours_by_cour
                  calculation_basis='estimated' if c['estimated'] else 'recorded_hours',
                  official_decision=False, policy_source=POLICY_SOURCE)
         for key in [k for k in c if k.startswith('_')]: del c[key]
+        c['type_hours'] = OrderedDict((k, _round(v)) for k, v in c['type_hours'].items())
         if rank[level] > rank[overall]: overall=level
+    hours_by_type = OrderedDict()
+    for c in courses.values():
+        for k, v in c['type_hours'].items():
+            hours_by_type[k] = hours_by_type.get(k, 0) + v
     return {'overall_level': overall,
+            # 時數 (小時)：各科 type_hours 加總；counted_hours_total = 各科 counted_hours 加總
+            'hours_by_type': {k: _round(Decimal(str(v))) for k, v in hours_by_type.items()},
+            'counted_hours_total': _round(sum((Decimal(str(c['counted_hours'])) for c in courses.values()), Decimal(0))),
+            'late_total': sum(c['late_count'] for c in courses.values()),
             'totals': {'曠課': sum(c['absent_count'] for c in courses.values()),
                        '遲到': sum(c['late_count'] for c in courses.values()), '病假': sum(c['sick_count'] for c in courses.values())},
             'policy_source': POLICY_SOURCE, 'official_decision': False,

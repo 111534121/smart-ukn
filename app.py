@@ -3135,8 +3135,8 @@ def teacher_class_attendance():
     class_ids = _get_class_student_ids(class_name)
     leave_rows = get_dashboard_source().list_leave_requests_for_review(class_ids, None)
     for sid in class_ids:
-        records = source.list_records(sid)
         leaves = [r for r in leave_rows if r["student_id"] == sid]
+        records = student_attendance_records(sid, leaves)
         summary = summarize_attendance(records, hours, course_semester_hours(), current_attendance_semester())
         students.append({
             "student_id": sid,
@@ -3193,7 +3193,7 @@ def teacher_class_overview():
     records = counseling.load_records(ids)
     students = []
     for sid in ids:
-        att = summarize_attendance(source.list_records(sid), hours, course_semester_hours(), current_attendance_semester())
+        att = summarize_attendance(student_attendance_records(sid), hours, course_semester_hours(), current_attendance_semester())
         if load_privacy_settings(sid)["advisor_alert_consent"]:
             w = compute_early_warning(sid)
             study = {"risk": w["risk_level"], "level": w["warning_level"], "failed_credits": w["failed_credits"],
@@ -3257,7 +3257,7 @@ def teacher_student_profile():
 
     # 出缺勤
     att_records = get_attendance_source().list_records(student_id)
-    att = summarize_attendance(att_records, course_weekly_hours(), course_semester_hours(), current_attendance_semester())
+    att = summarize_attendance(student_attendance_records(student_id), course_weekly_hours(), course_semester_hours(), current_attendance_semester())
     week_ago = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")
     attendance = {
         "level": att["overall_level"],
@@ -5389,6 +5389,75 @@ def course_weekly_hours():
     """{課程名稱: 每週授課時數}，以學分數計"""
     return {c["course_name"]: c["credits"] for c in load_course_map()}
 
+def _leave_periods(text, available):
+    """假單節次「1-4」「1,3,5」「1-2,5」→ 節次集合；空白或「全天」= 那天課表上的每一節"""
+    text = str(text or "").strip()
+    if not text or "全" in text:
+        return set(available)
+    out = set()
+    for part in re.split(r"[,，、\s]+", text):
+        m = re.fullmatch(r"(\d+)\s*[-~～–]\s*(\d+)", part)
+        if m:
+            a, b = int(m.group(1)), int(m.group(2))
+            out.update(range(min(a, b), max(a, b) + 1))
+        elif part.isdigit():
+            out.add(int(part))
+    return out
+
+
+def approved_leave_attendance_records(student_id, existing, leave_rows=None):
+    """12/27：線上請假「已核准」的假單也算進缺曠統計 (以前只算學校缺曠紀錄，病假核准了還顯示 0)。
+    依那天星期幾的課表把節次換成「哪一科幾小時」(一節 = 1 小時)；同一天同一科學校缺曠紀錄已經有的，以學校紀錄為準不重複算；
+    兩張假單同一天同一節重疊只算一次。leave_rows 給了就用 (導師班整班一次查)，沒給就查這位學生的假單"""
+    if leave_rows is None:
+        try:
+            leave_rows = base_dashboard_source().list_leave_requests(student_id)
+        except Exception:
+            leave_rows = []
+    approved = [r for r in leave_rows or [] if r.get("status") == "已核准" and str(r.get("student_id", student_id)) == str(student_id)]
+    if not approved:
+        return []
+    try:
+        schedule = student_schedule_for(student_id)
+    except Exception:
+        return []
+    by_day = {}
+    for r in schedule:
+        for p in range(int(r["period_start"]), int(r["period_end"]) + 1):
+            by_day.setdefault(int(r["weekday"]), {})[p] = r["course_name"]
+    school = {(str(r.get("date"))[:10], r.get("course_name")) for r in existing}
+    used, out = set(), []
+    for lv in sorted(approved, key=lambda r: r.get("id") or 0):
+        try:
+            start = datetime.strptime(str(lv["start_date"])[:10], "%Y-%m-%d").date()
+            end = datetime.strptime(str(lv["end_date"])[:10], "%Y-%m-%d").date()
+        except (KeyError, ValueError):
+            continue
+        day = start
+        while day <= end and (day - start).days <= 60:
+            pmap = by_day.get(day.isoweekday(), {})
+            iso = day.isoformat()
+            hours = {}
+            for p in sorted(_leave_periods(lv.get("periods"), pmap.keys())):
+                course = pmap.get(p)
+                if not course or (iso, p) in used or (iso, course) in school:
+                    continue
+                used.add((iso, p))
+                hours[course] = hours.get(course, 0) + 1
+            for course, n in hours.items():
+                out.append({"id": f"leave-{lv.get('id')}-{iso}-{course}", "student_id": str(student_id), "date": iso,
+                            "course_name": course, "type": lv.get("leave_type") or "其他", "hours": n,
+                            "exam_policy": "ordinary", "notified": 1, "source": "leave_request", "leave_id": lv.get("id")})
+            day += timedelta(days=1)
+    return out
+
+
+def student_attendance_records(student_id, leave_rows=None):
+    """缺曠統計用的完整紀錄 = 學校缺曠紀錄 + 已核准的線上假單 (學生頁、導師班、學業預警、學習指標都用這一套)"""
+    records = get_attendance_source().list_records(student_id)
+    return records + approved_leave_attendance_records(student_id, records, leave_rows)
+
+
 def current_attendance_semester():
     term = current_academic_term(datetime.now().date())
     return f"{term['academic_year']}-{term['semester']}"
@@ -5405,8 +5474,8 @@ def get_my_attendance():
     student_id = current_student_id()
     if not student_id:
         return jsonify({"status": "error", "message": "請先登入學生帳號"}), 401
-    records = get_attendance_source().list_records(student_id)
-    summary = summarize_attendance(records, course_weekly_hours(), course_semester_hours(), current_attendance_semester())
+    records = get_attendance_source().list_records(student_id)  # recent_records (通知用) 只看學校缺曠紀錄
+    summary = summarize_attendance(student_attendance_records(student_id), course_weekly_hours(), course_semester_hours(), current_attendance_semester())
     return jsonify({
         "status": "success",
         "student_id": student_id,
@@ -5660,7 +5729,7 @@ def get_student_dashboard():
                  "captured_on": str(r["captured_on"])} for r in snapshot_rows
             ]
 
-    attendance = summarize_attendance(get_attendance_source().list_records(student_id), course_weekly_hours(), course_semester_hours(), current_attendance_semester())
+    attendance = summarize_attendance(student_attendance_records(student_id), course_weekly_hours(), course_semester_hours(), current_attendance_semester())
     data["attendance"] = {
         "totals": attendance["totals"],
         "warning_count": sum(1 for c in attendance["courses"] if c["level"] == "warning"),
@@ -6641,7 +6710,7 @@ def _credits_many(student_ids):
 
 
 def _learning_attendance(student_id):
-    records = get_attendance_source().list_records(student_id)
+    records = student_attendance_records(student_id)
     return summarize_attendance(records, course_weekly_hours(), course_semester_hours(), current_attendance_semester())
 
 
