@@ -154,7 +154,7 @@ def build():
         rule([".ukn-title", '[class*="text-[#003377]"]', '[class*="text-[#003"]', '[class*="text-[#00295f]"]',
               '[style*="color:#003377"]', '[style*="color: #003377"]', '[style*="color:#037"]', '[style*="color: rgb(0, 51, 119)"]'],
              "color: #b1cbeb !important;"),
-        rule(['[class*="bg-[#f"]', '[class*="bg-[#e"]', '[class*="bg-[#F"]', '[class*="bg-[#E"]'],
+        rule(['[class*="bg-[#f"]:not(body)', '[class*="bg-[#e"]:not(body)', '[class*="bg-[#F"]:not(body)', '[class*="bg-[#E"]:not(body)'],
              "background-color: rgba(148,163,184,.12) !important;"),
         rule(['[style*="background:#e2e8f0"]', '[style*="background: #e2e8f0"]', '[style*="background:#f1f5f9"]',
               '[style*="background-color:#fff"]', '[style*="background:#fff"]', '[style*="background: #fff"]', '[style*="background:white"]'],

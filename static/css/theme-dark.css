@@ -852,10 +852,10 @@ html[data-theme="dark"] [style*="color:#003377"],
 html[data-theme="dark"] [style*="color: #003377"],
 html[data-theme="dark"] [style*="color:#037"],
 html[data-theme="dark"] [style*="color: rgb(0, 51, 119)"] { color: #b1cbeb !important; }
-html[data-theme="dark"] [class*="bg-[#f"],
-html[data-theme="dark"] [class*="bg-[#e"],
-html[data-theme="dark"] [class*="bg-[#F"],
-html[data-theme="dark"] [class*="bg-[#E"] { background-color: rgba(148,163,184,.12) !important; }
+html[data-theme="dark"] [class*="bg-[#f"]:not(body),
+html[data-theme="dark"] [class*="bg-[#e"]:not(body),
+html[data-theme="dark"] [class*="bg-[#F"]:not(body),
+html[data-theme="dark"] [class*="bg-[#E"]:not(body) { background-color: rgba(148,163,184,.12) !important; }
 html[data-theme="dark"] [style*="background:#e2e8f0"],
 html[data-theme="dark"] [style*="background: #e2e8f0"],
 html[data-theme="dark"] [style*="background:#f1f5f9"],

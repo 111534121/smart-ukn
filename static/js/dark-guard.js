@@ -36,20 +36,6 @@
     }
     const css = (h, s, l, a) => `hsla(${Math.round(h)},${Math.round(s * 100)}%,${Math.round(l * 100)}%,${a == null ? 1 : a})`;
 
-    // 元件實際看到的底色：往上找到不透明的背景為止，半透明的一層層疊上去；有背景圖就不判斷
-    function effectiveBg(el) {
-        const stack = [];
-        for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
-            const cs = getComputedStyle(e);
-            if (cs.backgroundImage && cs.backgroundImage.includes('url(')) return null;
-            const c = parse(cs.backgroundColor);
-            if (c && c.a > 0) { stack.push(c); if (c.a >= 0.95) break; }
-        }
-        let base = DARK_BASE;
-        for (let i = stack.length - 1; i >= 0; i--) base = blend(stack[i], base);
-        return base;
-    }
-
     function ownText(el) {
         for (const n of el.childNodes) if (n.nodeType === 3 && n.textContent.trim()) return true;
         return /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !!(el.value || el.placeholder);
@@ -61,7 +47,7 @@
         if (!c || c.a < 0.6) return;
         const solid = blend(c, DARK_BASE);
         if (lum(solid) <= 0.45) return;
-        const r = el.getBoundingClientRect();
+        const r = el.getBoundingClientRect();   // 只有亮底才量大小 (量大小會觸發排版，避免每個元件都量)
         if (r.width * r.height < 300) return;   // 小圓點、狀態燈之類不動
         const { h, s } = hsl(solid);
         el.dataset.dkBg = el.style.getPropertyValue('background-color') + '|' + el.style.getPropertyPriority('background-color');
@@ -75,33 +61,68 @@
         }
     }
 
-    function fixText(el, cs) {
+    // 元件實際看到的底色：自己的底色疊在父層的實際底色上 (一次掃描內記住每個父層的結果，不用每個元件都往上找)；有背景圖就不判斷
+    function effectiveBg(el, memo) {
+        if (!el || el.nodeType !== 1) return DARK_BASE;
+        if (memo.has(el)) return memo.get(el);
+        const cs = getComputedStyle(el);
+        let out;
+        if (cs.backgroundImage && cs.backgroundImage.includes('url(')) out = null;
+        else {
+            const c = parse(cs.backgroundColor);
+            if (c && c.a >= 0.95) out = { ...c, a: 1 };
+            else {
+                const under = effectiveBg(el.parentElement, memo);
+                out = under && c && c.a > 0 ? blend(c, under) : under;
+            }
+        }
+        memo.set(el, out);
+        return out;
+    }
+
+    function fixText(el, cs, memo) {
         if (el.dataset.dkC != null) return;
-        const fg = parse(cs.color), bg = effectiveBg(el);
-        if (!fg || !bg || lum(bg) > 0.2) return;   // 只處理深色底上的字；亮底 (例如刻意的白色按鈕) 不動
+        const fg = parse(cs.color);
+        if (!fg || lum(fg) > 0.35) return;   // 淺色字在深色模式本來就看得清楚，不用算底色 (大部分元件在這裡就結束)
+        const bg = effectiveBg(el, memo);
+        if (!bg || lum(bg) > 0.2) return;   // 只處理深色底上的字；亮底 (例如刻意的白色按鈕) 不動
         if (contrast(blend(fg, bg), bg) >= 3) return;
         const { h, s } = hsl(fg);
         el.dataset.dkC = el.style.getPropertyValue('color') + '|' + el.style.getPropertyPriority('color');
         el.style.setProperty('color', s < 0.12 ? '#dde4ee' : css(h, Math.min(Math.max(s, 0.45), 0.9), 0.8), 'important');
     }
 
-    function visible(el) {
-        if (!el.getClientRects().length) return false;
-        const cs = getComputedStyle(el);
-        return cs.visibility !== 'hidden' && cs.display !== 'none';
-    }
-
+    // 掃描分小段做 (每段 8ms，用瀏覽器空閒時間)，長頁面 (校規全部展開、地圖與老師名錄) 也不會卡住捲動或點擊。
+    // 由上往下走：先換底色再判斷底下的字；圖片、QR、簽名板與 display:none 的整塊直接跳過 (之後顯示出來時會再檢查)
+    const idle = window.requestIdleCallback ? cb => requestIdleCallback(cb, { timeout: 300 }) : cb => setTimeout(() => cb({ timeRemaining: () => 8 }), 16);
+    const jobs = [];
+    let running = false;
     function scan(scope) {
-        if (root.dataset.theme !== 'dark' || !scope || scope.nodeType !== 1) return;
-        const els = [scope, ...scope.querySelectorAll('*')];
-        // 先換底色 (由外往內)，再判斷文字 (文字要用換過的底色算對比)
-        const todo = [];
-        for (const el of els) {
-            if (SKIP_TAGS.test(el.tagName) || el.closest(SKIP_INSIDE) || !visible(el)) continue;
-            todo.push(el);
-            fixBg(el, getComputedStyle(el));
+        if (root.dataset.theme !== 'dark' || !scope || scope.nodeType !== 1 || !scope.isConnected) return;
+        if (scope.closest(SKIP_INSIDE)) return;
+        // 整頁重掃會蓋過還沒做完的小範圍檢查，直接取代，避免同一塊重複掃
+        if (scope === document.body) jobs.length = 0;
+        jobs.push({ stack: [scope], memo: new WeakMap() });
+        if (!running) { running = true; idle(work); }
+    }
+    function work(deadline) {
+        const until = performance.now() + Math.min(8, Math.max(4, deadline.timeRemaining ? deadline.timeRemaining() : 8));
+        while (jobs.length && performance.now() < until) {
+            const job = jobs[jobs.length - 1];   // 最新加進來的先做 (剛打開的彈窗、分頁不用排在整頁掃描後面)
+            if (root.dataset.theme !== 'dark') { jobs.length = 0; break; }
+            let n = 0;
+            while (job.stack.length && n++ < 60) {
+                const el = job.stack.pop();
+                if (SKIP_TAGS.test(el.tagName) || el.matches(SKIP_INSIDE)) continue;
+                const cs = getComputedStyle(el);
+                if (cs.display === 'none') continue;
+                fixBg(el, cs);
+                if (cs.visibility !== 'hidden' && ownText(el)) fixText(el, cs, job.memo);
+                for (let i = el.children.length - 1; i >= 0; i--) job.stack.push(el.children[i]);
+            }
+            if (!job.stack.length) jobs.splice(jobs.indexOf(job), 1);
         }
-        for (const el of todo) if (ownText(el)) fixText(el, getComputedStyle(el));
+        if (jobs.length) idle(work); else running = false;
     }
 
     function restore() {
