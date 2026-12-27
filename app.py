@@ -4419,7 +4419,7 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
         else:
             add("前學期無不及格", fails == 0, f"需前學期無不及格科目，你在 {semester} 學期有 {fails} 科不及格", False, True,
                 near=fails <= SCHOLARSHIP_NEAR_FAILS)
-            checks[-1]["short"] = f"前學期有 {fails} 科不及格" if fails else ""
+            checks[-1]["short"] = f"{fails} 科不及格" if fails else ""
 
     # 條件寫「依排名核發」的：班排名系統算不出來，只寫學期平均，排名以學校公告為準
     notes = []

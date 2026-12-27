@@ -70,9 +70,44 @@ function cardBodyHtml(c, big) {
     return `
         <p class="${big ? 'text-lg sm:text-xl font-bold' : 'text-sm font-semibold'} text-slate-900 leading-relaxed break-words" data-card-first>${escapeHtml(c.first)}</p>
         ${list(c.steps, 'ol', 'list-decimal')}
-        ${list(c.lines, 'ul', 'list-disc')}
+        ${(c.groups || []).length ? cardGroupsHtml(c.groups) : list(c.lines, 'ul', 'list-disc')}
         ${src}
         ${actions ? `<div class="flex flex-wrap gap-2">${actions}</div>` : ''}`;
+}
+
+// 12/27 獎學金精簡版：依狀態分組、可以展開收起 (符合、差一點預設展開)；每項一行「簡稱 — 還差什麼」＋「去申請」，
+// 點開看完整名稱和原因；看身分那組只列名稱，隱私說明放最後一行、字小一點
+const CARD_SMALL_BTN = 'shrink-0 inline-flex items-center rounded bg-ukn-800 hover:bg-ukn-900 text-white font-semibold px-2 py-1 text-[11px] leading-none';
+
+function cardApplyLink(a) {
+    const url = String((a && a.url) || '');
+    if (!/^(https?:\/\/|\/)/.test(url)) return '';
+    const external = /^https?:/.test(url);
+    return `<a href="${escapeHtml(url)}" ${external ? 'target="_blank" rel="noopener noreferrer"' : ''} class="${CARD_SMALL_BTN}" data-apply>${escapeHtml(a.label || '去申請')}${external ? ' ↗' : ''}</a>`;
+}
+
+function cardGroupsHtml(groups) {
+    const arrow = cls => `<span class="shrink-0 text-slate-500 transition ${cls}" aria-hidden="true">▾</span>`;
+    const item = x => `<li class="min-w-0" data-group-item>
+        <details class="group/item">
+            <summary class="cursor-pointer list-none flex items-center gap-1.5 px-2.5 py-2 text-[13px] text-slate-800">
+                <span class="flex-1 min-w-0 truncate underline decoration-dotted decoration-slate-300 underline-offset-4" title="點開看完整名稱和原因"><span class="font-semibold">${escapeHtml(x.name)}</span>：${escapeHtml(x.why)}</span>
+                ${cardApplyLink(x.apply)}</summary>
+            <div class="px-2.5 pb-2.5 space-y-1 text-xs text-slate-600 break-words" data-item-detail>
+                <p class="font-semibold text-slate-800">${escapeHtml(x.full)}</p>
+                ${(x.details || []).map(d => `<p>${escapeHtml(d)}</p>`).join('')}
+                ${(x.links || []).map(l => /^https?:/.test(l.url || '') ? `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="text-ukn-700 underline">${escapeHtml(l.label)} ↗</a>` : '').join('')}
+            </div>
+        </details></li>`;
+    return `<div class="space-y-2 min-w-0" data-card-groups>${groups.map(g => `
+        <details class="rounded border border-slate-200 min-w-0 group/grp" data-group="${escapeHtml(g.key)}" ${g.open ? 'open' : ''}>
+            <summary class="cursor-pointer list-none px-3 py-2 flex items-center justify-between gap-2 text-sm font-bold text-slate-800 bg-slate-50 rounded">
+                <span>${escapeHtml(g.title)} <span class="font-normal text-slate-500">${Number(g.count) || 0} 項</span></span>${arrow('group-open/grp:rotate-180')}</summary>
+            ${g.names ? `<div class="px-3 py-2 space-y-2">
+                    <div class="flex items-center gap-2"><p class="flex-1 min-w-0 text-sm text-slate-800 break-words">${g.names.map(escapeHtml).join('、')}</p>${cardApplyLink(g.apply)}</div>
+                    ${g.note ? `<p class="text-xs text-slate-500 break-words" data-privacy-note>${escapeHtml(g.note)}</p>` : ''}</div>`
+                : `<ul class="divide-y divide-slate-100">${(g.items || []).map(item).join('')}</ul>`}
+        </details>`).join('')}</div>`;
 }
 
 // 關懷轉介：放在最上面，語氣放軟；沒有 👍👎、不追問

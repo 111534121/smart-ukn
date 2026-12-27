@@ -100,24 +100,16 @@ def test_catalog_uses_same_numbers(monkeypatch):
     assert a["no_warning"] is None and a["no_demerit"] is None and a["credits_12"] is None  # 查不到不當符合也不當不符合
 
 
-def test_search_line_shows_average_and_old_rules(client, login):
-    """〔待確認〕寫出學期平均；畫面不出現 GPA；件數一致、隱私說明在最後 (舊規則)"""
+def test_search_confirm_item_shows_average_and_link(client, login):
+    """精簡版：待確認的學海飛颺一行寫「需確認學業標準」，點開有學期平均參考和學校公告連結；畫面不出現 GPA"""
     login("student1")
     card = client.post("/api/assistant/ask", json={"question": "獎學金"}).get_json()["card"]
     assert "GPA" not in str(card)
-    waiting = [x for x in card["lines"] if x.startswith("〔待確認〕")]
-    assert any("學業標準依承辦單位公告" in x and "學期平均" in x for x in waiting)
-    nums = {k: int(v) for v, k in re.findall(r"(\d+) 項(確定符合|要先確認|差一點)", card["first"])}
-    tags = {"確定符合": "〔符合〕", "要先確認": "〔待確認〕", "差一點": "〔差一點〕"}
-    rest = re.search(r"其餘 (\d+) 項", "".join(card["lines"]))
-    assert sum(nums.get(k, 0) - sum(x.startswith(t) for x in card["lines"]) for k, t in tags.items()) == (int(rest.group(1)) if rest else 0)
-    ident = re.search(r"另外 (\d+) 項要符合特定身分", card["first"])
-    if ident:
-        assert sum(x.startswith("〔看身分〕") and not x.startswith("〔看身分〕的項目") for x in card["lines"]) == int(ident.group(1))
-        assert card["lines"][-1].startswith("〔看身分〕的項目為了保護隱私")
-    # 「獎助學金」頁 (/api/scholarships/match) 是同一份結果：待確認的件數一樣
-    match = client.get("/api/scholarships/match").get_json()
-    assert nums.get("要先確認", 0) == len([r for r in match["confirm"] if not r["identity_based"]])
+    confirm = next(g for g in card["groups"] if g["key"] == "confirm")
+    item = next(x for x in confirm["items"] if x["full"] == "學海飛颺（出國研修）")
+    assert item["name"] == "學海飛颺" and item["why"] == "需確認學業標準"
+    assert any(d.startswith("參考：") and "學期平均" in d for d in item["details"])
+    assert item["links"][0]["url"].startswith("https://")
 
 
 def test_admin_form_fields_validated():

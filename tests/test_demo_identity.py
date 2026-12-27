@@ -71,17 +71,18 @@ def test_demo_apply_and_officer_sees_identity(client, login):
 
 
 def test_identity_hidden_from_search(client, login):
-    """有沒有登記身分別，要看身分的獎學金都只寫「符合○○身分才能申請」，看不出比對結果"""
+    """有沒有登記身分別，要看身分的獎學金都只列在「看身分」(只有名稱)，看不出比對結果 (12/27 精簡版)"""
     login("student2")
     q = "獎學金"
-    def identity_lines():
+    def identity_view():
         card = client.post("/api/assistant/ask", json={"question": q}).get_json()["card"]
-        assert "康寧關懷助學金（示範）" not in "".join(x for x in card["lines"] if x.startswith("✓"))
-        return [x for x in card["lines"] if "身分才能申請" in x], card["first"]
-    registered = identity_lines()
+        groups = {g["key"]: g for g in card["groups"]}
+        assert not any("康寧關懷" in x["full"] for k in ("ok", "near", "confirm") for x in groups.get(k, {}).get("items", []))
+        return groups["ident"]["names"], card["first"]
+    registered = identity_view()
     OVERRIDES.clear()
-    assert registered == identity_lines()
-    assert any(x == "〔看身分〕康寧關懷助學金（示範）：符合低收入戶、中低收入戶身分才能申請" for x in registered[0])
+    assert registered == identity_view()
+    assert "康寧關懷助學金" in registered[0]
 
 
 def test_remove_restores_self_check(client, login):

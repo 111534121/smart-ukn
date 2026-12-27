@@ -696,6 +696,85 @@ def _named_scholarship(qtype, ctx, q):
     return None
 
 
+# 12/27 精簡版：智慧搜尋「獎學金」依狀態分組，每項一行「簡稱 — 還差什麼」，點開看完整名稱和原因，每項都有「去申請」
+SCHOLARSHIP_GROUPS = (("ok", "符合", True), ("near", "差一點", True), ("confirm", "待確認", False), ("ident", "看身分", False))
+SCHOLARSHIP_PRIVACY = "看身分的項目為了保護隱私，這裡不顯示比對結果，請到「獎助學金」頁查看。"
+
+
+SHORT_NAME_STEPS = (("資訊管理科", "資管科"), ("企業", ""), ("學生獎助學金", "獎助學金"), ("專題研究", "專題"), ("校內", ""))
+
+
+def scholarship_short_name(name):
+    """名稱太長用簡稱：拿掉括號說明；超過 8 個字再依序縮 (資訊管理科→資管科、去掉企業、學生、研究、校內)"""
+    short = re.sub(r"[（(][^）)]*[）)]", "", str(name or "")).strip()
+    for old, new in SHORT_NAME_STEPS:
+        if len(short) <= 8:
+            break
+        short = short.replace(old, new)
+    return short
+
+
+def _apply_link(s):
+    """去申請：學校線上系統 → 直接連過去；本系統線上送件、紙本 → 「獎助學金」頁 (有申請步驟和線上送件)"""
+    info = s.get("apply") or {}
+    url = info.get("url") if info.get("mode") == "線上" and str(info.get("url") or "").startswith("http") else "/#scholarship"
+    return {"label": "去申請", "url": url, "kind": "link"}
+
+
+# 家長看不到數字：差一點的項目只寫哪一項沒過
+PARENT_SHORT = {"操行成績": "操行未達", "前學期無不及格": "有不及格", "學業平均": "平均未達", "修習學分": "學分未達", "記過處分": "有記過"}
+
+
+def _near_why(failed, parent):
+    """差一點還差什麼：只差一項寫出來 (操行還差 1 分)，差兩項以上寫「N 項未達」，細節放點開後"""
+    if len(failed) > 1:
+        return f"{len(failed)} 項未達"
+    c = failed[0] if failed else {}
+    return (PARENT_SHORT.get(c.get("item"), f"{c.get('item', '')}未達") if parent else c.get("short") or c.get("reason") or c.get("item", ""))
+
+
+def _sch_item(s, key, parent):
+    """一項獎學金：row = 簡稱 — 還差什麼 (一行)；details = 點開後的完整名稱、原因、參考、期限"""
+    due = f"{md(s['deadline'])}截止" if s.get("deadline") else "長期受理"
+    if key == "ok":
+        why = f"{md(s['deadline']).split('（')[0]} 截止" if s.get("deadline") else "長期受理"
+        details = list(s.get("notes") or [])
+    elif key == "near":
+        failed = [c for c in s.get("checks") or [] if not c.get("passed")]
+        why = _near_why(failed, parent)
+        details = list(s.get("missing") or [])
+    else:
+        self_checks = s.get("self_checks") or []
+        why = "需確認" + "、".join(dict.fromkeys(c["item"] for c in self_checks)) if self_checks else "需確認條件"
+        details = [c["reason"] for c in self_checks]
+        details += [f"參考：{c['ref']}" for c in self_checks if c.get("ref")][:1] + list(s.get("notes") or [])
+    links = [{"label": "學校公告", "url": c["url"]} for c in s.get("self_checks") or [] if str(c.get("url") or "").startswith("http")]
+    # 一行要放得下手機 360 寬：行內名稱再去掉結尾的「獎學金／獎助學金／助學金」，完整名稱放點開後
+    row = re.sub(r"(獎助學金|獎學金|助學金)$", "", scholarship_short_name(s["name"])) or scholarship_short_name(s["name"])
+    return {"name": row, "full": s["name"], "why": why,
+            "details": list(dict.fromkeys(details)) + [due], "links": links[:1], "apply": _apply_link(s)}
+
+
+def _scholarship_groups(t, qtype, who, parent, eligible, near, confirm, idents, page):
+    """第一行四個數字 = 下面四組的項數；符合、差一點預設展開，待確認、看身分預設收起；看身分只列名稱，隱私說明放最後"""
+    items = {"ok": [_sch_item(s, "ok", parent) for s in eligible],
+             "near": [_sch_item(s, "near", parent) for s in near],
+             "confirm": [_sch_item(s, "confirm", parent) for s in confirm]}
+    names = [scholarship_short_name(s["name"]) for s in idents]
+    count = {**{k: len(v) for k, v in items.items()}, "ident": len(names)}
+    first = f"依{who}的成績：" + "、".join(f"{count[k]} 項{title}" for k, title, _ in SCHOLARSHIP_GROUPS)
+    privacy = ("身分別只有學生本人看得到，請學生本人登入查看。" if parent else SCHOLARSHIP_PRIVACY) if names else ""
+    groups = [{"key": k, "title": title, "count": count[k], "open": opened,
+               **({"names": names, "apply": {"label": "去申請", "url": "/#scholarship", "kind": "link"}, "note": privacy}
+                  if k == "ident" else {"items": items[k]})}
+              for k, title, opened in SCHOLARSHIP_GROUPS if count[k]]
+    # 純文字版 (沒有畫面分組時用)：一項一行，看身分只列名稱，隱私說明在最後一行
+    lines = [f"〔{title}〕{x['name']}：{x['why']}" for k, title, _ in SCHOLARSHIP_GROUPS if k != "ident" for x in items[k]]
+    if names:
+        lines += ["〔看身分〕" + "、".join(names), privacy]
+    return new_card(t, qtype, first, lines=lines, groups=groups, actions=page)
+
+
 def _scholarship(qtype, ctx, q):
     t = TOPIC_BY_KEY["scholarship"]
     g = ctx.group
@@ -746,19 +825,8 @@ def _scholarship(qtype, ctx, q):
         # 12/27：隱私說明一律放最後一行
         privacy = ["〔看身分〕的項目為了保護隱私，這裡不顯示比對結果，請到「獎助學金」頁查看。"] if idents else []
         if qtype in ("eligibility", "only_topic"):
-            # 第一行的件數要跟下面列的一致；符合只列前 6 項、差一點只列前 3 項，其餘的寫件數
-            shown_ok, shown_near = eligible[:6], near[:3]
-            rest = len(eligible) - len(shown_ok) + len(near) - len(shown_near)
-            first = (f"依{who}的成績，目前有 {len(eligible)} 項確定符合" + (f"、{len(confirm)} 項要先確認" if confirm else "")
-                     + (f"、{len(near)} 項差一點" if near else "")
-                     + (f"；另外 {n_ident} 項要符合特定身分才能申請。" if n_ident else "。"))
-            lines = [f"〔符合〕{s['name']}" + (f"，{md(s['deadline'])}截止" if s.get("deadline") else "")
-                     + (f"（{'；'.join(s['notes'])}）" if s.get("notes") else "") for s in shown_ok]
-            lines += hidden_note + [f"〔差一點〕{s['name']}：{'、'.join(s['missing'])}" for s in shown_near]
-            if rest:
-                lines.append(f"其餘 {rest} 項請到「獎助學金」頁查看。")
-            lines += privacy
-            return new_card(t, qtype, first, lines=lines, actions=page)
+            return _scholarship_groups(t, qtype, who, g == "parent", eligible, near, confirm, idents
+                                       or match.get("identity_hidden") or [], page)
         if not eligible and qtype in ("how", "when", "amount", "prepare"):
             return new_card(t, qtype, f"依{who}的成績，目前沒有確定符合的獎學金。", lines=hidden_note + privacy, actions=page)
         first_due = min(eligible, key=lambda s: s.get("deadline") or "9999", default=None)

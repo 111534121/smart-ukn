@@ -49,28 +49,44 @@ def test_teacher_count_is_live(client, world, kids, text):
     assert first(client) == text
 
 
+def ask(client):
+    return client.post("/api/assistant/ask", json={"question": "獎學金"}).get_json()["card"]
+
+
 def test_student_search_never_says_identity_scholarship_can_be_applied(client, login):
     login("student1")
-    card = client.post("/api/assistant/ask", json={"question": "獎學金"}).get_json()["card"]
+    card = ask(client)
     assert "可以申請" not in card["first"]
-    assert any(x.endswith("身分才能申請") for x in card["lines"])
+    ident = next(g for g in card["groups"] if g["key"] == "ident")
+    # 看身分那組只列名稱，用頓號連在同一行；不寫符不符合、也不寫是哪種身分
+    assert ident["names"] and not any(w in "".join(ident["names"]) for w in ("符合", "低收入", "原住民身分"))
+    assert card["lines"][-2] == "〔看身分〕" + "、".join(ident["names"])
 
 
-def test_search_counts_match_listed_lines_and_privacy_last(client, login):
-    """12/27：第一行的件數 = 下面列出的項目數 (+「其餘 N 項」)；隱私說明放最後一行"""
+@pytest.mark.parametrize("user", ["student1", "student2", "S112004", "S112005", "parent1"])
+def test_search_counts_match_groups_and_privacy_last(client, login, user):
+    """12/27 精簡版：第一行四個數字 = 四組項數 = 下面列出的項目；符合、差一點預設展開，待確認、看身分預設收起；
+    每項一行 (簡稱：還差什麼) 都有「去申請」；隱私說明放最後一行；跟「獎助學金」頁同一份比對結果"""
     import re
-    for user in ("student1", "S112004", "S112005"):
-        login(user)
-        card = client.post("/api/assistant/ask", json={"question": "獎學金"}).get_json()["card"]
-        nums = {k: int(v) for v, k in re.findall(r"(\d+) 項(確定符合|要先確認|差一點)", card["first"])}
-        ident = re.search(r"另外 (\d+) 項要符合特定身分", card["first"])
-        tags = {"確定符合": "〔符合〕", "要先確認": "〔待確認〕", "差一點": "〔差一點〕"}
-        rest = re.search(r"其餘 (\d+) 項", "".join(card["lines"]))
-        listed = {k: sum(x.startswith(tag) for x in card["lines"]) for k, tag in tags.items()}
-        missing = sum(nums.get(k, 0) - listed[k] for k in tags)
-        assert missing == (int(rest.group(1)) if rest else 0), (user, card["first"], card["lines"])
-        # 12/27：清寒助學金的家庭所得等條件比照身分別，也列在〔看身分〕
-        idents = [x for x in card["lines"] if x.startswith("〔看身分〕") and not x.startswith("〔看身分〕的項目")]
-        if ident:
-            assert len(idents) == int(ident.group(1))
-            assert card["lines"][-1].startswith("〔看身分〕的項目為了保護隱私")
+    login(user)
+    card = ask(client)
+    nums = {k: int(v) for v, k in re.findall(r"(\d+) 項(符合|差一點|待確認|看身分)", card["first"])}
+    assert list(nums) == ["符合", "差一點", "待確認", "看身分"], card["first"]
+    groups = {g["title"]: g for g in card["groups"]}
+    for title, n in nums.items():
+        g = groups.get(title)
+        assert (g["count"] if g else 0) == n
+        if g:
+            listed = len(g["names"]) if g["key"] == "ident" else len(g["items"])
+            assert listed == n and g["open"] == (g["key"] in ("ok", "near"))
+            for x in g.get("items", []):
+                assert x["apply"]["label"] == "去申請" and re.match(r"^(https?://|/)", x["apply"]["url"])
+                assert "\n" not in x["why"] and len(x["name"]) <= 8 and x["full"]
+    assert sum(not x.startswith("〔看身分〕") for x in card["lines"][:-1]) == nums["符合"] + nums["差一點"] + nums["待確認"]
+    if nums["看身分"]:
+        last = card["lines"][-1]
+        assert groups["看身分"]["note"] == last and ("隱私" in last or "學生本人看得到" in last)
+    match = client.get("/api/scholarships/match").get_json()
+    assert nums["待確認"] == len([r for r in match["confirm"] if not r["identity_based"]])
+    assert nums["看身分"] == len([r for k in ("eligible", "confirm", "partial", "ineligible") for r in match[k] if r["identity_based"]]
+                                 + match.get("identity_hidden", []))
