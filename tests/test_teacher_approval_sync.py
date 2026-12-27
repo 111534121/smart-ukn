@@ -160,7 +160,7 @@ def test_project_review_and_internship_sync_with_teacher_alerts_and_assistant_ro
 
     # 2. 實習志願：學生送出 -> 導師待辦出現 -> 導師同意 -> 導師待辦消失、科助彙整與通知同步收到
     login("student1")
-    assert client.put("/api/internship/choices", json={"choices": ["S01", "S02"]}).status_code == 200
+    assert client.put("/api/internship/choices", json={"choices": ["IM01", "IM02"]}).status_code == 200
     assert client.post("/api/internship/submit").status_code == 200
 
     t_alerts = _alerts(client, login, "teacher1")

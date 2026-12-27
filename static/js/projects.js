@@ -231,18 +231,65 @@
         return `<ol class="grid grid-cols-4 gap-1 text-center" aria-label="實習志願進度">${FLOW_STEPS.map((n, i) => `<li class="rounded border px-1 py-1 min-w-0 text-[11px] sm:text-xs ${i < at ? 'border-emerald-300 bg-emerald-50 text-emerald-800 font-semibold' : i === at ? 'border-ukn-400 bg-ukn-50 text-ukn-900 font-bold' : 'border-slate-200 text-slate-500'}">
             <span class="block truncate">${i + 1}. ${n}</span></li>`).join('')}</ol>`;
     }
+    // 實習單位：資管科官網「實習合作單位一覽表」；官網沒寫的欄位 (名額、地區、期間、工作內容) 一律顯示「依科辦公告」
+    const TBA = '依科辦公告';
+    const slotsText = s => (s.slots ? `${Number(s.slots)} 名` : TBA);
+    const sourceLink = (src, cls = '') => src && src.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener" class="text-ukn-700 underline break-words ${cls}">${esc(src.name)}</a>` : '';
     function siteDetail(s) {
-        const row = (k, v) => v ? `<div class="flex gap-2"><dt class="shrink-0 w-14 text-slate-500">${k}</dt><dd class="min-w-0 break-words">${esc(v)}</dd></div>` : '';
-        return `<details class="rounded border border-slate-200 p-2.5 text-sm min-w-0">
+        const row = (k, v) => `<div class="flex gap-2"><dt class="shrink-0 w-14 text-slate-500">${k}</dt><dd class="min-w-0 break-words">${esc(v)}</dd></div>`;
+        const fields = [['名額', s.slots ? `${Number(s.slots)} 名` : ''], ['地區', s.city], ['期間', s.period], ['時間', s.hours], ['工作內容', s.description], ['條件', s.requirements], ['地址', s.address], ['窗口', s.contact]];
+        const filled = fields.filter(([, v]) => v), empty = fields.filter(([, v]) => !v).map(([k]) => k);
+        const text = `${s.name} ${s.role}`.toLowerCase();
+        return `<details class="intern-site rounded border border-slate-200 p-2.5 text-sm min-w-0 bg-white" data-text="${esc(text)}" data-cats="${esc((s.categories || []).join('|'))}">
             <summary class="cursor-pointer list-none min-w-0"><span class="font-semibold text-slate-900 break-words">${esc(s.name)}</span>
-                <span class="block text-xs text-slate-600 break-words">${esc(s.role)} · ${esc(s.city)} · 名額 ${Number(s.slots)} · ${Number(s.first_choice_count || 0)} 人填第一志願</span></summary>
-            <dl class="mt-2 space-y-1 text-xs text-slate-700">${row('工作內容', s.description)}${row('條件', s.requirements)}${row('期間', s.period)}${row('時間', s.hours)}${row('地址', s.address)}${row('窗口', s.contact)}</dl></details>`;
+                <span class="block text-xs text-slate-700 break-words">職務：${esc(s.role)}</span>
+                <span class="flex flex-wrap items-center gap-1 mt-1">${(s.categories || []).map(c => `<span class="text-[11px] rounded bg-slate-100 text-slate-700 px-1.5 py-0.5 whitespace-nowrap">${esc(c)}</span>`).join('')}
+                    <span class="text-[11px] text-slate-500">名額、地區、期間${TBA}${Number(s.first_choice_count) ? ` · ${Number(s.first_choice_count)} 人填第一志願` : ''}</span></span>
+                ${s.source ? `<span class="block text-[11px] text-slate-500 mt-0.5">來源：${sourceLink(s.source)}</span>` : ''}</summary>
+            <dl class="mt-2 space-y-1 text-xs text-slate-700 border-t border-slate-100 pt-2">${row('單位', s.name)}${row('職務', s.role)}${filled.map(([k, v]) => row(k, v)).join('')}
+                ${empty.length ? `<p class="break-words text-slate-600">${empty.join('、')}：官網沒寫，${TBA}。</p>` : ''}
+                ${s.source ? `<div class="flex gap-2"><dt class="shrink-0 w-14 text-slate-500">資料來源</dt><dd class="min-w-0">${sourceLink(s.source)}（實習合作單位一覽表）</dd></div>` : ''}</dl></details>`;
     }
+    function choiceOptions(sites, cats, own) {
+        const byId = Object.fromEntries(sites.map(s => [s.id, s]));
+        const groups = cats.map(c => [c, sites.filter(s => !s.retired && (s.categories || [])[0] === c)]).filter(([, l]) => l.length);
+        const ownSite = byId[own];
+        const lost = own && (!ownSite || ownSite.retired) ? `<option value="${esc(own)}" selected>${esc(ownSite ? ownSite.name + '（已下架，請改選）' : '（已刪除的單位，請改選）')}</option>` : '';
+        return `<option value="">（不填）</option>${lost}${groups.map(([c, l]) => `<optgroup label="${esc(c)}">${l.map(s => `<option value="${esc(s.id)}" ${s.id === own ? 'selected' : ''}>${esc(s.name)}｜${esc(s.role)}</option>`).join('')}</optgroup>`).join('')}`;
+    }
+    function filterSites() {
+        const wrap = document.getElementById('internSiteList');
+        if (!wrap) return;
+        const q = (document.getElementById('internSiteSearch')?.value || '').trim().toLowerCase();
+        const cat = state.internCat || '';
+        let n = 0;
+        wrap.querySelectorAll('.intern-site').forEach(el => {
+            const ok = (!q || el.dataset.text.includes(q)) && (!cat || el.dataset.cats.split('|').includes(cat));
+            el.classList.toggle('hidden', !ok);
+            if (ok) n++;
+        });
+        const cnt = document.getElementById('internSiteCount');
+        if (cnt) cnt.textContent = `顯示 ${n} 個`;
+        const none = document.getElementById('internSiteNone');
+        if (none) none.classList.toggle('hidden', n > 0);
+        document.querySelectorAll('[data-intern-cat]').forEach(b => {
+            const on = b.dataset.internCat === cat;
+            b.className = `intern-cat text-xs rounded-full border px-2.5 py-1 whitespace-nowrap ${on ? 'border-ukn-700 bg-ukn-700 text-white font-bold' : 'border-slate-300 bg-white text-slate-700'}`;
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+    }
+    function setInternCat(cat) { state.internCat = cat; filterSites(); }
 
     function internshipBox(intern) {
+        state.intern = intern;
         const n = intern.max, st = intern.status, locked = st === '待導師審核' || st === '已送科助';
-        const pick = i => `<label class="flex items-center gap-2 text-sm min-w-0"><span class="shrink-0 w-14 font-semibold text-slate-700">第 ${i + 1} 志願</span>
-            <select name="choice" ${locked ? 'disabled' : ''} class="${inputCls}"><option value="">${i === 0 ? '請選擇' : '（不填）'}</option>${intern.sites.map(s => `<option value="${esc(s.id)}" ${intern.choices[i] === s.id ? 'selected' : ''}>${esc(s.name)}｜${esc(s.role)}</option>`).join('')}</select></label>`;
+        const sites = intern.sites.filter(s => !s.retired);
+        const cats = intern.categories || [];
+        const count = c => sites.filter(s => (s.categories || []).includes(c)).length;
+        const values = Array.from({ length: n }, (_, i) => intern.choices[i] || '');
+        const pick = i => `<label class="flex items-center gap-2 text-sm min-w-0"><span class="shrink-0 whitespace-nowrap font-semibold text-slate-700">第 ${i + 1} 志願</span>
+            <select name="choice" ${locked ? 'disabled' : ''} class="${inputCls}">${choiceOptions(intern.sites, cats, values[i])}</select></label>`;
+        const lost = values.filter(v => v && !sites.some(s => s.id === v));
         const resume = intern.resume
             ? `<div class="flex flex-wrap items-center gap-2 text-sm">${SecureDocs.fileChip({ ...intern.resume, name: intern.resume.name }, '履歷')}
                 <span class="text-xs text-slate-500">${esc(intern.resume.at)}</span>
@@ -255,16 +302,26 @@
             : st === '待導師審核' ? `<button type="button" onclick="Projects.withdrawInternship()" class="${btnGhost} w-full sm:w-auto">撤回（要改志願）</button>` : '';
         const hint = { '草稿': '志願已存好，按「送出給導師」導師才看得到。', '導師退回': '導師退回了，照意見改好、儲存後再送出。',
             '待導師審核': '已送出，等導師看；要改請先撤回。', '已送科助': '導師已同意，志願已傳給科助彙整。' }[st] || '先看下面的實習單位，選好志願後儲存。';
+        const chip = (c, label) => `<button type="button" data-intern-cat="${esc(c)}" onclick="Projects.setInternCat('${esc(c)}')" class="intern-cat text-xs rounded-full border px-2.5 py-1 whitespace-nowrap">${esc(label)}</button>`;
+        setTimeout(filterSites, 0);
         return box('實習志願序與履歷', `
             <div class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm text-slate-700">目前狀態：${flowBadge(st)}</span>
                 ${intern.submitted_at ? `<span class="text-xs text-slate-500">送出 ${esc(intern.submitted_at)}</span>` : ''}</div>
             ${flowStepper(st)}
             <p class="text-xs text-slate-600">${esc(hint)}</p>
             ${comment}
-            <div class="text-sm font-semibold text-slate-700">實習單位基本資料 <span class="font-normal text-xs text-slate-500">（點單位看工作內容、條件、期間）</span></div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${intern.sites.map(siteDetail).join('')}</div>
-            <form onsubmit="Projects.saveChoices(event)" class="space-y-2">
+            <div class="space-y-2 min-w-0">
+                <div class="text-sm font-semibold text-slate-700">實習合作單位（共 ${sites.length} 個）</div>
+                <p class="text-xs text-slate-600 break-words">資料來源：${sourceLink(intern.source)}「實習合作單位一覽表」，單位名稱和職務照官網原文。名額、地區、期間、工作內容官網沒寫，${TBA}。</p>
+                <input id="internSiteSearch" type="search" oninput="Projects.filterSites()" placeholder="搜尋單位或職務，例：會計、測試、醫院" aria-label="搜尋實習單位或職務" class="${inputCls}">
+                <div class="flex flex-wrap gap-1.5" role="group" aria-label="依職務分類">${chip('', `全部 ${sites.length}`)}${cats.filter(count).map(c => chip(c, `${c} ${count(c)}`)).join('')}</div>
+                <div class="flex items-center justify-between text-xs text-slate-500"><span id="internSiteCount"></span><span>點單位看詳細</span></div>
+                <div id="internSiteList" class="max-h-[26rem] overflow-y-auto overscroll-contain rounded border border-slate-200 bg-slate-50 p-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5 content-start">${sites.map(siteDetail).join('')}
+                    <p id="internSiteNone" class="hidden text-sm text-slate-500 p-2 sm:col-span-2">找不到符合的單位，換個關鍵字或分類。</p></div>
+            </div>
+            <form id="internChoiceForm" onsubmit="Projects.saveChoices(event)" class="space-y-2">
                 <div class="text-sm font-semibold text-slate-700">志願序（最多 ${n} 個，不能重複）${intern.updated_at ? `<span class="font-normal text-xs text-slate-500"> 上次儲存 ${esc(intern.updated_at)}</span>` : ''}</div>
+                ${lost.length ? `<p class="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 break-words">你原本選的單位有 ${lost.length} 個已經不在官網合作單位清單裡，請改選其他單位後儲存。</p>` : ''}
                 ${Array.from({ length: n }, (_, i) => pick(i)).join('')}
                 <div class="flex flex-col sm:flex-row gap-2">${locked ? '' : `<button class="${btnGhost} w-full sm:w-auto">儲存志願序</button>`}${actions}</div></form>
             <div class="border-t border-slate-200 pt-3 space-y-2">
@@ -393,7 +450,8 @@
     function internshipOverview(intern) {
         const rows = intern.students;
         return box('實習志願與履歷', `
-            <div class="flex flex-wrap gap-1.5">${intern.sites.map(s => `<span class="text-xs rounded border border-slate-200 px-2 py-1 break-words">${esc(s.name)}：第一志願 ${Number(s.first_choice_count)} 人／名額 ${Number(s.slots)}</span>`).join('')}</div>
+            <p class="text-xs text-slate-600 break-words">實習合作單位 ${intern.sites.filter(s => !s.retired).length} 個（來源：${sourceLink(intern.source)}）${intern.sites.some(s => Number(s.first_choice_count)) ? '，有人填第一志願的：' : '，目前還沒有人填第一志願。'}</p>
+            <div class="flex flex-wrap gap-1.5">${intern.sites.filter(s => Number(s.first_choice_count)).map(s => `<span class="text-xs rounded border border-slate-200 px-2 py-1 break-words">${esc(s.name)}：第一志願 ${Number(s.first_choice_count)} 人／名額 ${slotsText(s)}</span>`).join('')}</div>
             ${rows.length ? `<ul class="space-y-2">${rows.map(r => `<li class="rounded border border-slate-200 p-2.5 text-sm min-w-0">
                 <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-semibold text-slate-900 break-words">${esc(r.name)} <span class="font-mono text-xs text-slate-500">${esc(r.student_id)}</span> <span class="text-xs text-slate-500">${esc(r.class)}</span></span>${flowBadge(r.status)}</div>
                 <ol class="list-decimal list-inside text-xs text-slate-700 break-words">${r.choices.map(c => `<li>${esc(c)}</li>`).join('') || '<li class="list-none text-slate-400">還沒填志願</li>'}</ol>
@@ -434,21 +492,21 @@
                 <a href="/api/internship/summary.csv" class="${btnGhost} text-xs">下載彙整表 (CSV)</a></div>
             <div class="overflow-x-auto"><table class="w-full min-w-[480px] text-xs border-collapse">
                 <thead><tr class="bg-slate-50 text-slate-600"><th class="p-1.5 text-left">實習單位｜職缺</th><th class="p-1.5">名額</th>${head}</tr></thead>
-                <tbody>${d.sites.map(x => `<tr class="border-t border-slate-100"><td class="p-1.5 break-words">${esc(x.name)}<span class="text-slate-500">｜${esc(x.role)}</span></td>
-                    <td class="p-1.5 text-center tabular-nums">${Number(x.slots)}</td>${x.ranks.map(n => `<td class="p-1.5 text-center tabular-nums ${n ? 'font-bold text-slate-900' : 'text-slate-300'}">${n}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+                <tbody>${d.sites.map(x => `<tr class="border-t border-slate-100"><td class="p-1.5 break-words">${esc(x.name)}<span class="text-slate-500">｜${esc(x.role)}</span>${x.retired ? '<span class="text-amber-800">（已下架）</span>' : ''}</td>
+                    <td class="p-1.5 text-center tabular-nums ${x.slots ? '' : 'text-slate-500 text-[11px]'}">${x.slots ? Number(x.slots) : TBA}</td>${x.ranks.map(n => `<td class="p-1.5 text-center tabular-nums ${n ? 'font-bold text-slate-900' : 'text-slate-300'}">${n}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
             ${d.students.length ? `<ul class="space-y-1.5">${d.students.map(r => `<li class="rounded border border-slate-200 px-2.5 py-2 text-xs min-w-0 break-words">
                 <b class="text-slate-900">${esc(r.name)}</b> <span class="font-mono text-slate-500">${esc(r.student_id)}</span> ${esc(r.class)} · ${r.choices.map((c, i) => `${i + 1}.${esc(c)}`).join('　')}
                 <span class="block text-slate-500">導師 ${esc(r.advisor_name)} 同意 ${esc(r.forwarded_at)}${r.advisor_comment ? `：${esc(r.advisor_comment)}` : ''}${r.has_resume ? '' : ' · 還沒上傳履歷'}</span></li>`).join('')}</ul>` : ''}`);
     }
 
-    const SITE_FORM = [['name', '單位名稱', 60, true], ['role', '實習職缺', 40, true], ['city', '地區', 40, true], ['slots', '名額', 2, true],
+    const SITE_FORM = [['name', '單位名稱', 60, true], ['role', '實習職缺', 40, true], ['city', '地區', 40], ['slots', '名額', 2],
         ['period', '實習期間', 40], ['hours', '上班時間', 40], ['address', '地址', 80], ['contact', '聯絡窗口', 60], ['requirements', '條件', 200], ['description', '工作內容', 300]];
     function sitesAdminBox(sites) {
         return box('實習單位管理（科助）', `
-            <p class="text-xs text-slate-600">學生在「實習志願序」看到的就是這份；已經有學生填進志願的單位不能刪。</p>
+            <p class="text-xs text-slate-600">學生在「實習志願序」看到的就是這份 (預設是${sourceLink(state.sites?.source)}的實習合作單位一覽表)；名額、地區留空，學生看到「依科辦公告」。已經有學生填進志願的單位不能刪。</p>
             <button type="button" onclick="Projects.editSite('')" class="${btn} w-full sm:w-auto">新增實習單位</button>
             <ul class="space-y-1.5">${sites.map(x => `<li class="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 px-2.5 py-2 text-sm min-w-0">
-                <span class="min-w-0 break-words"><b>${esc(x.name)}</b> <span class="text-xs text-slate-500">${esc(x.role)} · 名額 ${Number(x.slots)}</span></span>
+                <span class="min-w-0 break-words"><b>${esc(x.name)}</b> <span class="text-xs text-slate-500">${esc(x.role)} · 名額 ${slotsText(x)}${x.retired ? ' · 已下架' : ''}</span></span>
                 <span class="flex gap-1.5 shrink-0"><button type="button" onclick="Projects.editSite('${esc(x.id)}')" class="${btnGhost} text-xs py-1">修改</button>
                 <button type="button" onclick="Projects.deleteSite('${esc(x.id)}')" class="border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs rounded px-3 py-1">刪除</button></span></li>`).join('')}</ul>`);
     }
@@ -463,8 +521,8 @@
     async function saveSite(ev, id) {
         ev.preventDefault();
         const f = ev.target, body = {};
-        SITE_FORM.forEach(([k]) => { body[k] = k === 'slots' ? Number(f[k].value) : f[k].value.trim(); });
-        if (!Number.isInteger(body.slots) || body.slots < 1 || body.slots > 50) { toast('名額要在 1–50 之間', 'error'); return; }
+        SITE_FORM.forEach(([k]) => { body[k] = k === 'slots' ? (f[k].value.trim() ? Number(f[k].value) : null) : f[k].value.trim(); });
+        if (body.slots !== null && (!Number.isInteger(body.slots) || body.slots < 1 || body.slots > 50)) { toast('名額要在 1–50 之間，沒公告就留空', 'error'); return; }
         try {
             const res = await api(id ? `/api/internship/sites/${encodeURIComponent(id)}` : '/api/internship/sites', { method: id ? 'PUT' : 'POST', json: body });
             toast(res.message); closeModal(); loadProjects();
@@ -513,7 +571,7 @@
     }
     function setFilter(k) { state.filter = k; renderStaff(); }
 
-    window.Projects = { load: loadProjects, createTeam, changeAdvisor, submitStage, saveChoices, uploadResume, deleteResume, decide, review, announce, setFilter, setOffKind,
+    window.Projects = { load: loadProjects, createTeam, changeAdvisor, submitStage, saveChoices, filterSites, setInternCat, uploadResume, deleteResume, decide, review, announce, setFilter, setOffKind,
         submitInternship, withdrawInternship, reviewInternship, editSite, saveSite, deleteSite };
     tabLoaders['tab-projects'] = loadProjects;
     tabLoaders['tab-internship'] = loadProjects;

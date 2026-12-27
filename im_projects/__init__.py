@@ -4,7 +4,7 @@
 → 期中審查 (PPT＋Word) → 期末審查 (依規格上傳更多檔案)。
 - 老師 (只有該組的指導老師) 線上看檔案、寫評語、通過或退回；退回走①互動服務的退件原因與留言串 (kind = "project")。
 - 各階段完成率接到②校務管理「校務統計與決策建議」，也可以「公告結果」(通知全部組員)。
-實習：學生填志願序 (最多 5 個) 與上傳履歷 (履歷有電話、地址、生日 → 走 secure_docs 自動遮蔽＋看原件要驗證碼＋浮水印)。
+實習：學生從資管科官網「實習合作單位一覽表」的 38 個單位填志願序 (最多 5 個) 與上傳履歷 (履歷有電話、地址、生日 → 走 secure_docs 自動遮蔽＋看原件要驗證碼＋浮水印)。
 
 資料放在 campus_store.json：
 - im_project_teams：組別 (成員、指導老師、三個階段的狀態／檔案／審查紀錄)
@@ -54,33 +54,68 @@ STAFF_VIEW = OFFICE_ROLES + ("管理員", "系統管理員")  # 教職員是舊�
 ANNOUNCE_ROLES = ("老師",) + STAFF_VIEW
 DEPT_WORDS = ("資管", "資訊管理")
 
-# 實習單位 (全部虛構，名稱後面都標「虛構」)
-INTERNSHIP_SITES = [
-    {"id": "S01", "name": "晨曦資訊股份有限公司（虛構）", "city": "臺北市內湖區", "role": "網站前端開發實習生", "slots": 2,
-     "address": "臺北市內湖區瑞光路（虛構地址）", "period": "116/07/01–116/12/31", "hours": "週一至週五 09:00–18:00",
-     "requirements": "修過網頁設計、會 HTML／CSS／JavaScript", "contact": "人資部 實習窗口", "description": "協助公司官網與電商頁面切版、測試"},
-    {"id": "S02", "name": "藍海雲端科技（虛構）", "city": "臺北市南港區", "role": "雲端維運助理", "slots": 2,
-     "address": "臺北市南港區經貿路（虛構地址）", "period": "116/07/01–116/12/31", "hours": "週一至週五 09:00–18:00",
-     "requirements": "修過計算機網路、對 Linux 有興趣", "contact": "維運部 實習窗口", "description": "協助主機監控、備份檢查與工單紀錄"},
-    {"id": "S03", "name": "青松數位行銷（虛構）", "city": "新北市汐止區", "role": "社群數據分析助理", "slots": 3,
-     "address": "新北市汐止區新台五路（虛構地址）", "period": "116/07/01–116/12/31", "hours": "週一至週五 09:30–18:30",
-     "requirements": "會 Excel 樞紐分析，修過行銷管理尤佳", "contact": "數據組 實習窗口", "description": "整理社群成效報表、協助廣告投放分析"},
-    {"id": "S04", "name": "橡果軟體工作室（虛構）", "city": "臺北市松山區", "role": "App 測試工程助理", "slots": 2,
-     "address": "臺北市松山區南京東路（虛構地址）", "period": "116/07/01–116/12/31", "hours": "週一至週五 10:00–19:00",
-     "requirements": "細心、會寫測試紀錄，修過軟體測試尤佳", "contact": "品保組 實習窗口", "description": "手機 App 功能測試、回報與追蹤問題"},
-    {"id": "S05", "name": "北辰醫療資訊（虛構）", "city": "臺北市北投區", "role": "醫療系統資料整理", "slots": 1,
-     "address": "臺北市北投區石牌路（虛構地址）", "period": "116/07/01–116/12/31", "hours": "週一至週五 08:30–17:30",
-     "requirements": "會資料庫查詢 (SQL)，注重個資保密", "contact": "資訊室 實習窗口", "description": "協助醫療系統資料清理與報表"},
-    {"id": "S06", "name": "星河電商平台（虛構）", "city": "臺北市信義區", "role": "電商後台管理實習生", "slots": 3,
-     "address": "臺北市信義區松仁路（虛構地址）", "period": "116/07/01–116/12/31", "hours": "週一至週五 09:00–18:00",
-     "requirements": "修過商務網站經營，會基本影像處理", "contact": "營運部 實習窗口", "description": "商品上架、訂單後台維護與客服資料整理"},
-    {"id": "S07", "name": "康寧大學資訊暨圖書中心（校內）", "city": "臺北市內湖區", "role": "校園網路與電腦教室維護", "slots": 2,
-     "address": "康寧大學臺北校區", "period": "116/07/01–116/12/31", "hours": "週一至週五 08:30–17:30",
-     "requirements": "修過硬體裝修或計算機網路", "contact": "資訊暨圖書中心", "description": "電腦教室維護、校園網路報修處理"},
-    {"id": "S08", "name": "微光教育科技（虛構）", "city": "線上／臺北市大安區", "role": "教學平台內容維護", "slots": 2,
-     "address": "臺北市大安區復興南路（虛構地址）", "period": "116/07/01–116/12/31", "hours": "週一至週五 09:00–18:00，可部分遠端",
-     "requirements": "會基本剪輯與網頁後台操作", "contact": "內容部 實習窗口", "description": "線上課程上架、教材排版與平台維護"},
+# 實習單位：資管科官網「校外實習」頁的「實習合作單位一覽表」(共 38 個，原文是「單位名稱-職務」，一字不改)。
+# 官網沒寫名額、地區、期間、工作內容 → 這些欄位留空，畫面顯示「依科辦公告」，不要自己編。
+# 12/27 以前的 8 個虛構單位與「資訊暨圖書中心（校內）」已拿掉 (舊 id S01–S08，見 _migrate_sites)。
+SITES_SOURCE = {"name": "資管科官網 校外實習頁", "url": "https://im.ukn.edu.tw/p/405-1028-2654,c82.php?Lang=zh-tw"}
+SITES_VERSION = "im-official-2654"
+OFFICIAL_SITES = [
+    ("台北市聯合院本部資訊室", "醫院軟體系統開發人員"),
+    ("台北市聯合醫院各院區", "資訊系統維護人員"),
+    ("穩懋半導體", "助理工程師"),
+    ("緯穎科技服務股份有限公司", "產品測試技術人員"),
+    ("威策電腦股份有限公司", "助理工程師"),
+    ("中央研究院(數位文化中心)", "網頁設計人員"),
+    ("日盛聯合會計師事務所", "會計助理"),
+    ("正方聯合會計師事務所", "會計助理"),
+    ("金灒記帳士事務所", "會計助理"),
+    ("新光網股份有限公司", "ERP程式開發人員"),
+    ("北祥科技服務股份有限公司", "金融科技軟體設計實習生"),
+    ("台灣經濟新報文化事業股份有限公司", "資料庫編輯實習生"),
+    ("(宏泰建設集團)富泰建設股份有限公司", "資訊部助理"),
+    ("宇泰華科技股份有限公司", "軟體測試人員"),
+    ("朔方科技股份有限公司", "資訊設備維護人員"),
+    ("廣視電子科技股份有限公司", "資訊助理"),
+    ("普格諾斯科技股份有限公司", "軟體程式開發實習生"),
+    ("上網資通股份有限公司", "網站管理人員"),
+    ("冠茂物流股份有限公司", "電子商務網站建置及維護人員"),
+    ("黑快馬股份有限公司", "網頁程式設計人員"),
+    ("信東流通事業股份有限公司", "大數據資料建置"),
+    ("中華民國電腦教育發展協會", "行政資訊助理"),
+    ("捷州資訊股份有限公司", "硬體測試人員、行政助理"),
+    ("經緯智慧科技股份有限公司", "軟體測試助理人員"),
+    ("鼎業科技有限公司", "軟體工程師或助理工程師協助人員"),
+    ("百珈國際有限公司", "個人電腦安裝、維修及軟體程式修改、測試"),
+    ("新北市立聯合醫院三重院區", "資訊人員"),
+    ("展浪國際有限公司", "行政資訊助理"),
+    ("阿默企業有限公司", "MIS人員"),
+    ("燦坤實業股份有限公司", "門市工作人員"),
+    ("香港商聯寶電腦有限公司台灣分公司", "電腦軟體系統開發測試人員"),
+    ("會通資訊股份有限公司", "程式設計系統測試與修改人員"),
+    ("惠眾系統有限公司", "電腦維護、網路管理"),
+    ("會眾會計師事務所", "會計助理"),
+    ("凱達通訊股份有限公司", "作業平台管理助理"),
+    ("台北市榮民服務處", "硬體維修與設備更新人員"),
+    ("賁華室內裝修有限公司", "資訊行政助理"),
+    ("皮斯瑞科技股份有限公司", "程式功能測試人員"),
 ]
+INTERNSHIP_SITES = [
+    {"id": f"IM{i:02d}", "name": name, "role": role, "slots": None, "city": "", "address": "", "period": "", "hours": "",
+     "requirements": "", "contact": "", "description": "", "source": "official"}
+    for i, (name, role) in enumerate(OFFICIAL_SITES, 1)
+]
+# 舊的展示單位 (虛構＋校內)：有學生填過就留著標「已下架」，沒人填就拿掉
+LEGACY_SITE_IDS = ("S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08")
+LEGACY_SITE_NAMES = ("（虛構）", "康寧大學資訊暨圖書中心（校內）")
+# 依職務名稱的關鍵字分類 (方便找；一個職務可以同時在兩類)
+SITE_CATEGORIES = [
+    ("軟體開發", ("開發", "程式設計", "網頁設計", "軟體設計", "軟體工程師", "軟體程式", "網站建置")),
+    ("測試", ("測試",)),
+    ("網管維護", ("維護", "維修", "網路", "網站管理", "MIS", "資訊人員", "資訊設備", "作業平台", "安裝")),
+    ("資料處理", ("資料庫", "資料建置")),
+    ("行政／會計", ("會計", "行政")),
+]
+SITE_CATEGORY_OTHER = "其他"
 CHOICES_MAX = 5
 
 # 檔案內容檢查 (只改副檔名不算)
@@ -1042,7 +1077,7 @@ def _can_view_internship(student_id):
 
 
 def _site_counts():
-    counts = {s["id"]: 0 for s in _sites()}
+    counts = {s["id"]: 0 for s in _sites()}  # _sites() 先跑，舊資料會先換成官網清單
     for c in _intern()["choices"].values():
         if c.get("choices"):
             counts[c["choices"][0]] = counts.get(c["choices"][0], 0) + 1
@@ -1061,8 +1096,10 @@ def internship_mine():
     resume = data["resumes"].get(sid)
     doc = secure_docs.get_doc(resume["doc"]) if resume else None
     counts = _site_counts()
-    return _ok({"eligible": _is_im(_student()), "sites": [{**s, "first_choice_count": counts.get(s["id"], 0)} for s in _sites()],
-                "choices": (data["choices"].get(sid) or {}).get("choices", []),
+    mine = (data["choices"].get(sid) or {}).get("choices", [])
+    return _ok({"eligible": _is_im(_student()), "sites": [_site_public(s, counts) for s in _sites()],
+                "source": SITES_SOURCE, "categories": [n for n, _ in SITE_CATEGORIES] + [SITE_CATEGORY_OTHER],
+                "choices": mine,
                 "updated_at": (data["choices"].get(sid) or {}).get("updated_at", ""), "max": CHOICES_MAX,
                 **_flow_public(data["choices"].get(sid)),
                 "resume": {**secure_docs.summary(doc), "name": doc["name"], "at": resume["at"]} if doc else None})
@@ -1079,14 +1116,17 @@ def internship_choices():
     raw = (request.get_json(silent=True) or {}).get("choices")
     if not isinstance(raw, list) or not all(isinstance(x, str) for x in raw):
         return _error("志願格式不對")
-    if not raw:
-        return _error("至少選 1 個志願")
     if len(raw) > CHOICES_MAX:
         return _error(f"最多 {CHOICES_MAX} 個志願")
+    if not raw:
+        return _error("至少選 1 個志願")
     if len(set(raw)) != len(raw):
         return _error("同一個單位不能重複填")
-    if any(x not in {x["id"] for x in _sites()} for x in raw):
+    active = _active_site_ids()
+    if any(x not in {y["id"] for y in _sites()} for x in raw):
         return _error("有不在清單裡的實習單位")
+    if any(x not in active for x in raw):
+        return _error("有志願的實習單位已經下架，請改選其他單位")
     s = _store()
     with s.lock:
         rec = _intern()["choices"].get(session["student_id"]) or {}
@@ -1162,7 +1202,7 @@ def internship_overview():
                      "choices": [sites[c]["name"] for c in (rec or {}).get("choices", []) if c in sites],
                      "resume": {**secure_docs.summary(doc), "name": doc["name"]} if doc else None})
     counts = _site_counts()
-    return _ok({"students": rows, "sites": [{**s, "first_choice_count": counts.get(s["id"], 0)} for s in _sites()]})
+    return _ok({"students": rows, "sites": [_site_public(s, counts) for s in _sites()], "source": SITES_SOURCE})
 
 
 # =====================================================================
@@ -1174,7 +1214,7 @@ def internship_overview():
 FLOW_STATUSES = ("草稿", "待導師審核", "導師退回", "已送科助")
 LOCKED_STATUS = ("待導師審核", "已送科助")
 SITE_FIELDS = {  # 欄位: (最短, 最長, 名稱)；slots 另外檢查
-    "name": (2, 60, "單位名稱"), "city": (2, 40, "地區"), "address": (0, 80, "地址"), "role": (2, 40, "實習職缺"),
+    "name": (2, 60, "單位名稱"), "city": (0, 40, "地區"), "address": (0, 80, "地址"), "role": (2, 40, "實習職缺"),
     "period": (0, 40, "實習期間"), "hours": (0, 40, "上班時間"), "requirements": (0, 200, "條件"),
     "contact": (0, 60, "聯絡窗口"), "description": (0, 300, "工作內容"),
 }
@@ -1182,11 +1222,66 @@ COMMENT_LIMIT = 500
 
 
 def _sites():
-    """實習單位 (科助可以新增、修改、刪除)；第一次用時從預設清單複製一份到 campus_store"""
+    """實習單位 (科助可以新增、修改、刪除)；第一次用時從官網清單複製一份到 campus_store"""
     data = _intern()
     if "sites" not in data:
         data["sites"] = [dict(x) for x in INTERNSHIP_SITES]
+        data["sites_version"] = SITES_VERSION
+    elif data.get("sites_version") != SITES_VERSION:
+        _migrate_sites(data)
     return data["sites"]
+
+
+def _is_legacy_site(site):
+    return site.get("id") in LEGACY_SITE_IDS and any(w in str(site.get("name", "")) for w in LEGACY_SITE_NAMES)
+
+
+def _migrate_sites(data):
+    """舊的虛構展示單位換成官網 38 個。換之前 sites 與 choices 先備份到 campus_store.json 同一個資料夾；
+    已經有學生填進志願的舊單位不刪，標 retired (畫面顯示「已下架」、不能再選)，等科辦決定怎麼處理；
+    科助自己新增的單位 (不是舊的展示單位) 保留"""
+    picked = {c for rec in data.get("choices", {}).values() for c in (rec.get("choices") or [])}
+    try:
+        backup_dir = os.path.dirname(os.path.abspath(_store().path))
+        path = os.path.join(backup_dir, f"im_internship_before_official_sites_{_now():%Y%m%d_%H%M%S}.json")
+        data["sites_backup"] = os.path.basename(path)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"sites": data.get("sites", []), "choices": data.get("choices", {})}, f, ensure_ascii=False, indent=1)
+    except OSError:
+        pass
+    old = data.get("sites") or []
+    kept = []
+    for x in old:
+        if not _is_legacy_site(x):
+            kept.append(x)
+        elif x.get("id") in picked:
+            kept.append({**x, "retired": True})
+    official_names = {(x["name"], x["role"]) for x in INTERNSHIP_SITES}
+    kept = [x for x in kept if (x.get("name"), x.get("role")) not in official_names]
+    data["sites"] = [dict(x) for x in INTERNSHIP_SITES] + kept
+    data["sites_version"] = SITES_VERSION
+    _store().save()
+
+
+def _site_categories(site):
+    role = str(site.get("role") or "")
+    return [name for name, words in SITE_CATEGORIES if any(w in role for w in words)] or [SITE_CATEGORY_OTHER]
+
+
+def _site_public(site, counts=None):
+    out = {**site, "categories": _site_categories(site), "retired": bool(site.get("retired"))}
+    if site.get("source") == "official":
+        out["source"] = SITES_SOURCE
+    else:
+        out.pop("source", None)
+    if counts is not None:
+        out["first_choice_count"] = counts.get(site["id"], 0)
+    return out
+
+
+def _active_site_ids():
+    return {x["id"] for x in _sites() if not x.get("retired")}
+
 
 
 def _flow_status(rec):
@@ -1252,13 +1347,17 @@ def _site_input(raw, partial=False):
             return None, f"{label}最多 {hi} 個字"
         out[key] = v
     if "slots" in raw or not partial:
-        try:
-            slots = int(raw.get("slots"))
-        except (TypeError, ValueError):
-            return None, "名額要是數字"
-        if not 1 <= slots <= 50:
-            return None, "名額要在 1–50 之間"
-        out["slots"] = slots
+        v = raw.get("slots")
+        if v is None or (isinstance(v, str) and not v.strip()):
+            out["slots"] = None  # 官網沒寫名額 → 留空，畫面顯示「依科辦公告」
+        else:
+            try:
+                slots = int(v)
+            except (TypeError, ValueError):
+                return None, "名額要是數字"
+            if isinstance(v, bool) or not 1 <= slots <= 50:
+                return None, "名額要在 1–50 之間"
+            out["slots"] = slots
     return out, None
 
 
@@ -1274,7 +1373,8 @@ def internship_sites():
     if _role() not in ("學生",) + ANNOUNCE_ROLES:
         return _error("沒有權限", 403)
     counts = _site_counts()
-    return _ok({"sites": [{**x, "first_choice_count": counts.get(x["id"], 0)} for x in _sites()], "can_edit": _is_im_staff()})
+    return _ok({"sites": [_site_public(x, counts) for x in _sites()], "can_edit": _is_im_staff(), "source": SITES_SOURCE,
+                "categories": [n for n, _ in SITE_CATEGORIES] + [SITE_CATEGORY_OTHER]})
 
 
 @bp.route("/api/internship/sites", methods=["POST"])
@@ -1291,8 +1391,9 @@ def internship_site_create():
         sites = _sites()
         if any(x["name"] == data["name"] and x["role"] == data["role"] for x in sites):
             return _error("已經有同一個單位、同一個職缺了", 409)
-        nums = [int(x["id"][1:]) for x in sites if re.fullmatch(r"S\d+", x["id"])]
-        site = {"id": f"S{(max(nums) + 1) if nums else 1:02d}", **data}
+        # 舊的展示單位用過 S01–S08，新的從 S09 起跳，舊志願的 id 不會被別的單位接走
+        nums = [int(x["id"][1:]) for x in sites if re.fullmatch(r"S\d+", x["id"])] + [len(LEGACY_SITE_IDS)]
+        site = {"id": f"S{max(nums) + 1:02d}", **data}
         sites.append(site)
         s.save()
     return _ok(site, f"已新增實習單位：{site['name']}", 201)
@@ -1346,9 +1447,9 @@ def internship_submit():
             return _error("請先選志願並儲存")
         if status in LOCKED_STATUS:
             return _error(f"志願已經{status}，不用再送", 409)
-        valid = {x["id"] for x in _sites()}
+        valid = _active_site_ids()
         if any(c not in valid for c in rec["choices"]):
-            return _error("有志願的實習單位已經被科助刪除，請重新選擇後儲存", 409)
+            return _error("有志願的實習單位已經被刪除或下架，請重新選擇後儲存", 409)
         rec.update({"status": "待導師審核", "submitted_at": _ts()})
         _log(rec, "送出給導師")
         s.save()
@@ -1475,7 +1576,7 @@ def internship_summary():
     by_site = []
     for x in sites.values():
         ranks = [sum(1 for r in rows if len(r["choice_ids"]) > i and r["choice_ids"][i] == x["id"]) for i in range(CHOICES_MAX)]
-        by_site.append({"id": x["id"], "name": x["name"], "role": x["role"], "slots": x["slots"], "ranks": ranks})
+        by_site.append({"id": x["id"], "name": x["name"], "role": x["role"], "slots": x.get("slots"), "retired": bool(x.get("retired")), "ranks": ranks})
     waiting = sum(1 for rec in _intern()["choices"].values() if _flow_status(rec) == "待導師審核")
     return _ok({"students": rows, "sites": by_site, "waiting_advisor": waiting})
 

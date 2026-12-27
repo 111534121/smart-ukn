@@ -328,15 +328,15 @@ def test_internship_choices_validation(client, login):
     login("student1")
     put = lambda c: client.put("/api/internship/choices", json={"choices": c})
     assert put([]).status_code == 400
-    assert put(["S01", "S01"]).status_code == 400
+    assert put(["IM01", "IM01"]).status_code == 400
     assert put(["S99"]).status_code == 400
-    assert put(["S01", "S02", "S03", "S04", "S05", "S06"]).status_code == 400
-    assert put("S01").status_code == 400
-    assert put(["S03", "S01"]).status_code == 200
-    assert client.get("/api/internship/mine").get_json()["data"]["choices"] == ["S03", "S01"]
+    assert put(["IM01", "IM02", "IM03", "IM04", "IM05", "IM06"]).status_code == 400
+    assert put("IM01").status_code == 400
+    assert put(["IM03", "IM01"]).status_code == 200
+    assert client.get("/api/internship/mine").get_json()["data"]["choices"] == ["IM03", "IM01"]
     login("teacher1")
-    assert client.put("/api/internship/choices", json={"choices": ["S01"]}).status_code == 403
-    assert all(s["name"].endswith("（虛構）") or "校內" in s["name"] for s in im_projects.INTERNSHIP_SITES)
+    assert client.put("/api/internship/choices", json={"choices": ["IM01"]}).status_code == 403
+    assert len(im_projects.INTERNSHIP_SITES) == 38 and not any("虛構" in s["name"] or "校內" in s["name"] for s in im_projects.INTERNSHIP_SITES)
 
 
 def test_resume_is_secure_doc(client, login):

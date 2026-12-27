@@ -22,29 +22,39 @@ def save(client, choices):
     return client.put("/api/internship/choices", json={"choices": choices})
 
 
-def test_sites_have_basic_data_and_are_fictional(client, login):
+def test_sites_are_official_list_without_made_up_fields(client, login):
+    """實習單位 = 資管科官網「實習合作單位一覽表」38 個；官網沒寫的名額、地區、期間、工作內容不編 (留空)"""
     assert client.get("/api/internship/sites").status_code == 401
     login("student1")
     d = client.get("/api/internship/sites").get_json()["data"]
-    assert d["can_edit"] is False and len(d["sites"]) == 8
+    assert d["can_edit"] is False and len(d["sites"]) == 38
+    assert d["source"]["url"] == "https://im.ukn.edu.tw/p/405-1028-2654,c82.php?Lang=zh-tw"
+    assert d["source"]["name"] == "資管科官網 校外實習頁"
     for x in d["sites"]:
-        assert x["name"].endswith("（虛構）") or "校內" in x["name"]
-        assert x["description"] and x["requirements"] and x["period"]
+        assert "虛構" not in x["name"] and "校內" not in x["name"]
+        assert x["slots"] is None and not any(x[k] for k in ("city", "period", "description", "requirements", "address", "hours", "contact"))
+        assert x["source"]["url"] == d["source"]["url"] and x["categories"]
+    names = {(x["name"], x["role"]) for x in d["sites"]}
+    assert ("台北市聯合院本部資訊室", "醫院軟體系統開發人員") in names           # 官網原文 (一字不改)
+    assert ("會通資訊股份有限公司", "程式設計系統測試與修改人員") in names
+    assert ("皮斯瑞科技股份有限公司", "程式功能測試人員") in names
+    cats = {x["name"]: x["categories"] for x in d["sites"]}
+    assert cats["日盛聯合會計師事務所"] == ["行政／會計"] and "測試" in cats["宇泰華科技股份有限公司"]
 
 
 def test_full_flow_submit_return_resubmit_approve_summary(client, login):
     login("student1")
     assert client.post("/api/internship/submit").status_code == 400   # 還沒選志願
-    assert save(client, ["S03", "S01"]).status_code == 200
+    assert save(client, ["IM03", "IM01"]).status_code == 200
     mine = client.get("/api/internship/mine").get_json()["data"]
     assert mine["status"] == "草稿"
     r = client.post("/api/internship/submit")
     assert r.status_code == 200 and r.get_json()["data"]["status"] == "待導師審核"
     assert client.post("/api/internship/submit").status_code == 409          # 不能重送
-    assert save(client, ["S02"]).status_code == 409                          # 送出後不能改
+    assert save(client, ["IM02"]).status_code == 409                          # 送出後不能改
     # 撤回再送
     assert client.post("/api/internship/withdraw").status_code == 200
-    assert save(client, ["S02", "S03"]).status_code == 200
+    assert save(client, ["IM02", "IM03"]).status_code == 200
     assert client.post("/api/internship/submit").status_code == 200
 
     # 科助還看不到 (導師還沒同意)
@@ -56,7 +66,7 @@ def test_full_flow_submit_return_resubmit_approve_summary(client, login):
     login("teacher1")
     adv = client.get("/api/internship/advisees").get_json()["data"]
     me = next(x for x in adv["students"] if x["student_id"] == "S112001")
-    assert me["status"] == "待導師審核" and [c["id"] for c in me["choices"]] == ["S02", "S03"] and adv["pending"] == 1
+    assert me["status"] == "待導師審核" and [c["id"] for c in me["choices"]] == ["IM02", "IM03"] and adv["pending"] == 1
     assert client.post("/api/internship/review/S112001", json={"decision": "return"}).status_code == 400
     assert client.post("/api/internship/review/S112001", json={"decision": "maybe"}).status_code == 400
     assert client.post("/api/internship/review/S112001", json={"decision": "return", "comment": "x" * 501}).status_code == 400
@@ -67,7 +77,7 @@ def test_full_flow_submit_return_resubmit_approve_summary(client, login):
     login("student1")
     mine = client.get("/api/internship/mine").get_json()["data"]
     assert mine["status"] == "導師退回" and "專題" in mine["advisor_comment"]
-    assert save(client, ["S01", "S02"]).status_code == 200
+    assert save(client, ["IM01", "IM02"]).status_code == 200
     assert client.post("/api/internship/submit").status_code == 200
 
     login("teacher1")
@@ -75,14 +85,14 @@ def test_full_flow_submit_return_resubmit_approve_summary(client, login):
     assert r.status_code == 200 and r.get_json()["data"]["status"] == "已送科助"
 
     login("student1")
-    assert save(client, ["S03"]).status_code == 409   # 已送科助不能改
+    assert save(client, ["IM03"]).status_code == 409   # 已送科助不能改
     assert client.post("/api/internship/withdraw").status_code == 409
 
     login("staff1")
     s = client.get("/api/internship/summary").get_json()["data"]
     assert [r["student_id"] for r in s["students"]] == ["S112001"]
-    assert s["students"][0]["choices"][0].startswith("晨曦資訊")
-    s01 = next(x for x in s["sites"] if x["id"] == "S01")
+    assert s["students"][0]["choices"][0] == "台北市聯合院本部資訊室"
+    s01 = next(x for x in s["sites"] if x["id"] == "IM01")
     assert s01["ranks"][0] == 1
     csv = client.get("/api/internship/summary.csv")
     assert csv.status_code == 200 and "S112001" in csv.get_data(as_text=True) and "第1志願" in csv.get_data(as_text=True)
@@ -90,7 +100,7 @@ def test_full_flow_submit_return_resubmit_approve_summary(client, login):
 
 def test_review_permissions(client, login):
     login("student1")
-    save(client, ["S01"])
+    save(client, ["IM01"])
     client.post("/api/internship/submit")
     for user in ("student1", "student2", "parent1", "staff1", "admin"):
         login(user)
@@ -103,7 +113,7 @@ def test_review_permissions(client, login):
 
 def test_teacher_of_other_class_cannot_review(client, login, monkeypatch):
     login("student1")
-    save(client, ["S01"])
+    save(client, ["IM01"])
     client.post("/api/internship/submit")
     login("teacher1")
     real = im_projects.deps.load_student
@@ -124,7 +134,7 @@ def test_summary_only_for_im_staff(client, login):
 
 def test_csv_blocks_formula_injection(client, login):
     login("student1")
-    save(client, ["S01"])
+    save(client, ["IM01"])
     client.post("/api/internship/submit")
     login("teacher1")
     client.post("/api/internship/review/S112001", json={"decision": "approve", "comment": "=HYPERLINK(\"x\")"})
@@ -146,6 +156,7 @@ def test_site_crud_and_validation(client, login):
     assert client.post("/api/internship/sites", json={**new, "name": ""}).status_code == 400
     assert client.post("/api/internship/sites", json={**new, "slots": 0}).status_code == 400
     assert client.post("/api/internship/sites", json={**new, "slots": "abc"}).status_code == 400
+    assert client.post("/api/internship/sites", json={**new, "slots": True}).status_code == 400
     assert client.post("/api/internship/sites", json={**new, "description": "x" * 301}).status_code == 400
     assert client.post("/api/internship/sites", json={**new, "name": 123}).status_code == 400
     assert client.post("/api/internship/sites", json=["x"]).status_code == 400
@@ -155,6 +166,9 @@ def test_site_crud_and_validation(client, login):
     assert sid == "S09"
     assert client.post("/api/internship/sites", json=new).status_code == 409   # 重複
     assert client.put(f"/api/internship/sites/{sid}", json={"slots": 4}).get_json()["data"]["slots"] == 4
+    assert client.put(f"/api/internship/sites/{sid}", json={"slots": ""}).get_json()["data"]["slots"] is None  # 名額沒公告 → 留空
+    blank = client.post("/api/internship/sites", json={"name": "名額未定測試", "role": "助理"})
+    assert blank.status_code == 201 and blank.get_json()["data"]["slots"] is None and blank.get_json()["data"]["city"] == ""
     assert client.put(f"/api/internship/sites/{sid}", json={}).status_code == 400
     assert client.put("/api/internship/sites/S99", json={"slots": 4}).status_code == 404
 
@@ -167,7 +181,7 @@ def test_site_crud_and_validation(client, login):
     r = client.delete(f"/api/internship/sites/{sid}")
     assert r.status_code == 409 and "不能刪" in r.get_json()["message"]
     login("student1")
-    save(client, ["S01"])
+    save(client, ["IM01"])
     login("staff1")
     assert client.delete(f"/api/internship/sites/{sid}").status_code == 200
     assert client.delete(f"/api/internship/sites/{sid}").status_code == 404
