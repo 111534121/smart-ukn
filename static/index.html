@@ -1073,21 +1073,29 @@
                 </section>
 
                 <div class="space-y-6">
-                    <!-- 天氣 -->
-                    <section id="homeWeatherCard"
-                        class="rounded border border-ukn-200 bg-gradient-to-br from-ukn-800 to-ukn-600 text-white p-5 space-y-2">
-                        <div class="text-xs opacity-80">康寧大學 · 目前天氣</div>
-                        <div class="text-sm opacity-80">讀取中…</div>
-                    </section>
-                    <!-- 近期行事曆 -->
-                    <section class="bg-white rounded border border-slate-200 p-5 space-y-3">
-                        <div class="flex items-center justify-between">
+                    <!-- 天氣 (12/27：訪客預設收起，點標題展開；登入後預設打開，見 campus-shell.js applyHomeFolds) -->
+                    <details id="homeWeatherFold" class="home-fold group rounded border border-slate-200 bg-white">
+                        <summary class="cursor-pointer list-none flex items-center justify-between px-5 py-3 font-bold text-slate-900">
+                            <span class="ukn-title">🌤️ 天氣</span><span class="text-xs font-normal text-ukn-700"><span class="group-open:hidden">展開 ▾</span><span class="hidden group-open:inline">收起 ▴</span></span>
+                        </summary>
+                        <section id="homeWeatherCard"
+                            class="rounded-b border-t border-ukn-200 bg-gradient-to-br from-ukn-800 to-ukn-600 text-white p-5 space-y-2">
+                            <div class="text-xs opacity-80">康寧大學 · 目前天氣</div>
+                            <div class="text-sm opacity-80">讀取中…</div>
+                        </section>
+                    </details>
+                    <!-- 近期行事曆 (同上) -->
+                    <details id="homeUpcomingFold" class="home-fold group bg-white rounded border border-slate-200">
+                        <summary class="cursor-pointer list-none flex items-center justify-between px-5 py-3">
                             <h2 class="ukn-title font-bold text-slate-900">近期行事曆</h2>
-                            <button type="button" onclick="switchTab('tab-calendar')"
-                                class="text-xs text-ukn-700 hover:underline">看月曆 ➔</button>
+                            <span class="text-xs text-ukn-700"><span class="group-open:hidden">展開 ▾</span><span class="hidden group-open:inline">收起 ▴</span></span>
+                        </summary>
+                        <div class="px-5 pb-5 space-y-3">
+                            <div class="text-right"><button type="button" onclick="switchTab('tab-calendar')"
+                                class="text-xs text-ukn-700 hover:underline">看月曆 ➔</button></div>
+                            <ul id="homeUpcomingList" class="space-y-2 text-sm"></ul>
                         </div>
-                        <ul id="homeUpcomingList" class="space-y-2 text-sm"></ul>
-                    </section>
+                    </details>
                     <!-- 證照可抵免學分提醒 (僅學生登入且有尚未取得的可抵免證照時顯示) -->
                     <section id="homeCertReminderCard"
                         class="hidden bg-white rounded border border-ukn-200 p-5 space-y-2">
@@ -2929,6 +2937,7 @@
                         </details>
                     </li>`).join('')
                 : '<li class="text-xs text-slate-400">目前沒有公告。</li>';
+            limitList(document.getElementById('dashAnnouncementList'), 3, '看全部公告');  // 12/27：預設 3 則
 
             // 請假
             const leaveTone = { '待審核': 'bg-amber-50 border-amber-200 text-amber-900', '已核准': 'bg-emerald-50 border-emerald-200 text-emerald-800', '已退回': 'bg-rose-50 border-rose-200 text-rose-800' };

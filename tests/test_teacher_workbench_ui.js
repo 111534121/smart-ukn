@@ -55,7 +55,7 @@ for (const name of ['campus-features.js', 'campus-life.js']) {
     }
     ctx.api = async url => ({'/api/campus/teachers': {data: [], periods: {}}, '/api/staff/alerts': {data: Array.from({length: 7}, (_, i) => ({key:`cert-${i}`, type:'證照', goto:'tab-certs', title:`證照 ${i}`, due_date:''}))}, '/api/teacher/class-overview': null, '/api/campus/counseling': {data: []}, '/api/campus/notices/sent': {data: []}}[url]);
     await ctx.loadStaffHome();
-    assert.match(element('staffHome').innerHTML, /查看其餘 2 件待辦/);
+    assert.match(element('staffHome').innerHTML, /顯示全部 7 件/);
     assert.equal((element('staffHome').innerHTML.match(/前往處理/g) || []).length, 7);
     ctx.api = async () => { throw new Error('測試連線失敗'); };
     await ctx.loadStaffHome();

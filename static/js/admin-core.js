@@ -2643,8 +2643,16 @@ function renderAdminFavorites() {
     if (box) {
         const items = adminFavItems();
         box.innerHTML = `<div class="px-2 pb-1 text-xs font-bold text-accent-500">★ 常用功能</div>` + (items.length
-            ? `<div class="grid grid-cols-1 gap-0.5">${items.map(f => `<button type="button" class="mega-link text-sm cursor-pointer" data-tab="${f.tab || ''}" onclick="openAdminFeature('${f.key}')"><span class="flex items-center gap-2"><span>${f.icon}</span><span>${escapeHtml(f.name)}</span></span></button>`).join('')}</div>`
+            ? `<div class="grid grid-cols-1 gap-0.5">${items.map(f => `<button type="button" class="mega-link text-sm cursor-pointer" data-tab="${f.tab || ''}" data-key="${f.key}" onclick="openAdminFeature('${f.key}')"><span class="flex items-center gap-2"><span>${f.icon}</span><span>${escapeHtml(f.name)}</span></span></button>`).join('')}</div>`
             : `<p class="px-2 text-xs text-slate-600">${ADMIN_FAV_EMPTY}</p>`);
+        // 12/27 手機 ☰ 選單去重複：已在「★ 常用功能」的，下面分類清單不再列 (取消釘選後會回到分類裡)
+        const pinned = new Set(items.map(f => f.key));
+        document.querySelectorAll('#mobileMenu .mobile-group-body').forEach(body => {
+            let shown = 0;
+            body.querySelectorAll('[data-key]').forEach(b => { const dup = pinned.has(b.dataset.key); b.classList.toggle('hidden', dup); if (!dup) shown++; });
+            body.querySelector('.mobile-group-note')?.remove();
+            if (!shown) body.insertAdjacentHTML('beforeend', '<p class="mobile-group-note px-2 py-1 text-xs text-slate-500">這一類的功能都在上面「常用功能」裡</p>');
+        });
     }
     if (adminMegaPanelOpen) openAdminFavPanel();
 }
@@ -2728,7 +2736,7 @@ function renderAdminNav() {
                             <span class="mobile-group-chevron text-slate-600 transition-transform">▾</span>
                         </button>
                         <div class="mobile-group-body hidden grid grid-cols-1 gap-0.5 pb-2">
-                            ${getAdminFeatures().filter(f => f.group === g).map(f => `<button type="button" class="mega-link text-sm cursor-pointer" data-tab="${f.tab || ''}" onclick="openAdminFeature('${f.key}')"><span class="flex items-center gap-2"><span>${f.icon}</span><span>${escapeHtml(f.name)}</span></span></button>`).join('')}
+                            ${getAdminFeatures().filter(f => f.group === g).map(f => `<button type="button" class="mega-link text-sm cursor-pointer" data-tab="${f.tab || ''}" data-key="${f.key}" onclick="openAdminFeature('${f.key}')"><span class="flex items-center gap-2"><span>${f.icon}</span><span>${escapeHtml(f.name)}</span></span></button>`).join('')}
                         </div>
                     </div>`).join('')}
             </div>

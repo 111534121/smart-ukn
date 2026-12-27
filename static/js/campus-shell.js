@@ -286,7 +286,7 @@ function renderNav() {
 
     // 手機 ☰ 側邊選單：帳號、常用工具、各分類功能、全部功能、問題反映 (手機頁首只留校徽、通知、☰)
     const loggedIn = isLoggedIn();
-    const toolRow = (icon, label, onclick) => `<button type="button" onclick="${onclick}" class="flex items-center gap-3 w-full px-3 py-2.5 rounded text-sm text-slate-800 hover:bg-slate-100">${lineIcon(icon, 'w-5 h-5 text-ukn-800')}<span>${label}</span></button>`;
+    const toolRow = (icon, label, onclick, tab = '') => `<button type="button" onclick="${onclick}"${tab ? ` data-top-tab="${tab}"` : ''} class="flex items-center gap-3 w-full px-3 py-2.5 rounded text-sm text-slate-800 hover:bg-slate-100">${lineIcon(icon, 'w-5 h-5 text-ukn-800')}<span>${label}</span></button>`;
     document.getElementById('mobileMenu').innerHTML = `
         <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-200 sticky top-0 bg-white z-10">
             <div class="min-w-0">
@@ -298,8 +298,8 @@ function renderNav() {
         <div class="px-3 py-2 space-y-0.5 border-b border-slate-100">
             ${toolRow('home', '回主頁', `switchTab('${HOME_TAB}')`)}
             ${toolRow('menu', '全部功能', "switchTab('tab-allservices')")}
-            ${toolRow('map', '校園地圖', "switchTab('tab-map')")}
-            ${toolRow('link', '所有系統', "switchTab('tab-links')")}
+            ${toolRow('map', '校園地圖', "switchTab('tab-map')", 'tab-map')}
+            ${toolRow('link', '所有系統', "switchTab('tab-links')", 'tab-links')}
             ${toolRow('compass', '網站導覽', 'toggleMobileMenu(false); startSiteTour()')}
             ${toolRow('font', `字級：<span class="mobile-font-size">${escapeHtml(document.getElementById('fontSizeText')?.textContent || '標準')}</span>`, 'cycleFontSize(); document.querySelectorAll(\'.mobile-font-size\').forEach(e => e.textContent = document.getElementById(\'fontSizeText\')?.textContent || \'\')')}
             ${toolRow('phone', '加入手機主畫面', 'toggleMobileMenu(false); toolbarInstall()')}
@@ -318,7 +318,6 @@ function renderNav() {
                     <div class="mobile-group-body hidden grid grid-cols-1 gap-0.5 pb-2">
                         ${FEATURES.filter(f => f.group === g).map(f => `<button type="button" class="mega-link text-sm" data-tab="${f.tab}" onclick="switchTab('${f.tab}')">${f.icon} ${escapeHtml(menuName(f))}</button>`).join('')}
                         ${g === '個人學習' && currentUser.role === '學生' ? `<a class="mega-link text-sm" href="${STUDENT_MOODLE_URL}" target="_blank" rel="noopener noreferrer">💻 Moodle 數位學習 ↗</a>` : ''}
-                        ${g === '互動服務' ? `<button type="button" class="mega-link text-sm" onclick="toggleMobileMenu(false); openIssueReport()">📮 問題反映</button>` : ''}
                     </div>
                 </div>`).join('')}
         </div>
@@ -337,6 +336,24 @@ function renderNav() {
         document.getElementById(`footerCol${i + 1}`).innerHTML = groups.filter(g => FEATURES.some(f => f.group === g)).map(g => `
             <div class="font-bold mb-1">${g}</div>
             ${FEATURES.filter(f => f.group === g).map(f => `<button type="button" onclick="switchTab('${f.tab}')" class="block text-white/75 hover:text-white text-xs py-0.5">${escapeHtml(menuName(f))}</button>`).join('')}`).join('<div class="h-3"></div>');
+    });
+}
+
+// 12/27 手機 ☰ 選單去重複：上方「常用工具」與「★ 常用功能」已經有的功能，下面分類清單就不再列一次
+// (規則一致：上面有，下面就藏起來；取消釘選後會回到分類裡)。整類都在上面時，分類裡寫一行說明，不會變成空的
+function dedupeMobileMenu() {
+    const menu = document.getElementById('mobileMenu');
+    if (!menu) return;
+    const top = new Set([...menu.querySelectorAll('#mobileFavs [data-tab], [data-top-tab]')].map(b => b.dataset.tab || b.dataset.topTab));
+    menu.querySelectorAll('.mobile-group-body').forEach(body => {
+        let shown = 0;
+        body.querySelectorAll('[data-tab]').forEach(b => {
+            const dup = top.has(b.dataset.tab);
+            b.classList.toggle('hidden', dup);
+            if (!dup) shown++;
+        });
+        body.querySelector('.mobile-group-note')?.remove();
+        if (!shown && !body.querySelector('a')) body.insertAdjacentHTML('beforeend', '<p class="mobile-group-note px-2 py-1 text-xs text-slate-500">這一類的功能都在上面「常用功能」裡</p>');
     });
 }
 
@@ -397,6 +414,7 @@ function renderFavorites() {
             ? `<div class="grid grid-cols-1 gap-0.5">${items.map(f => `<button type="button" class="mega-link text-sm" data-tab="${f.tab}" onclick="switchTab('${f.tab}')">${f.icon} ${escapeHtml(menuName(f))}</button>`).join('')}</div>`
             : `<p class="px-2 text-xs text-slate-600">${FAV_EMPTY}</p>`);
     }
+    dedupeMobileMenu();
     if (megaOpenGroup === 'favs') openFavPanel();
 }
 
@@ -1096,6 +1114,26 @@ function newsDateBlock(iso) {
         <div class="text-[10px] text-slate-500 mt-1">${d.slice(0, 7).replace('-', '.')}</div></div>`;
 }
 
+// 12/27 首頁清單只先顯示前幾項，下面一顆「看全部…」展開 (內容沒有拿掉，只是先收起來)；再按一次收起
+function limitList(list, n, moreLabel) {
+    if (!list) return;
+    list.querySelector(':scope > li[data-more-toggle]')?.remove();
+    const rows = [...list.children].filter(li => li.tagName === 'LI');
+    if (rows.length <= n) return;
+    const open = list.dataset.expanded === '1';
+    // 用 inline style 藏 (手機版 home-portal.css 的 #homeNewsList>li{display:grid} 會蓋過 hidden class)
+    rows.forEach((li, i) => { li.style.display = !open && i >= n ? 'none' : ''; });
+    const li = document.createElement('li');
+    li.dataset.moreToggle = '1';
+    li.className = 'list-none';
+    li.innerHTML = `<button type="button" class="w-full text-center text-xs font-semibold text-ukn-700 hover:underline py-2" aria-expanded="${open}">${open ? '收起 ▴' : `${moreLabel}（共 ${rows.length} 則）▾`}</button>`;
+    li.firstElementChild.addEventListener('click', () => {
+        list.dataset.expanded = open ? '' : '1';
+        limitList(list, n, moreLabel);
+    });
+    list.appendChild(li);
+}
+
 function renderHomeNews() {
     const list = document.getElementById('homeNewsList');
     if (typeof renderPortalNewsFilters === 'function') renderPortalNewsFilters();
@@ -1134,6 +1172,7 @@ function renderHomeNews() {
             </div>
         </li>`).join('')
         : `<li class="px-6 py-6 text-sm text-slate-500">${homeNewsError ? '公告暫時無法載入，請稍後重試。<button type="button" onclick="loadHomeNews()" class="text-ukn-700 underline ml-2">重新載入</button>' : '此分類目前沒有公告，可切換「全部」查看。'}</li>`;
+    limitList(list, 3, '看全部公告');
 }
 
 function addAnnouncementToCalendar(id) {
@@ -1176,6 +1215,11 @@ async function submitAnnouncementEvent(event, id) {
 }
 
 // ---------- 首頁：天氣與近期行事曆 ----------
+
+// 12/27：訪客首頁的天氣、近期行事曆預設收起 (點標題展開)，首頁不會太長；登入後維持打開
+function applyHomeFolds() {
+    document.querySelectorAll('#tab-home details.home-fold').forEach(d => { d.open = isLoggedIn(); });
+}
 
 let weatherCache = null;
 async function loadWeatherSummary() {
@@ -1367,6 +1411,7 @@ function campusInit() {
     renderHero();
     loadPinned();
     loadHomeNews();
+    applyHomeFolds();
     loadWeatherSummary();
     loadHomeUpcoming();
     // 右上角只留一個鈴鐺：學生、家長用「通知中心」(作業、缺曠、公告、請假、獎學金、班級通知)；
