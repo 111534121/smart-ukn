@@ -18,7 +18,7 @@ NEUTRAL = {
     },
     "text": {
         "slate-950": "#f1f5f9", "slate-900": "#e8edf4", "slate-800": "#dde4ee", "slate-700": "#cdd6e2",
-        "slate-600": "#b4c0cf", "slate-500": "#9aa7b8", "slate-400": "#7f8da0", "slate-300": "#5f6d80",
+        "slate-600": "#b4c0cf", "slate-500": "#9aa7b8", "slate-400": "#7f8da0", "slate-300": "#7a889b",
         "black": "#f1f5f9",
     },
     "border": {
@@ -99,6 +99,9 @@ def build():
         # 半透明版本 (bg-white/80、bg-slate-50/60…) 一樣換掉
         if cls in ("bg-white", "bg-slate-50", "bg-slate-100"):
             sels += [f".{esc(cls + '/' + str(a))}" for a in (40, 50, 60, 70, 80, 90, 95)]
+        # 12/27：彩色淺底與 ukn 淺底的半透明版 (bg-amber-50/60、bg-ukn-50/50…) 以前漏掉，深色下變成灰白底
+        elif cls.startswith("bg-") and cls.endswith(("-50", "-100")):
+            sels += [f".{esc(cls + '/' + str(a))}" for a in (20, 30, 40, 50, 60, 70, 80, 90)]
         out.append(rule(sels, f"{prop}: {val};"))
         # 滑鼠移過去的 hover: 版本
         out.append(rule([f".{esc('hover:' + cls)}:hover"], f"{prop}: {val};"))
@@ -142,12 +145,61 @@ def build():
         rule([".mega-link:hover", ".service-tile:hover", ".dropdown-item.active"],
              "background: #243041; color: #c6d8f0;"),
         rule([".mega-link.active"], "background: #1a2d50; color: #c6d8f0;"),
-        rule([".service-pin"], "color: #55657c;"),
+        rule([".service-pin"], "color: #7a889b;"),
         rule(["body .text-slate-400"], "color: #8a97a9;"),
         rule(["mark.search-hit"], "background: rgba(245,158,11,.35); color: inherit;"),
         rule(['[class*="cal-cat-"]'], "background: rgba(91,134,192,.18) !important; color: #cdd6e2 !important;"),
         rule([".cal-ev.expired"], "background: #243041 !important; border-left-color: #405069 !important; color: #7f8da0 !important;"),
-        rule(['[class*="cert-note-"]'], "color: #1f2937;"),
+        "/* 12/27 深色模式補強：康寧深藍字、寫死的淺色底、審核中心、證照牆、表格下載鈕 */",
+        rule([".ukn-title", '[class*="text-[#003377]"]', '[class*="text-[#003"]', '[class*="text-[#00295f]"]',
+              '[style*="color:#003377"]', '[style*="color: #003377"]', '[style*="color:#037"]', '[style*="color: rgb(0, 51, 119)"]'],
+             "color: #b1cbeb !important;"),
+        rule(['[class*="bg-[#f"]', '[class*="bg-[#e"]', '[class*="bg-[#F"]', '[class*="bg-[#E"]'],
+             "background-color: rgba(148,163,184,.12) !important;"),
+        rule(['[style*="background:#e2e8f0"]', '[style*="background: #e2e8f0"]', '[style*="background:#f1f5f9"]',
+              '[style*="background-color:#fff"]', '[style*="background:#fff"]', '[style*="background: #fff"]', '[style*="background:white"]'],
+             "background: #334155 !important;"),
+        rule([".bg-amber-500.text-white", ".bg-amber-400.text-white", ".bg-yellow-400.text-white"], "color: #1f2937;"),  # 黃底白字對比太低
+        rule([".table-download-btn"], "background: #1b2536; color: #9dbce4; border-color: #405069;"),
+        rule([".table-download-btn:hover"], "background: #243041; border-color: #5b86c0;"),
+        rule([".cert-board"], "background-color: #3a2c1f; border-color: #5c4330;"),
+        rule([".cert-note-證照"], "background: #4a4320;"),
+        rule([".cert-note-競賽"], "background: #4d2a3a;"),
+        rule([".cert-note-作品"], "background: #23432e;"),
+        rule([".cert-note-獎學金"], "background: #23394f;"),
+        rule(['[class*="cert-note-"]', '[class*="cert-note-"] *'], "color: #e8edf4;"),
+        rule(["#aqTabs"], "border-color: #334155;"),
+        rule(["#aqTabs button"], "color: #b4c0cf;"),
+        rule(["#aqTabs button[aria-pressed=true]", "#aqTabs button:hover"], "background: #1a2d50; color: #c6d8f0; border-color: #5b86c0;"),
+        rule(["#aqList", "#aqHistory", ".aqDialog"], "background: #1b2536; border-color: #334155; color: #dde4ee;"),
+        rule(["#aqList small", ".aqDialog small"], "color: #9aa7b8;"),
+        rule(["#aqList :is(th,td)", "#aqHistory p", ".aqDialog h2"], "border-color: #334155;"),
+        rule(["#aqList th"], "background: #18212f; color: #cdd6e2;"),
+        rule(["#aqList tbody tr:hover"], "background: #243041;"),
+        rule([".aqTag.apps"], "background: rgba(59,130,246,.2); color: #93c5fd;"),
+        rule([".aqTag.leaves"], "background: rgba(245,158,11,.2); color: #fcd34d;"),
+        rule([".aqTag.certs"], "background: rgba(16,185,129,.2); color: #6ee7b7;"),
+        rule([".aqTag.scholarships"], "background: rgba(139,92,246,.2); color: #c4b5fd;"),
+        rule([".aqLink"], "color: #8fb0dc;"),
+        rule(["button.aqPrimary"], "background: #285aa6;"),
+        rule(["button.aqReturn"], "background: #1b2536; color: #fda4af; border-color: rgba(244,63,94,.5);"),
+        rule([".aqDialog section"], "background: #18212f; border-color: #405069;"),
+        rule([".aqDialog textarea"], "border-color: #405069;"),
+        rule([".aqDialog [role=alert]", "#aqList [role=alert]"], "color: #fda4af;"),
+        "/* 活動報名管理 (events-admin.css) */",
+        rule([".reg-row"], "background: #18212f;"),
+        rule([".reg-row strong", "#feedbackSummary .avg b", ".feedback-item strong"], "color: #e8edf4;"),
+        rule([".reg-row small", "#feedbackSummary .avg"], "color: #9aa7b8;"),
+        rule([".reg-row small.feedback"], "color: #6ee7b7;"),
+        rule([".badge.status-已報名"], "background: rgba(16,185,129,.2); color: #6ee7b7;"),
+        rule([".badge.status-候補中"], "background: rgba(245,158,11,.2); color: #fcd34d;"),
+        rule([".badge.status-已取消"], "background: #243041; color: #9aa7b8;"),
+        rule([".badge.checked-in"], "background: rgba(14,165,233,.2); color: #7dd3fc;"),
+        rule([".badge.notify-fail", ".confirm-box"], "background: rgba(244,63,94,.14); color: #fda4af; border-color: rgba(244,63,94,.4);"),
+        rule(["#feedbackSummary", ".feedback-item"], "border-color: #334155;"),
+        rule([".custom-notify-form input", ".custom-notify-form textarea"], "border-color: #405069;"),
+        rule(["::-webkit-scrollbar-track"], "background: #18212f;"),
+        rule(["::-webkit-scrollbar-thumb"], "background: #405069;"),
         "",
     ]
     OUT.write_text("\n".join(out), encoding="utf-8")
