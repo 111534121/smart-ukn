@@ -500,6 +500,20 @@ async function refreshNews(){
  if(modal.open&&$('#newsList'))$('#newsList').innerHTML=newsList()
 }
 function newsCount(){return news.length?news.length+' 則':'查看公告'}
+// 12/27：首頁「實習彙整與單位維護」卡片原本沒有數字，補上已交志願人數與上架中的實習單位數 (/api/internship/summary)
+let internStat=null
+function internCount(){return internStat?`${internStat.students} 位`:'…'}
+function internNote(){return internStat?`已交志願 · ${internStat.sites} 個單位`:'讀取中'}
+async function refreshIntern(){
+ try{
+  const response=await fetch('/api/internship/summary')
+  if(!response.ok)throw Error()
+  const {data}=await response.json()
+  internStat={students:(data.students||[]).length,sites:(data.sites||[]).filter(s=>!s.retired).length}
+ }catch{internStat=null}
+ if($('#internCount'))$('#internCount').textContent=internStat?internCount():'查看'
+ if($('#internNote'))$('#internNote').textContent=internStat?internNote():'暫時無法讀取'
+}
 function newsList(){
  return '<small>'+newsStatus+'</small>'+news.map(({code,title})=>`<a class="task text-ukn-800" target="_blank" rel="noopener noreferrer" href="https://im.ukn.edu.tw/p/406-1028-${encodeURIComponent(code)},r16.php?Lang=zh-tw">${esc(title)} ↗</a>`).join('')+
  '<a class="block mt-3 text-ukn-700 underline" target="_blank" rel="noopener noreferrer" href="https://im.ukn.edu.tw/p/403-1028-16-1.php?Lang=zh-tw">前往資管科官網查看更多 ↗</a>'
@@ -522,7 +536,7 @@ function home(){
  const stats=[
  ['資管五忠學生',members('資管五忠').length,'人','go(1)'],['待審案件',waiting(cases),'件','go(2)'],
  ['未繳資料',jobs.reduce((sum,j)=>sum+pending(j).length,0),'件','go(4)'],
- ['待審證照與競賽',waiting(awards),'件','go(5)'],['專題期中審查',projects.length,'組','go(6)'],['實習彙整與單位維護','','','go(8)'],
+ ['待審證照與競賽',waiting(awards),'件','go(5)'],['專題期中審查',projects.length,'組','go(6)'],['實習彙整與單位維護',internCount(),'','go(8)'],
  ['最新活動訊息',newsCount(),'','showNews()']]
  const now=new Date(),greeting=now.getHours()<12?'早安':now.getHours()<18?'午安':'晚安'
  const date=now.toLocaleDateString('zh-TW',{month:'numeric',day:'numeric',weekday:'long'})
@@ -536,10 +550,11 @@ function home(){
  view.innerHTML=`<section id="homeDashboard">
  <h2 class="ukn-title text-xl">${greeting}，資管科助</h2>
  <p class="text-xs text-slate-500 mb-5">${date} · 資訊管理科</p>
- <div id="dashStats">${stats.map(([label,count,unit,action])=>`<button class="summary" onclick="${action}"><span>${label}</span><strong ${action==='showNews()'?'id="newsCount"':''}>${count} ${unit}</strong></button>`).join('')}</div></section>
+ <div id="dashStats">${stats.map(([label,count,unit,action])=>`<button class="summary" onclick="${action}"><span>${label}</span><strong ${action==='showNews()'?'id="newsCount"':action==='go(8)'?'id="internCount"':''}>${count} ${unit}</strong>${action==='go(8)'?`<small id="internNote" class="text-[11px] text-slate-500">${internNote()}</small>`:''}</button>`).join('')}</div></section>
  <section><h2 class="ukn-title">今日待辦事項</h2>${tasks.join('')||'目前沒有待辦事項'}</section>
  <section><h2 class="ukn-title">常用功能</h2><div id="quickLinks">${['學生名冊','案件審核','發布公告','資料收繳','證照審核','專題管理','活動與比賽報名','實習彙整與單位維護'].map((t,i)=>btn(t,i===2?'go(3);createItem()':'go('+(i+1)+')')).join('')}</div></section>
  <section><h2 class="ukn-title">資料收繳進度</h2>${groups.slice(1).map(classProgress).join('')}</section>`
+ refreshIntern()  // 每次回首頁都重讀，學生剛交志願或剛新增單位也會更新
 }
 function popup(title,body,action,label='確認'){
  $('#fields').innerHTML='<h2 class="ukn-title">'+esc(title)+'</h2>'+body
