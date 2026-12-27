@@ -30,3 +30,18 @@ def test_watchdog_starts_mysql_before_site():
     loop = ps[ps.index("while ($true)"):]
     assert loop.index("Start-MySql") < loop.index("Start-Site")
     assert "--defaults-file=" in ps and "MySQL 沒開" in ps
+
+
+def test_watchdog_checks_locally_to_save_ngrok_traffic():
+    """12/27：ngrok 免費帳號每月 1 GB，看守程式每 60 秒的檢查改打本機，不再從公開網址抓首頁和 Webhook"""
+    ps = _read("tools/start_public.ps1", "utf-8-sig")
+    check = ps[ps.index("function Check-All"):ps.index("$ngrok = Find-Ngrok")]
+    assert "Http-Status \"$Domain" not in check
+    assert "http://127.0.0.1:$Port/api/line/webhook" in check and "http://127.0.0.1:$Port/\"" in check
+    assert "Tunnel-Url" in check  # ngrok 通道狀態看本機 4040
+
+
+def test_public_status_hook_never_hits_public_url():
+    hook = _read(".claude/hooks/check_public.py")
+    assert "get(LOCAL + path" in hook and "get(PUBLIC" not in hook
+    assert 'PUBLIC = "https://cupped-friday-overdue.ngrok-free.dev"' in hook

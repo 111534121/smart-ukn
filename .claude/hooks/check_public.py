@@ -1,13 +1,16 @@
-"""UserPromptSubmit hook：每次送出訊息前檢查網站有沒有公開 (ngrok → 本機 8080 → 公開網址打得開)，
-把結果塞給 Claude，讓它在每則回覆開頭寫「公開狀態」。"""
+"""UserPromptSubmit hook：每次送出訊息前檢查網站有沒有公開 (ngrok 通道指向固定網址 → 本機 8080 → 各頁打得開)，
+把結果塞給 Claude，讓它在每則回覆開頭寫「公開狀態」。
+12/27 省 ngrok 流量 (免費帳號每月 1 GB)：不再從公開網址打，ngrok 看本機管理介面 (127.0.0.1:4040)，
+各頁改打本機 http://127.0.0.1:8080，完全不經過 ngrok。"""
 import json
 import sys
 import urllib.request
 
 sys.stdout.reconfigure(encoding="utf-8")  # Windows 預設 cp950 印不出 emoji
 
-PUBLIC = "https://collected-bottle-citric.ngrok-free.dev"
+PUBLIC = "https://cupped-friday-overdue.ngrok-free.dev"
 PORT = "8080"
+LOCAL = f"http://127.0.0.1:{PORT}"
 
 
 def get(url, headers=None, timeout=4):
@@ -41,7 +44,7 @@ local, _ = get(f"http://127.0.0.1:{PORT}/healthz", timeout=2)
 if local != 200:
     problems.append(f"本機網站 port {PORT} 沒回應")
 elif tunnel:
-    # 所有要從外面 (手機 / LINE / 訪客) 打開的功能都從公開網址實際測一次
+    # 所有要從外面 (手機 / LINE / 訪客) 打開的功能都在本機測一次 (不打公開網址，省 ngrok 流量)
     checks = {
         "首頁": "/",
         "公告頁": "/announcements",
@@ -51,7 +54,7 @@ elif tunnel:
     }
     ok, bad = [], []
     for name, path in checks.items():
-        code, _ = get(PUBLIC + path, headers={"ngrok-skip-browser-warning": "1"}, timeout=6)
+        code, _ = get(LOCAL + path, timeout=6)
         (ok if code == 200 else bad).append(name if code == 200 else f"{name}(HTTP {code})")
     if bad:
         problems.append("打不開：" + "、".join(bad))

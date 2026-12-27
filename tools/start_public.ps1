@@ -109,9 +109,11 @@ function Check-All {
         if ($why -match 'ERR_NGROK_320') { $why = 'ERR_NGROK_320：這台電腦的 ngrok authtoken 不是 111534130 帳號的' }
         return 'ngrok 通道沒開在固定網域' + $(if ($why) { "；$why" } else { '' })
     }
-    $homeStatus = Http-Status "$Domain/"
-    if ($homeStatus -ne 200) { return "公開網址首頁回 $homeStatus (應為 200)" }
-    $hook = Http-Status "$Domain/api/line/webhook" 'POST'
+    # 12/27 省 ngrok 流量 (免費帳號每月 1 GB)：首頁、Webhook 改打本機，不經過公開網址
+    # (以前每 60 秒從公開網址抓一次首頁＋Webhook，一天 2880 次，大部分流量都是這裡用掉的)；ngrok 通道狀態上面已經從本機 4040 看過
+    $homeStatus = Http-Status "http://127.0.0.1:$Port/"
+    if ($homeStatus -ne 200) { return "本機首頁回 $homeStatus (應為 200)" }
+    $hook = Http-Status "http://127.0.0.1:$Port/api/line/webhook" 'POST'
     if ($hook -eq 503) { return 'LINE Webhook 回 503：.env 的 LINE_CHANNEL_SECRET 或 LINE_CHANNEL_ACCESS_TOKEN 沒填，填好後網站要重開' }
     if ($hook -ne 401) { return "LINE Webhook 回 $hook (應為 401)" }
     if (-not (MySql-Listening)) { return "MySQL 沒開 (port $MySqlPort)，網站現在顯示的是示範資料；請開 XAMPP 看 MySQL 的錯誤訊息" }
@@ -126,7 +128,7 @@ if (-not $Once) { Say "開始看守：網站 port $Port + ngrok $Domain，每 $C
 if ($Once) {
     $problem = Check-All
     if ($problem) { Write-Host "✗ $problem" -ForegroundColor Red; exit 1 }
-    Write-Host "✓ 正常：$Domain 首頁 200、LINE Webhook 401" -ForegroundColor Green
+    Write-Host "✓ 正常：ngrok $Domain 通道開著，本機首頁 200、LINE Webhook 401" -ForegroundColor Green
     exit 0
 }
 
@@ -151,7 +153,7 @@ while ($true) {
         if ($problem -ne $last) { Say "✗ $problem" 'Red' }
     } else {
         $Host.UI.RawUI.WindowTitle = "智慧校園公開網站：正常 $now"
-        if ($last -ne '') { Say "✓ 正常：$Domain 首頁 200、LINE Webhook 401" 'Green' }
+        if ($last -ne '') { Say "✓ 正常：ngrok $Domain 通道開著，本機首頁 200、LINE Webhook 401" 'Green' }
     }
     $last = $problem
     Set-Content -Path (Join-Path $LogDir 'public_status.log') -Encoding UTF8 -Value ("{0} {1}" -f (Get-Date -Format 'yyyy/MM/dd HH:mm:ss'), $(if ($problem) { "有問題：$problem" } else { '正常' }))
