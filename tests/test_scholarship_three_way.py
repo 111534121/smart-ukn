@@ -55,7 +55,7 @@ def test_student_search_never_says_identity_scholarship_can_be_applied(client, l
 
 
 def test_search_counts_match_listed_lines_and_privacy_last(client, login):
-    """12/27：第一行的件數 = 下面列出的項目數 (+「其餘 N 項」)"""
+    """12/27：第一行的件數 = 下面列出的項目數 (+「其餘 N 項」)；隱私說明放最後一行"""
     import re
     for user in ("student1", "S112004", "S112005"):
         login(user)
@@ -70,3 +70,4 @@ def test_search_counts_match_listed_lines_and_privacy_last(client, login):
         idents = [x for x in card["lines"] if x.startswith("〔看身分〕") and x.endswith("身分才能申請")]
         if ident:
             assert len(idents) == int(ident.group(1))
+            assert card["lines"][-1].startswith("〔看身分〕的項目為了保護隱私")

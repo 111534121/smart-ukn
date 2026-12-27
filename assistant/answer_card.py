@@ -737,11 +737,10 @@ def _scholarship(qtype, ctx, q):
         waiting = [f"〔待確認〕{s['name']}：系統沒有你的{'、'.join(c['item'] for c in s['self_checks'])}資料，請到獎助學金頁自己勾選確認"
                    for s in confirm]
         hidden_note = waiting + [f"〔看身分〕{s['name']}：{s['identity_need']}" for s in idents]
-        if idents:  # 為什麼不直接說符不符合：避免從回答看出學生的身分別
-            hidden_note.append("〔看身分〕的項目為了保護隱私，這裡不顯示比對結果，請到「獎助學金」頁查看。")
         if not idents and n_ident:
             hidden_note.append(f"另有 {n_ident} 項要看身分別，請學生本人登入查看。")
-        privacy = []
+        # 12/27：隱私說明一律放最後一行
+        privacy = ["〔看身分〕的項目為了保護隱私，這裡不顯示比對結果，請到「獎助學金」頁查看。"] if idents else []
         if qtype in ("eligibility", "only_topic"):
             # 第一行的件數要跟下面列的一致；符合只列前 6 項、差一點只列前 3 項，其餘的寫件數
             shown_ok, shown_near = eligible[:6], near[:3]
