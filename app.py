@@ -60,6 +60,9 @@ app = Flask(
     static_folder="static",
     static_url_path=""
 )
+# 12/27 省流量：gzip 壓縮 HTML／JS／CSS／JSON，靜態檔加快取標頭 (最先註冊 = 最後執行，其他 after_request 改完才壓)
+import http_compression
+http_compression.init_app(app)
 def load_secret_key():
     """SECRET_KEY 環境變數優先；未設定時第一次啟動產生隨機金鑰存到 data/.secret_key (已 gitignore)，重啟後登入狀態不會失效"""
     if os.getenv("SECRET_KEY"):
