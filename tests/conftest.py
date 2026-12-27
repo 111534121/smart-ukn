@@ -61,6 +61,19 @@ def offline_db(monkeypatch, tmp_path, admin_sqlite_template):
     # 資管科專題上傳的檔案寫到暫存資料夾
     import im_projects
     monkeypatch.setattr(im_projects.deps, "upload_dir", str(tmp_path / "project_uploads"))
+    # 12/27：線上申請附件、電子印章、報表上傳原本會寫進真正的 data/application_uploads、data/seals、static/uploads
+    # (每跑一次完整測試就多幾個假 PDF／假印章)，一律改寫到暫存資料夾
+    import applications
+    real = tmp_path / "_real_folders"  # 用獨立子資料夾，不跟各測試自己建的 uploads 等資料夾撞名
+    for folder in ("application_uploads", "seals", "uploads"):
+        os.makedirs(real / folder, exist_ok=True)
+    if getattr(applications, "deps", None) is not None:
+        monkeypatch.setattr(applications.deps, "upload_dir", str(real / "application_uploads"), raising=False)
+        monkeypatch.setattr(applications.deps, "seal_dir", str(real / "seals"), raising=False)
+    monkeypatch.setattr(app_module, "UPLOAD_FOLDER", str(real / "uploads"))
+    monkeypatch.setattr(app_module, "SEALS_FOLDER", str(real / "seals"))
+    from campus import reports as _reports
+    monkeypatch.setattr(_reports, "UPLOAD_DIR", str(real / "uploads"))
 
     def no_network(*a, **k):
         raise OSError("測試中不連外網")
