@@ -733,15 +733,19 @@ def _scholarship(qtype, ctx, q):
         idents = sorted((s for key in ("eligible", "confirm", "partial", "ineligible") for s in match.get(key) or []
                          if s.get("identity_based")), key=lambda s: s["id"])
         n_ident = len(idents) or len(match.get("identity_hidden") or [])
-        waiting = [f"？ {s['name']}：{'、'.join(c['item'] for c in s['self_checks'])}系統查不到，要先確認" for s in confirm]
-        hidden_note = waiting + [f"？ {s['name']}：{s['identity_need']}" for s in idents]
+        # 12/27：原本用「？」標示，上台被問看不懂；改成直接寫原因的文字標籤
+        waiting = [f"〔待確認〕{s['name']}：系統沒有你的{'、'.join(c['item'] for c in s['self_checks'])}資料，請到獎助學金頁自己勾選確認"
+                   for s in confirm]
+        hidden_note = waiting + [f"〔看身分〕{s['name']}：{s['identity_need']}" for s in idents]
+        if idents:  # 為什麼不直接說符不符合：避免從回答看出學生的身分別
+            hidden_note.append("〔看身分〕的項目為了保護隱私，這裡不顯示比對結果，請到「獎助學金」頁查看。")
         if not idents and n_ident:
             hidden_note.append(f"另有 {n_ident} 項要看身分別，請學生本人登入查看。")
         if qtype in ("eligibility", "only_topic"):
             first = (f"依{who}的成績，目前有 {len(eligible)} 項確定符合" + (f"、{len(confirm)} 項要先確認" if confirm else "")
                      + (f"；另外 {n_ident} 項要符合特定身分才能申請。" if n_ident else "。"))
-            lines = [f"✓ {s['name']}" + (f"，{md(s['deadline'])}截止" if s.get("deadline") else "") for s in eligible[:6]]
-            lines += hidden_note + [f"✗ {s['name']}，差一點：{'、'.join(s['missing'])}" for s in near[:3]]
+            lines = [f"〔符合〕{s['name']}" + (f"，{md(s['deadline'])}截止" if s.get("deadline") else "") for s in eligible[:6]]
+            lines += hidden_note + [f"〔差一點〕{s['name']}：{'、'.join(s['missing'])}" for s in near[:3]]
             return new_card(t, qtype, first, lines=lines, actions=page)
         if not eligible and qtype in ("how", "when", "amount", "prepare"):
             return new_card(t, qtype, f"依{who}的成績，目前沒有確定符合的獎學金。", lines=hidden_note, actions=page)

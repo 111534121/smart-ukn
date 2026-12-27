@@ -81,7 +81,7 @@ def test_identity_hidden_from_search(client, login):
     registered = identity_lines()
     OVERRIDES.clear()
     assert registered == identity_lines()
-    assert any(x == "？ 康寧關懷助學金（示範）：符合低收入戶、中低收入戶身分才能申請" for x in registered[0])
+    assert any(x == "〔看身分〕康寧關懷助學金（示範）：符合低收入戶、中低收入戶身分才能申請" for x in registered[0])
 
 
 def test_remove_restores_self_check(client, login):
