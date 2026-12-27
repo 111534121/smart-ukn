@@ -274,3 +274,15 @@ def test_issue_reply_notifies_reporter(client, login):
     login("student2")
     hit = [n for n in notifs(client)["data"] if n["type"] == "feedback"]
     assert hit and hit[0]["title"] == "你反映的問題處理中：功能壞掉" and hit[0]["body"] == "回覆：已轉給資訊組"
+
+
+def test_same_minute_notifications_newest_first(client, login, monkeypatch):
+    """時間只到分鐘：同一分鐘連續寫入時，後寫的 (例如「科主任核准」) 要排在前面，LINE 只列前幾則才看得到結果"""
+    monkeypatch.setattr(interaction, "_ts", lambda: "2026-12-27 14:17")
+    with client.application.test_request_context():
+        for title in ("第一步", "第二步", "第三步"):
+            interaction.push([{"user": "S112002"}], "application", title, actor="")
+    login("student2")
+    titles = [n["title"] for n in notifs(client)["data"] if n["title"].endswith("步")]
+    assert titles[:3] == ["第三步", "第二步", "第一步"]
+    assert all("_seq" not in n for n in notifs(client)["data"])

@@ -242,14 +242,19 @@ def demo_enabled():
 
 
 def inbox_for(who, today=None):
-    items = [dict(n) for n in _store().data.get("notify_inbox", []) if n.get("actor") != who["key"]
+    items = [dict(n, _seq=i) for i, n in enumerate(_store().data.get("notify_inbox", [])) if n.get("actor") != who["key"]
              and any(_matches(t, who) for t in n.get("targets", []))]
     for n in items:
         n.pop("targets", None)
         n.pop("actor", None)
     if who["role"] in ("學生",):
         items += deadline_items(today, who)
-    return sorted(items, key=lambda n: n["at"], reverse=True)[:200]
+    # 時間只記到分鐘：同一分鐘裡後寫入的排前面 (12/27 情境 2：簽核連續完成時，
+    # LINE「我的通知」只列前 5 則，舊的「已送出分組名單」排在「科主任核准」前面，學生看不到結果)
+    items.sort(key=lambda n: (n["at"], n.get("_seq", -1)), reverse=True)
+    for n in items:
+        n.pop("_seq", None)
+    return items[:200]
 
 
 # ---------- 通知 API ----------
