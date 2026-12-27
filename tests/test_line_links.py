@@ -114,5 +114,5 @@ def test_switch_server_never_prints_secrets(monkeypatch, capsys):
 
 def test_switch_server_knows_local_ngrok():
     """12/21 改以筆電 ngrok 為主：--to local 要認得 ngrok 網址"""
-    assert switch_server.SERVERS["local"] == "https://collected-bottle-citric.ngrok-free.dev"
-    assert switch_server.which("https://collected-bottle-citric.ngrok-free.dev/liff/menu") == "LOCAL"
+    assert switch_server.SERVERS["local"] == "https://cupped-friday-overdue.ngrok-free.dev"
+    assert switch_server.which("https://cupped-friday-overdue.ngrok-free.dev/liff/menu") == "LOCAL"

@@ -6,7 +6,7 @@ param([switch]$Once)
 
 $ErrorActionPreference = 'Continue'
 $Root = Split-Path -Parent $PSScriptRoot
-$Domain = 'https://collected-bottle-citric.ngrok-free.dev'
+$Domain = 'https://cupped-friday-overdue.ngrok-free.dev'
 $Port = 8080
 $MySqlDir = 'C:\xampp\mysql'
 $MySqlPort = 3306

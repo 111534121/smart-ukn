@@ -22,7 +22,7 @@
  */
 
 // ===== 設定常數 =====
-var INGEST_URL = 'https://collected-bottle-citric.ngrok-free.dev/api/campus/announcements/ingest';
+var INGEST_URL = 'https://cupped-friday-overdue.ngrok-free.dev/api/campus/announcements/ingest';
 var INGEST_TOKEN = '';                 // 保持空白：密鑰放在專案設定 → 指令碼屬性 INGEST_TOKEN，不要寫進程式
 var SENDER = 'bbs3@g.ukn.edu.tw';
 var DONE_LABEL = '已匯入';

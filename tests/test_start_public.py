@@ -18,7 +18,7 @@ def test_start_public_bat_runs_watchdog():
 def test_watchdog_uses_fixed_domain_and_checks_webhook():
     ps = _read("tools/start_public.ps1", "utf-8-sig")
     assert open(os.path.join(ROOT, "tools/start_public.ps1"), "rb").read(3) == b"\xef\xbb\xbf"  # Windows PowerShell 5.1 讀中文要 BOM
-    assert "https://collected-bottle-citric.ngrok-free.dev" in ps
+    assert "https://cupped-friday-overdue.ngrok-free.dev" in ps
     assert "$Port = 8080" in ps
     assert "/api/line/webhook" in ps and "-ne 401" in ps
     assert "Global\\SmartUknStartPublic" in ps  # 重複開只留一個
