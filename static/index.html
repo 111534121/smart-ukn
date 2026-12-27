@@ -2842,7 +2842,8 @@
             lastDashboardData = d;
             refreshClassStatus(d.schedule);
             const hour = Number(d.now.slice(11, 13));
-            document.getElementById('dashGreeting').textContent = `${greetingByHour(hour)}，${currentUser.role === '家長' ? '家長' : currentUser.full_name}`;
+            // 12/27：家長也用自己的姓名 (帳號名稱「王大明（小明家長）」去掉括號說明)
+            document.getElementById('dashGreeting').textContent = `${greetingByHour(hour)}，${String(currentUser.full_name || '').replace(/\s*[（(][^）)]*[）)]\s*$/, '') || currentUser.full_name}`;
             document.getElementById('dashSubtitle').textContent =
                 `${d.now.slice(5, 10).replace('-', '/')} ${d.weekday} · ${d.class_name || ''}${currentUser.role === '家長' ? `（學號 ${d.student_id}）` : ''}`;
             const sourceTag = document.getElementById('dashSourceTag');
