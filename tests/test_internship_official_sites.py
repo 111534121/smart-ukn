@@ -1,5 +1,6 @@
-"""12/27 實習單位換成資管科官網「實習合作單位一覽表」38 個
+"""12/27 實習單位換成資管科官網「實習合作單位一覽表」38 個 + 志願不能重複 (畫面擋、後端也擋)
 - 舊的 8 個虛構單位與「資訊暨圖書中心（校內）」拿掉；有學生填過的舊單位先備份、標「已下架」，不直接刪
+- 重複志願的錯誤訊息要講是第幾志願和第幾志願；已經存了重複的舊資料，打開時提示、不能送出
 """
 import json
 import os
@@ -22,6 +23,18 @@ def fresh_internship(monkeypatch):
 
 def put(client, choices):
     return client.put("/api/internship/choices", json={"choices": choices})
+
+
+def test_duplicate_message_names_both_positions(client, login):
+    login("student1")
+    r = put(client, ["IM05", "", "IM05", "", ""])
+    assert r.status_code == 400 and "第 1 志願和第 3 志願重複" in r.get_json()["message"]
+    r = put(client, ["", "IM02", "IM07", "", "IM07"])
+    assert r.status_code == 400 and "第 3 志願和第 5 志願重複" in r.get_json()["message"]
+    assert put(client, ["", "", "", "", ""]).status_code == 400          # 全部不選
+    r = put(client, ["IM05", "", "IM09", "", ""])                        # 中間清空的志願可以
+    assert r.status_code == 200
+    assert client.get("/api/internship/mine").get_json()["data"]["choices"] == ["IM05", "IM09"]
 
 
 def _legacy_store(choices):
@@ -61,6 +74,21 @@ def test_migration_backs_up_and_keeps_picked_legacy_as_retired(client, login):
     login("staff1")
     r = client.post("/api/internship/sites", json={"name": "新單位", "role": "助理"})
     assert r.get_json()["data"]["id"] == "S10"
+
+
+def test_stored_duplicates_are_flagged_and_cannot_be_submitted(client, login):
+    from campus.common import store
+    login("student1")
+    client.get("/api/internship/mine")  # 建好官網清單
+    with store.lock:
+        store.data["im_internship"]["choices"]["S112001"] = {"choices": ["IM04", "IM10", "IM04"], "status": "草稿", "updated_at": "x"}
+    d = client.get("/api/internship/mine").get_json()["data"]
+    assert d["duplicate"] == "第 1 志願和第 3 志願重複"
+    r = client.post("/api/internship/submit", json={})
+    assert r.status_code == 409 and "第 1 志願和第 3 志願重複" in r.get_json()["message"]
+    assert put(client, ["IM04", "IM10", "IM11"]).status_code == 200
+    assert client.get("/api/internship/mine").get_json()["data"]["duplicate"] == ""
+    assert client.post("/api/internship/submit", json={}).status_code == 200
 
 
 def test_new_store_has_no_fictional_units(client, login):

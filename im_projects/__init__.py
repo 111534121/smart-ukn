@@ -1099,7 +1099,7 @@ def internship_mine():
     mine = (data["choices"].get(sid) or {}).get("choices", [])
     return _ok({"eligible": _is_im(_student()), "sites": [_site_public(s, counts) for s in _sites()],
                 "source": SITES_SOURCE, "categories": [n for n, _ in SITE_CATEGORIES] + [SITE_CATEGORY_OTHER],
-                "choices": mine,
+                "choices": mine, "duplicate": _duplicate_message(mine),
                 "updated_at": (data["choices"].get(sid) or {}).get("updated_at", ""), "max": CHOICES_MAX,
                 **_flow_public(data["choices"].get(sid)),
                 "resume": {**secure_docs.summary(doc), "name": doc["name"], "at": resume["at"]} if doc else None})
@@ -1118,10 +1118,13 @@ def internship_choices():
         return _error("志願格式不對")
     if len(raw) > CHOICES_MAX:
         return _error(f"最多 {CHOICES_MAX} 個志願")
+    raw = [x.strip() for x in raw]
+    dup = _duplicate_message(raw)  # 空白 = 這個志願不選；重複的位置照畫面上的第幾志願
+    if dup:
+        return _error(f"{dup}，同一個單位只能填一次")
+    raw = [x for x in raw if x]
     if not raw:
         return _error("至少選 1 個志願")
-    if len(set(raw)) != len(raw):
-        return _error("同一個單位不能重複填")
     active = _active_site_ids()
     if any(x not in {y["id"] for y in _sites()} for x in raw):
         return _error("有不在清單裡的實習單位")
@@ -1282,6 +1285,17 @@ def _site_public(site, counts=None):
 def _active_site_ids():
     return {x["id"] for x in _sites() if not x.get("retired")}
 
+
+def _duplicate_message(choices):
+    """回傳「第 1 志願和第 3 志願重複」(位置照學生填的，空白的志願也算一格)；沒重複回空字串"""
+    seen = {}
+    for i, c in enumerate(choices):
+        if not c:
+            continue
+        if c in seen:
+            return f"第 {seen[c] + 1} 志願和第 {i + 1} 志願重複"
+        seen[c] = i
+    return ""
 
 
 def _flow_status(rec):
@@ -1450,6 +1464,9 @@ def internship_submit():
         valid = _active_site_ids()
         if any(c not in valid for c in rec["choices"]):
             return _error("有志願的實習單位已經被刪除或下架，請重新選擇後儲存", 409)
+        dup = _duplicate_message(rec["choices"])
+        if dup:
+            return _error(f"{dup}，請修改後儲存再送出", 409)
         rec.update({"status": "待導師審核", "submitted_at": _ts()})
         _log(rec, "送出給導師")
         s.save()

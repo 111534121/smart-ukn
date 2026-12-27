@@ -250,12 +250,40 @@
                 ${empty.length ? `<p class="break-words text-slate-600">${empty.join('、')}：官網沒寫，${TBA}。</p>` : ''}
                 ${s.source ? `<div class="flex gap-2"><dt class="shrink-0 w-14 text-slate-500">資料來源</dt><dd class="min-w-0">${sourceLink(s.source)}（實習合作單位一覽表）</dd></div>` : ''}</dl></details>`;
     }
-    function choiceOptions(sites, cats, own) {
+    // 志願下拉：某個單位在任一志願選了，其他志願就不出現 (直接重畫選項，手機 Safari 的 option.hidden 沒用)
+    function choiceOptions(sites, cats, own, taken) {
         const byId = Object.fromEntries(sites.map(s => [s.id, s]));
-        const groups = cats.map(c => [c, sites.filter(s => !s.retired && (s.categories || [])[0] === c)]).filter(([, l]) => l.length);
+        const groups = cats.map(c => [c, sites.filter(s => !s.retired && (s.categories || [])[0] === c && (s.id === own || !taken.has(s.id)))]).filter(([, l]) => l.length);
         const ownSite = byId[own];
         const lost = own && (!ownSite || ownSite.retired) ? `<option value="${esc(own)}" selected>${esc(ownSite ? ownSite.name + '（已下架，請改選）' : '（已刪除的單位，請改選）')}</option>` : '';
-        return `<option value="">（不填）</option>${lost}${groups.map(([c, l]) => `<optgroup label="${esc(c)}">${l.map(s => `<option value="${esc(s.id)}" ${s.id === own ? 'selected' : ''}>${esc(s.name)}｜${esc(s.role)}</option>`).join('')}</optgroup>`).join('')}`;
+        return `<option value="">（不選／清空）</option>${lost}${groups.map(([c, l]) => `<optgroup label="${esc(c)}">${l.map(s => `<option value="${esc(s.id)}" ${s.id === own ? 'selected' : ''}>${esc(s.name)}｜${esc(s.role)}</option>`).join('')}</optgroup>`).join('')}`;
+    }
+    function duplicateText(values) {
+        const seen = {};
+        for (let i = 0; i < values.length; i++) {
+            const v = values[i];
+            if (!v) continue;
+            if (v in seen) return `第 ${seen[v] + 1} 志願和第 ${i + 1} 志願重複`;
+            seen[v] = i;
+        }
+        return '';
+    }
+    function refreshChoices(form) {
+        form = form || document.getElementById('internChoiceForm');
+        if (!form || !state.intern) return;
+        const sels = [...form.querySelectorAll('select[name=choice]')];
+        const values = sels.map(x => x.value);
+        sels.forEach((sel, i) => {
+            const taken = new Set(values.filter((v, j) => v && j !== i));
+            sel.innerHTML = choiceOptions(state.intern.sites, state.intern.categories || [], values[i], taken);
+            sel.value = values[i];
+        });
+        const warn = form.querySelector('#internDupWarn');
+        const dup = duplicateText(values);
+        if (warn) {
+            warn.textContent = dup ? `${dup}：同一個單位只能填一次，請改掉其中一個再儲存。` : '';
+            warn.classList.toggle('hidden', !dup);
+        }
     }
     function filterSites() {
         const wrap = document.getElementById('internSiteList');
@@ -287,8 +315,12 @@
         const cats = intern.categories || [];
         const count = c => sites.filter(s => (s.categories || []).includes(c)).length;
         const values = Array.from({ length: n }, (_, i) => intern.choices[i] || '');
-        const pick = i => `<label class="flex items-center gap-2 text-sm min-w-0"><span class="shrink-0 whitespace-nowrap font-semibold text-slate-700">第 ${i + 1} 志願</span>
-            <select name="choice" ${locked ? 'disabled' : ''} class="${inputCls}">${choiceOptions(intern.sites, cats, values[i])}</select></label>`;
+        const pick = i => {
+            const taken = new Set(values.filter((v, j) => v && j !== i));
+            return `<label class="flex items-center gap-2 text-sm min-w-0"><span class="shrink-0 whitespace-nowrap font-semibold text-slate-700">第 ${i + 1} 志願</span>
+            <select name="choice" data-idx="${i}" ${locked ? 'disabled' : ''} onchange="Projects.refreshChoices(this.form)" class="${inputCls}">${choiceOptions(intern.sites, cats, values[i], taken)}</select></label>`;
+        };
+        const dup = duplicateText(values);
         const lost = values.filter(v => v && !sites.some(s => s.id === v));
         const resume = intern.resume
             ? `<div class="flex flex-wrap items-center gap-2 text-sm">${SecureDocs.fileChip({ ...intern.resume, name: intern.resume.name }, '履歷')}
@@ -320,7 +352,9 @@
                     <p id="internSiteNone" class="hidden text-sm text-slate-500 p-2 sm:col-span-2">找不到符合的單位，換個關鍵字或分類。</p></div>
             </div>
             <form id="internChoiceForm" onsubmit="Projects.saveChoices(event)" class="space-y-2">
-                <div class="text-sm font-semibold text-slate-700">志願序（最多 ${n} 個，不能重複）${intern.updated_at ? `<span class="font-normal text-xs text-slate-500"> 上次儲存 ${esc(intern.updated_at)}</span>` : ''}</div>
+                <div class="text-sm font-semibold text-slate-700">志願序（最多 ${n} 個，同一個單位只能填一次）${intern.updated_at ? `<span class="font-normal text-xs text-slate-500"> 上次儲存 ${esc(intern.updated_at)}</span>` : ''}</div>
+                <p class="text-xs text-slate-500">選過的單位不會出現在其他志願；改成別的或選「不選／清空」，原本的單位就會回到其他志願的選單。</p>
+                <p id="internDupWarn" role="alert" class="${dup ? '' : 'hidden'} rounded border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800 break-words">${dup ? `${esc(dup)}：同一個單位只能填一次，請改掉其中一個再儲存。` : ''}</p>
                 ${lost.length ? `<p class="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 break-words">你原本選的單位有 ${lost.length} 個已經不在官網合作單位清單裡，請改選其他單位後儲存。</p>` : ''}
                 ${Array.from({ length: n }, (_, i) => pick(i)).join('')}
                 <div class="flex flex-col sm:flex-row gap-2">${locked ? '' : `<button class="${btnGhost} w-full sm:w-auto">儲存志願序</button>`}${actions}</div></form>
@@ -363,9 +397,10 @@
     }
     async function saveChoices(ev) {
         ev.preventDefault();
-        const choices = [...ev.target.querySelectorAll('[name=choice]')].map(s => s.value).filter(Boolean);
-        if (!choices.length) { toast('至少選 1 個志願', 'error'); return; }
-        if (new Set(choices).size !== choices.length) { toast('同一個單位不能重複填', 'error'); return; }
+        const choices = [...ev.target.querySelectorAll('[name=choice]')].map(s => s.value);
+        if (!choices.some(Boolean)) { toast('至少選 1 個志願', 'error'); return; }
+        const dup = duplicateText(choices);
+        if (dup) { toast(`${dup}，同一個單位只能填一次`, 'error'); refreshChoices(ev.target); return; }
         await send(ev.target, () => api('/api/internship/choices', { method: 'PUT', json: { choices } }));
     }
     async function uploadResume(input) {
@@ -571,7 +606,7 @@
     }
     function setFilter(k) { state.filter = k; renderStaff(); }
 
-    window.Projects = { load: loadProjects, createTeam, changeAdvisor, submitStage, saveChoices, filterSites, setInternCat, uploadResume, deleteResume, decide, review, announce, setFilter, setOffKind,
+    window.Projects = { load: loadProjects, createTeam, changeAdvisor, submitStage, saveChoices, refreshChoices, filterSites, setInternCat, uploadResume, deleteResume, decide, review, announce, setFilter, setOffKind,
         submitInternship, withdrawInternship, reviewInternship, editSite, saveSite, deleteSite };
     tabLoaders['tab-projects'] = loadProjects;
     tabLoaders['tab-internship'] = loadProjects;
