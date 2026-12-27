@@ -4190,6 +4190,7 @@ def load_scholarship_profile(student_id, today):
     if not profile.get("identity_type"):  # 沒登記真實身分別才用示範資料
         profile["identity_type"] = demo_identity(student_id) or None
         profile["identity_demo"] = bool(profile["identity_type"])
+    profile["term_stats"] = scholarship_term_stats(student_id, today)
     return profile
 
 def demo_identity(student_id):
@@ -4208,15 +4209,54 @@ def student_identity(student_id, with_flag=False):
     is_demo = is_demo and bool(value)
     return (value, is_demo) if with_flag else value
 
+REGULAR_TERM = re.compile(r"^\d+-[12]$")  # 學年-1 上學期、-2 下學期；-3 以後是暑修／重補修期間，不算「前一學期」
+
+
+def _term_key(term):
+    return tuple(int(x) for x in str(term).split("-"))
+
+
+def previous_term(records, today=None):
+    """獎學金條件的「前一學期」：目前學期之前、最近一個有成績的正規學期 (上／下學期)。
+    12/27：原本取「最近一筆成績的學期」，會拿到暑修 (例：114-5 會計學 0 分) 或本學期，判斷錯誤"""
+    current = _term_key(term_of((today or datetime.now().date()).isoformat()))
+    terms = {r["semester"] for r in records if REGULAR_TERM.match(str(r["semester"])) and _term_key(r["semester"]) < current}
+    return max(terms, key=_term_key) if terms else None
+
+
+def _demerits_in(student_id, term):
+    """前一學期記過以上處分 (小過、大過) 次數：操行獎懲 conduct_records ＋ 匯入的學生紀錄 student_records (獎懲)"""
+    a = fetch_db_rows("SELECT type AS t, count FROM conduct_records WHERE student_id = %s AND semester = %s", (student_id, term))
+    if a is None:
+        import conduct as _conduct
+        a = [{"t": r["type"], "count": r["count"]} for r in _conduct.DEMO_RECORDS if r["student_id"] == student_id and r["semester"] == term]
+    b = fetch_db_rows("SELECT item AS t, count FROM student_records WHERE student_id = %s AND semester = %s AND kind = '獎懲'",
+                      (student_id, term)) or []
+    return sum(int(r.get("count") or 1) for r in list(a) + list(b) if r.get("t") in ("小過", "大過"))
+
+
+def scholarship_term_stats(student_id, today=None):
+    """獎學金比對用的前一學期數字：學業平均 (依學分加權)、修習學分、不及格科數、記過以上處分次數。
+    沒有成績紀錄時 term 是 None (系統查不到，不當成符合也不當成不符合)"""
+    records = load_student_credits(student_id)
+    term = previous_term(records, today)
+    if not term:
+        return {"term": None, "avg": None, "credits": None, "fails": None, "demerits": None, "no_credit": 0}
+    credits = {c["course_id"]: c.get("credits") for c in load_course_map()}
+    rows = [r for r in records if r["semester"] == term]
+    scored = [(float(r["score"]), credits.get(r["course_id"])) for r in rows if r.get("score") is not None]
+    weighted = [(score, float(c)) for score, c in scored if c]  # 0 學分 (例：CR101 操行) 不算進學業平均
+    total = sum(c for _, c in weighted)
+    avg = round(sum(score * c for score, c in weighted) / total, 1) if total else None
+    return {"term": term, "avg": avg, "credits": _fmt(total) if total else 0,
+            "fails": sum(1 for r in rows if not r["is_passed"]), "demerits": _demerits_in(student_id, term),
+            "no_credit": sum(1 for _, c in scored if c is None)}  # 課程地圖查不到學分的科目數 (不算進平均)
+
+
 def latest_semester_fails(student_id):
-    """回傳 (最近一學期, 該學期不及格科目數)；沒有成績紀錄回傳 (None, 0)"""
-    rows = fetch_db_rows("SELECT semester, is_passed FROM student_credits WHERE student_id = %s", (student_id,))
-    if rows is None:
-        rows = [c for c in DEMO_STUDENT_CREDITS if c["student_id"] == student_id]
-    if not rows:
-        return None, 0
-    latest = max(r["semester"] for r in rows)
-    return latest, sum(1 for r in rows if r["semester"] == latest and not r["is_passed"])
+    """回傳 (前一學期, 該學期不及格科目數)；沒有成績紀錄回傳 (None, 0)"""
+    stats = scholarship_term_stats(student_id)
+    return stats["term"], stats["fails"] or 0
 
 def department_names():
     rows = fetch_db_rows("SELECT dept_id, dept_name FROM departments") or DEMO_DEPARTMENTS
@@ -4302,10 +4342,17 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
             if profile.get("identity_demo"):  # 示範用身分別 (0035)：畫面標「示範資料」
                 checks[-1]["demo"] = True
 
+    stats = profile.get("term_stats") or {}
+    # 12/27：前一學期學業平均 (依學分加權) 只當參考；家長看不到數字
+    avg_ref = (f"你 {stats['term']} 學期平均 {_fmt(stats['avg'])} 分（依學分加權，僅供參考）"
+               if stats.get("avg") is not None and not redact_personal else "")
     if sch.get("min_gpa") is not None:
         gpa = profile.get("gpa")
         if gpa is None:
-            self_checks.append({"item": "GPA", "reason": f"GPA 需 {_fmt(sch['min_gpa'])}：系統查不到，請自己勾選"})
+            # 康寧大學沒有公開百分制換 GPA 的對照表 → 不自行換算，請學生自己勾選；附上已知的學期平均給學生參考
+            self_checks.append({"item": "GPA", "reason": f"GPA 需 {_fmt(sch['min_gpa'])}：學校沒有公開分數換 GPA 的對照表，系統不換算，請自己勾選",
+                                "short": f"GPA 需 {_fmt(sch['min_gpa'])} 以上，學校沒有公開分數換 GPA 的對照表，系統不換算",
+                                **({"ref": avg_ref} if avg_ref else {})})
         else:
             gap = round(sch["min_gpa"] - gpa, 2)
             add("GPA", gap <= 0, f"GPA 需 {_fmt(sch['min_gpa'])}，你目前 {gpa}" + (f"，還差 {gap}" if gap > 0 else ""),
@@ -4323,10 +4370,16 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
     if sch.get("no_fail_required"):
         semester, fails = fail_info
         if semester is None:  # 沒有成績紀錄不等於沒有不及格
-            self_checks.append({"item": "前學期無不及格", "reason": "前學期無不及格科目：系統查不到，請自己勾選"})
+            self_checks.append({"item": "前學期無不及格", "reason": "前學期無不及格科目：系統查不到，請自己勾選",
+                                "short": "前學期無不及格科目，系統查不到成績紀錄"})
         else:
             add("前學期無不及格", fails == 0, f"需前學期無不及格科目，你在 {semester} 學期有 {fails} 科不及格", False, True,
                 near=fails <= SCHOLARSHIP_NEAR_FAILS)
+
+    # 條件寫「依排名核發」的：班排名系統算不出來，只寫學期平均，排名以學校公告為準
+    notes = []
+    if "排名" in str(sch.get("description") or ""):
+        notes.append((f"{stats['term']} 學期平均 {_fmt(stats['avg'])} 分，" if avg_ref else "") + "排名請以學校公告為準")
 
     failed = [c for c in checks if not c["passed"]]
     status = "不符合" if failed else "要確認" if self_checks else "確定符合"
@@ -4355,6 +4408,7 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
         "near": near_miss,
         "checks": [{**{k: c[k] for k in ("item", "passed", "reason")}, **({"demo": True} if c.get("demo") else {})} for c in checks],
         "self_checks": self_checks,
+        "notes": notes,
         # 要看身分別的獎學金：智慧搜尋、通知中心不列出 (避免從名單看出身分別)
         "identity_based": bool(identities),
         "identity_need": f"符合{'、'.join(identities)}身分才能申請" if identities else "",

@@ -32,7 +32,8 @@ async function loadScholarshipMatch() {
                 <div class="text-xs text-slate-500">${esc(s.provider || '')} ${s.amount ? '· ' + esc(s.amount) : ''}</div>
                 ${s.missing && s.missing.length ? `<div class="text-xs text-slate-600">${s.missing.map(esc).join('、')}</div>` : ''}
                 ${(s.checks || []).length && s.status !== '不符合' ? `<div class="text-[11px] text-emerald-800">系統已判斷：${s.checks.map(c => `${esc(c.item)}${c.demo ? '（示範資料）' : ''} ${c.passed ? '✓' : '✗'}`).join('・')}</div>` : ''}
-                ${(s.self_checks || []).length ? `<div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded px-2 py-1">要先確認：${s.self_checks.map(c => esc(c.reason)).join('、')}</div>` : ''}
+                ${(s.self_checks || []).length ? `<div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded px-2 py-1">要先確認：${s.self_checks.map(c => esc(c.reason)).join('、')}${(s.notes || []).length ? '' : [...new Set(s.self_checks.map(c => c.ref).filter(Boolean))].map(t => `<div class="text-slate-600">參考：${esc(t)}</div>`).join('')}</div>` : ''}
+                ${(s.notes || []).length ? `<div class="text-[11px] text-slate-600">${s.notes.map(esc).join('；')}</div>` : ''}
                 ${schApplyChannel(s, r.can_apply)}
                 ${s.status !== '不符合' ? `<div class="flex flex-wrap gap-x-3 text-xs">
                     <a href="/scholarship/${Number(s.id)}/form-template" target="_blank" rel="noopener" class="text-ukn-700 hover:underline">📄 下載申請表範本</a>
@@ -333,7 +334,7 @@ function renderScholarships() {
         <button type="button" onclick="filterScholarshipCategory('')" class="shrink-0 text-xs font-bold px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-full ${!scholarshipCategory ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">全部</button>
         ${cats.map(c => `<button type="button" onclick="filterScholarshipCategory('${esc(c)}')" class="shrink-0 text-xs font-bold px-3.5 py-2 sm:px-3 sm:py-1.5 rounded-full ${scholarshipCategory === c ? 'bg-ukn-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${esc(c)}</button>`).join('')}
         </div>` : '';
-    body.innerHTML = catBar + (scholarshipAuto?.avg != null ? `<div class="md:col-span-2 text-xs text-slate-600 bg-ukn-50 border border-ukn-100 rounded px-3 py-2">已依你的成績自動判斷部分條件（上學期平均 ${scholarshipAuto.avg} 分），其他請自己勾選。</div>` : '') +
+    body.innerHTML = catBar + (scholarshipAuto?.avg != null ? `<div class="md:col-span-2 text-xs text-slate-600 bg-ukn-50 border border-ukn-100 rounded px-3 py-2">已依你的成績自動判斷部分條件（${esc(scholarshipAuto.term || '上')} 學期平均 ${scholarshipAuto.avg} 分，依學分加權${scholarshipAuto.credits != null ? `、修 ${scholarshipAuto.credits} 學分` : ''}），其他請自己勾選。</div>` : '') +
         shown.map(s => `
         <div class="rounded border ${s.expired ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-slate-200 bg-white'} p-3.5 sm:p-4 space-y-3" data-sch="${s.id}" id="sch-card-${esc(s.id)}">
             <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">

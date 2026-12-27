@@ -734,8 +734,12 @@ def _scholarship(qtype, ctx, q):
                          if s.get("identity_based")), key=lambda s: s["id"])
         n_ident = len(idents) or len(match.get("identity_hidden") or [])
         # 12/27：原本用「？」標示，上台被問看不懂；改成直接寫原因的文字標籤
-        waiting = [f"〔待確認〕{s['name']}：系統沒有你的{'、'.join(c['item'] for c in s['self_checks'])}資料，請到獎助學金頁自己勾選確認"
-                   for s in confirm]
+        def detail(s):  # 12/27：寫出系統算出來的數字 (學期平均、排名以公告為準)；算不出來的照實說
+            parts = [c.get("short") or c["reason"] for c in s.get("self_checks") or []]
+            notes = list(s.get("notes") or [])  # 排名說明已經含學期平均，就不再重複列參考平均
+            parts += notes or [c["ref"] for c in s.get("self_checks") or [] if c.get("ref")][:1]
+            return "；".join(dict.fromkeys(parts))
+        waiting = [f"〔待確認〕{s['name']}：{detail(s)}。請到獎助學金頁勾選確認" for s in confirm]
         hidden_note = waiting + [f"〔看身分〕{s['name']}：{s['identity_need']}" for s in idents]
         if not idents and n_ident:
             hidden_note.append(f"另有 {n_ident} 項要看身分別，請學生本人登入查看。")
@@ -748,7 +752,8 @@ def _scholarship(qtype, ctx, q):
             first = (f"依{who}的成績，目前有 {len(eligible)} 項確定符合" + (f"、{len(confirm)} 項要先確認" if confirm else "")
                      + (f"、{len(near)} 項差一點" if near else "")
                      + (f"；另外 {n_ident} 項要符合特定身分才能申請。" if n_ident else "。"))
-            lines = [f"〔符合〕{s['name']}" + (f"，{md(s['deadline'])}截止" if s.get("deadline") else "") for s in shown_ok]
+            lines = [f"〔符合〕{s['name']}" + (f"，{md(s['deadline'])}截止" if s.get("deadline") else "")
+                     + (f"（{'；'.join(s['notes'])}）" if s.get("notes") else "") for s in shown_ok]
             lines += hidden_note + [f"〔差一點〕{s['name']}：{'、'.join(s['missing'])}" for s in shown_near]
             if rest:
                 lines.append(f"其餘 {rest} 項請到「獎助學金」頁查看。")
