@@ -73,7 +73,7 @@ function rpRenderList() {
                 <a href="/api/campus/reports/${f.id}/download" onclick="rpTrackDownload(${f.id})" class="flex-1 text-center bg-ukn-50 hover:bg-ukn-100 text-ukn-800 font-semibold text-xs rounded py-2 border border-ukn-200">下載</a>
                 ${rpCanManage() ? `
                     <button type="button" onclick="rpOpenStats(${f.id})" class="text-xs border border-slate-300 hover:border-ukn-400 rounded px-2.5 py-2" title="下載統計">📊</button>
-                    <button type="button" onclick="rpDeleteFile(${f.id})" class="text-xs border border-rose-200 text-rose-700 hover:bg-rose-50 rounded px-2.5 py-2" title="刪除">🗑️</button>` : ''}
+                    ${f.can_delete ? `<button type="button" onclick="rpDeleteFile(${f.id})" class="text-xs border border-rose-200 text-rose-700 hover:bg-rose-50 rounded px-2.5 py-2" title="刪除">🗑️</button>` : ''}` : ''}
             </div>
         </div>`).join('');
 }

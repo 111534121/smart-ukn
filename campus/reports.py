@@ -59,6 +59,15 @@ def _is_favorited(file_id, uk):
     return bool(uk) and any(f["file_id"] == file_id and f["user_key"] == uk for f in favorites())
 
 
+DELETE_ROLES = ("行政人員", "內容管理人員", "管理員", "系統管理員")  # 12/27：刪除只開放上傳者本人、行政人員 (含內容管理人員)、管理員；老師、科助只能刪自己上傳的
+
+
+def _can_delete(f, user):
+    if not user:
+        return False
+    return user.get("role") in DELETE_ROLES or (bool(user.get("username")) and f.get("uploaded_by_username") == user.get("username"))
+
+
 def _public_file(f, user):
     uk = user_key()
     return {
@@ -67,6 +76,7 @@ def _public_file(f, user):
         "uploaded_by": f["uploaded_by"], "uploaded_at": f["uploaded_at"],
         "download_count": f.get("download_count", 0),
         "is_favorited": _is_favorited(f["id"], uk),
+        "can_delete": _can_delete(f, user),
     }
 
 
@@ -146,6 +156,11 @@ def upload_file():
 @bp.route("/api/campus/reports/<int:file_id>", methods=["DELETE"])
 @require(*MANAGE_ROLES)
 def delete_file(file_id):
+    target = next((x for x in files() if x["id"] == file_id), None)
+    if not target:
+        return error("檔案不存在", 404)
+    if not _can_delete(target, current_user()):
+        return error("只有上傳者、行政人員、管理員可以刪除這個檔案", 403)
     f = db.delete_file(file_id)
     if not f:
         return error("檔案不存在", 404)
