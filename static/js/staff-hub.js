@@ -1008,7 +1008,12 @@
         document.getElementById('schAmount').value = s.amount ?? '';
         document.getElementById('schMinGrade').value = s.min_grade ?? '';
         document.getElementById('schMaxGrade').value = s.max_grade ?? '';
-        document.getElementById('schMinGpa').value = s.min_gpa ?? '';
+        document.getElementById('schMinAvg').value = s.min_avg ?? '';
+        document.getElementById('schMinCredits').value = s.min_credits ?? '';
+        document.getElementById('schNoDemerit').checked = !!s.no_demerit_required;
+        document.getElementById('schSelfItems').value = String(s.self_check_items || '').split('｜').filter(Boolean).join('\n');
+        document.getElementById('schSelfPrivate').checked = !!s.self_check_private;
+        document.getElementById('schAcademicNote').value = s.academic_note || '';
         document.getElementById('schMinConduct').value = s.min_conduct ?? '';
         document.getElementById('schNoFail').checked = !!s.no_fail_required;
         document.getElementById('schDepts').value = s.departments || '';
@@ -1031,7 +1036,12 @@
             amount: document.getElementById('schAmount').value.trim(),
             min_grade: document.getElementById('schMinGrade').value.trim(),
             max_grade: document.getElementById('schMaxGrade').value.trim(),
-            min_gpa: document.getElementById('schMinGpa').value.trim(),
+            min_avg: document.getElementById('schMinAvg').value.trim(),
+            min_credits: document.getElementById('schMinCredits').value.trim(),
+            no_demerit_required: document.getElementById('schNoDemerit').checked ? 1 : 0,
+            self_check_items: document.getElementById('schSelfItems').value.trim(),
+            self_check_private: document.getElementById('schSelfPrivate').checked ? 1 : 0,
+            academic_note: document.getElementById('schAcademicNote').value.trim(),
             min_conduct: document.getElementById('schMinConduct').value.trim(),
             no_fail_required: document.getElementById('schNoFail').checked ? 1 : 0,
             departments: document.getElementById('schDepts').value.trim(),

@@ -1,7 +1,6 @@
 """獎助學金資格比對 (/api/scholarships/match)：家長可查看子女的比對結果，但個人條件只顯示符合／不符合，
 不洩漏成績等具體數值；家長也不能代為操作申請、也只能看到自己綁定的子女。"""
-
-
+import re
 import copy
 import pytest
 import app as app_module
@@ -29,8 +28,9 @@ def test_student_sees_full_reasons_and_can_apply(client, login):
     assert data["can_apply"] is True
     assert data["student"]["student_id"] == "S112001"
     book_award = next(r for r in data["partial"] + data["ineligible"] if r["id"] == 1)
-    # 學生自己可以看到具體的 GPA 數字，知道自己差多少
-    assert any("GPA 需" in m and "你目前" in m for m in book_award["missing"])
+    # 學生自己可以看到前一學期學業平均 (百分制) 的數字，知道自己差多少；12/27 起不比 GPA
+    assert any("學業平均需 80 分以上" in m and "還差" in m for m in book_award["missing"])
+    assert "GPA" not in str(book_award)
 
 
 def test_parent_redacts_personal_criteria_and_cannot_apply(client, login):
@@ -42,8 +42,8 @@ def test_parent_redacts_personal_criteria_and_cannot_apply(client, login):
 
     book_award = next(r for r in data["partial"] + data["ineligible"] if r["id"] == 1)
     for reason in book_award["missing"]:
-        # 個人條件 (GPA、操行、前學期成績) 不得外洩具體數值給家長
-        assert "你目前" not in reason
+        # 個人條件 (學業平均、操行、前學期成績) 不得外洩具體數值給家長
+        assert "你目前" not in reason and not re.search(r"\d", reason)
         assert reason.endswith("：不符合")
 
 

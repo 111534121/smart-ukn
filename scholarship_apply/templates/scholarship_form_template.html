@@ -68,7 +68,11 @@
   <div class="section">二、申請條件（請勾選符合的項目）</div>
   <table>
     {% if sch.min_grade or sch.max_grade %}<tr><th>年級</th><td>{% if sample %}<span class="box">✓</span>{% else %}<span class="box"></span>{% endif %}{% if sch.min_grade and sch.max_grade %}{{ sch.min_grade }}～{{ sch.max_grade }} 年級{% elif sch.min_grade %}{{ sch.min_grade }} 年級以上{% else %}{{ sch.max_grade }} 年級以下{% endif %}在學學生</td></tr>{% endif %}
-    {% if sch.min_gpa is not none %}<tr><th>學業成績</th><td>{% if sample %}<span class="box">✓</span>前學期 GPA <span class="ex">3.72</span>{% else %}<span class="box"></span>前學期 GPA ＿＿＿＿{% endif %}（需 {{ sch.min_gpa }} 以上）</td></tr>{% endif %}
+    {% if sch.min_avg is not none %}<tr><th>學業成績</th><td>{% if sample %}<span class="box">✓</span>前學期學業平均 <span class="ex">85.6</span> 分{% else %}<span class="box"></span>前學期學業平均 ＿＿＿ 分{% endif %}（需 {{ sch.min_avg|int }} 分以上）</td></tr>{% endif %}
+    {% if sch.academic_note %}<tr><th>學業成績</th><td>{% if sample %}<span class="box">✓</span>{% else %}<span class="box"></span>{% endif %}{{ sch.academic_note }}</td></tr>{% endif %}
+    {% if sch.min_credits %}<tr><th>修習學分</th><td>{% if sample %}<span class="box">✓</span>前學期修習 <span class="ex">18</span> 學分{% else %}<span class="box"></span>前學期修習 ＿＿ 學分{% endif %}（需 {{ sch.min_credits }} 學分以上）</td></tr>{% endif %}
+    {% if sch.no_demerit_required %}<tr><th>獎懲紀錄</th><td>{% if sample %}<span class="box">✓</span>{% else %}<span class="box"></span>{% endif %}前學期未受記過以上處分</td></tr>{% endif %}
+    {% for x in (sch.self_check_items or "").split("｜") if x.strip() %}<tr><th>{% if loop.first %}其他條件{% endif %}</th><td>{% if sample %}<span class="box">✓</span>{% else %}<span class="box"></span>{% endif %}{{ x.strip() }}</td></tr>{% endfor %}
     {% if sch.min_conduct is not none %}<tr><th>操行成績</th><td>{% if sample %}<span class="box">✓</span>前學期操行 <span class="ex">86</span> 分{% else %}<span class="box"></span>前學期操行 ＿＿＿ 分{% endif %}（需 {{ sch.min_conduct|int }} 分以上）</td></tr>{% endif %}
     {% if sch.no_fail_required %}<tr><th>不及格科目</th><td>{% if sample %}<span class="box">✓</span>{% else %}<span class="box"></span>{% endif %}前學期無不及格科目</td></tr>{% endif %}
     {% if sch.identity_required %}<tr><th>身分別</th><td>{% for x in sch.identity_required.split(",") if x.strip() %}<span style="margin-right:14px">{% if sample and loop.first %}<span class="box">✓</span>{% else %}<span class="box"></span>{% endif %}{{ x.strip() }}</span>{% endfor %}</td></tr>{% endif %}

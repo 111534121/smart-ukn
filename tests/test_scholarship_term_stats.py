@@ -1,5 +1,5 @@
 """12/27 獎學金比對補齊系統算得出來的數字：前一學期 (不含暑修) 學業平均依學分加權、修習學分、不及格、記過以上處分；
-GPA 不自行換算 (學校沒有公開百分制換 GPA 對照表)，只附學期平均當參考；「依排名核發」寫學期平均、排名以學校公告為準。
+12/27 (0049) 起不比 GPA (學校成績是百分制)：條件照學校寫法比學業平均、修習學分、記過；學校沒寫分數的依承辦單位公告，附學期平均當參考。
 智慧搜尋和「獎助學金」頁用同一份比對結果，舊規則 (件數一致、隱私說明在最後) 也一起檢查。"""
 import re
 from datetime import date
@@ -46,23 +46,46 @@ def _profile(gpa=None):
             "term_stats": {"term": "114-2", "avg": 74.0, "credits": 5, "fails": 1, "demerits": 0}}
 
 
-def test_gpa_not_converted_but_average_shown():
-    sch = {"id": 1, "name": "書卷獎", "min_gpa": 3.5, "deadline": None, "description": "依排名核發"}
-    r = app_module.evaluate_scholarship(sch, _profile(), ("114-2", 1), {}, TODAY, False)
-    gpa = next(c for c in r["self_checks"] if c["item"] == "GPA")
-    assert "不換算" in gpa["reason"] and gpa["ref"].startswith("你 114-2 學期平均 74 分")
-    assert r["notes"] == ["114-2 學期平均 74 分，排名請以學校公告為準"]
-    assert r["status"] == "要確認"
+def test_school_average_judged_not_gpa():
+    """12/27 (0049)：學校成績是百分制，條件比前一學期學業平均、修習學分、記過處分；不比 GPA"""
+    sch = {"id": 1, "name": "校內學業優秀獎學金", "min_avg": 80, "min_credits": 12, "no_demerit_required": 1, "deadline": None}
+    r = app_module.evaluate_scholarship(sch, _profile(3.9), ("114-2", 1), {}, TODAY, False)
+    assert r["status"] == "不符合" and "GPA" not in str(r)
+    assert "前一學期學業平均需 80 分以上，你 114-2 學期 74 分，還差 6 分" in r["missing"]
+    assert any("修 5 學分，還差 7 學分" in m for m in r["missing"])
+    assert next(c for c in r["checks"] if c["item"] == "記過處分")["passed"]
     # 家長看不到數字
     p = app_module.evaluate_scholarship(sch, _profile(), ("114-2", 1), {}, TODAY, True)
-    assert "ref" not in next(c for c in p["self_checks"] if c["item"] == "GPA")
-    assert p["notes"] == ["排名請以學校公告為準"]
+    assert not any(re.search(r"\d", m) for m in p["missing"])
 
 
-def test_stored_gpa_still_judged():
-    sch = {"id": 1, "name": "成績獎學金", "min_gpa": 3.0, "deadline": None}
-    r = app_module.evaluate_scholarship(sch, _profile(3.35), ("114-2", 0), {}, TODAY, False)
-    assert r["status"] == "確定符合" and not r["self_checks"]
+def test_stored_gpa_ignored():
+    """學生資料裡的示範 GPA 不再拿來比，條件只寫 min_gpa 的不會被判斷"""
+    sch = {"id": 1, "name": "舊條件", "min_gpa": 3.0, "deadline": None}
+    r = app_module.evaluate_scholarship(sch, _profile(2.0), ("114-2", 0), {}, TODAY, False)
+    assert r["status"] == "確定符合" and not r["checks"] and "GPA" not in str(r)
+
+
+def test_unnumbered_standard_needs_confirmation_with_reference():
+    """學校只寫「學業成績達一定標準」：依承辦單位公告、附公告連結，歸在要確認，附學期平均當參考"""
+    sch = {"id": 9, "name": "學海飛颺（出國研修）", "academic_note": "學業標準依承辦單位公告", "deadline": None,
+           "announcement_url": "https://sa.ukn.edu.tw/p/412-1003-4377.php?Lang=zh-tw"}
+    r = app_module.evaluate_scholarship(sch, _profile(), ("114-2", 1), {}, TODAY, False)
+    c = r["self_checks"][0]
+    assert r["status"] == "要確認" and c["short"] == "學業標準依承辦單位公告" and c["url"].startswith("https://sa.ukn.edu.tw")
+    assert c["ref"].startswith("114-2 學期平均 74 分")
+    assert "ref" not in app_module.evaluate_scholarship(sch, _profile(), ("114-2", 1), {}, TODAY, True)["self_checks"][0]
+
+
+def test_private_self_checks_like_identity():
+    """清寒助學金：平均 60 分系統判斷；家庭年所得、沒領其他政府助學金學生自己勾，比照身分別 (家長看不到)"""
+    sch = {"id": 2, "name": "清寒助學金", "min_avg": 60, "deadline": None, "self_check_private": 1,
+           "self_check_items": "家庭年所得 70 萬元以下｜本學期未領取其他政府助學金"}
+    r = app_module.evaluate_scholarship(sch, _profile(), ("114-2", 1), {}, TODAY, False)
+    assert r["status"] == "要確認" and r["identity_based"]
+    assert [c["item"] for c in r["self_checks"]] == ["家庭年所得 70 萬元以下", "本學期未領取其他政府助學金"]
+    p = app_module.evaluate_scholarship(sch, _profile(), ("114-2", 1), {}, TODAY, True)
+    assert all("只有學生本人看得到" in c["reason"] for c in p["self_checks"])
 
 
 def test_catalog_uses_same_numbers(monkeypatch):
@@ -77,27 +100,38 @@ def test_catalog_uses_same_numbers(monkeypatch):
     assert a["no_warning"] is None and a["no_demerit"] is None and a["credits_12"] is None  # 查不到不當符合也不當不符合
 
 
-def test_search_line_shows_average_and_old_rules(client, login, monkeypatch):
-    """GPA 查不到的學生：〔待確認〕寫出學期平均；件數一致、隱私說明在最後 (舊規則)"""
-    real = app_module.load_scholarship_profile
-
-    def no_gpa(sid, today):
-        p = real(sid, today)
-        return p and {**p, "gpa": None}
-    monkeypatch.setattr(app_module, "load_scholarship_profile", no_gpa)
+def test_search_line_shows_average_and_old_rules(client, login):
+    """〔待確認〕寫出學期平均；畫面不出現 GPA；件數一致、隱私說明在最後 (舊規則)"""
     login("student1")
     card = client.post("/api/assistant/ask", json={"question": "獎學金"}).get_json()["card"]
+    assert "GPA" not in str(card)
     waiting = [x for x in card["lines"] if x.startswith("〔待確認〕")]
-    assert waiting and all("不換算" in x for x in waiting if "GPA" in x)
-    assert any("學期平均" in x for x in waiting)
+    assert any("學業標準依承辦單位公告" in x and "學期平均" in x for x in waiting)
     nums = {k: int(v) for v, k in re.findall(r"(\d+) 項(確定符合|要先確認|差一點)", card["first"])}
     tags = {"確定符合": "〔符合〕", "要先確認": "〔待確認〕", "差一點": "〔差一點〕"}
     rest = re.search(r"其餘 (\d+) 項", "".join(card["lines"]))
     assert sum(nums.get(k, 0) - sum(x.startswith(t) for x in card["lines"]) for k, t in tags.items()) == (int(rest.group(1)) if rest else 0)
     ident = re.search(r"另外 (\d+) 項要符合特定身分", card["first"])
     if ident:
-        assert sum(x.startswith("〔看身分〕") and x.endswith("身分才能申請") for x in card["lines"]) == int(ident.group(1))
+        assert sum(x.startswith("〔看身分〕") and not x.startswith("〔看身分〕的項目") for x in card["lines"]) == int(ident.group(1))
         assert card["lines"][-1].startswith("〔看身分〕的項目為了保護隱私")
     # 「獎助學金」頁 (/api/scholarships/match) 是同一份結果：待確認的件數一樣
     match = client.get("/api/scholarships/match").get_json()
     assert nums.get("要先確認", 0) == len([r for r in match["confirm"] if not r["identity_based"]])
+
+
+def test_admin_form_fields_validated():
+    """後台新增／修改獎助學金：學業平均 0～100、學分 1～40、自己勾選的條件最多 5 項；不再收 GPA"""
+    clean = app_module._clean_scholarship_payload
+    ok, err = clean({"name": "測試", "min_avg": "80", "min_credits": "12", "no_demerit_required": True,
+                     "self_check_items": "家庭年所得 70 萬元以下\n本學期未領取其他政府助學金", "self_check_private": "on",
+                     "academic_note": " 學業標準依承辦單位公告 ", "min_gpa": "3.5"})
+    assert err is None and "min_gpa" not in ok
+    assert (ok["min_avg"], ok["min_credits"], ok["no_demerit_required"], ok["self_check_private"]) == (80.0, 12, 1, 1)
+    assert ok["self_check_items"] == "家庭年所得 70 萬元以下｜本學期未領取其他政府助學金"
+    assert ok["academic_note"] == "學業標準依承辦單位公告"
+    assert clean({"name": "測試", "min_avg": "120"})[1] == "前一學期學業平均須介於 0～100"
+    assert "前一學期修習學分" in clean({"name": "測試", "min_credits": "0"})[1]
+    assert "最多 5 項" in clean({"name": "測試", "self_check_items": "\n".join("abcdef")})[1]
+    # 沒有自己勾選的條件時，隱私勾選不存
+    assert clean({"name": "測試", "self_check_private": 1})[0]["self_check_private"] == 0

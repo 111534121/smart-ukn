@@ -3,18 +3,20 @@ import pytest
 
 import app as app_module
 
-SCHS = [{"id": 1, "name": "成績獎學金", "min_gpa": 3.0, "no_fail_required": 1, "deadline": None},
+SCHS = [{"id": 1, "name": "成績獎學金", "min_avg": 80, "no_fail_required": 1, "deadline": None},
         {"id": 2, "name": "身分助學金", "identity_required": "低收入戶", "deadline": None},
         {"id": 3, "name": "過期獎學金", "deadline": "2020-01-01"}]
-# 學號: (GPA, 身分別, 有沒有成績紀錄)
-KIDS = {"A": (3.5, "原住民", True), "B": (3.5, "原住民", False), "C": (2.0, "", True), "D": (2.0, "原住民", True), "E": (2.0, "低收入戶", True)}
+# 學號: (前一學期學業平均, 身分別, 有沒有成績紀錄)；12/27 起比百分制學業平均，不比 GPA
+KIDS = {"A": (85, "原住民", True), "B": (85, "原住民", False), "C": (60, "", True), "D": (60, "原住民", True), "E": (60, "低收入戶", True)}
 
 
 @pytest.fixture()
 def world(monkeypatch):
     monkeypatch.setattr(app_module, "load_scholarships", lambda: [dict(s) for s in SCHS])
     monkeypatch.setattr(app_module, "load_scholarship_profile", lambda sid, today: {
-        "student_id": sid, "grade_level": 4, "gpa": KIDS[sid][0], "conduct_score": 80.0, "identity_type": KIDS[sid][1] or None})
+        "student_id": sid, "grade_level": 4, "conduct_score": 80.0, "identity_type": KIDS[sid][1] or None,
+        "term_stats": {"term": "114-2", "avg": KIDS[sid][0], "credits": 18, "fails": 0, "demerits": 0} if KIDS[sid][2]
+        else {"term": None, "avg": None, "credits": None, "fails": None, "demerits": None}})
     monkeypatch.setattr(app_module, "latest_semester_fails", lambda sid: ("114-2", 0) if KIDS[sid][2] else (None, 0))
     kids = list(KIDS)
     monkeypatch.setattr(app_module, "_get_class_student_ids", lambda cls: kids)
@@ -67,7 +69,8 @@ def test_search_counts_match_listed_lines_and_privacy_last(client, login):
         listed = {k: sum(x.startswith(tag) for x in card["lines"]) for k, tag in tags.items()}
         missing = sum(nums.get(k, 0) - listed[k] for k in tags)
         assert missing == (int(rest.group(1)) if rest else 0), (user, card["first"], card["lines"])
-        idents = [x for x in card["lines"] if x.startswith("〔看身分〕") and x.endswith("身分才能申請")]
+        # 12/27：清寒助學金的家庭所得等條件比照身分別，也列在〔看身分〕
+        idents = [x for x in card["lines"] if x.startswith("〔看身分〕") and not x.startswith("〔看身分〕的項目")]
         if ident:
             assert len(idents) == int(ident.group(1))
             assert card["lines"][-1].startswith("〔看身分〕的項目為了保護隱私")

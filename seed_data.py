@@ -357,9 +357,11 @@ def seed_data():
                     (p["grade_level"], p["gpa"], p["conduct_score"], p["identity_type"], student_id))
             cursor.executemany("""
                 INSERT INTO `scholarships` (`id`, `name`, `provider`, `amount`, `deadline`, `apply_url`, `announcement_url`, `description`,
-                    `min_grade`, `max_grade`, `departments`, `min_gpa`, `min_conduct`, `identity_required`, `no_fail_required`)
+                    `min_grade`, `max_grade`, `departments`, `min_conduct`, `identity_required`, `no_fail_required`,
+                    `min_avg`, `min_credits`, `no_demerit_required`, `self_check_items`, `self_check_private`, `academic_note`)
                 VALUES (%(id)s, %(name)s, %(provider)s, %(amount)s, %(deadline)s, %(apply_url)s, %(announcement_url)s, %(description)s,
-                    %(min_grade)s, %(max_grade)s, %(departments)s, %(min_gpa)s, %(min_conduct)s, %(identity_required)s, %(no_fail_required)s)
+                    %(min_grade)s, %(max_grade)s, %(departments)s, %(min_conduct)s, %(identity_required)s, %(no_fail_required)s,
+                    %(min_avg)s, %(min_credits)s, %(no_demerit_required)s, %(self_check_items)s, %(self_check_private)s, %(academic_note)s)
                 ON DUPLICATE KEY UPDATE `apply_url` = VALUES(`apply_url`), `announcement_url` = VALUES(`announcement_url`)
             """, DEMO_SCHOLARSHIPS)
         except mysql.connector.Error:

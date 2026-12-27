@@ -39,27 +39,32 @@ def upload(client, *files, sch_id=SCH_ID, note=""):
 
 # ---------- 資格比對：差一點符合 ----------
 
-SCH = {"id": 1, "name": "測試獎學金", "deadline": "2099-12-31", "min_gpa": 3.5, "min_conduct": 85, "no_fail_required": 1}
-BASE = {"grade_level": 2, "dept_id": "CS", "gpa": 3.6, "conduct_score": 90}
+# 12/27：學校成績是百分制，條件改比前一學期學業平均 (依學分加權)，不比 GPA (db_migrations/0049)
+SCH = {"id": 1, "name": "測試獎學金", "deadline": "2099-12-31", "min_avg": 80, "min_conduct": 85, "no_fail_required": 1}
+BASE = {"grade_level": 2, "dept_id": "CS", "conduct_score": 90}
 
 
 def evaluate(profile=None, fails=0, sch=None):
-    return app_module.evaluate_scholarship(sch or SCH, {**BASE, **(profile or {})}, ("113-1", fails), {}, date(2026, 11, 9), False)
+    profile = dict(profile or {})
+    avg = profile.pop("avg", 85)
+    stats = {"term": "113-1", "avg": avg, "credits": 18, "fails": fails, "demerits": 0}
+    return app_module.evaluate_scholarship(sch or SCH, {**BASE, **profile, "term_stats": stats}, ("113-1", fails), {},
+                                           date(2026, 11, 9), False)
 
 
 @pytest.mark.parametrize("profile, fails, expected", [
     ({}, 0, "確定符合"),
-    ({"gpa": 3.2}, 0, "差一點"),           # 剛好差 0.3 (浮點數 3.5-3.2 要 round 才會 <= 0.3)
-    ({"gpa": 3.1}, 0, "不符合"),             # 差 0.4，差太多
+    ({"avg": 77}, 0, "差一點"),             # 剛好差 3 分
+    ({"avg": 76.9}, 0, "不符合"),           # 差 3.1 分，差太多
     ({"conduct_score": 82}, 0, "差一點"),   # 差 3 分
     ({"conduct_score": 81}, 0, "不符合"),
     ({}, 1, "差一點"),                     # 前學期 1 科不及格
     ({}, 2, "不符合"),
-    ({"gpa": 3.3, "conduct_score": 83}, 1, "差一點"),  # 每一項都只差一點
-    ({"gpa": 3.3, "conduct_score": 70}, 0, "不符合"),    # 有一項差很多就不算
-    ({"gpa": None}, 0, "要確認"),            # 沒有成績資料：系統判斷不了，不算符合也不算不符合
+    ({"avg": 78, "conduct_score": 83}, 1, "差一點"),  # 每一項都只差一點
+    ({"avg": 78, "conduct_score": 70}, 0, "不符合"),    # 有一項差很多就不算
+    ({"avg": None}, 0, "要確認"),            # 沒有成績資料：系統判斷不了，不算符合也不算不符合
     ({"conduct_score": None}, 0, "要確認"),
-    ({"gpa": None, "conduct_score": 60}, 0, "不符合"),
+    ({"avg": None, "conduct_score": 60}, 0, "不符合"),
 ])
 def test_near_match(profile, fails, expected):
     r = evaluate(profile, fails)
@@ -68,17 +73,18 @@ def test_near_match(profile, fails, expected):
 
 def test_no_grade_record_needs_confirmation():
     r = app_module.evaluate_scholarship(SCH, dict(BASE), (None, 0), {}, date(2026, 11, 9), False)
-    assert r["status"] == "要確認" and [c["item"] for c in r["self_checks"]] == ["前學期無不及格"]
+    assert r["status"] == "要確認" and [c["item"] for c in r["self_checks"]] == ["學業平均", "前學期無不及格"]
 
 
 def test_hard_condition_never_partial():
     sch = {**SCH, "departments": "NUR"}
-    assert evaluate({"gpa": 3.4}, sch=sch)["status"] == "不符合"
+    assert evaluate({"avg": 79}, sch=sch)["status"] == "不符合"
 
 
 def test_gap_shown_in_reason():
-    missing = evaluate({"gpa": 3.3})["missing"]
-    assert any("還差 0.2" in m for m in missing)
+    r = evaluate({"avg": 78.5})
+    assert any("還差 1.5 分" in m for m in r["missing"])
+    assert "GPA" not in str(r)
 
 
 def test_demo_students(client, login):

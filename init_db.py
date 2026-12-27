@@ -653,6 +653,12 @@ def init_database():
               `min_conduct` decimal(5,2) DEFAULT NULL,
               `identity_required` varchar(100) DEFAULT NULL COMMENT '符合任一身分即可，逗號分隔；NULL 代表不限',
               `no_fail_required` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否要求前學期無不及格',
+              `min_avg` decimal(5,2) DEFAULT NULL COMMENT '前一學期學業平均 (百分制，依學分加權) 最低分',
+              `min_credits` tinyint(4) DEFAULT NULL COMMENT '前一學期修習學分下限',
+              `no_demerit_required` tinyint(1) NOT NULL DEFAULT 0 COMMENT '前一學期未受記過以上處分',
+              `self_check_items` varchar(300) DEFAULT NULL COMMENT '系統查不到、請學生自己勾選的條件，｜分隔',
+              `self_check_private` tinyint(1) NOT NULL DEFAULT 0 COMMENT '自己勾選的條件屬隱私 (家庭所得等)，比照身分別',
+              `academic_note` varchar(200) DEFAULT NULL COMMENT '學業標準沒有明確數字時的說明',
               PRIMARY KEY (`id`),
               KEY `idx_scholarship_deadline` (`deadline`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

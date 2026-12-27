@@ -4137,7 +4137,8 @@ def update_or_delete_quick_link(link_id):
 
 # ==========================================
 # 11h. 獎助學金資格比對 (/api/scholarships/match)
-#      依登入學生的年級、科系、GPA、操行、身分別與前學期成績逐筆比對。
+#      依登入學生的年級、科系、操行、身分別與前一學期成績 (學業平均、修習學分、不及格、記過) 逐筆比對。
+#      12/27：學校成績是百分制，不比 GPA (沒有公開換算表)；條件照學校寫法 (db_migrations/0049)。
 #      分三種 (12/24)：
 #      - 確定符合：系統查得到的條件全部通過，沒有查不到的
 #      - 要確認：沒有不通過的，但身分別沒登記或沒有成績紀錄，系統判斷不了
@@ -4146,8 +4147,9 @@ def update_or_delete_quick_link(link_id):
 # ==========================================
 
 SCHOLARSHIP_URGENT_DAYS = 7
-# 「差一點就符合」的範圍：GPA 差 0.3 以內、操行差 3 分以內、前學期只有 1 科不及格
-SCHOLARSHIP_NEAR_GPA = 0.3
+# 「差一點就符合」的範圍：學業平均差 3 分以內、修習學分差 2 學分以內、操行差 3 分以內、前學期只有 1 科不及格
+SCHOLARSHIP_NEAR_AVG = 3
+SCHOLARSHIP_NEAR_CREDITS = 2
 SCHOLARSHIP_NEAR_CONDUCT = 3
 SCHOLARSHIP_NEAR_FAILS = 1
 
@@ -4165,8 +4167,12 @@ def load_scholarships():
     rows = fetch_db_rows("SELECT * FROM scholarships ORDER BY deadline ASC")
     if rows is None:
         rows = DEMO_SCHOLARSHIPS
-    return [{**r, "deadline": _date_str(r["deadline"]), "min_gpa": _num(r.get("min_gpa")),
-             "min_conduct": _num(r.get("min_conduct"))} for r in rows]
+    # 12/27：GPA 門檻不再使用 (學校成績是百分制，db_migrations/0049)；條件欄位補預設值 (還沒套用 0049 的資料庫)
+    return [{**{k: v for k, v in r.items() if k != "min_gpa"}, "deadline": _date_str(r["deadline"]), "min_conduct": _num(r.get("min_conduct")),
+             "min_avg": _num(r.get("min_avg")), "min_credits": r.get("min_credits"),
+             "no_demerit_required": int(r.get("no_demerit_required") or 0),
+             "self_check_items": r.get("self_check_items"), "self_check_private": int(r.get("self_check_private") or 0),
+             "academic_note": r.get("academic_note")} for r in rows]
 
 def load_scholarship_profile(student_id, today):
     """比對用的學生資料：年級、科系、GPA、操行、身分別"""
@@ -4300,7 +4306,7 @@ def list_visitor_faq():
 def _fmt(value):
     return int(value) if float(value).is_integer() else value
 
-# 【功能：獎助學金資格比對】每個條件 (年級、科系、身分、GPA、操行、前學期不及格) 逐項比對；全過 = 確定符合，有查不到的 = 要確認，有沒過的 = 不符合
+# 【功能：獎助學金資格比對】每個條件 (年級、科系、身分、學業平均、修習學分、記過、操行、前學期不及格) 逐項比對；全過 = 確定符合，有查不到的 = 要確認，有沒過的 = 不符合
 def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_personal):
     """逐項比對條件；redact_personal=True (家長) 時個人條件不回傳具體數值。
     12/24：身分別有登記的由系統判斷；沒登記 (或家長查看)、沒有成績紀錄的放進 self_checks「系統查不到，請自己勾選」，
@@ -4323,11 +4329,13 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
     if sch.get("min_grade") or sch.get("max_grade"):
         lo, hi = sch.get("min_grade") or 1, sch.get("max_grade") or 5
         add("年級", grade is not None and lo <= grade <= hi, f"限 {lo}～{hi} 年級，你目前 {grade} 年級", True, False)
+        checks[-1]["short"] = f"限 {lo}～{hi} 年級"
 
     allowed = _split_list(sch.get("departments"))
     if allowed:
         names = "、".join(dept_names.get(d, d) for d in allowed)
         add("科系", profile.get("dept_id") in allowed, f"限 {names} 學生申請", True, False)
+        checks[-1]["short"] = f"限 {names}"
 
     identities = _split_list(sch.get("identity_required"))
     if identities:
@@ -4343,20 +4351,55 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
                 checks[-1]["demo"] = True
 
     stats = profile.get("term_stats") or {}
-    # 12/27：前一學期學業平均 (依學分加權) 只當參考；家長看不到數字
-    avg_ref = (f"你 {stats['term']} 學期平均 {_fmt(stats['avg'])} 分（依學分加權，僅供參考）"
+    term = stats.get("term")
+    # 12/27：前一學期學業平均 (依學分加權)；家長看不到數字
+    avg_ref = (f"你 {term} 學期平均 {_fmt(stats['avg'])} 分（依學分加權，僅供參考）"
                if stats.get("avg") is not None and not redact_personal else "")
-    if sch.get("min_gpa") is not None:
-        gpa = profile.get("gpa")
-        if gpa is None:
-            # 康寧大學沒有公開百分制換 GPA 的對照表 → 不自行換算，請學生自己勾選；附上已知的學期平均給學生參考
-            self_checks.append({"item": "GPA", "reason": f"GPA 需 {_fmt(sch['min_gpa'])}：學校沒有公開分數換 GPA 的對照表，系統不換算，請自己勾選",
-                                "short": f"GPA 需 {_fmt(sch['min_gpa'])} 以上，學校沒有公開分數換 GPA 的對照表，系統不換算",
-                                **({"ref": avg_ref} if avg_ref else {})})
+
+    # 12/27：學校成績是百分制 → 比前一學期學業平均，不比 GPA (min_gpa 不再使用，db_migrations/0049)
+    if sch.get("min_avg") is not None:
+        need = _fmt(sch["min_avg"])
+        if stats.get("avg") is None:  # 沒有成績紀錄 → 系統查不到，請學生自己勾選
+            self_checks.append({"item": "學業平均", "reason": f"前一學期學業平均需 {need} 分以上：系統查不到成績紀錄，請自己勾選",
+                                "short": f"學業平均需 {need} 分以上，系統查不到成績紀錄"})
         else:
-            gap = round(sch["min_gpa"] - gpa, 2)
-            add("GPA", gap <= 0, f"GPA 需 {_fmt(sch['min_gpa'])}，你目前 {gpa}" + (f"，還差 {gap}" if gap > 0 else ""),
-                False, True, near=gap <= SCHOLARSHIP_NEAR_GPA)
+            gap = round(sch["min_avg"] - stats["avg"], 1)
+            add("學業平均", gap <= 0, f"前一學期學業平均需 {need} 分以上，你 {term} 學期 {_fmt(stats['avg'])} 分"
+                + (f"，還差 {_fmt(gap)} 分" if gap > 0 else ""), False, True, near=gap <= SCHOLARSHIP_NEAR_AVG)
+            checks[-1]["short"] = f"學業平均還差 {_fmt(gap)} 分" if gap > 0 else ""
+
+    if sch.get("min_credits"):
+        need = int(sch["min_credits"])
+        if stats.get("term") is None or stats.get("credits") is None:
+            self_checks.append({"item": "修習學分", "reason": f"前一學期修習 {need} 學分以上：系統查不到成績紀錄，請自己勾選",
+                                "short": f"需修習 {need} 學分以上，系統查不到成績紀錄"})
+        else:
+            gap = need - int(stats["credits"] or 0)
+            add("修習學分", gap <= 0, f"前一學期需修習 {need} 學分以上，你 {term} 學期修 {_fmt(stats['credits'])} 學分"
+                + (f"，還差 {gap} 學分" if gap > 0 else ""), False, True, near=gap <= SCHOLARSHIP_NEAR_CREDITS)
+            checks[-1]["short"] = f"修習學分還差 {gap} 學分" if gap > 0 else ""
+
+    if sch.get("no_demerit_required"):
+        if stats.get("term") is None or stats.get("demerits") is None:
+            self_checks.append({"item": "記過處分", "reason": "前一學期未受記過以上處分：系統查不到紀錄，請自己勾選",
+                                "short": "前一學期未受記過以上處分，系統查不到紀錄"})
+        else:
+            add("記過處分", stats["demerits"] == 0, f"需前一學期未受記過以上處分，你 {term} 學期有 {stats['demerits']} 次記過以上處分",
+                False, True)
+            checks[-1]["short"] = "前一學期有記過處分"
+
+    # 學校寫「學業成績達一定標準」沒有數字的 → 依承辦單位公告，請學生自己確認；附學期平均當參考
+    if sch.get("academic_note"):
+        self_checks.append({"item": "學業標準", "reason": f"{sch['academic_note']}：學校沒有寫分數，請看公告後自己勾選",
+                            "short": sch["academic_note"], "url": sch.get("announcement_url") or "",
+                            **({"ref": avg_ref.replace("你 ", "")} if avg_ref else {})})
+
+    # 系統沒有資料的條件 (家庭年所得等)：請學生自己勾選；屬隱私的比照身分別，家長看不到
+    private_items = bool(sch.get("self_check_private"))
+    for text in [x.strip() for x in str(sch.get("self_check_items") or "").split("｜") if x.strip()]:
+        self_checks.append({"item": text, "short": text, "private": private_items,
+                            "reason": f"{text}（只有學生本人看得到）" if private_items and redact_personal
+                            else f"{text}：系統沒有這項資料，請自己勾選"})
 
     if sch.get("min_conduct") is not None:
         conduct = profile.get("conduct_score")
@@ -4366,6 +4409,7 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
             gap = round(sch["min_conduct"] - conduct, 2)
             add("操行成績", gap <= 0, f"操行成績需 {_fmt(sch['min_conduct'])} 分，你目前 {_fmt(conduct)} 分"
                 + (f"，還差 {_fmt(gap)} 分" if gap > 0 else ""), False, True, near=gap <= SCHOLARSHIP_NEAR_CONDUCT)
+            checks[-1]["short"] = f"操行還差 {_fmt(gap)} 分" if gap > 0 else ""
 
     if sch.get("no_fail_required"):
         semester, fails = fail_info
@@ -4375,6 +4419,7 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
         else:
             add("前學期無不及格", fails == 0, f"需前學期無不及格科目，你在 {semester} 學期有 {fails} 科不及格", False, True,
                 near=fails <= SCHOLARSHIP_NEAR_FAILS)
+            checks[-1]["short"] = f"前學期有 {fails} 科不及格" if fails else ""
 
     # 條件寫「依排名核發」的：班排名系統算不出來，只寫學期平均，排名以學校公告為準
     notes = []
@@ -4383,7 +4428,7 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
 
     failed = [c for c in checks if not c["passed"]]
     status = "不符合" if failed else "要確認" if self_checks else "確定符合"
-    # 差一點就符合：身分、年級、科系都對，沒過的成績條件每一項都只差一點；差距太大 (例如 GPA 需 3.5 只有 2.0) 不算
+    # 差一點就符合：身分、年級、科系都對，沒過的成績條件每一項都只差一點；差距太大 (例如平均需 80 只有 60) 不算
     near_miss = bool(failed) and all(not c["hard"] and c["near"] for c in failed)
 
     # 12/24：deadline 是 None = 長期受理 (沒有截止日，不會過期)
@@ -4406,12 +4451,15 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
         "apply": scholarship_apply_info(sch, scholarship_apply.required_docs(sch)),
         "status": status,
         "near": near_miss,
-        "checks": [{**{k: c[k] for k in ("item", "passed", "reason")}, **({"demo": True} if c.get("demo") else {})} for c in checks],
+        "checks": [{**{k: c[k] for k in ("item", "passed", "reason")}, **({"demo": True} if c.get("demo") else {}),
+                    **({"short": c["short"]} if c.get("short") and not c["passed"] and not redact_personal else {})} for c in checks],
         "self_checks": self_checks,
         "notes": notes,
         # 要看身分別的獎學金：智慧搜尋、通知中心不列出 (避免從名單看出身分別)
-        "identity_based": bool(identities),
-        "identity_need": f"符合{'、'.join(identities)}身分才能申請" if identities else "",
+        "identity_based": bool(identities) or (private_items and bool(sch.get("self_check_items"))),
+        "identity_need": f"符合{'、'.join(identities)}身分才能申請" if identities
+        else f"需符合{'、'.join(c['item'] for c in self_checks if c.get('private'))}（只有學生本人看得到）"
+        if private_items and sch.get("self_check_items") else "",
         # 不符合的條件；家長看不到個人條件的原因時以「XX：不符合」表示
         "missing": [c["reason"] or f"{c['item']}：不符合" for c in failed]
     }
@@ -4618,9 +4666,16 @@ def _clean_scholarship_payload(data):
         return None, err
     if min_grade is not None and max_grade is not None and min_grade > max_grade:
         return None, "最低年級不可大於最高年級"
-    min_gpa, err = _opt_float("min_gpa", 0.0, 4.5, "最低 GPA")
+    # 12/27：學校成績是百分制，不再設 GPA 門檻 (db_migrations/0049)；改用前一學期學業平均、修習學分、記過處分
+    min_avg, err = _opt_float("min_avg", 0, 100, "前一學期學業平均")
     if err:
         return None, err
+    min_credits, err = _opt_int("min_credits", 1, 40, "前一學期修習學分")
+    if err:
+        return None, err
+    self_items = [x.strip() for x in re.split(r"[｜|\n]", str(data.get("self_check_items") or "")) if x.strip()]
+    if any(len(x) > 60 for x in self_items) or len(self_items) > 5:
+        return None, "自己勾選的條件最多 5 項、每項 60 字以內"
     min_conduct, err = _opt_float("min_conduct", 0.0, 100.0, "最低操行分數")
     if err:
         return None, err
@@ -4642,11 +4697,26 @@ def _clean_scholarship_payload(data):
         "min_grade": min_grade,
         "max_grade": max_grade,
         "departments": str(data.get("departments") or "").strip()[:200] or None,
-        "min_gpa": min_gpa,
         "min_conduct": min_conduct,
         "identity_required": str(data.get("identity_required") or "").strip()[:100] or None,
-        "no_fail_required": 1 if data.get("no_fail_required") in (1, True, "1", "true", "on") else 0,
+        "no_fail_required": _flag(data.get("no_fail_required")),
+        "min_avg": min_avg,
+        "min_credits": min_credits,
+        "no_demerit_required": _flag(data.get("no_demerit_required")),
+        "self_check_items": "｜".join(self_items)[:300] or None,
+        "self_check_private": _flag(data.get("self_check_private")) if self_items else 0,
+        "academic_note": str(data.get("academic_note") or "").strip()[:200] or None,
     }, None
+
+
+def _flag(value):
+    return 1 if value in (1, True, "1", "true", "on") else 0
+
+
+# 後台新增／修改獎助學金寫進資料庫的欄位 (min_gpa 欄位保留但不再使用)
+SCHOLARSHIP_FIELDS = ("name", "provider", "amount", "deadline", "apply_url", "announcement_url", "description",
+                      "min_grade", "max_grade", "departments", "min_conduct", "identity_required", "no_fail_required",
+                      "min_avg", "min_credits", "no_demerit_required", "self_check_items", "self_check_private", "academic_note")
 
 
 def _scholarships_use_db():
@@ -4665,12 +4735,8 @@ def admin_scholarships():
         return jsonify({"status": "error", "message": err}), 400
     if _scholarships_use_db():
         res = db_execute(
-            "INSERT INTO scholarships (name, provider, amount, deadline, apply_url, announcement_url, description, "
-            "min_grade, max_grade, departments, min_gpa, min_conduct, identity_required, no_fail_required) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-            tuple(fields[k] for k in ("name", "provider", "amount", "deadline", "apply_url", "announcement_url",
-                                      "description", "min_grade", "max_grade", "departments", "min_gpa",
-                                      "min_conduct", "identity_required", "no_fail_required")),
+            f"INSERT INTO scholarships ({', '.join(SCHOLARSHIP_FIELDS)}) VALUES ({', '.join(['%s'] * len(SCHOLARSHIP_FIELDS))})",
+            tuple(fields[k] for k in SCHOLARSHIP_FIELDS),
         )
         if res is None:
             return jsonify({"status": "error", "message": "獎助學金寫入資料庫失敗"}), 500
@@ -4712,12 +4778,8 @@ def admin_scholarship_item(sch_id):
         return jsonify({"status": "error", "message": err}), 400
     if use_db:
         db_execute(
-            "UPDATE scholarships SET name=%s, provider=%s, amount=%s, deadline=%s, apply_url=%s, announcement_url=%s, "
-            "description=%s, min_grade=%s, max_grade=%s, departments=%s, min_gpa=%s, min_conduct=%s, "
-            "identity_required=%s, no_fail_required=%s WHERE id=%s",
-            tuple(fields[k] for k in ("name", "provider", "amount", "deadline", "apply_url", "announcement_url",
-                                      "description", "min_grade", "max_grade", "departments", "min_gpa",
-                                      "min_conduct", "identity_required", "no_fail_required")) + (sch_id,),
+            f"UPDATE scholarships SET {', '.join(f'{k}=%s' for k in SCHOLARSHIP_FIELDS)} WHERE id=%s",
+            tuple(fields[k] for k in SCHOLARSHIP_FIELDS) + (sch_id,),
         )
     else:
         for s in DEMO_SCHOLARSHIPS:

@@ -8,7 +8,7 @@ import pytest
 import scholarship_apply
 from doc_samples import PDF
 
-CLEAN = 2  # 清寒助學金：限低收入戶、中低收入戶
+CLEAN = 11  # 康寧關懷助學金：限低收入戶、中低收入戶 (12/27 清寒助學金改照學校條件，不看身分別)
 
 
 @pytest.fixture(autouse=True)

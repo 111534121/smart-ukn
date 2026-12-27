@@ -32,7 +32,7 @@ async function loadScholarshipMatch() {
                 <div class="text-xs text-slate-500">${esc(s.provider || '')} ${s.amount ? '· ' + esc(s.amount) : ''}</div>
                 ${s.missing && s.missing.length ? `<div class="text-xs text-slate-600">${s.missing.map(esc).join('、')}</div>` : ''}
                 ${(s.checks || []).length && s.status !== '不符合' ? `<div class="text-[11px] text-emerald-800">系統已判斷：${s.checks.map(c => `${esc(c.item)}${c.demo ? '（示範資料）' : ''} ${c.passed ? '✓' : '✗'}`).join('・')}</div>` : ''}
-                ${(s.self_checks || []).length ? `<div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded px-2 py-1">要先確認：${s.self_checks.map(c => esc(c.reason)).join('、')}${(s.notes || []).length ? '' : [...new Set(s.self_checks.map(c => c.ref).filter(Boolean))].map(t => `<div class="text-slate-600">參考：${esc(t)}</div>`).join('')}</div>` : ''}
+                ${(s.self_checks || []).length ? `<div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded px-2 py-1">要先確認：${s.self_checks.map(c => esc(c.reason) + (c.url ? ` <a href="${esc(c.url)}" target="_blank" rel="noopener" class="underline text-blue-700">學校公告</a>` : '')).join('、')}${(s.notes || []).length ? '' : [...new Set(s.self_checks.map(c => c.ref).filter(Boolean))].map(t => `<div class="text-slate-600">參考：${esc(t)}</div>`).join('')}</div>` : ''}
                 ${(s.notes || []).length ? `<div class="text-[11px] text-slate-600">${s.notes.map(esc).join('；')}</div>` : ''}
                 ${schApplyChannel(s, r.can_apply)}
                 ${s.status !== '不符合' ? `<div class="flex flex-wrap gap-x-3 text-xs">
@@ -137,7 +137,7 @@ function schApplyForm(s) {
                 ${SecureDocs.demoLinks()}
                 <input name="note" maxlength="300" placeholder="備註（選填）" value="${esc(d ? d.note : '')}" oninput="queueScholarshipDraftNote(this, ${id})" class="w-full border border-slate-300 rounded px-2 py-1.5">
                 ${(s.self_checks || []).length ? `<label class="flex items-start gap-2 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded px-2 py-1.5"><input type="checkbox" name="self_confirm" value="1" required class="mt-0.5">
-                    <span>我確認：${s.self_checks.map(c => esc(c.reason.replace(/：系統查不到，請自己勾選$/, ''))).join('、')}（系統查不到，請自己勾選，並上傳證明文件）</span></label>` : ''}
+                    <span>我確認：${s.self_checks.map(c => esc(c.reason.replace(/：[^：]*自己勾選$/, ''))).join('、')}（系統查不到，請自己勾選，並上傳證明文件）</span></label>` : ''}
                 <div data-sch-draft-status class="text-[11px] text-emerald-700">${schDraftStatus(id)}</div>
                 <div class="flex flex-wrap gap-2">
                     <button class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-3 py-1.5">送出申請</button>
