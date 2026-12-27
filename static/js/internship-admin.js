@@ -11,7 +11,23 @@
         ['period', '實習期間', 40], ['hours', '上班時間', 40], ['address', '地址', 80], ['contact', '聯絡窗口', 60], ['requirements', '條件', 200], ['description', '工作內容', 300]];
     let sites = [], editing = null, source = null;
     const TBA = '依科辦公告';  // 官網一覽表沒寫名額、地區 → 留空就顯示這句
-    const slotsText = s => (s.slots ? `${Number(s.slots)} 名` : TBA);
+    // 12/27：科辦端名額沒填顯示「未設定」(學生端維持「依科辦公告」)，彙整表裡可以直接填
+    const UNSET = '未設定';
+    const slotsText = s => (s.slots ? `${Number(s.slots)} 名` : UNSET);
+    function slotInput(x) {
+        if (x.retired) return `<span class="text-slate-500 text-[11px]">${x.slots ? Number(x.slots) : UNSET}</span>`;
+        return `<input type="number" min="1" max="50" inputmode="numeric" value="${x.slots ? Number(x.slots) : ''}" placeholder="${UNSET}" aria-label="${esc(x.name)} 名額"
+            data-old="${x.slots ? Number(x.slots) : ''}" onchange="InternshipAdmin.saveSlots('${esc(x.id)}', this)" class="w-16 border border-slate-300 rounded px-1.5 py-1 text-center text-xs tabular-nums placeholder:text-slate-400 placeholder:text-[11px]">`;
+    }
+    async function saveSlots(id, el) {
+        const raw = el.value.trim(), slots = raw ? Number(raw) : null;
+        if (slots !== null && (!Number.isInteger(slots) || slots < 1 || slots > 50)) { toastMsg('名額要在 1–50 之間，沒公告就留空', 'error'); el.value = el.dataset.old; return; }
+        try {
+            await call(`/api/internship/sites/${encodeURIComponent(id)}`, { method: 'PUT', body: { slots } });
+            el.dataset.old = raw; toastMsg(slots ? `名額已更新為 ${slots} 名` : '名額已清空 (未設定)', 'success');
+            const site = sites.find(s => s.id === id); if (site) site.slots = slots;
+        } catch (e) { toastMsg(e.message, 'error'); el.value = el.dataset.old; }
+    }
 
     async function call(url, opts = {}) {
         const res = await fetch(url, { method: opts.method || 'GET', headers: opts.body ? { 'Content-Type': 'application/json' } : {},
@@ -88,7 +104,7 @@
             <div class="overflow-x-auto"><table class="w-full min-w-[480px] text-xs border-collapse">
                 <thead><tr class="bg-slate-50 text-slate-600"><th class="p-1.5 text-left">實習單位｜職缺</th><th class="p-1.5">名額</th>${head}</tr></thead>
                 <tbody>${d.sites.map(x => `<tr class="border-t border-slate-100"><td class="p-1.5 break-words">${esc(x.name)}<span class="text-slate-500">｜${esc(x.role)}</span>${x.retired ? '<span class="text-amber-800">（已下架）</span>' : ''}</td>
-                    <td class="p-1.5 text-center tabular-nums ${x.slots ? '' : 'text-slate-500 text-[11px]'}">${x.slots ? Number(x.slots) : TBA}</td>${x.ranks.map(n => `<td class="p-1.5 text-center tabular-nums ${n ? 'font-bold text-slate-900' : 'text-slate-300'}">${n}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+                    <td class="p-1 text-center">${slotInput(x)}</td>${x.ranks.map(n => `<td class="p-1.5 text-center tabular-nums ${n ? 'font-bold text-slate-900' : 'text-slate-300'}">${n}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
             ${d.students.length ? `<ul class="space-y-1.5">${d.students.map(r => `<li class="rounded border border-slate-200 px-2.5 py-2 text-xs min-w-0 break-words">
                 <b class="text-slate-900">${esc(r.name)}</b> <span class="font-mono text-slate-500">${esc(r.student_id)}</span> ${esc(r.class)} · ${r.choices.map((c, i) => `${i + 1}.${esc(c)}`).join('　')}
                 <span class="block text-slate-500">導師 ${esc(r.advisor_name)} 同意 ${esc(r.forwarded_at)}${r.advisor_comment ? `：${esc(r.advisor_comment)}` : ''}${r.has_resume ? '' : ' · 還沒上傳履歷'}</span></li>`).join('')}</ul>`
@@ -107,7 +123,7 @@
         return `<section data-tour="intern-sites" class="bg-white rounded border border-slate-200 p-4 space-y-3 min-w-0 mt-4">
             <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-bold text-slate-900">實習單位管理</h3>
                 <button type="button" onclick="InternshipAdmin.edit('')" class="${btn}">新增實習單位</button></div>
-            <p class="text-xs text-slate-600 break-words">學生在「實習志願序」看到的就是這份；預設是${source && source.url ? `<a href="${esc(source.url)}" target="_blank" rel="noopener" class="text-ukn-700 underline">${esc(source.name)}</a>` : '資管科官網'}「實習合作單位一覽表」的單位。名額、地區沒公告就留空，學生看到「依科辦公告」。已經有學生填進志願的單位不能刪，可以改內容。</p>
+            <p class="text-xs text-slate-600 break-words">學生在「實習志願序」看到的就是這份；預設是${source && source.url ? `<a href="${esc(source.url)}" target="_blank" rel="noopener" class="text-ukn-700 underline">${esc(source.name)}</a>` : '資管科官網'}「實習合作單位一覽表」的單位。名額可以直接在上面彙整表裡填 (改完離開欄位就存)；名額、地區沒公告就留空，這裡顯示「未設定」，學生看到「依科辦公告」。已經有學生填進志願的單位不能刪，可以改內容。</p>
             ${form}
             <ul class="space-y-1.5">${sites.map(s => `<li class="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 px-2.5 py-2 text-sm min-w-0">
                 <span class="min-w-0 break-words"><b>${esc(s.name)}</b> <span class="text-xs text-slate-500">${esc(s.role)} · ${esc(s.city || TBA)} · 名額 ${slotsText(s)} · ${Number(s.first_choice_count || 0)} 人填第一志願${s.retired ? ' · 已下架' : ''}</span></span>
@@ -139,5 +155,5 @@
         catch (e) { toastMsg(e.message, 'error'); }
     }
 
-    window.InternshipAdmin = { load, edit, save, remove, announceProject };
+    window.InternshipAdmin = { load, edit, save, remove, announceProject, saveSlots };
 })();

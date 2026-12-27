@@ -538,20 +538,40 @@
             <div class="overflow-x-auto"><table class="w-full min-w-[480px] text-xs border-collapse">
                 <thead><tr class="bg-slate-50 text-slate-600"><th class="p-1.5 text-left">實習單位｜職缺</th><th class="p-1.5">名額</th>${head}</tr></thead>
                 <tbody>${d.sites.map(x => `<tr class="border-t border-slate-100"><td class="p-1.5 break-words">${esc(x.name)}<span class="text-slate-500">｜${esc(x.role)}</span>${x.retired ? '<span class="text-amber-800">（已下架）</span>' : ''}</td>
-                    <td class="p-1.5 text-center tabular-nums ${x.slots ? '' : 'text-slate-500 text-[11px]'}">${x.slots ? Number(x.slots) : TBA}</td>${x.ranks.map(n => `<td class="p-1.5 text-center tabular-nums ${n ? 'font-bold text-slate-900' : 'text-slate-300'}">${n}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+                    <td class="p-1 text-center">${slotInput(x)}</td>${x.ranks.map(n => `<td class="p-1.5 text-center tabular-nums ${n ? 'font-bold text-slate-900' : 'text-slate-300'}">${n}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+            <p class="text-[11px] text-slate-500">名額可以直接在表格裡填 (1–50，改完離開欄位就存)；留空是「未設定」，學生那邊顯示「依科辦公告」。</p>
             ${d.students.length ? `<ul class="space-y-1.5">${d.students.map(r => `<li class="rounded border border-slate-200 px-2.5 py-2 text-xs min-w-0 break-words">
                 <b class="text-slate-900">${esc(r.name)}</b> <span class="font-mono text-slate-500">${esc(r.student_id)}</span> ${esc(r.class)} · ${r.choices.map((c, i) => `${i + 1}.${esc(c)}`).join('　')}
                 <span class="block text-slate-500">導師 ${esc(r.advisor_name)} 同意 ${esc(r.forwarded_at)}${r.advisor_comment ? `：${esc(r.advisor_comment)}` : ''}${r.has_resume ? '' : ' · 還沒上傳履歷'}</span></li>`).join('')}</ul>` : ''}`);
+    }
+
+    // 12/27：科辦端名額可以直接填；沒填顯示「未設定」(學生端維持「依科辦公告」)
+    const STAFF_UNSET = '未設定';
+    const staffSlotsText = s => (s.slots ? `${Number(s.slots)} 名` : STAFF_UNSET);
+    function slotInput(x) {
+        if (x.retired) return `<span class="text-slate-500 text-[11px]">${x.slots ? Number(x.slots) : STAFF_UNSET}</span>`;
+        return `<input type="number" min="1" max="50" inputmode="numeric" value="${x.slots ? Number(x.slots) : ''}" placeholder="${STAFF_UNSET}" aria-label="${esc(x.name)} 名額"
+            data-old="${x.slots ? Number(x.slots) : ''}" onchange="Projects.saveSlots('${esc(x.id)}', this)" class="w-16 border border-slate-300 rounded px-1.5 py-1 text-center text-xs tabular-nums placeholder:text-slate-400 placeholder:text-[11px]">`;
+    }
+    async function saveSlots(id, el) {
+        const raw = el.value.trim(), slots = raw ? Number(raw) : null;
+        if (slots !== null && (!Number.isInteger(slots) || slots < 1 || slots > 50)) { toast('名額要在 1–50 之間，沒公告就留空', 'error'); el.value = el.dataset.old; return; }
+        try {
+            const res = await api(`/api/internship/sites/${encodeURIComponent(id)}`, { method: 'PUT', json: { slots } });
+            el.dataset.old = raw; toast(slots ? `名額已更新為 ${slots} 名` : '名額已清空 (未設定)');
+            const site = (state.sites?.sites || []).find(s => s.id === id); if (site) site.slots = slots;
+            const row = (state.summary?.sites || []).find(s => s.id === id); if (row) row.slots = slots;
+        } catch (e) { toast(e.message, 'error'); el.value = el.dataset.old; }
     }
 
     const SITE_FORM = [['name', '單位名稱', 60, true], ['role', '實習職缺', 40, true], ['city', '地區', 40], ['slots', '名額', 2],
         ['period', '實習期間', 40], ['hours', '上班時間', 40], ['address', '地址', 80], ['contact', '聯絡窗口', 60], ['requirements', '條件', 200], ['description', '工作內容', 300]];
     function sitesAdminBox(sites) {
         return box('實習單位管理（科助）', `
-            <p class="text-xs text-slate-600">學生在「實習志願序」看到的就是這份 (預設是${sourceLink(state.sites?.source)}的實習合作單位一覽表)；名額、地區留空，學生看到「依科辦公告」。已經有學生填進志願的單位不能刪。</p>
+            <p class="text-xs text-slate-600">學生在「實習志願序」看到的就是這份 (預設是${sourceLink(state.sites?.source)}的實習合作單位一覽表)；名額、地區留空時科辦這邊顯示「未設定」，學生看到「依科辦公告」。已經有學生填進志願的單位不能刪。</p>
             <button type="button" onclick="Projects.editSite('')" class="${btn} w-full sm:w-auto">新增實習單位</button>
             <ul class="space-y-1.5">${sites.map(x => `<li class="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 px-2.5 py-2 text-sm min-w-0">
-                <span class="min-w-0 break-words"><b>${esc(x.name)}</b> <span class="text-xs text-slate-500">${esc(x.role)} · 名額 ${slotsText(x)}${x.retired ? ' · 已下架' : ''}</span></span>
+                <span class="min-w-0 break-words"><b>${esc(x.name)}</b> <span class="text-xs text-slate-500">${esc(x.role)} · 名額 ${staffSlotsText(x)}${x.retired ? ' · 已下架' : ''}</span></span>
                 <span class="flex gap-1.5 shrink-0"><button type="button" onclick="Projects.editSite('${esc(x.id)}')" class="${btnGhost} text-xs py-1">修改</button>
                 <button type="button" onclick="Projects.deleteSite('${esc(x.id)}')" class="border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs rounded px-3 py-1">刪除</button></span></li>`).join('')}</ul>`);
     }
@@ -617,7 +637,7 @@
     function setFilter(k) { state.filter = k; renderStaff(); }
 
     window.Projects = { load: loadProjects, createTeam, changeAdvisor, submitStage, saveChoices, refreshChoices, filterSites, setInternCat, uploadResume, deleteResume, decide, review, announce, setFilter, setOffKind,
-        submitInternship, withdrawInternship, reviewInternship, editSite, saveSite, deleteSite };
+        submitInternship, withdrawInternship, reviewInternship, editSite, saveSite, deleteSite, saveSlots };
     tabLoaders['tab-projects'] = loadProjects;
     tabLoaders['tab-internship'] = loadProjects;
     // 留言、退件後回來重新整理
