@@ -1617,7 +1617,7 @@
                 <div id="attWarning" class="hidden"></div>
                 <div id="attCourseList" class="space-y-2.5"></div>
                 <p class="text-[11px] text-slate-500">時數包含學校缺曠紀錄和已核准的線上請假 (依當天課表換成各科節數，一節算 1 小時；同一天同一科兩邊都有時以學校紀錄為準)。最上面的合計就是下面各科時數加總。</p>
-                <p class="text-[11px] text-slate-400">依學則計算缺曠時數，正式扣考由任課教師與教務處確認。 <span class="cursor-help underline decoration-dotted" title="依官網學則，計算一般缺曠課時數；普通病假亦列入。公假、重大傷病及核准排除情形須另核對。缺少實際時數時顯示估算，正式扣考由任課教師與教務處確認。">ⓘ 詳細</span></p>
+                <p class="text-[11px] text-slate-400">扣考依專科班學則第十七條：一科缺曠課 (含病假、事假) 達全學期時數 1/3 不能參加學期考試；公假、重大傷病假放寬到 1/2。自習、班週會、教師諮詢、證照輔導、校部週會、社團活動沒有考試，時數照列但不判斷扣考。正式扣考由任課教師與教務處確認。 <span class="cursor-help underline decoration-dotted" title="專科班學則第十五條：經核准請假者為缺課，未請假或請假未准者為曠課；第十七條：缺曠課時數達三分之一扣考，公假、重大傷病假得累計至二分之一，懷孕、分娩或撫育三歲以下子女經核准的事(病)假、產假不在此限。同一科同時有公假和其他缺曠課時，學則沒寫怎麼合併，先用 1/3 並標「特殊假別待核對」。缺少實際時數時顯示估算。">ⓘ 詳細</span></p>
             </section>
 
             <section class="bg-white rounded border border-slate-200 p-6 sm:p-7 space-y-6">
@@ -3266,13 +3266,15 @@
 
                 document.getElementById('attCourseList').innerHTML = data.courses.length
                     ? data.courses.map(c => {
-                        const pct = Math.min(100, (c.counted_hours ?? c.absent_hours) / c.exam_ban_threshold_hours * 100);
+                        // 自習、班週會這類沒有學分、沒有考試的時段：時數照列 (操行會用到)，不列入扣考門檻
+                        const noExam = c.exam_ban_applicable === false;
+                        const pct = noExam ? 0 : Math.min(100, (c.counted_hours ?? c.absent_hours) / c.exam_ban_threshold_hours * 100);
                         const bar = c.level === 'banned' ? 'bg-rose-600' : c.level === 'warning' ? 'bg-amber-500' : 'bg-emerald-500';
                         return `
                             <div class="space-y-1">
                                 <div class="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-2 text-xs">
                                     <span class="font-semibold text-slate-800 min-w-0 break-words">${escapeHtml(c.course_name)}</span>
-                                    <span class="text-slate-500 sm:text-right">缺曠課 ${c.counted_hours ?? c.absent_hours} / ${c.exam_ban_threshold_hours} 小時${Object.keys(c.type_hours || {}).length ? `（${Object.entries(c.type_hours).map(([k, v]) => `${escapeHtml(k)} ${v}`).join('、')}）` : ''}${c.late_count ? ` · 遲到 ${c.late_count} 次` : ''}</span>
+                                    <span class="text-slate-500 sm:text-right">缺曠課 ${c.counted_hours ?? c.absent_hours}${noExam ? ' 小時（無考試，不列入扣考）' : ` / ${c.exam_ban_threshold_hours} 小時`}${Object.keys(c.type_hours || {}).length ? `（${Object.entries(c.type_hours).map(([k, v]) => `${escapeHtml(k)} ${v}`).join('、')}）` : ''}${c.late_count ? ` · 遲到 ${c.late_count} 次` : ''}</span>
                                 </div>
                                 <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden"><div class="${bar} h-1.5 rounded-full" style="width: ${pct}%"></div></div>
                             </div>`;
