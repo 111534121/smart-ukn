@@ -21,7 +21,8 @@
 "0031_cert_exemption_online.py",
 "0033_parking_permit_online.py",
 "0036_sick_leave_five_days.py",
-"0045_leave_deadline_text.py"
+"0045_leave_deadline_text.py",
+"0055_intl_apply_url_reachable.py"
 ],
 "checklist_items": [
 {
@@ -14922,11 +14923,11 @@
 "subcategory": "招生",
 "keyword": "國際專修部線上申請報名",
 "official_term": "國際專修部線上申請報名",
-"content": "「國際專修部線上申請報名」是國際暨兩岸事務處 國際專修部的線上系統，適用境外新生。系統網址目前連不上（12/11 測試）請點下方「原文」進入系統。本站「行政申請流程」有整理要準備什麼、去哪裡辦。",
+"content": "「國際專修部線上申請報名」是國際暨兩岸事務處 國際專修部的線上系統，適用境外新生。請點下方「原文」進入系統。本站「行政申請流程」有整理要準備什麼、去哪裡辦。",
 "doc_name": "國際專修部線上申請報名",
 "page": 1,
 "url": "https://ec.ukn.edu.tw/international/",
-"updated_at": "2026-12-12 23:32:27"
+"updated_at": "2026-12-27 21:33:25"
 },
 {
 "id": 467,
