@@ -10,6 +10,25 @@ let scholarshipData = [];
 let scholarshipAuto = null;
 let scholarshipCategory = '';
 
+// 12/27：從智慧搜尋「看身分」點名稱進來 (#scholarship-11) → 捲到那一項並標出來；在「不符合」裡就先展開。
+// 比對結果還沒載完就先記著，載完再捲；家長看不到要看身分的項目，捲到「另有 N 項要看身分別」那段
+let schFocusPending = null;
+let schMatchLoaded = false;
+function focusScholarshipItem(id) {
+    const el = document.getElementById(`sch-match-${Number(id)}`) || (schMatchLoaded
+        ? document.getElementById('sch-identity-hidden') || document.getElementById('scholarshipMatchSection') : null);
+    if (!el) { schFocusPending = Number(id); return false; }
+    schFocusPending = null;
+    const box = el.closest('details');
+    if (box) box.open = true;
+    setTimeout(() => {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('ring-2', 'ring-amber-400');
+        setTimeout(() => el.classList.remove('ring-2', 'ring-amber-400'), 2500);
+    }, 50);
+    return true;
+}
+
 // 系統自動比對 (/api/scholarships/match)：獎助學金符合資格 Email 推播依這份結果判斷
 async function loadScholarshipMatch() {
     const section = document.getElementById('scholarshipMatchSection');
@@ -24,7 +43,7 @@ async function loadScholarshipMatch() {
         document.getElementById('scholarshipMatchParentNote').classList.toggle('hidden', currentUser.role !== '家長');
 
         const row = (s) => `
-            <div class="rounded border ${s.is_urgent ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200'} p-3 space-y-1.5">
+            <div id="sch-match-${Number(s.id)}" class="rounded border ${s.is_urgent ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200'} p-3 space-y-1.5 scroll-mt-20">
                 <div class="flex items-start justify-between gap-2">
                     <div class="font-bold text-slate-900 text-sm">${esc(s.name)}</div>
                     ${s.rolling ? statusBadge('長期受理', 'green') : statusBadge(s.is_urgent ? `${mmdd(s.deadline)} 截止 (剩 ${s.days_left} 天)` : `${mmdd(s.deadline)} 截止`, s.is_urgent ? 'red' : 'amber')}
@@ -55,8 +74,10 @@ async function loadScholarshipMatch() {
         body.innerHTML = section_html('✅ 確定符合', r.eligible, '目前沒有確定符合的項目') +
             section_html('🟡 要確認（身分別沒登記或系統沒有成績紀錄）', r.confirm || [], '沒有要確認的項目') +
             (no.length ? `<details class="rounded border border-slate-200 bg-slate-50 p-3"><summary class="cursor-pointer text-xs font-bold text-slate-600">不符合（${no.length}）</summary>
-                <ul class="mt-2 space-y-1.5">${no.map(x => `<li class="text-xs text-slate-600 break-words"><b class="text-slate-800">${esc(x.name)}</b>${x.near ? '<span class="text-amber-700">（差一點）</span>' : ''}：${(x.missing || []).map(esc).join('、')}</li>`).join('')}</ul></details>` : '') +
-            ((r.identity_hidden || []).length ? `<div class="text-xs text-slate-500 rounded border border-slate-200 px-3 py-2">另有 ${r.identity_hidden.length} 項要看身分別（${r.identity_hidden.map(x => esc(x.name)).join('、')}），身分別只有學生本人看得到，請學生本人登入查看。</div>` : '');
+                <ul class="mt-2 space-y-1.5">${no.map(x => `<li id="sch-match-${Number(x.id)}" class="text-xs text-slate-600 break-words scroll-mt-20"><b class="text-slate-800">${esc(x.name)}</b>${x.near ? '<span class="text-amber-700">（差一點）</span>' : ''}：${(x.missing || []).map(esc).join('、')}</li>`).join('')}</ul></details>` : '') +
+            ((r.identity_hidden || []).length ? `<div id="sch-identity-hidden" class="text-xs text-slate-500 rounded border border-slate-200 px-3 py-2 scroll-mt-20">另有 ${r.identity_hidden.length} 項要看身分別（${r.identity_hidden.map(x => esc(x.name)).join('、')}），身分別只有學生本人看得到，請學生本人登入查看。</div>` : '');
+        schMatchLoaded = true;
+        if (schFocusPending) focusScholarshipItem(schFocusPending);
     } catch (e) {
         section.classList.add('hidden');
         console.error(e);

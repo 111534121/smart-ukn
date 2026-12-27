@@ -47,7 +47,7 @@ const sch = {
         { key: 'ok', title: '符合', count: 1, open: true, items: [{ name: '產學合作', full: '產學合作企業獎學金', why: '3/10 截止', details: ['3/10（三）截止'], links: [], apply: { label: '去申請', url: '/#scholarship' } }] },
         { key: 'near', title: '差一點', count: 1, open: true, items: [{ name: '品德<b>楷模', full: '品德楷模獎學金', why: '操行還差 1 分', details: [], links: [], apply: { label: '去申請', url: 'javascript:alert(1)' } }] },
         { key: 'confirm', title: '待確認', count: 1, open: false, items: [{ name: '學海飛颺', full: '學海飛颺（出國研修）', why: '需確認學業標準', details: ['參考：114-2 學期平均 88 分'], links: [{ label: '學校公告', url: 'https://sa.ukn.edu.tw/' }], apply: { label: '去申請', url: 'https://ec2.ukn.edu.tw/' } }] },
-        { key: 'ident', title: '看身分', count: 2, open: false, names: ['清寒助學金', '康寧關懷助學金'], apply: { label: '去申請', url: '/#scholarship' }, note: '看身分的項目為了保護隱私，這裡不顯示比對結果，請到「獎助學金」頁查看。' },
+        { key: 'ident', title: '看身分', count: 2, open: false, names: ['清寒助學金', '康寧關懷助學金'], links: [{ name: '清寒助學金', url: '/#scholarship-2' }, { name: '康寧關懷助學金', url: 'javascript:alert(1)' }], note: '看身分的項目為了保護隱私，這裡不顯示比對結果，請到「獎助學金」頁查看。' },
     ],
 };
 const sh = answerCardHtml(sch, false);
@@ -55,10 +55,11 @@ const groupTags = [...sh.matchAll(/<details[^>]*data-group="(\w+)"[^>]*>/g)].map
 assert.deepEqual(groupTags, [['ok', true], ['near', true], ['confirm', false], ['ident', false]]);
 assert.ok(!sh.includes('純文字版不應出現'), '有分組時不列 lines');
 assert.ok(sh.includes('產學合作</span>：3/10 截止') && sh.includes('產學合作企業獎學金'), '一行簡稱＋點開看完整名稱');
-assert.equal((sh.match(/data-apply/g) || []).length, 3, '每項都有去申請 (javascript: 網址不出按鈕)');
+assert.equal((sh.match(/data-apply/g) || []).length, 2, '符合／差一點／待確認每項都有去申請 (javascript: 網址不出按鈕)');
 assert.ok(!sh.includes('品德<b>楷模') && !sh.includes('javascript:'), '要跳脫、擋掉 javascript:');
 assert.match(sh, /href="https:\/\/ec2\.ukn\.edu\.tw\/" target="_blank" rel="noopener noreferrer"[^>]*>去申請 ↗/);
-assert.ok(sh.includes('清寒助學金、康寧關懷助學金'), '看身分用頓號連在同一行');
+// 看身分：每個名稱各自連到「獎助學金」頁的那一項 (#scholarship-<id>)，頓號連在同一行，沒有共用按鈕；不是站內項目連結的只顯示文字
+assert.match(sh, /<a href="\/#scholarship-2"[^>]*>清寒助學金<\/a><span class="text-slate-400">、<\/span>康寧關懷助學金<\/p>/);
 assert.ok(sh.indexOf('data-privacy-note') > sh.indexOf('康寧關懷助學金') && /text-xs[^"]*"\s*data-privacy-note/.test(sh), '隱私說明在最後、字小');
 
 // 3. 按鈕：只接受站內路徑和 http(s)；功能按鈕只開白名單

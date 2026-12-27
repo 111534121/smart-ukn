@@ -726,6 +726,14 @@ def _apply_link(s):
 PARENT_SHORT = {"操行成績": "操行未達", "前學期無不及格": "有不及格", "學業平均": "平均未達", "修習學分": "學分未達", "記過處分": "有記過"}
 
 
+# 一行放得下：學生自己勾的條件原文太長 (例：參加資管科專題競賽並獲優勝（第一～三名或佳作）) 用短標籤，原文放點開後
+CHECK_TAGS = (("優勝", "競賽得獎"), ("所得", "家庭所得"), ("政府助學金", "其他助學金"))
+
+
+def _check_tag(item):
+    return next((tag for word, tag in CHECK_TAGS if word in item), item if len(item) <= 6 else "條件")
+
+
 def _near_why(failed, parent):
     """差一點還差什麼：只差一項寫出來 (操行還差 1 分)，差兩項以上寫「N 項未達」，細節放點開後"""
     if len(failed) > 1:
@@ -746,12 +754,12 @@ def _sch_item(s, key, parent):
         details = list(s.get("missing") or [])
     else:
         self_checks = s.get("self_checks") or []
-        why = "需確認" + "、".join(dict.fromkeys(c["item"] for c in self_checks)) if self_checks else "需確認條件"
+        why = "需確認" + "、".join(dict.fromkeys(_check_tag(c["item"]) for c in self_checks)) if self_checks else "需確認條件"
         details = [c["reason"] for c in self_checks]
         details += [f"參考：{c['ref']}" for c in self_checks if c.get("ref")][:1] + list(s.get("notes") or [])
     links = [{"label": "學校公告", "url": c["url"]} for c in s.get("self_checks") or [] if str(c.get("url") or "").startswith("http")]
     # 一行要放得下手機 360 寬：行內名稱再去掉結尾的「獎學金／獎助學金／助學金」，完整名稱放點開後
-    row = re.sub(r"(獎助學金|獎學金|助學金)$", "", scholarship_short_name(s["name"])) or scholarship_short_name(s["name"])
+    row = re.sub(r"(獎助學金|獎學金|助學金)$", "", scholarship_short_name(s["name"])).replace("資管科", "資管") or scholarship_short_name(s["name"])
     return {"name": row, "full": s["name"], "why": why,
             "details": list(dict.fromkeys(details)) + [due], "links": links[:1], "apply": _apply_link(s)}
 
@@ -762,11 +770,13 @@ def _scholarship_groups(t, qtype, who, parent, eligible, near, confirm, idents, 
              "near": [_sch_item(s, "near", parent) for s in near],
              "confirm": [_sch_item(s, "confirm", parent) for s in confirm]}
     names = [scholarship_short_name(s["name"]) for s in idents]
+    # 12/27：看身分的每個名稱都連到「獎助學金」頁的那一項 (#scholarship-<id>，頁面會捲過去)；不顯示比對結果
+    links = [{"name": n, "url": f"/#scholarship-{int(s['id'])}"} for n, s in zip(names, idents)]
     count = {**{k: len(v) for k, v in items.items()}, "ident": len(names)}
     first = f"依{who}的成績：" + "、".join(f"{count[k]} 項{title}" for k, title, _ in SCHOLARSHIP_GROUPS)
     privacy = ("身分別只有學生本人看得到，請學生本人登入查看。" if parent else SCHOLARSHIP_PRIVACY) if names else ""
     groups = [{"key": k, "title": title, "count": count[k], "open": opened,
-               **({"names": names, "apply": {"label": "去申請", "url": "/#scholarship", "kind": "link"}, "note": privacy}
+               **({"names": names, "links": links, "note": privacy}
                   if k == "ident" else {"items": items[k]})}
               for k, title, opened in SCHOLARSHIP_GROUPS if count[k]]
     # 純文字版 (沒有畫面分組時用)：一項一行，看身分只列名稱，隱私說明在最後一行

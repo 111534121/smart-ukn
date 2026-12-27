@@ -103,8 +103,10 @@ function cardGroupsHtml(groups) {
         <details class="rounded border border-slate-200 min-w-0 group/grp" data-group="${escapeHtml(g.key)}" ${g.open ? 'open' : ''}>
             <summary class="cursor-pointer list-none px-3 py-2 flex items-center justify-between gap-2 text-sm font-bold text-slate-800 bg-slate-50 rounded">
                 <span>${escapeHtml(g.title)} <span class="font-normal text-slate-500">${Number(g.count) || 0} 項</span></span>${arrow('group-open/grp:rotate-180')}</summary>
-            ${g.names ? `<div class="px-3 py-2 space-y-2">
-                    <div class="flex items-center gap-2"><p class="flex-1 min-w-0 text-sm text-slate-800 break-words">${g.names.map(escapeHtml).join('、')}</p>${cardApplyLink(g.apply)}</div>
+            ${g.names ? `<div class="px-3 py-2 space-y-1.5">
+                    <p class="text-sm text-slate-800 leading-8 break-words" data-ident-links>${(g.links || g.names.map(n => ({ name: n }))).map(l =>
+                        /^\/#scholarship-\d+$/.test(l.url || '') ? `<a href="${escapeHtml(l.url)}" class="inline-block py-0.5 text-ukn-700 underline underline-offset-4 decoration-ukn-300 hover:text-ukn-900">${escapeHtml(l.name)}</a>`
+                            : escapeHtml(l.name)).join('<span class="text-slate-400">、</span>')}</p>
                     ${g.note ? `<p class="text-xs text-slate-500 break-words" data-privacy-note>${escapeHtml(g.note)}</p>` : ''}</div>`
                 : `<ul class="divide-y divide-slate-100">${(g.items || []).map(item).join('')}</ul>`}
         </details>`).join('')}</div>`;

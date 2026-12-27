@@ -33,8 +33,10 @@ def test_all_pages_have_upgraded_allservices_controls():
 def test_sw_app_shell_matches_index_campus_shell_version():
     index_html = read("static", "index.html")
     sw_js = read("static", "sw.js")
-    assert '/js/campus-shell.js?v=20261224-allservices' in index_html
-    assert '/js/campus-shell.js?v=20261224-allservices' in sw_js
+    # 版本號會跟著改 (12/27 起是 20261227-a)，只要求兩邊一致
+    import re
+    version = re.search(r"/js/campus-shell\.js\?v=[\w-]+", index_html).group(0)
+    assert version in sw_js
 
 
 def test_frontend_and_admin_allservices_js_rendering_and_filtering():

@@ -1,4 +1,6 @@
 """獎學金比對分「確定符合／要確認／不符合」：老師人數、學生搜尋、信件用同一套"""
+import re
+
 import pytest
 
 import app as app_module
@@ -61,6 +63,9 @@ def test_student_search_never_says_identity_scholarship_can_be_applied(client, l
     # 看身分那組只列名稱，用頓號連在同一行；不寫符不符合、也不寫是哪種身分
     assert ident["names"] and not any(w in "".join(ident["names"]) for w in ("符合", "低收入", "原住民身分"))
     assert card["lines"][-2] == "〔看身分〕" + "、".join(ident["names"])
+    # 每個名稱都連到「獎助學金」頁的那一項
+    assert [x["name"] for x in ident["links"]] == ident["names"]
+    assert all(re.fullmatch(r"/#scholarship-\d+", x["url"]) for x in ident["links"])
 
 
 @pytest.mark.parametrize("user", ["student1", "student2", "S112004", "S112005", "parent1"])
@@ -81,7 +86,7 @@ def test_search_counts_match_groups_and_privacy_last(client, login, user):
             assert listed == n and g["open"] == (g["key"] in ("ok", "near"))
             for x in g.get("items", []):
                 assert x["apply"]["label"] == "去申請" and re.match(r"^(https?://|/)", x["apply"]["url"])
-                assert "\n" not in x["why"] and len(x["name"]) <= 8 and x["full"]
+                assert "\n" not in x["why"] and len(x["name"]) <= 8 and len(x["why"]) <= 12 and x["full"]
     assert sum(not x.startswith("〔看身分〕") for x in card["lines"][:-1]) == nums["符合"] + nums["差一點"] + nums["待確認"]
     if nums["看身分"]:
         last = card["lines"][-1]

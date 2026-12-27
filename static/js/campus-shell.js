@@ -799,12 +799,18 @@ function tabFromHash() {
     const key = decodeURIComponent(location.hash.replace('#', ''));
     if (key === 'faculty') return 'tab-map';
     if (key === 'allservices') return 'tab-allservices';  // LINE 的「請先綁定」訊息連到這裡
+    if (scholarshipHashId()) return 'tab-scholarship';  // 12/27 智慧搜尋「看身分」的名稱連到某一項 (#scholarship-11)
     return featureByKey(key)?.tab || HOME_TAB;
+}
+function scholarshipHashId() {
+    const m = decodeURIComponent(location.hash.replace('#', '')).match(/^scholarship-(\d+)$/);
+    return m ? Number(m[1]) : null;
 }
 function isAnnouncementsHash() { return decodeURIComponent(location.hash.replace('#', '')) === 'announcements'; }
 function isVisitHash() { return decodeURIComponent(location.hash.replace('#', '')) === 'visit'; }
-function isScrollAnchorHash() { return isAnnouncementsHash() || isVisitHash(); }
+function isScrollAnchorHash() { return isAnnouncementsHash() || isVisitHash() || !!scholarshipHashId(); }
 function maybeScrollToHashTarget() {
+    if (scholarshipHashId() && typeof focusScholarshipItem === 'function') focusScholarshipItem(scholarshipHashId());
     if (isAnnouncementsHash()) {
         // 學生首頁精簡版平常不顯示公告區，從 #announcements 連進來時才打開
         document.getElementById('tab-home')?.classList.add('show-news');
