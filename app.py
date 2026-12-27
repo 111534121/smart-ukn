@@ -2639,7 +2639,9 @@ def check_courses_prerequisites():
         mode = "student"
         passed_ids, failed_ids, latest = summarize_credits(load_student_credits(student_id))
         courses = hide_untaken_demo_courses(courses, latest)
-        student = {"student_id": student_id, "full_name": session.get("full_name", ""), "dept_name": session.get("dept_name", "")}
+        # 12/27：家長看時標題要寫學生姓名 (王小明)，不是家長帳號名稱
+        student = {"student_id": student_id, "full_name": student_full_name(student_id, session.get("full_name", "")),
+                   "dept_name": session.get("dept_name", "")}
 
     total_passed_credits = 0
     required_passed_credits = 0
@@ -5683,6 +5685,15 @@ def link_moodle():
     MOODLE_LINKS.save(student_id, info.get("username") or username, info.get("fullname"), token)
     clear_moodle_cache(student_id)
     return jsonify({"status": "success", "message": f"已連結 Moodle 帳號：{info.get('fullname') or username}"}), 200
+
+def student_full_name(student_id, fallback=""):
+    """學生本人姓名 (家長帳號登入時 session 的 full_name 是家長自己，例「王大明（小明家長）」)"""
+    rows = fetch_db_rows("SELECT full_name FROM students WHERE student_id = %s", (student_id,))
+    if rows and rows[0].get("full_name"):
+        return rows[0]["full_name"]
+    stu = next((s for s in DEMO_STUDENTS if s["student_id"] == student_id), None)
+    return (stu or {}).get("full_name") or fallback
+
 
 def student_class_name(student_id):
     rows = fetch_db_rows("SELECT class_name FROM students WHERE student_id = %s", (student_id,))
