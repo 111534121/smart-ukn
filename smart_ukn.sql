@@ -1830,7 +1830,9 @@ CREATE TABLE `leave_requests` (
   `review_note` varchar(255) NOT NULL DEFAULT '',
   `submitted_at` datetime NOT NULL,
   `attachment_url` varchar(255) DEFAULT NULL,
-  `attachment_name` varchar(255) DEFAULT NULL
+  `attachment_name` varchar(255) DEFAULT NULL,
+  `approval_stage` int(11) NOT NULL DEFAULT 1 COMMENT '目前卡在第幾關 (依請假天數逐級核准)',
+  `stage_history` text DEFAULT NULL COMMENT '每一關誰、何時、核准或退回、意見 (JSON 陣列，NULL 視為空清單)'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -5256,6 +5258,26 @@ INSERT INTO `student_records` (`student_id`, `kind`, `item`, `count`, `reason`, 
 ('111534130', '獎懲', '嘉獎', 2, '1111學期升旗全勤(一年級非護理科組團體第二名)', '111-1', '2022-12-23'),
 ('111534130', '獎懲', '小功', 1, '1111學期升旗全勤(個人)', '111-1', '2022-12-22'),
 ('111534130', '獎懲', '嘉獎', 1, '1111學期協助資管科10月01日(六)親師座談會活動,熱心服務。', '111-1', '2022-10-03');
+-- --------------------------------------------------------
+
+--
+-- 資料表結構 `password_reset_requests` (登入頁「忘記密碼」的請求，通知系統管理員處理；12/27 補進來，同 db_migrations/0047)
+--
+
+CREATE TABLE IF NOT EXISTS `password_reset_requests` (
+  `request_id` int(11) NOT NULL AUTO_INCREMENT,
+  `account` varchar(50) NOT NULL COMMENT '使用者在登入頁輸入的帳號文字',
+  `matched_user_id` int(11) DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'pending' COMMENT 'pending∕resolved',
+  `ip_address` varchar(50) DEFAULT '127.0.0.1',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `resolved_at` timestamp NULL DEFAULT NULL,
+  `resolved_by` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`request_id`),
+  KEY `fk_reset_req_user` (`matched_user_id`),
+  CONSTRAINT `fk_reset_req_user` FOREIGN KEY (`matched_user_id`) REFERENCES `users` (`user_id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 COMMIT;
 SET FOREIGN_KEY_CHECKS = 1;
 
