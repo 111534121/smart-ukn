@@ -1,5 +1,22 @@
 # 檔案位置總覽：依使用者分類
 
+## 第一次在自己電腦跑起來（組員看這段）
+
+完整步驟、示範帳號、沒有密鑰時哪些功能不能用：**[docs/組員啟動說明.md](docs/組員啟動說明.md)**。最短版 (Windows PowerShell)：
+
+```powershell
+git clone https://github.com/111534121/smart-ukn.git
+cd smart-ukn
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python app.py
+```
+
+打開 <http://127.0.0.1:8080>，用 `S112001`／`123456` 登入 (其他示範帳號見 `demo_accounts.txt`)。
+不用 MySQL、不用 `.env` 就能開 (自動用示範資料)；要用 XAMPP MySQL 見說明第四段。
+
+---
+
 > 2026-11-29 整理（分支 `21-1129`，已合併到 `30-1128`）。
 > 用途：老師問「這個功能的程式在哪裡？」時，先找**是哪種使用者在用**，再找**功能**，就能看到畫面、前端程式、後端程式各在哪個檔案。
 > 表格裡的連結可以在 VS Code 直接點開，`:數字` 是行號。之後改程式行號會往下移，**找不到時用函式名稱搜尋最準**（Ctrl+Shift+F）。
