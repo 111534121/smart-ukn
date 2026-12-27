@@ -52,3 +52,21 @@ def test_student_search_never_says_identity_scholarship_can_be_applied(client, l
     card = client.post("/api/assistant/ask", json={"question": "獎學金"}).get_json()["card"]
     assert "可以申請" not in card["first"]
     assert any(x.endswith("身分才能申請") for x in card["lines"])
+
+
+def test_search_counts_match_listed_lines_and_privacy_last(client, login):
+    """12/27：第一行的件數 = 下面列出的項目數 (+「其餘 N 項」)"""
+    import re
+    for user in ("student1", "S112004", "S112005"):
+        login(user)
+        card = client.post("/api/assistant/ask", json={"question": "獎學金"}).get_json()["card"]
+        nums = {k: int(v) for v, k in re.findall(r"(\d+) 項(確定符合|要先確認|差一點)", card["first"])}
+        ident = re.search(r"另外 (\d+) 項要符合特定身分", card["first"])
+        tags = {"確定符合": "〔符合〕", "要先確認": "〔待確認〕", "差一點": "〔差一點〕"}
+        rest = re.search(r"其餘 (\d+) 項", "".join(card["lines"]))
+        listed = {k: sum(x.startswith(tag) for x in card["lines"]) for k, tag in tags.items()}
+        missing = sum(nums.get(k, 0) - listed[k] for k in tags)
+        assert missing == (int(rest.group(1)) if rest else 0), (user, card["first"], card["lines"])
+        idents = [x for x in card["lines"] if x.startswith("〔看身分〕") and x.endswith("身分才能申請")]
+        if ident:
+            assert len(idents) == int(ident.group(1))

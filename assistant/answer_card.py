@@ -741,14 +741,22 @@ def _scholarship(qtype, ctx, q):
             hidden_note.append("〔看身分〕的項目為了保護隱私，這裡不顯示比對結果，請到「獎助學金」頁查看。")
         if not idents and n_ident:
             hidden_note.append(f"另有 {n_ident} 項要看身分別，請學生本人登入查看。")
+        privacy = []
         if qtype in ("eligibility", "only_topic"):
+            # 第一行的件數要跟下面列的一致；符合只列前 6 項、差一點只列前 3 項，其餘的寫件數
+            shown_ok, shown_near = eligible[:6], near[:3]
+            rest = len(eligible) - len(shown_ok) + len(near) - len(shown_near)
             first = (f"依{who}的成績，目前有 {len(eligible)} 項確定符合" + (f"、{len(confirm)} 項要先確認" if confirm else "")
+                     + (f"、{len(near)} 項差一點" if near else "")
                      + (f"；另外 {n_ident} 項要符合特定身分才能申請。" if n_ident else "。"))
-            lines = [f"〔符合〕{s['name']}" + (f"，{md(s['deadline'])}截止" if s.get("deadline") else "") for s in eligible[:6]]
-            lines += hidden_note + [f"〔差一點〕{s['name']}：{'、'.join(s['missing'])}" for s in near[:3]]
+            lines = [f"〔符合〕{s['name']}" + (f"，{md(s['deadline'])}截止" if s.get("deadline") else "") for s in shown_ok]
+            lines += hidden_note + [f"〔差一點〕{s['name']}：{'、'.join(s['missing'])}" for s in shown_near]
+            if rest:
+                lines.append(f"其餘 {rest} 項請到「獎助學金」頁查看。")
+            lines += privacy
             return new_card(t, qtype, first, lines=lines, actions=page)
         if not eligible and qtype in ("how", "when", "amount", "prepare"):
-            return new_card(t, qtype, f"依{who}的成績，目前沒有確定符合的獎學金。", lines=hidden_note, actions=page)
+            return new_card(t, qtype, f"依{who}的成績，目前沒有確定符合的獎學金。", lines=hidden_note + privacy, actions=page)
         first_due = min(eligible, key=lambda s: s.get("deadline") or "9999", default=None)
         if qtype == "how":
             info = first_due.get("apply") or {}
