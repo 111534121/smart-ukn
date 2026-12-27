@@ -2905,7 +2905,10 @@
                 }).join('')
                 : (d.moodle && d.moodle.linked
                     ? '<li class="text-xs text-slate-600">目前沒有待繳作業 👍</li>'
-                    : '<li class="text-xs text-slate-600">連結 Moodle 後，這裡會自動列出你在 Moodle 上還沒交的作業。</li>');
+                    : currentUser.role === '家長'
+                        // 12/27：家長不能替孩子連結 Moodle，改成家長版說明
+                        ? '<li class="text-xs text-slate-600">孩子用學生帳號連結 Moodle 後，這裡會列出孩子在 Moodle 上還沒交的作業。</li>'
+                        : '<li class="text-xs text-slate-600">連結 Moodle 後，這裡會自動列出你在 Moodle 上還沒交的作業。</li>');
             renderMoodleStatus(d.moodle);
 
             // 公告：未讀在前，點開標記已讀
