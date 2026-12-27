@@ -16,8 +16,8 @@ from .common import ok, error
 
 bp = Blueprint("campus_info", __name__)
 
-CAMPUS_LAT = float(os.getenv("CAMPUS_LAT", "25.0726"))
-CAMPUS_LON = float(os.getenv("CAMPUS_LON", "121.6075"))
+CAMPUS_LAT = float(os.getenv("CAMPUS_LAT") or "25.0726")
+CAMPUS_LON = float(os.getenv("CAMPUS_LON") or "121.6075")
 CAMPUS_ADDRESS = "臺北市內湖區康寧路三段75巷137號"
 CACHE_SECONDS = 600
 

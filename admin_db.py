@@ -30,11 +30,11 @@ _db_lock = threading.Lock()
 # 回頭跟正在載入 app.py (再載入 admin_core → admin_db) 的流程互相等待，會變成
 # "cannot import name 'bp' from partially initialized module 'admin_core'" 的循環 import 錯誤。
 _DB_CONFIG = {
-    "host": os.getenv("DB_HOST", "127.0.0.1"),
-    "user": os.getenv("DB_USER", "root"),
+    "host": (os.getenv("DB_HOST") or "127.0.0.1"),
+    "user": (os.getenv("DB_USER") or "root"),
     "password": os.getenv("DB_PASSWORD", ""),
-    "database": os.getenv("DB_NAME", "smart_ukn"),
-    "port": int(os.getenv("DB_PORT", 3306)),
+    "database": (os.getenv("DB_NAME") or "smart_ukn"),
+    "port": int(os.getenv("DB_PORT") or 3306),
     "charset": "utf8mb4",
 }
 _DB_RETRY_SECONDS = 30

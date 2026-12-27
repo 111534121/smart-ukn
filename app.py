@@ -244,11 +244,11 @@ def user_seal_endpoint():
 # ==========================================
 
 DB_CONFIG = {
-    "host": os.getenv("DB_HOST", "127.0.0.1"),
-    "user": os.getenv("DB_USER", "root"),
+    "host": (os.getenv("DB_HOST") or "127.0.0.1"),
+    "user": (os.getenv("DB_USER") or "root"),
     "password": os.getenv("DB_PASSWORD", ""),
-    "database": os.getenv("DB_NAME", "smart_ukn"),
-    "port": int(os.getenv("DB_PORT", 3306)),
+    "database": (os.getenv("DB_NAME") or "smart_ukn"),
+    "port": int(os.getenv("DB_PORT") or 3306),
     "charset": "utf8mb4"
 }
 
@@ -5379,7 +5379,7 @@ def get_dashboard_source():
 # ---------- Moodle 數位學習平台串接 (作業與繳交狀態) ----------
 #   學生輸入 Moodle 帳密 → 換成權杖後只存權杖；儀表板開啟時同步 (moodle_sync/assignments.py 有 3 分鐘快取)
 
-MOODLE_URL = os.getenv("MOODLE_URL", "https://moodle.ukn.edu.tw").rstrip("/")
+MOODLE_URL = (os.getenv("MOODLE_URL") or "https://moodle.ukn.edu.tw").rstrip("/")
 MOODLE_LINKS = MoodleLinkStore(get_db_connection)
 
 def moodle_error_message(error):
@@ -6621,7 +6621,7 @@ if __name__ == "__main__":
     debug = os.getenv("FLASK_DEBUG") == "1"
     if debug:
         print("⚠️ FLASK_DEBUG=1：除錯模式已開啟，請勿在對外開放的伺服器使用")
-    port = int(os.getenv("PORT", 8080))  # 跟 ngrok 固定網址轉的 port 一致，QR code 才打得開
+    port = int(os.getenv("PORT") or 8080)  # 跟 ngrok 固定網址轉的 port 一致，QR code 才打得開
     # debug 模式下 Flask 重載器會把這支程式跑兩次，只在真正要監聽的那次開 ngrok，避免開出兩個通道
     if not debug or os.getenv("WERKZEUG_RUN_MAIN") == "true":
         _instance_lock = acquire_single_instance(port)
@@ -6637,4 +6637,4 @@ if __name__ == "__main__":
             except Exception as e:
                 print(f"⚠️ 資料庫同步失敗（不影響網站啟動）：{e}")
         start_ngrok_tunnel(port)
-    app.run(host=os.getenv("HOST", "0.0.0.0"), port=port, debug=debug)
+    app.run(host=(os.getenv("HOST") or "0.0.0.0"), port=port, debug=debug)

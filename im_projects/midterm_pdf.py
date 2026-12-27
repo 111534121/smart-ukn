@@ -16,7 +16,7 @@ def render(team, st, version):
     from reportlab.lib.utils import ImageReader
     font = "MidtermTC"
     if font not in pdfmetrics.getRegisteredFontNames():
-        path = os.environ.get("IM_PDF_FONT", "C:/Windows/Fonts/msjh.ttc")
+        path = (os.environ.get("IM_PDF_FONT") or "C:/Windows/Fonts/msjh.ttc")
         if Path(path).is_file():
             pdfmetrics.registerFont(TTFont(font, path))
         else:

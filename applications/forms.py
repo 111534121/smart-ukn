@@ -381,7 +381,7 @@ def form_code_from_url(url):
 import os as _os
 import re
 
-FORM_SCOPE_DEPT = _os.getenv("FORM_SCOPE_DEPT", "資訊管理科")
+FORM_SCOPE_DEPT = (_os.getenv("FORM_SCOPE_DEPT") or "資訊管理科")
 
 
 # 不是資管科、但全校學生都會用到的線上表單，也列在前台清單 (12/24：停車證申請)

@@ -35,7 +35,7 @@ EARLY_JOIN_MINUTES = 15  # 開始前幾分鐘可以進會議室
 
 
 def jitsi_config():
-    return {"domain": os.getenv("JITSI_DOMAIN", "meet.ffmuc.net"), "embed": os.getenv("JITSI_EMBED") == "1"}
+    return {"domain": (os.getenv("JITSI_DOMAIN") or "meet.ffmuc.net"), "embed": os.getenv("JITSI_EMBED") == "1"}
 
 
 def share_base():

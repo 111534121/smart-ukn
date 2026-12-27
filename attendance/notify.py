@@ -77,7 +77,7 @@ def get_mailer():
     user = os.getenv("SMTP_USER", "")
     return SmtpMailer(
         host=host,
-        port=int(os.getenv("SMTP_PORT", 587)),
+        port=int(os.getenv("SMTP_PORT") or 587),
         user=user,
         password=os.getenv("SMTP_PASSWORD", ""),
         from_addr=os.getenv("SMTP_FROM", user),
