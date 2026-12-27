@@ -357,7 +357,7 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 3312
+          "line": 3314
         },
         {
           "file": "static/login.html",
@@ -927,22 +927,27 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "attendance/policy.py",
-              "line": 39,
+              "line": 55,
               "function": "summarize_attendance"
             },
             {
               "file": "attendance/policy.py",
-              "line": 23,
+              "line": 39,
               "function": "_round"
             },
             {
               "file": "attendance/policy.py",
-              "line": 27,
+              "line": 43,
               "function": "record_semester"
             },
             {
               "file": "attendance/policy.py",
-              "line": 15,
+              "line": 26,
+              "function": "is_non_exam_course"
+            },
+            {
+              "file": "attendance/policy.py",
+              "line": 31,
               "function": "_number"
             },
             {
@@ -3491,15 +3496,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 3389
+          "line": 3391
         },
         {
           "file": "static/index.html",
-          "line": 3390
+          "line": 3392
         },
         {
           "file": "static/index.html",
-          "line": 4451
+          "line": 4453
         },
         {
           "file": "static/js/campus-features.js",
@@ -9398,23 +9403,23 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 4336
+          "line": 4338
         },
         {
           "file": "static/index.html",
-          "line": 4885
+          "line": 4887
         },
         {
           "file": "static/index.html",
-          "line": 4913
+          "line": 4915
         },
         {
           "file": "static/index.html",
-          "line": 5087
+          "line": 5089
         },
         {
           "file": "static/index.html",
-          "line": 5183
+          "line": 5185
         }
       ]
     },
@@ -9892,22 +9897,27 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "attendance/policy.py",
-              "line": 39,
+              "line": 55,
               "function": "summarize_attendance"
             },
             {
               "file": "attendance/policy.py",
-              "line": 23,
+              "line": 39,
               "function": "_round"
             },
             {
               "file": "attendance/policy.py",
-              "line": 27,
+              "line": 43,
               "function": "record_semester"
             },
             {
               "file": "attendance/policy.py",
-              "line": 15,
+              "line": 26,
+              "function": "is_non_exam_course"
+            },
+            {
+              "file": "attendance/policy.py",
+              "line": 31,
               "function": "_number"
             },
             {
@@ -10446,22 +10456,27 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "attendance/policy.py",
-              "line": 39,
+              "line": 55,
               "function": "summarize_attendance"
             },
             {
               "file": "attendance/policy.py",
-              "line": 23,
+              "line": 39,
               "function": "_round"
             },
             {
               "file": "attendance/policy.py",
-              "line": 27,
+              "line": 43,
               "function": "record_semester"
             },
             {
               "file": "attendance/policy.py",
-              "line": 15,
+              "line": 26,
+              "function": "is_non_exam_course"
+            },
+            {
+              "file": "attendance/policy.py",
+              "line": 31,
               "function": "_number"
             },
             {
@@ -11478,22 +11493,27 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "attendance/policy.py",
-              "line": 39,
+              "line": 55,
               "function": "summarize_attendance"
             },
             {
               "file": "attendance/policy.py",
-              "line": 23,
+              "line": 39,
               "function": "_round"
             },
             {
               "file": "attendance/policy.py",
-              "line": 27,
+              "line": 43,
               "function": "record_semester"
             },
             {
               "file": "attendance/policy.py",
-              "line": 15,
+              "line": 26,
+              "function": "is_non_exam_course"
+            },
+            {
+              "file": "attendance/policy.py",
+              "line": 31,
               "function": "_number"
             },
             {
@@ -12207,22 +12227,27 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "attendance/policy.py",
-              "line": 39,
+              "line": 55,
               "function": "summarize_attendance"
             },
             {
               "file": "attendance/policy.py",
-              "line": 23,
+              "line": 39,
               "function": "_round"
             },
             {
               "file": "attendance/policy.py",
-              "line": 27,
+              "line": 43,
               "function": "record_semester"
             },
             {
               "file": "attendance/policy.py",
-              "line": 15,
+              "line": 26,
+              "function": "is_non_exam_course"
+            },
+            {
+              "file": "attendance/policy.py",
+              "line": 31,
               "function": "_number"
             },
             {
@@ -12927,7 +12952,7 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 3292
+          "line": 3294
         },
         {
           "file": "static/js/campus-features.js",
@@ -13112,15 +13137,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 5132
+          "line": 5134
         },
         {
           "file": "static/index.html",
-          "line": 5156
+          "line": 5158
         },
         {
           "file": "static/index.html",
-          "line": 5161
+          "line": 5163
         }
       ]
     },
@@ -17426,31 +17451,31 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 4501
-        },
-        {
-          "file": "static/index.html",
           "line": 4503
         },
         {
           "file": "static/index.html",
-          "line": 4529
+          "line": 4505
         },
         {
           "file": "static/index.html",
-          "line": 4533
+          "line": 4531
         },
         {
           "file": "static/index.html",
-          "line": 4754
+          "line": 4535
         },
         {
           "file": "static/index.html",
-          "line": 4794
+          "line": 4756
         },
         {
           "file": "static/index.html",
-          "line": 4836
+          "line": 4796
+        },
+        {
+          "file": "static/index.html",
+          "line": 4838
         },
         {
           "file": "static/staff-admin.html",
@@ -19125,19 +19150,19 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 3367
+          "line": 3369
         },
         {
           "file": "static/index.html",
-          "line": 3600
+          "line": 3602
         },
         {
           "file": "static/index.html",
-          "line": 3637
+          "line": 3639
         },
         {
           "file": "static/index.html",
-          "line": 5279
+          "line": 5281
         },
         {
           "file": "static/staff-admin.html",
@@ -28291,15 +28316,15 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 5234
+          "line": 5236
         },
         {
           "file": "static/index.html",
-          "line": 5243
+          "line": 5245
         },
         {
           "file": "static/index.html",
-          "line": 5258
+          "line": 5260
         },
         {
           "file": "static/js/campus-shell.js",
@@ -30044,7 +30069,7 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/index.html",
-          "line": 4246
+          "line": 4248
         },
         {
           "file": "static/js/campus-features.js",
@@ -40660,11 +40685,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/index.html",
-          "line": 3544
+          "line": 3546
         },
         {
           "file": "static/index.html",
-          "line": 3569
+          "line": 3571
         },
         {
           "file": "static/staff-admin.html",
