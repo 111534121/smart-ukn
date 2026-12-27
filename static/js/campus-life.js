@@ -1054,7 +1054,8 @@ function mapMarkName(text, isTarget) {
     const html = mapMarkHtml(text);
     return isTarget && !html.includes('<mark') ? `<mark class="search-hit">${esc(text)}</mark>` : html;
 }
-const mapIsTarget = (...names) => !!mapMark?.target && names.some(n => n && String(n) === String(mapMark.target));
+// 代碼欄可能是一串 (「C6010/C6020/…/C6100」)：拆開比對，才標得到那一間
+const mapIsTarget = (...names) => !!mapMark?.target && names.some(n => n && (String(n) === String(mapMark.target) || String(n).split('/').includes(String(mapMark.target))));
 // 12/17 老師意見：用人名搜老師 → 地圖只顯示那位老師 (不列整層)；查某棟某樓 (或按「看這層全部」) 才列出全部老師
 let mapOnlyTeacher = null;
 function mapShowWholeFloor(code, floor) {
@@ -1197,15 +1198,66 @@ async function findOnMap(text, opts = {}) {
     } catch (e) { toast(e.message, 'error'); }
 }
 
-// 其他頁面「在地圖上看」：傳入辦公室位置文字，例如「行政大樓 2 樓 教務處 (課程與教學組)」
-async function showOnMap(locationText) {
+// 其他頁面「在地圖上看」：傳入辦公室位置文字，例如「第一教學大樓 C6100 企管科教師研究室」「行政大樓 2 樓 教務處」
+// 12/27：直接定位，不再退回搜尋 —— ① 老師卡片帶老師名字：用地圖的老師資料 (哪棟、幾樓) ② 建築名稱或別名
+// ③ 房號字首 (C、E、A…) 對到建築代碼，房號第一個數字當樓層。對到就 selectBuilding 到那一層並標出那間；真的找不到才搜尋，並提示
+const MAP_BUILDING_ALIASES = [['第一教學大樓', 'C'], ['一教', 'C'], ['第二教學大樓', 'E'], ['二教', 'E'], ['行政大樓', 'A'],
+    ['克明樓', 'D'], ['圖書館', 'D'], ['慈暉樓', 'CIH'], ['慈暉', 'CIH'], ['野聲館', 'SAC'], ['體育館', 'SAC']];
+function mapLocate(locationText, teacher) {
+    const text = String(locationText || '');
+    const has = code => mapData.buildings.some(b => b.code === code);
+    const room = /(?:^|[^A-Za-z0-9])([A-Z])(\d)(\d*)(?:-\d+)?(?![A-Za-z0-9])/.exec(text);  // C504、C6100、A506-1、E1
+    const roomCode = room ? room[0].replace(/^[^A-Z]/, '') : '';
+    const t = teacher && mapData.teachers.find(x => x.name === teacher && has(x.building));
+    if (t) {
+        const f = t.floor === null || t.floor === undefined || t.floor === '' ? UNKNOWN_FLOOR : Number(t.floor);
+        return { code: t.building, floor: f, target: t.name, teacher: t.name, roomCode, how: 'teacher' };
+    }
+    const byName = mapData.buildings.find(b => text.includes(b.name))
+        || mapData.buildings.find(b => b.name.includes('（') && text.includes(b.name.split('（')[0]));
+    const alias = MAP_BUILDING_ALIASES.find(([w, c]) => text.includes(w) && has(c));
+    const code = byName?.code || alias?.[1] || (room && has(room[1]) ? room[1] : null);
+    if (!code) return null;
+    let floor = floorFromText(text);
+    if ((floor === null || floor === undefined) && room && room[1] === code) floor = Number(room[2]);
+    // 標哪一間：房號 (教室、其他空間的代碼) → 處室名稱 → 老師
+    // 處室名稱跟位置文字常差一點 (「教務處 (課程與教學組)」↔「教務處課程與教學組 (課務組)」)：去掉空白、括號再比；同一層只對到一個才標
+    const norm = v => String(v || '').replace(/[\s()（）]/g, '');
+    const rest = norm(text.replace(byName?.name || alias?.[0] || '', '').replace(/(?:B?\d+|[一二三四五六七八九])\s*(?:樓|F)/gi, '').replace(roomCode, ''));
+    const sameFloor = o => floor === null || floor === undefined || (o.floor ?? floorFromText(o.location)) === floor;
+    const offices = rest.length >= 2 ? mapData.offices.filter(o => o.building === code && sameFloor(o) && (norm(o.name).startsWith(rest) || rest.startsWith(norm(o.name)))) : [];
+    const office = mapData.offices.find(o => o.building === code && text.includes(o.name)) || (offices.length === 1 ? offices[0] : null);
+    // 房號在教室或其他空間的代碼裡 → 標那一格；只寫在處室位置裡 (「行政大樓 6 樓 A605」) → 標那個處室
+    const codeIn = v => String(v || '').split('/').includes(roomCode);
+    const roomListed = roomCode && room[1] === code && (mapData.rooms.some(r => r.building === code && codeIn(r.room_id))
+        || (mapData.spaces || []).some(x => x.building === code && codeIn(x.code)));
+    const officeByCode = roomCode && mapData.offices.find(o => o.building === code && new RegExp(`(^|[^A-Za-z0-9])${roomCode}(?![0-9])`).test(o.location || ''));
+    const target = roomListed ? roomCode : officeByCode ? officeByCode.name : office ? office.name : (roomCode && room[1] === code ? roomCode : null);
+    return { code, floor: floor ?? null, target, roomCode, how: byName || alias ? 'name' : 'room' };
+}
+async function showOnMap(locationText, opts = {}) {
     closeModal();
     switchTab('tab-map');
     if (!mapData) await loadMap();
-    const b = mapData.buildings.find(x => String(locationText).includes(x.name));
-    const code = /([A-Z])\d{3}/.exec(locationText)?.[1];
-    document.getElementById('mapSearch').value = locationText;
-    if (b) selectBuilding(b.code); else if (code) findOnMap(code + '1'); else findOnMap(locationText);
+    if (!mapData) return;
+    const text = String(locationText || '').trim();
+    const hit = mapLocate(text, opts.teacher);
+    document.getElementById('mapSearch').value = opts.teacher || text;
+    if (hit) {
+        mapFloor = null;
+        mapMark = { term: '', target: hit.target };
+        mapOnlyTeacher = hit.teacher || null;
+        selectBuilding(hit.code, hit.floor, { keep: true, focus: !!hit.teacher });
+        const b = mapData.buildings.find(x => x.code === hit.code);
+        const where = hit.floor === UNKNOWN_FLOOR ? '樓層待確認' : hit.floor === null ? '' : floorLabel(hit.floor);
+        const note = `<div data-map-located class="rounded border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 break-words">📍 已定位：${esc(b?.name || hit.code)}${where ? ` ${esc(where)}` : ''}${hit.teacher ? ` · ${esc(hit.teacher)} 老師` : ''}${text ? `<span class="block text-xs text-emerald-800">${esc(text)}</span>` : ''}${hit.floor === UNKNOWN_FLOOR ? '<span class="block text-xs text-amber-800">這個位置的樓層還在核對，先列在「樓層待確認」。</span>' : ''}</div>`;
+        document.getElementById('mapInfo')?.insertAdjacentHTML('afterbegin', note);
+        (document.querySelector('#mapBody .map-target') || document.getElementById('mapInfo'))?.scrollIntoView({ block: 'nearest' });
+        return;
+    }
+    await findOnMap(opts.teacher || text);
+    document.getElementById('mapInfo')?.insertAdjacentHTML('afterbegin',
+        `<div data-map-notfound role="status" class="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 break-words">找不到這間辦公室的位置${text ? `（${esc(text)}）` : ''}，下面是用文字搜尋的結果。</div>`);
 }
 
 const TEACHER_TONE = { '上課中': 'red', '可以找老師': 'green', '沒有課': 'blue', '非上班時間': 'gray' };
