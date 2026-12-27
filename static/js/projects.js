@@ -40,6 +40,9 @@
                 const [mine, intern, results, official] = await Promise.all([api('/api/projects/mine'+(sampleId?'?sample='+sampleId:'')), api('/api/internship/mine'), api('/api/projects/results'),
                     api('/api/projects/official-reviews').catch(() => ({ data: null }))]);
                 state = { mine: mine.data, intern: intern.data, results: results.data, official: official.data, offKind: state.offKind || '初審' };
+                // 12/27：學生自己的組是真實組別時，不要再寫「組別是虛構資料」(展示真實專題時會誤會)
+                const note = document.getElementById('projDemoNote'), team = mine.data && mine.data.team;
+                if (note) note.hidden = !!(team && !team.demo);
                 renderStudent();
             } else {
                 const isHomeroom = currentUser.role === '老師' && currentUser.advised_class;
