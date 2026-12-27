@@ -33,7 +33,7 @@ def token(monkeypatch):
 
 
 def mail(body, **kw):
-    return {"from": "學校公告系統 <bbs3@g.ukn.edu.tw>", "subject": "【公告】測試", "date": "2026-12-24T09:30:00", "body": body, **kw}
+    return {"from": "學校公告系統 <bbs3@g.ukn.edu.tw>", "subject": "【公告】測試", "date": "2026-12-24T09:30:00", "body": body, **kw}  # 固定日期：信件日期只拿來去重，跟今天無關
 
 
 def titles(client):
@@ -67,7 +67,7 @@ def test_ingest_dedupe_visibility_and_notification(client, login, monkeypatch):
     assert res.status_code == 201, res.get_json()
     data = res.get_json()["data"]
     assert data["source"] == "學校公告系統（信箱匯入）" and data["url"].endswith("newsid=98765")
-    again = client.post(URL, json=mail(STUDENT_MAIL, date="2026-12-25"), headers=HEAD).get_json()
+    again = client.post(URL, json=mail(STUDENT_MAIL, date="2026-12-25"), headers=HEAD).get_json()  # 固定日期：換一天寄同一則，測 newsid 去重
     assert again["duplicate"] is True  # 同一個 newsid 不重複上架
     assert client.post(URL, json=mail(STAFF_MAIL), headers=HEAD).status_code == 201
     assert client.post(URL, json=mail(STAFF_MAIL), headers=HEAD).get_json()["duplicate"] is True  # 沒 newsid：標題+日期去重
