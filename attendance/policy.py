@@ -17,6 +17,7 @@ WARNING_RATIO = 2 / 3  # 系統提早提醒的產品設定，非校規門檻。
 DEFAULT_WEEKLY_HOURS = 3
 POLICY_SOURCE = 'https://daa.ukn.edu.tw/var/file/21/1021/img/593525586.pdf'  # 康寧大學專科班學則 (115.04.17 教育部備查)
 HALF_THRESHOLD_TYPES = ('公假', '重大傷病假')  # 第十七條：累計至二分之一始得扣考
+EXEMPT_TYPES = ('產假',)  # 第十七條：懷孕、分娩或撫育三歲以下子女經核准的假「不在此限」
 
 # 沒有學分、沒有學期考試的時段 (自習、班週會、教師諮詢時間、證照輔導、校部週會、社團活動…)：
 # 缺曠時數照算 (操行會用到)，但沒有考試可扣，不列入扣考門檻判斷
@@ -65,7 +66,7 @@ def summarize_attendance(records, weekly_hours_by_course, semester_hours_by_cour
             'absent_count': 0, 'late_count': 0, 'sick_count': 0, 'leave_count': 0,
             '_absent': Decimal(0), '_counted': Decimal(0), '_half': Decimal(0), '_ordinary': Decimal(0),
             '_total': total or weekly * SEMESTER_WEEKS,
-            'estimated': total is None, 'manual_review': False, 'type_hours': OrderedDict(),
+            'estimated': total is None, 'manual_review': False, 'type_hours': OrderedDict(), 'exempt_type_hours': OrderedDict(),
         })
         kind = r['type']
         if kind == '遲到':
@@ -78,12 +79,17 @@ def summarize_attendance(records, weekly_hours_by_course, semester_hours_by_cour
         if hours is None:
             hours = weekly; c['estimated'] = True
         policy = r.get('exam_policy') or 'ordinary'
-        # 排除與延長門檻須由有權限資料提供者明確確認，不從病名／文字推測。
+        # 第十七條：懷孕、分娩或撫育三歲以下子女之照顧經核准之事(病)假、產假「不在此限」→ 產假自動排除；
+        # 其他排除須由有權限資料提供者明確標 exempt，不從病名／文字推測。
+        if policy == 'ordinary' and kind in EXEMPT_TYPES:
+            policy = 'exempt'
         if policy == 'exempt':
+            # 時數另外列出 (畫面寫「依學則不列入扣考」)，不算進扣考時數
+            c['exempt_type_hours'][kind] = c['exempt_type_hours'].get(kind, Decimal(0)) + hours
             continue
         if policy == 'ordinary' and kind in HALF_THRESHOLD_TYPES:
             policy = 'half'   # 第十七條原文：公假、重大傷病假累計至二分之一
-        if policy == 'manual' or (kind == '產假' and policy == 'ordinary'):
+        if policy == 'manual':
             c['manual_review'] = True
         c['_counted'] += hours
         # 各假別時數：跟 counted_hours 同一套 (不算 exempt)，最上面的總數就是各科加總，兩邊對得起來
@@ -115,6 +121,7 @@ def summarize_attendance(records, weekly_hours_by_course, semester_hours_by_cour
                  official_decision=False, policy_source=POLICY_SOURCE)
         for key in [k for k in c if k.startswith('_')]: del c[key]
         c['type_hours'] = OrderedDict((k, _round(v)) for k, v in c['type_hours'].items())
+        c['exempt_type_hours'] = OrderedDict((k, _round(v)) for k, v in c['exempt_type_hours'].items())
         if rank[level] > rank[overall]: overall=level
     hours_by_type = OrderedDict()
     for c in courses.values():

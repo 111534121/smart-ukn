@@ -26,7 +26,10 @@ def test_verified_half_threshold(hours,level):
 
 def test_explicit_approved_exemption_is_not_counted():
     assert risk(40,'產假','exempt')['counted_hours']==0
-    assert risk(40,'產假','ordinary')['manual_review'] is True
+    # 第十七條「不在此限」：產假不用另外標 exempt 就自動排除，時數另列
+    item=risk(40,'產假','ordinary')
+    assert item['counted_hours']==0 and item['level']=='ok' and item['manual_review'] is False
+    assert item['exempt_type_hours']=={'產假':40}
 
 
 def test_mixed_special_and_ordinary_requires_review():
