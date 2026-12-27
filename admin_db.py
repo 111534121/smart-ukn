@@ -953,6 +953,10 @@ def _seed_sqlite_data(cur, conn):
     conn.commit()
 
 
+# users.role 至少要有的選項 (資料庫原本有、這裡沒列的不會被拿掉)
+ROLE_OPTIONS = ('學生', '家長', '教職員', '老師', '管理員', '系統管理員', '行政人員', '內容管理人員', '處室承辦', '科助', '住宿管理員', '訪客', '資管科主任')
+
+
 def init_mysql_schema():
     """若 MySQL 可用，只補齊管理帳號所需的資料表欄位。"""
     mysql_conn = _get_mysql_conn()
@@ -963,12 +967,19 @@ def init_mysql_schema():
         cur.execute("SHOW COLUMNS FROM users")
         cols = {row["Field"]: row for row in cur.fetchall()}
 
-        # 1. 擴充 role enum
+        # 1. 擴充 role enum：只補缺的選項，原本有的 (例如更新檔 0040 加的「資管科主任」) 一律保留。
+        #    12/27 修：以前每次開網站都用固定清單 MODIFY，把「資管科主任」拿掉，imchair 的角色被 MariaDB 默默改成空白，
+        #    科主任複審簽不了
         try:
-            cur.execute("""
-                ALTER TABLE users
-                MODIFY COLUMN role ENUM('學生','家長','教職員','老師','管理員','系統管理員','行政人員','內容管理人員','處室承辦','科助','住宿管理員','訪客') NOT NULL
-            """)
+            import re as _re
+            role_type = (cols.get("role") or {}).get("Type") or ""
+            if isinstance(role_type, (bytes, bytearray)):
+                role_type = role_type.decode("utf-8")
+            current = _re.findall(r"'((?:[^']|'')*)'", str(role_type))
+            wanted = current + [r for r in ROLE_OPTIONS if r not in current]
+            if current and wanted != current:
+                options = ",".join("'" + r + "'" for r in wanted)
+                cur.execute(f"ALTER TABLE users MODIFY COLUMN role ENUM({options}) NOT NULL")
         except Exception as e:
             print(f"⚠️ users.role enum 擴充略過（可能已是最新定義）：{e}")
 

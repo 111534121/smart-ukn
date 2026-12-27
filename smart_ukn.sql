@@ -3755,7 +3755,7 @@ CREATE TABLE `users` (
   `user_id` int(11) NOT NULL,
   `username` varchar(50) NOT NULL,
   `password_hash` varchar(255) NOT NULL COMMENT '密碼(純數字或雜湊)',
-  `role` enum('學生','家長','教職員','老師','管理員','系統管理員','行政人員','內容管理人員','處室承辦','科助','住宿管理員','訪客') NOT NULL,
+  `role` enum('學生','家長','教職員','老師','管理員','系統管理員','行政人員','內容管理人員','處室承辦','科助','住宿管理員','訪客','資管科主任') NOT NULL,
   `student_id` varchar(20) DEFAULT NULL,
   `full_name` varchar(50) NOT NULL,
   `advised_class` varchar(50) DEFAULT NULL,
