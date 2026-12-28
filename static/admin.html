@@ -1400,20 +1400,27 @@
                 <div id="panel-campus" class="hidden space-y-5">
                     <!-- 校園地圖大樓、教室與處室動態維護 -->
                     <section class="rounded border border-ukn-200 bg-white p-4 space-y-4">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
                             <div>
-                                <h3 class="ukn-title font-bold text-slate-900 text-sm sm:text-base">🗺️ 校園地圖大樓、教室與處室維護（即時同步「校園生活 → 校園地圖」）</h3>
-                                <p class="text-xs text-slate-500 mt-0.5">在此新增、修改或刪除校園地圖上的大樓、教室與處室資訊，前台「校園生活 → 校園地圖與老師辦公室」與教室借用清單將立即更新。</p>
+                                <h3 class="ukn-title font-bold text-slate-900 text-sm sm:text-base">🗺️ 校園地圖與老師辦公室視覺化維護（與師生端 100% 同畫面同步）</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">直接點擊地圖上的大樓與樓層，即可新增、修改或刪除該樓層的處室、可借教室、一般空間與老師辦公室，前台即時同步。</p>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" id="adminMapBtn-rooms" onclick="switchAdminMapSubTab('rooms')" class="px-3 py-1.5 rounded text-xs font-bold bg-ukn-800 text-white transition cursor-pointer">🏫 教室清單</button>
-                                <button type="button" id="adminMapBtn-buildings" onclick="switchAdminMapSubTab('buildings')" class="px-3 py-1.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">🏛️ 大樓建築</button>
+                            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                                <button type="button" id="adminMapBtn-visual" onclick="switchAdminMapSubTab('visual')" class="px-3 py-1.5 rounded text-xs font-bold bg-ukn-800 text-white transition cursor-pointer">🗺️ 互動地圖（同師生端）</button>
+                                <button type="button" id="adminMapBtn-rooms" onclick="switchAdminMapSubTab('rooms')" class="px-3 py-1.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">🏫 可借教室</button>
+                                <button type="button" id="adminMapBtn-spaces" onclick="switchAdminMapSubTab('spaces')" class="px-3 py-1.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">🚪 其他樓層空間</button>
                                 <button type="button" id="adminMapBtn-offices" onclick="switchAdminMapSubTab('offices')" class="px-3 py-1.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">🏢 地圖處室</button>
+                                <button type="button" id="adminMapBtn-buildings" onclick="switchAdminMapSubTab('buildings')" class="px-3 py-1.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">🏛️ 大樓與校門</button>
                             </div>
                         </div>
 
+                        <!-- 子頁 0：與師生端一致的互動式校園地圖與樓層剖面編輯器 -->
+                        <div id="adminMapPane-visual" class="space-y-4">
+                            <div class="p-6 text-center text-xs text-slate-400">載入互動校園地圖中…</div>
+                        </div>
+
                         <!-- 子頁 1：教室清單 -->
-                        <div id="adminMapPane-rooms" class="space-y-3">
+                        <div id="adminMapPane-rooms" class="hidden space-y-3">
                             <form id="mapRoomForm" onsubmit="saveAdminMapRoom(event)" class="bg-slate-50 border border-slate-200 rounded p-3.5 space-y-3 text-xs sm:text-sm">
                                 <input type="hidden" id="mapRoomOrigId">
                                 <div class="flex items-center justify-between">
@@ -1444,6 +1451,10 @@
                                     <button type="submit" class="bg-ukn-800 hover:bg-ukn-900 text-white px-4 py-1.5 rounded font-semibold cursor-pointer">儲存教室</button>
                                 </div>
                             </form>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select id="mapRoomFilterBuilding" onchange="renderAdminMapRooms()" class="border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"><option value="">全部大樓</option></select>
+                                <input id="mapRoomSearch" type="search" oninput="renderAdminMapRooms()" placeholder="搜尋教室代碼、名稱或管理單位..." class="border border-slate-300 rounded px-2.5 py-1.5 text-xs w-full sm:w-64">
+                            </div>
                             <div class="overflow-x-auto rounded border border-slate-200">
                                 <table class="w-full text-left border-collapse text-xs sm:text-sm">
                                     <thead>
@@ -1461,6 +1472,49 @@
                             </div>
                         </div>
 
+                        <!-- 子頁 1b：其他樓層空間（一般教室、實驗室、研討室等，原 official_map.json 全面動態化） -->
+                        <div id="adminMapPane-spaces" class="hidden space-y-3">
+                            <form id="mapSpaceForm" onsubmit="saveAdminMapSpace(event)" class="bg-slate-50 border border-slate-200 rounded p-3.5 space-y-3 text-xs sm:text-sm">
+                                <input type="hidden" id="mapSpaceId">
+                                <div class="flex items-center justify-between">
+                                    <strong id="mapSpaceFormTitle" class="text-slate-900">新增其他樓層空間（一般教室、實驗室、會談室等，即時同步校園地圖）</strong>
+                                    <button type="button" onclick="resetAdminMapSpaceForm()" class="text-xs text-ukn-700 hover:underline font-semibold">清除／改為新增</button>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">所在大樓 *</span>
+                                        <select id="mapSpaceBuilding" required class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></select></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">樓層（B1填-1，留空=待確認）</span>
+                                        <input id="mapSpaceFloor" type="number" min="-5" max="30" placeholder="例如：3 或 -1" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">房號／代碼（選填）</span>
+                                        <input id="mapSpaceCode" maxlength="60" placeholder="例如：C3050" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white font-mono"></label>
+                                    <label class="space-y-1 sm:col-span-2"><span class="block font-semibold text-slate-700">空間名稱 *</span>
+                                        <input id="mapSpaceName" required maxlength="100" placeholder="例如：專業電腦教室" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    <input id="mapSpaceNote" maxlength="200" placeholder="備註／用途說明（選填）" class="flex-1 min-w-[200px] border border-slate-300 rounded px-2 py-1.5 bg-white">
+                                    <button type="submit" class="bg-ukn-800 hover:bg-ukn-900 text-white px-4 py-1.5 rounded font-semibold cursor-pointer">儲存樓層空間</button>
+                                </div>
+                            </form>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select id="mapSpaceFilterBuilding" onchange="renderAdminMapSpaces()" class="border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"><option value="">全部大樓</option></select>
+                                <input id="mapSpaceSearch" type="search" oninput="renderAdminMapSpaces()" placeholder="搜尋房號、空間名稱或備註..." class="border border-slate-300 rounded px-2.5 py-1.5 text-xs w-full sm:w-64">
+                            </div>
+                            <div class="overflow-x-auto rounded border border-slate-200 max-h-96 overflow-y-auto">
+                                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                    <thead class="sticky top-0 bg-slate-50">
+                                        <tr class="text-slate-600 border-b border-slate-200">
+                                            <th class="p-2.5">大樓／樓層</th>
+                                            <th class="p-2.5">房號代碼</th>
+                                            <th class="p-2.5">空間名稱</th>
+                                            <th class="p-2.5">備註說明</th>
+                                            <th class="p-2.5 text-center">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="adminMapSpacesBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
                         <!-- 子頁 2：大樓建築 -->
                         <div id="adminMapPane-buildings" class="hidden space-y-3">
                             <form id="mapBuildingForm" onsubmit="saveAdminMapBuilding(event)" class="bg-slate-50 border border-slate-200 rounded p-3.5 space-y-3 text-xs sm:text-sm">
@@ -1474,22 +1528,34 @@
                                         <input id="mapBldCode" required maxlength="10" placeholder="例如：E" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white font-mono"></label>
                                     <label class="space-y-1"><span class="block font-semibold text-slate-700">大樓名稱 *</span>
                                         <input id="mapBldName" required maxlength="50" placeholder="例如：第三教學大樓" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
-                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">樓層數</span>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">地上樓層數</span>
                                         <input id="mapBldFloors" type="number" min="1" max="30" value="4" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
-                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">說明</span>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">地下樓層數 (B1~B5)</span>
+                                        <input id="mapBldBasements" type="number" min="0" max="5" value="0" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                    <label class="space-y-1 sm:col-span-2"><span class="block font-semibold text-slate-700">說明</span>
                                         <input id="mapBldDesc" maxlength="200" placeholder="主要單位或科系教室" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
                                     <label class="space-y-1"><span class="block font-semibold text-slate-700">地圖 X (0~95)</span>
                                         <input id="mapBldX" type="number" min="0" max="95" value="10" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
                                     <label class="space-y-1"><span class="block font-semibold text-slate-700">地圖 Y (0~62)</span>
                                         <input id="mapBldY" type="number" min="0" max="62" value="10" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
                                     <label class="space-y-1"><span class="block font-semibold text-slate-700">寬度 W</span>
-                                        <input id="mapBldW" type="number" min="4" max="40" value="14" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                        <input id="mapBldW" type="number" min="4" max="50" value="14" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
                                     <label class="space-y-1"><span class="block font-semibold text-slate-700">高度 H</span>
                                         <input id="mapBldH" type="number" min="4" max="35" value="14" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
                                 </div>
-                                <div class="flex justify-end">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700"><input id="mapBldHideCode" type="checkbox"> 在地圖上隱藏大樓英文代碼（如圖書館只顯示名稱與樓層）</label>
                                     <button type="submit" class="bg-ukn-800 hover:bg-ukn-900 text-white px-4 py-1.5 rounded font-semibold cursor-pointer">儲存大樓</button>
                                 </div>
+                            </form>
+                            <form id="mapGateForm" onsubmit="saveAdminMapGate(event)" class="bg-amber-50/70 border border-amber-200 rounded p-3 text-xs sm:text-sm flex flex-wrap items-end gap-2.5">
+                                <label class="space-y-1 flex-1 min-w-[180px]"><span class="block font-semibold text-slate-700">校門口名稱</span>
+                                    <input id="mapGateName" required maxlength="60" placeholder="例如：康寧大學校門口" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                <label class="space-y-1 w-28"><span class="block font-semibold text-slate-700">校門 X (0~100)</span>
+                                    <input id="mapGateX" type="number" step="0.5" min="0" max="100" required value="50" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                <label class="space-y-1 w-28"><span class="block font-semibold text-slate-700">校門 Y (0~72)</span>
+                                    <input id="mapGateY" type="number" step="0.5" min="0" max="72" required value="61" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
+                                <button type="submit" class="bg-amber-700 hover:bg-amber-800 text-white px-3.5 py-1.5 rounded font-semibold cursor-pointer">更新校門位置</button>
                             </form>
                             <div class="overflow-x-auto rounded border border-slate-200">
                                 <table class="w-full text-left border-collapse text-xs sm:text-sm">
@@ -1516,11 +1582,13 @@
                                     <strong id="mapOfficeFormTitle" class="text-slate-900">新增地圖行政處室</strong>
                                     <button type="button" onclick="resetAdminMapOfficeForm()" class="text-xs text-ukn-700 hover:underline font-semibold">清除／改為新增</button>
                                 </div>
-                                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
                                     <label class="space-y-1"><span class="block font-semibold text-slate-700">處室名稱 *</span>
                                         <input id="mapOfficeName" required maxlength="80" placeholder="例如：總務處事務組" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
                                     <label class="space-y-1"><span class="block font-semibold text-slate-700">所在大樓 *</span>
                                         <select id="mapOfficeBuilding" required class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></select></label>
+                                    <label class="space-y-1"><span class="block font-semibold text-slate-700">樓層（B1填-1）</span>
+                                        <input id="mapOfficeFloor" type="number" min="-5" max="30" placeholder="例如：1 或 -1" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
                                     <label class="space-y-1"><span class="block font-semibold text-slate-700">位置說明 *</span>
                                         <input id="mapOfficeLocation" required maxlength="100" placeholder="例如：行政大樓 1 樓" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white"></label>
                                     <label class="space-y-1"><span class="block font-semibold text-slate-700">聯絡分機</span>
@@ -1530,6 +1598,10 @@
                                     <button type="submit" class="bg-ukn-800 hover:bg-ukn-900 text-white px-4 py-1.5 rounded font-semibold cursor-pointer">儲存處室</button>
                                 </div>
                             </form>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select id="mapOfficeFilterBuilding" onchange="renderAdminMapOffices()" class="border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"><option value="">全部大樓</option></select>
+                                <input id="mapOfficeSearch" type="search" oninput="renderAdminMapOffices()" placeholder="搜尋處室名稱、位置或分機..." class="border border-slate-300 rounded px-2.5 py-1.5 text-xs w-full sm:w-64">
+                            </div>
                             <div class="overflow-x-auto rounded border border-slate-200">
                                 <table class="w-full text-left border-collapse text-xs sm:text-sm">
                                     <thead>
@@ -1670,12 +1742,17 @@
 
                     <!-- 區塊 2：老師辦公室與地圖名錄 (teacher_directory — 管理員直接編輯即時生效) -->
                     <section class="rounded border border-slate-200 bg-white p-4 space-y-3">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                             <div>
                                 <h3 class="ukn-title font-bold text-slate-900 text-sm sm:text-base">🏢 老師辦公室與地圖名錄（直接同步至校園地圖與「找老師」）</h3>
-                                <p class="text-xs text-slate-500 mt-0.5">管理老師職稱／導師班、所在大樓、辦公室、樓層、分機、Email 與可找時間；系統管理員修改後立即生效。</p>
+                                <p class="text-xs text-slate-500 mt-0.5">管理老師職稱／導師班、所在大樓、辦公室、樓層、分機、Email 與可找時間；系統管理員修改後立即生效並同步教師專長職稱。</p>
                             </div>
-                            <input id="atdSearch" oninput="renderAdminTeacherDir()" placeholder="搜尋老師姓名、科系或辦公室..." class="border border-slate-300 rounded px-2.5 py-1.5 text-xs w-full sm:w-56">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button type="button" onclick="jumpToVisualCampusMap()" class="rounded bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1.5 text-xs font-bold cursor-pointer">🗺️ 用互動地圖找大樓／改老師位置</button>
+                                <select id="atdFilterBuilding" onchange="renderAdminTeacherDir()" class="border border-slate-300 rounded px-2 py-1.5 text-xs bg-white"><option value="">全部大樓</option></select>
+                                <select id="atdFilterDept" onchange="renderAdminTeacherDir()" class="border border-slate-300 rounded px-2 py-1.5 text-xs bg-white"><option value="">全部科系／單位</option></select>
+                                <input id="atdSearch" oninput="renderAdminTeacherDir()" placeholder="搜尋老師姓名、辦公室或分機..." class="border border-slate-300 rounded px-2.5 py-1.5 text-xs w-full sm:w-48">
+                            </div>
                         </div>
                         <form id="adminTeacherDirForm" onsubmit="saveAdminTeacherDir(event)" class="bg-slate-50 border border-slate-200 rounded p-3.5 space-y-3 text-xs sm:text-sm">
                             <input type="hidden" id="atdId">

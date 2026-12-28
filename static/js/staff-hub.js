@@ -678,6 +678,31 @@
     // 5. 老師辦公室名錄（異動送管理員審核後上架學生端）(panel-faculty)
     // =========================================================================
     let _teacherDirCache = [];
+    let _teacherDirBuildings = [];
+
+    function _fmtStaffOfficeHours(list) {
+        const wdMap = { 1: '週一', 2: '週二', 3: '週三', 4: '週四', 5: '週五', 6: '週六', 7: '週日' };
+        return (list || []).map(o => `${wdMap[o.weekday] || ('週' + o.weekday)} ${o.start}-${o.end}`).join(', ');
+    }
+
+    function _parseStaffOfficeHours(text) {
+        const raw = String(text || '').trim();
+        if (!raw) return { hours: [], error: null };
+        const wdParse = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '日': 7, '天': 7, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7 };
+        const out = [];
+        for (const part of raw.split(/[,，、;；\n]+/)) {
+            const seg = part.trim();
+            if (!seg) continue;
+            const m = seg.match(/(?:週|周|星期)?([一二三四五六日天1-7])\s*(\d{1,2}:\d{2})\s*[-–~至]\s*(\d{1,2}:\d{2})/);
+            if (!m) return { hours: [], error: `可找時間格式錯誤：「${seg}」（範例：週二 13:20-15:10, 週三 10:30-12:20）` };
+            const pad = t => (t.length === 4 ? ('0' + t) : t);
+            const start = pad(m[2]);
+            const end = pad(m[3]);
+            if (start >= end) return { hours: [], error: `結束時間必須晚於開始時間：「${seg}」` };
+            out.push({ weekday: wdParse[m[1]], start, end });
+        }
+        return { hours: out, error: null };
+    }
 
     async function loadTeacherDirectoryStaff() {
         const tbody = document.getElementById('teacherDirTableBody');
@@ -686,38 +711,72 @@
         try {
             const res = await _jsonApi('/api/admin/teachers');
             _teacherDirCache = res.data || [];
+            _teacherDirBuildings = res.buildings || [];
             const bSel = document.getElementById('tdBuilding');
-            if (bSel && (res.buildings || []).length) {
+            if (bSel && _teacherDirBuildings.length) {
                 const prev = bSel.value;
-                bSel.innerHTML = '<option value="">請選擇大樓</option>' + res.buildings.map(b =>
+                bSel.innerHTML = '<option value="">請選擇大樓</option>' + _teacherDirBuildings.map(b =>
                     `<option value="${_esc(b.code)}">${_esc(b.code)} · ${_esc(b.name)}</option>`
                 ).join('');
                 if (prev) bSel.value = prev;
             }
-            const statusColor = (s) => ({
-                '已核准': 'bg-emerald-100 text-emerald-800',
-                '待審核': 'bg-amber-100 text-amber-800',
-                '退回': 'bg-rose-100 text-rose-800'
-            }[s] || 'bg-slate-100 text-slate-700');
-
-            tbody.innerHTML = _teacherDirCache.length ? _teacherDirCache.map(t => `
-                <tr class="hover:bg-slate-50 transition">
-                    <td class="p-2.5 font-bold text-slate-900">${_esc(t.name)} <span class="text-xs font-normal text-slate-500">${_esc(t.title || '')}</span></td>
-                    <td class="p-2.5 text-xs text-slate-700">${_esc(t.dept || t.unit || '—')}</td>
-                    <td class="p-2.5 text-xs font-mono">${_esc(t.building || '')} ${_esc(t.office || '—')}${t.floor ? ` (${t.floor}F)` : ''}</td>
-                    <td class="p-2.5 text-xs text-slate-600">${_esc(t.ext || '—')}${t.email ? `<div class="text-[11px] text-slate-400">${_esc(t.email)}</div>` : ''}</td>
-                    <td class="p-2.5 text-xs">
-                        <span class="px-2 py-0.5 rounded font-bold ${statusColor(t.status)}">${_esc(t.status || '已核准')}${t.pending_action ? `（${_esc(t.pending_action)}）` : ''}</span>
-                        ${t.review_note ? `<div class="text-[11px] text-rose-700 mt-0.5">${_esc(t.review_note)}</div>` : ''}
-                    </td>
-                    <td class="p-2.5 text-center space-x-2 whitespace-nowrap">
-                        <button type="button" onclick="editTeacherDirectoryStaff(${t.id})" class="text-ukn-700 hover:underline text-xs font-semibold">編輯</button>
-                        <button type="button" onclick="deleteTeacherDirectoryStaff(${t.id})" class="text-rose-600 hover:underline text-xs font-semibold">刪除</button>
-                    </td>
-                </tr>`).join('') : '<tr><td colspan="6" class="p-4 text-center text-slate-400">尚無老師辦公室資料</td></tr>';
+            const fbSel = document.getElementById('tdFilterBuilding');
+            if (fbSel) {
+                const prev = fbSel.value;
+                fbSel.innerHTML = '<option value="">全部大樓</option>' + _teacherDirBuildings.map(b =>
+                    `<option value="${_esc(b.code)}">${_esc(b.code)} · ${_esc(b.name)}</option>`
+                ).join('');
+                if (prev) fbSel.value = prev;
+            }
+            const fdSel = document.getElementById('tdFilterDept');
+            if (fdSel) {
+                const prev = fdSel.value;
+                const depts = [...new Set(_teacherDirCache.map(t => (t.dept || t.unit || '').trim()).filter(Boolean))].sort();
+                fdSel.innerHTML = '<option value="">全部科系／單位</option>' + depts.map(d =>
+                    `<option value="${_esc(d)}">${_esc(d)}</option>`
+                ).join('');
+                if (prev) fdSel.value = prev;
+            }
+            renderTeacherDirectoryStaff();
         } catch (e) {
             tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-rose-600">載入失敗：${_esc(e.message)}</td></tr>`;
         }
+    }
+
+    function renderTeacherDirectoryStaff() {
+        const tbody = document.getElementById('teacherDirTableBody');
+        if (!tbody) return;
+        const fb = (document.getElementById('tdFilterBuilding')?.value || '').trim();
+        const fd = (document.getElementById('tdFilterDept')?.value || '').trim();
+        const kw = (document.getElementById('tdSearch')?.value || '').trim().toLowerCase();
+        const list = _teacherDirCache.filter(t => {
+            if (fb && (t.building || '') !== fb) return false;
+            if (fd && (t.dept || t.unit || '').trim() !== fd) return false;
+            if (!kw) return true;
+            const hay = `${t.name || ''} ${t.title || ''} ${t.dept || ''} ${t.unit || ''} ${t.building || ''} ${t.office || ''} ${t.ext || ''} ${t.email || ''}`.toLowerCase();
+            return hay.includes(kw);
+        });
+        const statusColor = (s) => ({
+            '已核准': 'bg-emerald-100 text-emerald-800',
+            '待審核': 'bg-amber-100 text-amber-800',
+            '退回': 'bg-rose-100 text-rose-800'
+        }[s] || 'bg-slate-100 text-slate-700');
+
+        tbody.innerHTML = list.length ? list.map(t => `
+            <tr class="hover:bg-slate-50 transition">
+                <td class="p-2.5 font-bold text-slate-900">${_esc(t.name)} <span class="text-xs font-normal text-slate-500">${_esc(t.title || '')}</span></td>
+                <td class="p-2.5 text-xs text-slate-700">${_esc(t.dept || t.unit || '—')}</td>
+                <td class="p-2.5 text-xs font-mono">${_esc(t.building || '')} ${_esc(t.office || '—')}${t.floor ? ` (${t.floor}F)` : ''}</td>
+                <td class="p-2.5 text-xs text-slate-600">${_esc(t.ext || '—')}${t.email ? `<div class="text-[11px] text-slate-400">${_esc(t.email)}</div>` : ''}${(t.office_hours && t.office_hours.length) ? `<div class="text-[11px] text-emerald-700 mt-0.5">🕒 ${_esc(_fmtStaffOfficeHours(t.office_hours))}</div>` : ''}</td>
+                <td class="p-2.5 text-xs">
+                    <span class="px-2 py-0.5 rounded font-bold ${statusColor(t.status)}">${_esc(t.status || '已核准')}${t.pending_action ? `（${_esc(t.pending_action)}）` : ''}</span>
+                    ${t.review_note ? `<div class="text-[11px] text-rose-700 mt-0.5">${_esc(t.review_note)}</div>` : ''}
+                </td>
+                <td class="p-2.5 text-center space-x-2 whitespace-nowrap">
+                    <button type="button" onclick="editTeacherDirectoryStaff(${t.id})" class="text-ukn-700 hover:underline text-xs font-semibold">編輯</button>
+                    <button type="button" onclick="deleteTeacherDirectoryStaff(${t.id})" class="text-rose-600 hover:underline text-xs font-semibold">刪除</button>
+                </td>
+            </tr>`).join('') : '<tr><td colspan="6" class="p-4 text-center text-slate-400">查無符合條件的老師辦公室資料</td></tr>';
     }
 
     function resetTeacherDirForm() {
@@ -739,8 +798,12 @@
         document.getElementById('tdUnit').value = src.unit || '';
         document.getElementById('tdBuilding').value = src.building || '';
         document.getElementById('tdOffice').value = src.office || '';
+        const flEl = document.getElementById('tdFloor');
+        if (flEl) flEl.value = src.floor != null ? src.floor : '';
         document.getElementById('tdExt').value = src.ext || '';
         document.getElementById('tdEmail').value = src.email || '';
+        const ohEl = document.getElementById('tdOfficeHours');
+        if (ohEl) ohEl.value = _fmtStaffOfficeHours(src.office_hours);
         const titleEl = document.getElementById('tdFormTitle');
         if (titleEl) titleEl.textContent = `編輯「${t.name}」（異動將送管理員審核）`;
         document.getElementById('teacherDirForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -749,6 +812,12 @@
     async function saveTeacherDirectoryStaff(e) {
         e.preventDefault();
         const id = document.getElementById('tdId')?.value;
+        const ohParsed = _parseStaffOfficeHours(document.getElementById('tdOfficeHours')?.value || '');
+        if (ohParsed.error) {
+            _toast(ohParsed.error, 'error');
+            return;
+        }
+        const floorRaw = (document.getElementById('tdFloor')?.value || '').trim();
         const payload = {
             name: (document.getElementById('tdName')?.value || '').trim(),
             title: (document.getElementById('tdTitle')?.value || '').trim(),
@@ -756,8 +825,10 @@
             unit: (document.getElementById('tdUnit')?.value || '').trim(),
             building: document.getElementById('tdBuilding')?.value || '',
             office: (document.getElementById('tdOffice')?.value || '').trim(),
+            floor: floorRaw === '' ? null : Number(floorRaw),
             ext: (document.getElementById('tdExt')?.value || '').trim(),
-            email: (document.getElementById('tdEmail')?.value || '').trim()
+            email: (document.getElementById('tdEmail')?.value || '').trim(),
+            office_hours: ohParsed.hours
         };
         try {
             const res = await _jsonApi(id ? `/api/admin/teachers/${id}` : '/api/admin/teachers', {
@@ -768,6 +839,7 @@
             _toast(res.message || '已送出老師辦公室異動');
             resetTeacherDirForm();
             await loadTeacherDirectoryStaff();
+            if (typeof window.loadAdminCampusMap === 'function') window.loadAdminCampusMap();
         } catch (err) {
             _toast(err.message, 'error');
         }
@@ -780,6 +852,7 @@
             const res = await _jsonApi(`/api/admin/teachers/${id}`, { method: 'DELETE' });
             _toast(res.message || '已送出刪除');
             await loadTeacherDirectoryStaff();
+            if (typeof window.loadAdminCampusMap === 'function') window.loadAdminCampusMap();
         } catch (e) {
             _toast(e.message, 'error');
         }
@@ -1134,6 +1207,7 @@
     window.saveCadreStaff = saveCadreStaff;
     window.removeCadreStaff = removeCadreStaff;
     window.loadTeacherDirectoryStaff = loadTeacherDirectoryStaff;
+    window.renderTeacherDirectoryStaff = renderTeacherDirectoryStaff;
     window.resetTeacherDirForm = resetTeacherDirForm;
     window.editTeacherDirectoryStaff = editTeacherDirectoryStaff;
     window.saveTeacherDirectoryStaff = saveTeacherDirectoryStaff;

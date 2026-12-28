@@ -3325,7 +3325,18 @@ const ADMIN_WD_PARSE = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六'
 let _adminTeacherDirCache = [];
 let _adminTeacherDirBuildings = [];
 let _adminSchedulesCache = [];
-let _adminCampusMapCache = { buildings: [], rooms: [], offices: [] };
+let _adminCampusMapCache = {
+    buildings: [],
+    rooms: [],
+    offices: [],
+    spaces: [],
+    gate: { name: '校門口', x: 50, y: 61 },
+    teachers: [],
+    unlisted_teachers: []
+};
+let _adminMapHighlight = null;
+let _adminMapFloor = null;
+let _adminMapSearchTerm = '';
 
 function formatOfficeHoursInput(list) {
     return (list || []).map(o => `${ADMIN_WD_LABEL[o.weekday] || ('週' + o.weekday)} ${o.start}-${o.end}`).join(', ');
@@ -3368,6 +3379,23 @@ async function loadAdminTeacherDir() {
             ).join('');
             if (prev) sel.value = prev;
         }
+        const fbSel = document.getElementById('atdFilterBuilding');
+        if (fbSel) {
+            const prev = fbSel.value;
+            fbSel.innerHTML = '<option value="">全部大樓</option>' + _adminTeacherDirBuildings.map(b =>
+                `<option value="${escapeHtml(b.code)}">${escapeHtml(b.code)} · ${escapeHtml(b.name)}</option>`
+            ).join('');
+            if (prev) fbSel.value = prev;
+        }
+        const fdSel = document.getElementById('atdFilterDept');
+        if (fdSel) {
+            const prev = fdSel.value;
+            const depts = [...new Set(_adminTeacherDirCache.map(t => (t.dept || t.unit || '').trim()).filter(Boolean))].sort();
+            fdSel.innerHTML = '<option value="">全部科系／單位</option>' + depts.map(d =>
+                `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`
+            ).join('');
+            if (prev) fdSel.value = prev;
+        }
         renderAdminTeacherDir();
     } catch (e) {
         tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-rose-600">載入失敗：${escapeHtml(e.message)}</td></tr>`;
@@ -3377,10 +3405,14 @@ async function loadAdminTeacherDir() {
 function renderAdminTeacherDir() {
     const tbody = document.getElementById('adminTeacherDirTableBody');
     if (!tbody) return;
+    const fb = (document.getElementById('atdFilterBuilding')?.value || '').trim();
+    const fd = (document.getElementById('atdFilterDept')?.value || '').trim();
     const kw = (document.getElementById('atdSearch')?.value || '').trim().toLowerCase();
     const list = _adminTeacherDirCache.filter(t => {
+        if (fb && (t.building || '') !== fb) return false;
+        if (fd && (t.dept || t.unit || '').trim() !== fd) return false;
         if (!kw) return true;
-        const hay = `${t.name || ''} ${t.title || ''} ${t.dept || ''} ${t.unit || ''} ${t.building || ''} ${t.office || ''} ${t.ext || ''}`.toLowerCase();
+        const hay = `${t.name || ''} ${t.title || ''} ${t.dept || ''} ${t.unit || ''} ${t.building || ''} ${t.office || ''} ${t.ext || ''} ${t.email || ''}`.toLowerCase();
         return hay.includes(kw);
     });
     const badgeMap = {
@@ -3476,6 +3508,7 @@ async function saveAdminTeacherDir(e) {
         resetAdminTeacherDirForm();
         await loadAdminTeacherDir();
         loadSysAdminTeacherReviews();
+        if (document.getElementById('adminMapPane-visual')) loadAdminCampusMap();
     } catch (err) { }
 }
 
@@ -3487,12 +3520,14 @@ async function deleteAdminTeacherDir(id) {
         showAdminToast(res.message || '已刪除', 'success');
         await loadAdminTeacherDir();
         loadSysAdminTeacherReviews();
+        if (document.getElementById('adminMapPane-visual')) loadAdminCampusMap();
     } catch (err) { }
 }
 
 async function reviewAdminTeacherDir(id, decision) {
     await reviewSysAdminTeacher(id, decision);
     await loadAdminTeacherDir();
+    if (document.getElementById('adminMapPane-visual')) loadAdminCampusMap();
 }
 
 // ---------- B. 老師授課班級與教室課表管理 (class_schedule，管理員與行政共用) ----------
@@ -3624,15 +3659,44 @@ async function deleteAdminSchedule(id) {
     } catch (err) { }
 }
 
-// ---------- C. 校園地圖大樓、教室與處室維護 ----------
+// ---------- C. 校園地圖大樓、教室、樓層空間與處室維護 ----------
 
-function switchAdminMapSubTab(sub) {
-    ['rooms', 'buildings', 'offices'].forEach(k => {
+const ADMIN_MAP_UNKNOWN_FLOOR = 'x';
+const _adminMapFloorLabel = f => (f < 0 ? `B${-f}` : `${f}F`);
+function _adminMapFloorFromText(text) {
+    const t = String(text || '');
+    const b = /\bB(\d)\b/i.exec(t);
+    if (b) return -Number(b[1]);
+    if (/\d+\s*[～~\-–至到]\s*\d+\s*(?:樓|F)/i.test(t)) return null;
+    const m = /(\d+)\s*(?:樓|F)/i.exec(t);
+    if (m) return Number(m[1]);
+    const zh = /(?:^|[^一二三四五六七八九十])([一二三四五六七八九])\s*樓/.exec(t);
+    return zh ? '一二三四五六七八九'.indexOf(zh[1]) + 1 : null;
+}
+
+function jumpToVisualCampusMap(buildingCode = null) {
+    if (typeof window.switchStaffTab === 'function' && document.getElementById('tab-campus') && !document.getElementById('adminTeacherDirTableBody')) {
+        window.switchStaffTab('campus');
+    } else if (typeof switchAdminCoreTab === 'function' && document.getElementById('panel-campus')) {
+        switchAdminCoreTab('campus');
+    }
+    switchAdminMapSubTab('visual');
+    if (buildingCode) {
+        _adminMapHighlight = buildingCode;
+        _adminMapFloor = null;
+        renderAdminVisualMap();
+    }
+}
+
+function switchAdminMapSubTab(sub = 'visual') {
+    const valid = ['visual', 'rooms', 'spaces', 'offices', 'buildings'];
+    const target = valid.includes(sub) ? sub : 'visual';
+    valid.forEach(k => {
         const panel = document.getElementById(`adminMapPane-${k}`);
         const btn = document.getElementById(`adminMapBtn-${k}`);
-        if (panel) panel.classList.toggle('hidden', k !== sub);
+        if (panel) panel.classList.toggle('hidden', k !== target);
         if (btn) {
-            btn.className = k === sub
+            btn.className = k === target
                 ? 'px-3 py-1.5 rounded text-xs font-bold bg-ukn-800 text-white transition cursor-pointer'
                 : 'px-3 py-1.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
         }
@@ -3640,18 +3704,22 @@ function switchAdminMapSubTab(sub) {
 }
 
 async function loadAdminCampusMap() {
-    if (!document.getElementById('adminMapRoomsBody')) return;
+    if (!document.getElementById('adminMapPane-visual') && !document.getElementById('adminMapRoomsBody')) return;
     try {
         const res = await adminFetch('/api/admin/campus-map');
         _adminCampusMapCache = {
             buildings: res.buildings || [],
             rooms: res.rooms || [],
-            offices: res.offices || []
+            offices: res.offices || [],
+            spaces: res.spaces || res.all_spaces || [],
+            gate: res.gate || { name: '校門口', x: 50, y: 61 },
+            teachers: res.teachers || [],
+            unlisted_teachers: res.unlisted_teachers || []
         };
         const bOpts = _adminCampusMapCache.buildings.map(b =>
             `<option value="${escapeHtml(b.code)}">${escapeHtml(b.code)} · ${escapeHtml(b.name)}</option>`
         ).join('');
-        ['mapRoomBuilding', 'mapOfficeBuilding'].forEach(selId => {
+        ['mapRoomBuilding', 'mapOfficeBuilding', 'mapSpaceBuilding'].forEach(selId => {
             const sel = document.getElementById(selId);
             if (sel) {
                 const prev = sel.value;
@@ -3659,26 +3727,353 @@ async function loadAdminCampusMap() {
                 if (prev) sel.value = prev;
             }
         });
+        ['mapRoomFilterBuilding', 'mapSpaceFilterBuilding', 'mapOfficeFilterBuilding'].forEach(selId => {
+            const sel = document.getElementById(selId);
+            if (sel) {
+                const prev = sel.value;
+                sel.innerHTML = '<option value="">全部大樓</option>' + bOpts;
+                if (prev) sel.value = prev;
+            }
+        });
+        const gName = document.getElementById('mapGateName');
+        const gX = document.getElementById('mapGateX');
+        const gY = document.getElementById('mapGateY');
+        if (gName) gName.value = _adminCampusMapCache.gate.name || '校門口';
+        if (gX) gX.value = _adminCampusMapCache.gate.x ?? 50;
+        if (gY) gY.value = _adminCampusMapCache.gate.y ?? 61;
+
+        renderAdminVisualMap();
         renderAdminMapRooms();
+        renderAdminMapSpaces();
         renderAdminMapBuildings();
         renderAdminMapOffices();
     } catch (e) {
+        const vp = document.getElementById('adminMapPane-visual');
+        if (vp) vp.innerHTML = `<div class="p-4 text-center text-rose-600 text-xs">載入互動地圖失敗：${escapeHtml(e.message)}</div>`;
         const rb = document.getElementById('adminMapRoomsBody');
         if (rb) rb.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-rose-600">載入地圖資料失敗：${escapeHtml(e.message)}</td></tr>`;
     }
+}
+
+function selectAdminVisualBuilding(code, floor = null) {
+    if (code !== _adminMapHighlight) _adminMapFloor = null;
+    _adminMapHighlight = code;
+    if (floor !== null) _adminMapFloor = (_adminMapFloor === floor ? null : floor);
+    renderAdminVisualMap();
+}
+
+function _adminMapOnSearchInput(val) {
+    _adminMapSearchTerm = String(val || '');
+    renderAdminVisualMap();
+    const inp = document.getElementById('adminVisualMapSearch');
+    if (inp) {
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+    }
+}
+
+function _adminMapJumpGate() {
+    switchAdminMapSubTab('buildings');
+    document.getElementById('mapGateForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function _adminMapQuickAdd(kind, buildingCode, floorVal) {
+    const numFloor = (floorVal !== null && floorVal !== undefined && floorVal !== ADMIN_MAP_UNKNOWN_FLOOR) ? Number(floorVal) : null;
+    if (kind === 'teacher') {
+        const isAdminForm = Boolean(document.getElementById('adminTeacherDirForm'));
+        if (isAdminForm) {
+            if (typeof switchAdminCoreTab === 'function') switchAdminCoreTab('faculty');
+            resetAdminTeacherDirForm();
+            const b = document.getElementById('atdBuilding');
+            const f = document.getElementById('atdFloor');
+            if (b) b.value = buildingCode || '';
+            if (f && numFloor !== null) f.value = String(numFloor);
+            document.getElementById('adminTeacherDirForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else if (document.getElementById('teacherDirForm')) {
+            if (typeof window.switchStaffTab === 'function') window.switchStaffTab('faculty');
+            if (typeof window.resetTeacherDirForm === 'function') window.resetTeacherDirForm();
+            const b = document.getElementById('tdBuilding');
+            const f = document.getElementById('tdFloor');
+            if (b) b.value = buildingCode || '';
+            if (f && numFloor !== null) f.value = String(numFloor);
+            document.getElementById('teacherDirForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+    }
+    if (kind === 'room') {
+        switchAdminMapSubTab('rooms');
+        resetAdminMapRoomForm();
+        const b = document.getElementById('mapRoomBuilding');
+        const f = document.getElementById('mapRoomFloor');
+        if (b) b.value = buildingCode || '';
+        if (f && numFloor !== null) f.value = String(numFloor);
+        document.getElementById('mapRoomForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (kind === 'space') {
+        switchAdminMapSubTab('spaces');
+        resetAdminMapSpaceForm();
+        const b = document.getElementById('mapSpaceBuilding');
+        const f = document.getElementById('mapSpaceFloor');
+        if (b) b.value = buildingCode || '';
+        if (f) f.value = numFloor !== null ? String(numFloor) : '';
+        document.getElementById('mapSpaceForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (kind === 'office') {
+        switchAdminMapSubTab('offices');
+        resetAdminMapOfficeForm();
+        const b = document.getElementById('mapOfficeBuilding');
+        const f = document.getElementById('mapOfficeFloor');
+        const loc = document.getElementById('mapOfficeLocation');
+        const bObj = _adminCampusMapCache.buildings.find(x => x.code === buildingCode);
+        if (b) b.value = buildingCode || '';
+        if (f) f.value = numFloor !== null ? String(numFloor) : '';
+        if (loc && bObj && numFloor !== null) loc.value = `${bObj.name} ${_adminMapFloorLabel(numFloor)}`;
+        document.getElementById('mapOfficeForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+}
+
+function _adminMapEditTeacher(teacherId) {
+    if (document.getElementById('adminTeacherDirForm')) {
+        if (typeof switchAdminCoreTab === 'function') switchAdminCoreTab('faculty');
+        editAdminTeacherDir(teacherId);
+    } else if (typeof window.editTeacherDirectoryStaff === 'function') {
+        if (typeof window.switchStaffTab === 'function') window.switchStaffTab('faculty');
+        window.editTeacherDirectoryStaff(teacherId);
+    }
+}
+
+async function _adminMapDeleteTeacher(teacherId) {
+    if (document.getElementById('adminTeacherDirForm')) {
+        await deleteAdminTeacherDir(teacherId);
+    } else if (typeof window.deleteTeacherDirectoryStaff === 'function') {
+        await window.deleteTeacherDirectoryStaff(teacherId);
+    }
+}
+
+function renderAdminVisualMap() {
+    const container = document.getElementById('adminMapPane-visual');
+    if (!container) return;
+    const buildings = _adminCampusMapCache.buildings || [];
+    const gate = _adminCampusMapCache.gate || { name: '校門口', x: 50, y: 61 };
+    const kw = _adminMapSearchTerm.trim().toLowerCase();
+
+    const matchesItem = (item) => {
+        if (!kw) return false;
+        const hay = Object.values(item || {}).map(v => Array.isArray(v) ? v.join(' ') : String(v || '')).join(' ').toLowerCase();
+        return hay.includes(kw);
+    };
+
+    const buildingHasHit = (code) => {
+        if (!kw) return false;
+        const b = buildings.find(x => x.code === code);
+        if (b && `${b.code} ${b.name} ${b.desc || ''}`.toLowerCase().includes(kw)) return true;
+        return _adminCampusMapCache.rooms.some(r => r.building === code && matchesItem(r))
+            || _adminCampusMapCache.offices.some(o => o.building === code && matchesItem(o))
+            || _adminCampusMapCache.spaces.some(s => s.building === code && matchesItem(s))
+            || _adminCampusMapCache.teachers.some(t => t.building === code && matchesItem(t));
+    };
+
+    let infoHtml = '';
+    const selB = _adminMapHighlight ? buildings.find(b => b.code === _adminMapHighlight) : null;
+    if (selB) {
+        const allRooms = _adminCampusMapCache.rooms.filter(r => r.building === selB.code);
+        const allOffices = _adminCampusMapCache.offices.filter(o => o.building === selB.code).map(o => ({ ...o, floor: o.floor ?? _adminMapFloorFromText(o.location) }));
+        const allTeachers = _adminCampusMapCache.teachers.filter(t => t.building === selB.code);
+        const allSpaces = _adminCampusMapCache.spaces.filter(s => s.building === selB.code);
+
+        const floorSet = new Set(Array.from({ length: Math.max(selB.floors || 1, 1) }, (_, i) => i + 1));
+        for (let i = 1; i <= (selB.basements || 0); i++) floorSet.add(-i);
+        [...allRooms, ...allOffices, ...allTeachers, ...allSpaces].forEach(i => {
+            if (i.floor !== null && i.floor !== undefined && i.floor !== '' && Number.isFinite(Number(i.floor))) {
+                floorSet.add(Number(i.floor));
+            }
+        });
+        const noFloor = i => i.floor === null || i.floor === undefined || i.floor === '' || !Number.isFinite(Number(i.floor));
+        const hasUnknown = [...allRooms, ...allOffices, ...allTeachers, ...allSpaces].some(noFloor);
+        const floors = [...[...floorSet].sort((a, b) => b - a), ...(hasUnknown ? [ADMIN_MAP_UNKNOWN_FLOOR] : [])];
+        const onFloor = (list, f) => list.filter(i => (f === ADMIN_MAP_UNKNOWN_FLOOR ? noFloor(i) : !noFloor(i) && Number(i.floor) === f));
+        if (_adminMapFloor !== null && !floors.includes(_adminMapFloor)) _adminMapFloor = null;
+
+        const bLabel = selB.hide_code ? `${escapeHtml(selB.name)}（${selB.floors} 層）` : `${escapeHtml(selB.name)}（${escapeHtml(selB.code)} 棟，${selB.floors} 層）`;
+        const bCodeArg = JSON.stringify(selB.code).replace(/"/g, '&quot;');
+        const floorArg = _adminMapFloor === ADMIN_MAP_UNKNOWN_FLOOR ? `'${ADMIN_MAP_UNKNOWN_FLOOR}'` : (_adminMapFloor === null ? 'null' : _adminMapFloor);
+        const chip = (n, label, tone) => n ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${tone}">${label} ${n}</span>` : '';
+
+        const floorStack = `
+            <div>
+                <div class="text-xs font-bold text-slate-600 mb-1">樓層剖面（點一層展開編輯，再點一次收起看整棟）</div>
+                <div class="border-2 border-ukn-700/60 rounded-t-lg overflow-hidden bg-white">
+                    ${floors.map(f => {
+                        const r = onFloor(allRooms, f).length, o = onFloor(allOffices, f).length, t = onFloor(allTeachers, f).length, s = onFloor(allSpaces, f).length;
+                        const on = _adminMapFloor === f, empty = !r && !o && !t && !s;
+                        const arg = f === ADMIN_MAP_UNKNOWN_FLOOR ? `'${ADMIN_MAP_UNKNOWN_FLOOR}'` : f;
+                        return `<button type="button" onclick="selectAdminVisualBuilding(${bCodeArg}, ${arg})"
+                            class="w-full flex items-center gap-2 px-2 py-1.5 border-b last:border-b-0 border-slate-200 text-left transition cursor-pointer
+                                   ${on ? 'bg-accent-500 text-white' : empty ? 'bg-slate-50 hover:bg-slate-100' : 'hover:bg-ukn-50'}">
+                            <span class="${f === ADMIN_MAP_UNKNOWN_FLOOR ? 'w-auto text-xs px-1' : 'w-9 text-xs'} shrink-0 text-center font-black ${on ? 'text-white' : 'text-ukn-800'}">${f === ADMIN_MAP_UNKNOWN_FLOOR ? '樓層待確認' : _adminMapFloorLabel(f)}</span>
+                            <span class="flex flex-wrap gap-1 flex-1">
+                                ${empty ? `<span class="text-[11px] ${on ? 'text-white/90' : 'text-slate-400'}">尚無登錄項目</span>` :
+                                    chip(o, '處室', on ? 'bg-white/25 text-white' : 'bg-amber-100 text-amber-800') +
+                                    chip(r, '教室', on ? 'bg-white/25 text-white' : 'bg-sky-100 text-sky-800') +
+                                    chip(t, '老師', on ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-800') +
+                                    chip(s, '空間', on ? 'bg-white/25 text-white' : 'bg-violet-100 text-violet-800')}
+                            </span>
+                            <span class="text-xs ${on ? 'text-white' : 'text-slate-400'}">${on ? '▾' : '▸'}</span>
+                        </button>`;
+                    }).join('')}
+                </div>
+                <div class="h-1.5 bg-slate-300 rounded-b"></div>
+            </div>`;
+
+        const filterKw = list => (kw ? list.filter(matchesItem) : list);
+        const rooms = filterKw(_adminMapFloor === null ? allRooms : onFloor(allRooms, _adminMapFloor));
+        const offices = filterKw(_adminMapFloor === null ? allOffices : onFloor(allOffices, _adminMapFloor));
+        const teachers = filterKw(_adminMapFloor === null ? allTeachers : onFloor(allTeachers, _adminMapFloor));
+        const spaces = filterKw(_adminMapFloor === null ? allSpaces : onFloor(allSpaces, _adminMapFloor));
+        const scopeTitle = _adminMapFloor === null ? '整棟清單' : (_adminMapFloor === ADMIN_MAP_UNKNOWN_FLOOR ? '樓層待確認項目' : `${_adminMapFloorLabel(_adminMapFloor)} 樓層項目`);
+
+        infoHtml = `
+            <div class="rounded border border-accent-500/40 bg-accent-50 p-3 flex items-start justify-between gap-2">
+                <div>
+                    <div class="font-bold text-slate-900 text-sm">${bLabel}</div>
+                    <div class="text-xs text-slate-600 mt-0.5">${escapeHtml(selB.desc || '尚無大樓簡介')}</div>
+                </div>
+                <button type="button" onclick="editAdminMapBuilding(${bCodeArg}); switchAdminMapSubTab('buildings')" class="shrink-0 text-[11px] bg-white border border-slate-300 hover:bg-slate-50 px-2 py-1 rounded font-semibold text-ukn-800 cursor-pointer">✏️ 編輯大樓</button>
+            </div>
+            ${floorStack}
+            <div class="flex flex-wrap items-center justify-between gap-1.5 bg-slate-50 border border-slate-200 rounded p-2">
+                <span class="text-xs font-bold text-slate-700">${scopeTitle}</span>
+                <div class="flex flex-wrap gap-1">
+                    <button type="button" onclick="_adminMapQuickAdd('office', ${bCodeArg}, ${floorArg})" class="text-[11px] px-2 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold cursor-pointer">+ 處室</button>
+                    <button type="button" onclick="_adminMapQuickAdd('room', ${bCodeArg}, ${floorArg})" class="text-[11px] px-2 py-1 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-semibold cursor-pointer">+ 可借教室</button>
+                    <button type="button" onclick="_adminMapQuickAdd('space', ${bCodeArg}, ${floorArg})" class="text-[11px] px-2 py-1 rounded bg-violet-100 hover:bg-violet-200 text-violet-900 font-semibold cursor-pointer">+ 空間</button>
+                    <button type="button" onclick="_adminMapQuickAdd('teacher', ${bCodeArg}, ${floorArg})" class="text-[11px] px-2 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-semibold cursor-pointer">+ 老師</button>
+                </div>
+            </div>
+            ${offices.length ? `<div class="space-y-1">
+                <div class="text-xs font-bold text-amber-900">🏢 處室（${offices.length}）</div>
+                ${offices.map(o => `<div class="flex items-center justify-between gap-2 text-xs bg-white border border-slate-200 rounded px-2.5 py-1.5">
+                    <div class="min-w-0"><span class="font-bold text-slate-900">${escapeHtml(o.name)}</span><span class="text-slate-500"> · ${escapeHtml(o.location || '')}${o.phone ? ` · ${escapeHtml(o.phone)}` : ''}</span></div>
+                    <div class="shrink-0 space-x-1.5">
+                        <button type="button" onclick="editAdminMapOffice(${o.id}); switchAdminMapSubTab('offices')" class="text-ukn-700 hover:underline font-semibold cursor-pointer">編輯</button>
+                        <button type="button" onclick="deleteAdminMapOffice(${o.id})" class="text-rose-600 hover:underline font-semibold cursor-pointer">刪除</button>
+                    </div>
+                </div>`).join('')}
+            </div>` : ''}
+            ${rooms.length ? `<div class="space-y-1">
+                <div class="text-xs font-bold text-sky-900">🏫 可借教室（${rooms.length}）</div>
+                ${rooms.map(r => {
+                    const rid = JSON.stringify(r.room_id).replace(/"/g, '&quot;');
+                    return `<div class="flex items-center justify-between gap-2 text-xs bg-white border border-slate-200 rounded px-2.5 py-1.5">
+                        <div class="min-w-0"><span class="font-mono font-bold text-ukn-800">${escapeHtml(r.room_id)}</span> <span class="font-semibold text-slate-900">${escapeHtml(r.name)}</span><span class="text-slate-500"> · ${_adminMapFloorLabel(r.floor)} · ${r.capacity || 0}人</span></div>
+                        <div class="shrink-0 space-x-1.5">
+                            <button type="button" onclick="editAdminMapRoom(${rid}); switchAdminMapSubTab('rooms')" class="text-ukn-700 hover:underline font-semibold cursor-pointer">編輯</button>
+                            <button type="button" onclick="deleteAdminMapRoom(${rid})" class="text-rose-600 hover:underline font-semibold cursor-pointer">刪除</button>
+                        </div>
+                    </div>`;
+                }).join('')}
+            </div>` : ''}
+            ${spaces.length ? `<div class="space-y-1">
+                <div class="text-xs font-bold text-violet-900">🚪 其他空間（${spaces.length}）</div>
+                <div class="space-y-1 max-h-52 overflow-y-auto pr-1">
+                ${spaces.map(s => `<div class="flex items-center justify-between gap-2 text-xs bg-white border border-slate-200 rounded px-2.5 py-1.5">
+                    <div class="min-w-0 break-words">${s.code ? `<span class="font-mono font-bold text-slate-800">${escapeHtml(s.code)}</span> ` : ''}<span class="font-semibold text-slate-900">${escapeHtml(s.name)}</span><span class="text-slate-500">${!noFloor(s) ? ` · ${_adminMapFloorLabel(Number(s.floor))}` : ' · 樓層待確認'}${s.note ? ` · ${escapeHtml(s.note)}` : ''}</span></div>
+                    <div class="shrink-0 space-x-1.5">
+                        <button type="button" onclick="editAdminMapSpace(${s.id}); switchAdminMapSubTab('spaces')" class="text-ukn-700 hover:underline font-semibold cursor-pointer">編輯</button>
+                        <button type="button" onclick="deleteAdminMapSpace(${s.id})" class="text-rose-600 hover:underline font-semibold cursor-pointer">刪除</button>
+                    </div>
+                </div>`).join('')}
+                </div>
+            </div>` : ''}
+            ${teachers.length ? `<div class="space-y-1">
+                <div class="text-xs font-bold text-emerald-900">👩‍🏫 老師辦公室（${teachers.length}）</div>
+                <div class="space-y-1 max-h-56 overflow-y-auto pr-1">
+                ${teachers.map(t => `<div class="flex items-center justify-between gap-2 text-xs bg-white border border-slate-200 rounded px-2.5 py-1.5">
+                    <div class="min-w-0"><span class="font-bold text-slate-900">${escapeHtml(t.name)}</span> <span class="text-slate-500">${escapeHtml(t.title || '')} · ${escapeHtml(t.office || '未填')}${!noFloor(t) ? ` (${_adminMapFloorLabel(Number(t.floor))})` : ''}${t.ext ? ` · ${escapeHtml(t.ext)}` : ''}</span></div>
+                    <div class="shrink-0 space-x-1.5">
+                        ${t.id ? `<button type="button" onclick="_adminMapEditTeacher(${t.id})" class="text-ukn-700 hover:underline font-semibold cursor-pointer">編輯</button>
+                        <button type="button" onclick="_adminMapDeleteTeacher(${t.id})" class="text-rose-600 hover:underline font-semibold cursor-pointer">刪除</button>` : '<span class="text-[11px] text-slate-400">待建立名錄</span>'}
+                    </div>
+                </div>`).join('')}
+                </div>
+            </div>` : ''}
+            ${(!offices.length && !rooms.length && !spaces.length && !teachers.length) ? '<div class="text-xs text-slate-400 py-2">此範圍尚無符合項目，可點上方「+」直接新增。</div>' : ''}
+        `;
+    } else {
+        infoHtml = `
+            <div class="rounded border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 space-y-2">
+                <div class="font-bold text-slate-800 text-sm">請點擊左側校園地圖上的任一建築物</div>
+                <p>點擊後會展開與師生端相同的「樓層剖面圖」，可直接按樓層檢視、編輯、刪除或新增該樓層的處室、可借教室、其他空間與老師辦公室。</p>
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                    ${buildings.map(b => {
+                        const hit = buildingHasHit(b.code);
+                        const cArg = JSON.stringify(b.code).replace(/"/g, '&quot;');
+                        return `<button type="button" onclick="selectAdminVisualBuilding(${cArg})" class="px-2 py-1 rounded border text-xs font-semibold cursor-pointer ${hit ? 'bg-yellow-100 border-yellow-400 text-slate-900' : 'bg-white border-slate-300 text-ukn-800 hover:bg-ukn-50'}">${escapeHtml(b.code)} · ${escapeHtml(b.name)}</button>`;
+                    }).join('')}
+                </div>
+            </div>`;
+    }
+
+    const unlisted = _adminCampusMapCache.unlisted_teachers || [];
+    const unlistedBox = unlisted.length ? `
+        <div class="mt-2 rounded border border-amber-200 bg-amber-50 p-2.5 text-xs space-y-1.5">
+            <div class="font-bold text-amber-900">⚠️ 尚未指派大樓的老師（${unlisted.length} 位，地圖上暫不顯示）</div>
+            <div class="flex flex-wrap gap-1.5">
+                ${unlisted.map(t => `<button type="button" onclick="_adminMapEditTeacher(${t.id})" class="px-2 py-0.5 rounded bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 font-semibold cursor-pointer">${escapeHtml(t.name)}（點此指派大樓）</button>`).join('')}
+            </div>
+        </div>` : '';
+
+    container.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2">
+            <input id="adminVisualMapSearch" type="search" value="${escapeHtml(_adminMapSearchTerm)}" oninput="_adminMapOnSearchInput(this.value)" placeholder="搜尋大樓、教室代碼、空間、處室或老師姓名..." class="border border-slate-300 rounded px-3 py-1.5 text-xs flex-1 min-w-[220px] bg-white">
+            <button type="button" onclick="loadAdminCampusMap()" class="px-2.5 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-ukn-800 cursor-pointer">↻ 重新整理</button>
+            <button type="button" onclick="switchAdminMapSubTab('buildings'); resetAdminMapBuildingForm()" class="px-2.5 py-1.5 rounded bg-ukn-800 hover:bg-ukn-900 text-white text-xs font-semibold cursor-pointer">+ 新增建築物</button>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+            <div class="lg:col-span-2">
+                <svg viewBox="0 0 100 72" class="w-full h-auto rounded border border-slate-200 bg-emerald-50/40" role="img" aria-label="康寧大學校園互動地圖（後台維護）">
+                    <rect x="0" y="64" width="100" height="8" fill="#e2e8f0"/><text x="3" y="69.5" font-size="2.4" fill="#64748b">康寧路三段十五巷</text>
+                    <text x="43" y="24.5" font-size="2" fill="#64748b" font-weight="700">康寧大道</text>
+                    <path d="M2 42 L2 64" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="1 1"/>
+                    ${buildings.map(x => {
+                        const on = _adminMapHighlight === x.code;
+                        const hit = buildingHasHit(x.code);
+                        const sub = x.floors < 2 ? '戶外空間' : (x.hide_code ? `${x.floors}F` : `${x.code} 棟 · ${x.floors}F`);
+                        const cArg = JSON.stringify(x.code).replace(/"/g, '&quot;');
+                        return `<g role="button" tabindex="0" onclick="selectAdminVisualBuilding(${cArg})" style="cursor:pointer">
+                            <rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" rx="1.2" fill="${on ? '#ff5511' : (hit ? '#eab308' : '#003c9d')}" fill-opacity="${on ? 0.9 : (hit ? 0.35 : 0.14)}" stroke="${on ? '#c2410c' : (hit ? '#a16207' : '#003c9d')}" stroke-width="${on ? 0.6 : 0.3}"/>
+                            <text x="${x.x + x.w / 2}" y="${x.y + x.h / 2 - 0.5}" text-anchor="middle" font-size="2.3" font-weight="700" fill="${on ? '#fff' : '#00295f'}">${escapeHtml(x.name)}</text>
+                            <text x="${x.x + x.w / 2}" y="${x.y + x.h / 2 + 2.6}" text-anchor="middle" font-size="1.9" fill="${on ? '#fff' : '#475569'}">${sub}</text>
+                            ${on ? `<text x="${x.x + x.w / 2}" y="${x.y - 1}" text-anchor="middle" font-size="4">📍</text>` : ''}
+                        </g>`;
+                    }).join('')}
+                    <g role="button" tabindex="0" onclick="_adminMapJumpGate()" style="cursor:pointer">
+                        <circle cx="${gate.x}" cy="${gate.y}" r="1.7" fill="#ff5511"/>
+                        <text x="${gate.x + 2.5}" y="${gate.y + 0.8}" font-size="2.3" fill="#9a3412">${escapeHtml((gate.name || '校門口').split('(')[0].trim())}</text>
+                    </g>
+                </svg>
+                <p class="text-[11px] text-slate-400 mt-1">與師生端共用同一份動態地圖資料；點擊校門口橘點可直接修改校門座標。</p>
+                ${unlistedBox}
+            </div>
+            <div class="space-y-3">${infoHtml}</div>
+        </div>`;
 }
 
 function renderAdminMapRooms() {
     const tbody = document.getElementById('adminMapRoomsBody');
     if (!tbody) return;
     const bMap = Object.fromEntries(_adminCampusMapCache.buildings.map(b => [b.code, b.name]));
-    const rooms = _adminCampusMapCache.rooms;
+    const fb = (document.getElementById('mapRoomFilterBuilding')?.value || '').trim();
+    const kw = (document.getElementById('mapRoomSearch')?.value || '').trim().toLowerCase();
+    const rooms = _adminCampusMapCache.rooms.filter(r => {
+        if (fb && r.building !== fb) return false;
+        if (!kw) return true;
+        return `${r.room_id || ''} ${r.name || ''} ${r.desc || ''} ${r.managed_by || ''}`.toLowerCase().includes(kw);
+    });
     tbody.innerHTML = rooms.length ? rooms.map(r => {
         const rid = JSON.stringify(r.room_id).replace(/"/g, '&quot;');
         return `<tr class="hover:bg-slate-50 transition">
             <td class="p-2.5 font-mono font-bold text-ukn-800">${escapeHtml(r.room_id)}</td>
             <td class="p-2.5 font-semibold text-slate-900">${escapeHtml(r.name)}<div class="text-[11px] text-slate-500">${escapeHtml(r.desc || '')}</div></td>
-            <td class="p-2.5 text-xs">${escapeHtml(bMap[r.building] || r.building)} · ${r.floor}F</td>
+            <td class="p-2.5 text-xs">${escapeHtml(bMap[r.building] || r.building)} · ${_adminMapFloorLabel(r.floor)}</td>
             <td class="p-2.5 text-xs">${r.capacity} 人<div class="text-[11px] text-slate-400">${escapeHtml((r.equipment || []).join('、') || '—')}</div></td>
             <td class="p-2.5 text-xs">${r.rentable ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">可借用</span>' : '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">專用</span>'}<div class="text-[11px] text-slate-400">${escapeHtml(r.managed_by || '')}</div></td>
             <td class="p-2.5 text-center space-x-2 whitespace-nowrap">
@@ -3686,7 +4081,85 @@ function renderAdminMapRooms() {
                 <button type="button" onclick="deleteAdminMapRoom(${rid})" class="text-rose-600 hover:underline text-xs font-semibold">刪除</button>
             </td>
         </tr>`;
-    }).join('') : '<tr><td colspan="6" class="p-4 text-center text-slate-400">尚無登錄教室</td></tr>';
+    }).join('') : '<tr><td colspan="6" class="p-4 text-center text-slate-400">查無符合教室</td></tr>';
+}
+
+function renderAdminMapSpaces() {
+    const tbody = document.getElementById('adminMapSpacesBody');
+    if (!tbody) return;
+    const bMap = Object.fromEntries(_adminCampusMapCache.buildings.map(b => [b.code, b.name]));
+    const fb = (document.getElementById('mapSpaceFilterBuilding')?.value || '').trim();
+    const kw = (document.getElementById('mapSpaceSearch')?.value || '').trim().toLowerCase();
+    const list = (_adminCampusMapCache.spaces || []).filter(s => {
+        if (fb && s.building !== fb) return false;
+        if (!kw) return true;
+        return `${s.code || ''} ${s.name || ''} ${s.note || ''} ${s.building || ''}`.toLowerCase().includes(kw);
+    });
+    tbody.innerHTML = list.length ? list.map(s => `
+        <tr class="hover:bg-slate-50 transition">
+            <td class="p-2.5 text-xs">${escapeHtml(bMap[s.building] || s.building)} · ${s.floor !== null && s.floor !== undefined ? _adminMapFloorLabel(Number(s.floor)) : '<span class="text-amber-700">待確認</span>'}</td>
+            <td class="p-2.5 font-mono text-xs font-bold text-ukn-800">${escapeHtml(s.code || '—')}</td>
+            <td class="p-2.5 font-semibold text-slate-900">${escapeHtml(s.name)}</td>
+            <td class="p-2.5 text-xs text-slate-600">${escapeHtml(s.note || '—')}</td>
+            <td class="p-2.5 text-center space-x-2 whitespace-nowrap">
+                <button type="button" onclick="editAdminMapSpace(${s.id})" class="text-ukn-700 hover:underline text-xs font-semibold">編輯</button>
+                <button type="button" onclick="deleteAdminMapSpace(${s.id})" class="text-rose-600 hover:underline text-xs font-semibold">刪除</button>
+            </td>
+        </tr>`).join('') : '<tr><td colspan="5" class="p-4 text-center text-slate-400">查無其他樓層空間</td></tr>';
+}
+
+function resetAdminMapSpaceForm() {
+    document.getElementById('mapSpaceForm')?.reset();
+    const idEl = document.getElementById('mapSpaceId');
+    if (idEl) idEl.value = '';
+    const title = document.getElementById('mapSpaceFormTitle');
+    if (title) title.textContent = '新增其他樓層空間（一般教室、實驗室、會談室等，即時同步校園地圖）';
+}
+
+function editAdminMapSpace(id) {
+    const s = (_adminCampusMapCache.spaces || []).find(x => x.id === id);
+    if (!s) return;
+    document.getElementById('mapSpaceId').value = String(s.id);
+    document.getElementById('mapSpaceBuilding').value = s.building || '';
+    document.getElementById('mapSpaceFloor').value = s.floor != null ? String(s.floor) : '';
+    document.getElementById('mapSpaceCode').value = s.code || '';
+    document.getElementById('mapSpaceName').value = s.name || '';
+    document.getElementById('mapSpaceNote').value = s.note || '';
+    const title = document.getElementById('mapSpaceFormTitle');
+    if (title) title.textContent = `編輯樓層空間「${s.name}」`;
+    document.getElementById('mapSpaceForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function saveAdminMapSpace(e) {
+    e.preventDefault();
+    const sid = (document.getElementById('mapSpaceId')?.value || '').trim();
+    const flRaw = (document.getElementById('mapSpaceFloor')?.value || '').trim();
+    const payload = {
+        building: document.getElementById('mapSpaceBuilding')?.value || '',
+        floor: flRaw === '' ? null : Number(flRaw),
+        code: (document.getElementById('mapSpaceCode')?.value || '').trim(),
+        name: (document.getElementById('mapSpaceName')?.value || '').trim(),
+        note: (document.getElementById('mapSpaceNote')?.value || '').trim()
+    };
+    try {
+        const res = await adminFetch(sid ? `/api/admin/campus-map/spaces/${sid}` : '/api/admin/campus-map/spaces', {
+            method: sid ? 'PUT' : 'POST',
+            body: JSON.stringify(payload)
+        });
+        showAdminToast(res.message || '樓層空間已更新', 'success');
+        resetAdminMapSpaceForm();
+        await loadAdminCampusMap();
+    } catch (err) { }
+}
+
+async function deleteAdminMapSpace(id) {
+    const s = (_adminCampusMapCache.spaces || []).find(x => x.id === id);
+    if (!confirm(`確定要刪除樓層空間「${s?.name || id}」嗎？`)) return;
+    try {
+        const res = await adminFetch(`/api/admin/campus-map/spaces/${id}`, { method: 'DELETE' });
+        showAdminToast(res.message || '已刪除樓層空間', 'success');
+        await loadAdminCampusMap();
+    } catch (err) { }
 }
 
 function resetAdminMapRoomForm() {
@@ -3761,8 +4234,8 @@ function renderAdminMapBuildings() {
         const codeArg = JSON.stringify(b.code).replace(/"/g, '&quot;');
         return `<tr class="hover:bg-slate-50 transition">
             <td class="p-2.5 font-mono font-bold text-ukn-800">${escapeHtml(b.code)}</td>
-            <td class="p-2.5 font-semibold text-slate-900">${escapeHtml(b.name)}</td>
-            <td class="p-2.5 text-xs">${b.floors} 層</td>
+            <td class="p-2.5 font-semibold text-slate-900">${escapeHtml(b.name)}${b.hide_code ? ' <span class="text-[10px] px-1 py-0.5 rounded bg-slate-100 text-slate-500">隱藏代碼</span>' : ''}</td>
+            <td class="p-2.5 text-xs">${b.floors} 層${b.basements ? ` + B1~B${b.basements}` : ''}</td>
             <td class="p-2.5 text-xs text-slate-600">${escapeHtml(b.desc || '—')}</td>
             <td class="p-2.5 text-xs font-mono text-slate-400">(${b.x}, ${b.y}) ${b.w}×${b.h}</td>
             <td class="p-2.5 text-center space-x-2 whitespace-nowrap">
@@ -3791,6 +4264,10 @@ function editAdminMapBuilding(code) {
     document.getElementById('mapBldCode').readOnly = true;
     document.getElementById('mapBldName').value = b.name || '';
     document.getElementById('mapBldFloors').value = b.floors ?? 1;
+    const bsEl = document.getElementById('mapBldBasements');
+    if (bsEl) bsEl.value = b.basements ?? 0;
+    const hcEl = document.getElementById('mapBldHideCode');
+    if (hcEl) hcEl.checked = Boolean(b.hide_code);
     document.getElementById('mapBldDesc').value = b.desc || '';
     document.getElementById('mapBldX').value = b.x ?? 10;
     document.getElementById('mapBldY').value = b.y ?? 10;
@@ -3808,6 +4285,8 @@ async function saveAdminMapBuilding(e) {
         code: (document.getElementById('mapBldCode')?.value || '').trim().toUpperCase(),
         name: (document.getElementById('mapBldName')?.value || '').trim(),
         floors: Number(document.getElementById('mapBldFloors')?.value || 1),
+        basements: Number(document.getElementById('mapBldBasements')?.value || 0),
+        hide_code: Boolean(document.getElementById('mapBldHideCode')?.checked),
         desc: (document.getElementById('mapBldDesc')?.value || '').trim(),
         x: Number(document.getElementById('mapBldX')?.value || 10),
         y: Number(document.getElementById('mapBldY')?.value || 10),
@@ -3825,6 +4304,23 @@ async function saveAdminMapBuilding(e) {
     } catch (err) { }
 }
 
+async function saveAdminMapGate(e) {
+    e.preventDefault();
+    const payload = {
+        name: (document.getElementById('mapGateName')?.value || '').trim(),
+        x: Number(document.getElementById('mapGateX')?.value ?? 50),
+        y: Number(document.getElementById('mapGateY')?.value ?? 61)
+    };
+    try {
+        const res = await adminFetch('/api/admin/campus-map/gate', {
+            method: 'PUT',
+            body: JSON.stringify(payload)
+        });
+        showAdminToast(res.message || '校門口位置已更新', 'success');
+        await loadAdminCampusMap();
+    } catch (err) { }
+}
+
 async function deleteAdminMapBuilding(code) {
     if (!confirm(`確定要刪除大樓「${code}」嗎？`)) return;
     try {
@@ -3838,18 +4334,24 @@ function renderAdminMapOffices() {
     const tbody = document.getElementById('adminMapOfficesBody');
     if (!tbody) return;
     const bMap = Object.fromEntries(_adminCampusMapCache.buildings.map(b => [b.code, b.name]));
-    const list = _adminCampusMapCache.offices;
+    const fb = (document.getElementById('mapOfficeFilterBuilding')?.value || '').trim();
+    const kw = (document.getElementById('mapOfficeSearch')?.value || '').trim().toLowerCase();
+    const list = _adminCampusMapCache.offices.filter(o => {
+        if (fb && o.building !== fb) return false;
+        if (!kw) return true;
+        return `${o.name || ''} ${o.location || ''} ${o.phone || ''} ${o.building || ''}`.toLowerCase().includes(kw);
+    });
     tbody.innerHTML = list.length ? list.map(o => `
         <tr class="hover:bg-slate-50 transition">
             <td class="p-2.5 font-semibold text-slate-900">${escapeHtml(o.name)}</td>
-            <td class="p-2.5 text-xs">${escapeHtml(bMap[o.building] || o.building)} (${escapeHtml(o.building)})</td>
+            <td class="p-2.5 text-xs">${escapeHtml(bMap[o.building] || o.building)} (${escapeHtml(o.building)})${o.floor != null ? ` · ${_adminMapFloorLabel(Number(o.floor))}` : ''}</td>
             <td class="p-2.5 text-xs text-slate-600">${escapeHtml(o.location || '—')}</td>
             <td class="p-2.5 text-xs text-slate-600">${escapeHtml(o.phone || '—')}</td>
             <td class="p-2.5 text-center space-x-2 whitespace-nowrap">
                 <button type="button" onclick="editAdminMapOffice(${o.id})" class="text-ukn-700 hover:underline text-xs font-semibold">編輯</button>
                 <button type="button" onclick="deleteAdminMapOffice(${o.id})" class="text-rose-600 hover:underline text-xs font-semibold">刪除</button>
             </td>
-        </tr>`).join('') : '<tr><td colspan="5" class="p-4 text-center text-slate-400">尚無登錄地圖處室</td></tr>';
+        </tr>`).join('') : '<tr><td colspan="5" class="p-4 text-center text-slate-400">查無地圖處室</td></tr>';
 }
 
 function resetAdminMapOfficeForm() {
@@ -3866,6 +4368,8 @@ function editAdminMapOffice(id) {
     document.getElementById('mapOfficeIdx').value = String(id);
     document.getElementById('mapOfficeName').value = o.name || '';
     document.getElementById('mapOfficeBuilding').value = o.building || '';
+    const flEl = document.getElementById('mapOfficeFloor');
+    if (flEl) flEl.value = o.floor != null ? String(o.floor) : '';
     document.getElementById('mapOfficeLocation').value = o.location || '';
     document.getElementById('mapOfficePhone').value = o.phone || '';
     const title = document.getElementById('mapOfficeFormTitle');
@@ -3876,9 +4380,11 @@ function editAdminMapOffice(id) {
 async function saveAdminMapOffice(e) {
     e.preventDefault();
     const officeIdStr = (document.getElementById('mapOfficeIdx')?.value || '').trim();
+    const flRaw = (document.getElementById('mapOfficeFloor')?.value || '').trim();
     const payload = {
         name: (document.getElementById('mapOfficeName')?.value || '').trim(),
         building: document.getElementById('mapOfficeBuilding')?.value || '',
+        floor: flRaw === '' ? null : Number(flRaw),
         location: (document.getElementById('mapOfficeLocation')?.value || '').trim(),
         phone: (document.getElementById('mapOfficePhone')?.value || '').trim()
     };
