@@ -326,6 +326,25 @@ def _save(profile_id, fields, before):
     sets = ", ".join(f"{k} = %s" for k in fields)
     if deps.db_execute(f"UPDATE faculty_profiles SET {sets} WHERE id = %s", (*fields.values(), profile_id)) is None:
         next(p for p in DEMO_PROFILES if p["id"] == profile_id).update(fields)
+    try:
+        from campus import teachers_store
+        from campus.facilities import TEACHER_OFFICES
+        old_name = (before or {}).get("name")
+        match = next((t for t in teachers_store.all_teachers(TEACHER_OFFICES) if t.get("name") == old_name and t.get("is_published")), None)
+        if match:
+            t_patch = {}
+            if fields.get("name") and fields["name"] != match["name"]:
+                t_patch["name"] = fields["name"]
+            if "title" in fields and fields.get("title"):
+                t_patch["title"] = fields["title"]
+            if "dept_name" in fields and fields.get("dept_name"):
+                t_patch["dept"] = fields["dept_name"]
+            if "email" in fields and fields.get("email"):
+                t_patch["email"] = fields["email"]
+            if t_patch:
+                teachers_store.update_teacher(match["id"], t_patch)
+    except Exception:
+        pass
     deps.write_audit_log("faculty_profiles", profile_id, "修改",
                          before={k: before.get(k) for k in fields}, after=fields)
 

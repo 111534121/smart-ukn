@@ -76,6 +76,35 @@ def _reviewer_meta():
     return {"reviewed_by": u["full_name"] or u["username"], "reviewed_at": now_str(), "updated_at": now_str()}
 
 
+def _sync_to_faculty_profile(fields, old_name=None):
+    """當老師辦公室名錄已核准上線（新增／修改）時，若教師專長表 faculty_profiles 有同名老師，自動同步姓名、職稱、科系與 Email，避免兩邊顯示不一致。"""
+    try:
+        target_name = (old_name or fields.get("name") or "").strip()
+        if not target_name:
+            return
+        rows = deps.fetch_db_rows("SELECT id, name, title, dept_name, email FROM faculty_profiles WHERE name = %s", (target_name,))
+        if not rows:
+            return
+        sets, params = [], []
+        if fields.get("name") and fields["name"] != rows[0]["name"]:
+            sets.append("name = %s")
+            params.append(fields["name"])
+        if "title" in fields and fields.get("title"):
+            sets.append("title = %s")
+            params.append(fields["title"])
+        if "dept" in fields and fields.get("dept"):
+            sets.append("dept_name = %s")
+            params.append(fields["dept"])
+        if "email" in fields and fields.get("email") is not None and fields.get("email") != "":
+            sets.append("email = %s")
+            params.append(fields["email"])
+        if sets:
+            params.append(rows[0]["id"])
+            deps.db_execute(f"UPDATE faculty_profiles SET {', '.join(sets)} WHERE id = %s", tuple(params))
+    except Exception:
+        pass
+
+
 @bp.route("/api/admin/teachers", methods=["GET"])
 @require("管理員", "行政人員")
 def list_teachers():
@@ -103,6 +132,8 @@ def create_teacher():
     else:
         meta.update(is_published=0, status="待審核", pending_action="新增")
     saved = db.insert_teacher({**fields, **meta})
+    if u["role"] in ("管理員", "系統管理員"):
+        _sync_to_faculty_profile(fields)
     deps.write_audit_log("teacher_directory", saved["id"], "新增", after=fields)
     return ok(message="已新增並上線" if u["role"] in ("管理員", "系統管理員") else "已送出，等管理員審核後才會出現在學生端", id=saved["id"])
 
@@ -114,15 +145,25 @@ def update_teacher(teacher_id):
     before = _find(teacher_id)
     if not before:
         return error("找不到該筆資料", 404)
-    fields, problem = _parse(request.get_json(silent=True) or {})
+    raw = request.get_json(silent=True) or {}
+    base_src = {**before, **(before.get("pending_data") or {})} if (before.get("status") == "待審核" and before.get("pending_data")) else before
+    merged_raw = dict(raw)
+    if "office_hours" not in raw and base_src.get("office_hours") is not None:
+        merged_raw["office_hours"] = base_src.get("office_hours")
+    if "photo_url" not in raw and base_src.get("photo_url"):
+        merged_raw["photo_url"] = base_src.get("photo_url")
+    if "floor" not in raw and str(raw.get("office") or "").strip().upper() == str(base_src.get("office") or "").strip().upper():
+        merged_raw["floor"] = base_src.get("floor")
+    fields, problem = _parse(merged_raw)
     if problem:
         return error(problem)
     if _name_taken(fields["name"], teacher_id):
         return error("已有同名老師的資料")
     u = current_user()
     if u["role"] in ("管理員", "系統管理員"):
-        db.update_teacher(teacher_id, {**fields, "updated_at": now_str()})
-        message = "已更新"
+        db.update_teacher(teacher_id, {**fields, "status": "已核准", "is_published": 1, "pending_action": None, "pending_data": None, "updated_at": now_str()})
+        _sync_to_faculty_profile(fields, old_name=before.get("name"))
+        message = "已更新並同步至校園地圖"
     elif not before["is_published"]:
         # 還沒上線的新增申請 (含被退回的)：直接改內容，重新送審
         db.update_teacher(teacher_id, {**fields, "status": "待審核", "pending_action": "新增", "review_note": None,
@@ -188,6 +229,7 @@ def review_teacher(teacher_id):
     if action == "修改":
         patch.update(item.get("pending_data") or {})
     db.update_teacher(teacher_id, patch)
+    _sync_to_faculty_profile({**item, **patch}, old_name=item.get("name"))
     deps.write_audit_log("teacher_directory", teacher_id, "審核核准", after={"action": action})
     return ok(message="已核准，學生端已更新")
 

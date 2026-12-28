@@ -187,12 +187,27 @@ def parse_now():
     return datetime.now()
 
 
+def _default_spaces():
+    out = []
+    for idx, r in enumerate(official_map.load().get("rooms", []), start=1):
+        out.append({
+            "id": idx,
+            "building": str(r.get("building") or "").strip().upper(),
+            "floor": r.get("floor"),
+            "code": str(r.get("code") or "").strip(),
+            "name": str(r.get("name") or "").strip(),
+            "note": str(r.get("note") or "").strip(),
+        })
+    return out
+
+
 def _default_map_config():
     return {
         "buildings": copy.deepcopy(CAMPUS_BUILDINGS),
         "gate": copy.deepcopy(GATE),
         "rooms": copy.deepcopy(ROOMS),
         "offices": copy.deepcopy(OFFICES),
+        "spaces": _default_spaces(),
     }
 
 
@@ -271,9 +286,11 @@ def _map_config():
     for key, factory in (("buildings", lambda: copy.deepcopy(CAMPUS_BUILDINGS)),
                          ("gate", lambda: copy.deepcopy(GATE)),
                          ("rooms", lambda: copy.deepcopy(ROOMS)),
-                         ("offices", lambda: copy.deepcopy(OFFICES))):
+                         ("offices", lambda: copy.deepcopy(OFFICES)),
+                         ("spaces", _default_spaces)):
         if key not in cfg or cfg[key] is None:
             cfg[key] = factory()
+            store.save()
     # 12/20：資管科辦公室電話是 282；已存檔的舊值才換，後台改過的不動
     for o in cfg["offices"]:
         if o.get("id") == 11 and o.get("phone") == "分機 280, 283":
@@ -321,6 +338,20 @@ def load_offices():
 
 def load_gate():
     return _map_config()["gate"]
+
+
+def load_spaces():
+    spaces = _map_config()["spaces"]
+    changed = False
+    next_sid = max((int(s.get("id") or 0) for s in spaces), default=0) + 1
+    for s in spaces:
+        if not s.get("id"):
+            s["id"] = next_sid
+            next_sid += 1
+            changed = True
+    if changed:
+        store.save()
+    return spaces
 
 
 def _default_schedule():
@@ -418,21 +449,31 @@ def _core_name(text):
 
 
 def map_spaces(offices, rooms):
-    """12/22：試算表「校園地圖樓層」的空間 (教室、實驗室、處室…) 也放上樓層剖面圖。
-    處室清單、可借用教室已經有的不重複列；備註寫「待核對」的 floor 是 None (地圖放「樓層待確認」格)"""
+    """試算表「校園地圖樓層」與後台動態維護的其他空間 (教室、實驗室、處室…) 放上樓層剖面圖。
+    處室清單、可借用教室已經有的不重複列（後台手動新增或編修標記 custom 的一律保留顯示）；
+    floor 為 None 的空間在地圖放「樓層待確認」格。"""
     office_names = [_core_name(o.get("name")) for o in offices]
     office_text = " ".join(f"{o.get('name', '')} {o.get('location', '')}" for o in offices)
     room_ids = {str(r.get("room_id") or "") for r in rooms}
     out = []
-    for r in official_map.load().get("rooms", []):
+    for r in load_spaces():
         name, code = str(r.get("name") or ""), str(r.get("code") or "")
-        core = _core_name(name)
-        if core and any(core == n or (len(core) >= 4 and core in n) for n in office_names):  # 「教室」這種短詞不算重複
-            continue
-        codes = [c for c in code.split("/") if c]
-        if codes and (all(c in room_ids for c in codes) or any(c in office_text for c in codes if len(codes) == 1)):
-            continue
-        out.append({"building": r["building"], "floor": r.get("floor"), "code": code, "name": name, "note": r.get("note") or ""})
+        if not r.get("custom"):
+            core = _core_name(name)
+            if core and any(core == n or (len(core) >= 4 and core in n) for n in office_names):
+                continue
+            codes = [c for c in code.split("/") if c]
+            if codes and (all(c in room_ids for c in codes) or any(c in office_text for c in codes if len(codes) == 1)):
+                continue
+        out.append({
+            "id": r.get("id"),
+            "building": r["building"],
+            "floor": r.get("floor"),
+            "code": code,
+            "name": name,
+            "note": r.get("note") or "",
+            "custom": bool(r.get("custom")),
+        })
     return out
 
 
@@ -463,6 +504,11 @@ def find_place():
     for o in offices:
         if q in o["name"].upper() or q in str(o.get("location") or "").upper():
             _add({"type": "處室", "name": o["name"], "where": o["location"], "building": o["building"]})
+    for sp in map_spaces(offices, rooms):
+        if sp["building"] in b and (q in str(sp.get("code") or "").upper() or q in str(sp.get("name") or "").upper()):
+            fl = _floor_text(sp.get("floor")) or "樓層待確認"
+            label = f"{sp['code']} {sp['name']}".strip() if sp.get("code") else sp["name"]
+            _add({"type": "空間", "name": label, "where": f"{b[sp['building']]['name']} {fl}", "building": sp["building"]})
     for t in published_teachers(schedule):
         if t["building"] in b and (q in t["name"].upper() or q in str(t.get("office") or "").upper()):
             # 辦公室沒有房號 (例：研究發展處、資管科辦公室) 時補上樓層，房號本身已經看得出樓層 (C501) 就不重複
@@ -575,6 +621,12 @@ def search_places(text, cue_required=True):
     for r in rooms:
         if r["room_id"] in qu or named(r["name"].split(" ", 1)[-1]):
             add("教室", r["name"], _where(b.get(r["building"], {}).get("name", ""), r["floor"]), r["building"], r["room_id"])
+    for sp in map_spaces(offices, rooms):
+        sp_code = str(sp.get("code") or "").strip().upper()
+        sp_name = str(sp.get("name") or "").strip()
+        if sp.get("building") in b and ((sp_code and sp_code in qu and len(sp_code) >= 3) or (len(sp_name) > 2 and named(sp_name))):
+            label = f"{sp['code']} {sp_name}".strip() if sp.get("code") else sp_name
+            add("空間", label, _where(b.get(sp["building"], {}).get("name", ""), sp.get("floor"), sp.get("note") or ""), sp["building"], sp.get("code") or sp_name)
     if not (has_cue or found) and cue_required:
         return []
     # 「彭老師在哪」：只有姓氏時，列出所有同姓的老師
@@ -889,7 +941,49 @@ def admin_get_campus_map():
     denied = _deny_dorm_only_map()
     if denied:
         return denied
-    return ok(buildings=load_buildings(), rooms=load_rooms(), offices=load_offices(), gate=load_gate())
+    buildings = load_buildings()
+    rooms = load_rooms()
+    offices = load_offices()
+    spaces = map_spaces(offices, rooms)
+    all_spaces = load_spaces()
+    schedule = load_schedule()
+    raw_teachers = teachers_store.all_teachers(TEACHER_OFFICES)
+    listed_keys = set()
+    admin_teachers = []
+    for t in raw_teachers:
+        tkey = _norm_teacher_name(t.get("name"))
+        if tkey:
+            listed_keys.add(tkey)
+        eff = {**t, **(t.get("pending_data") or {})} if (t.get("status") == "待審核" and t.get("pending_data")) else dict(t)
+        t_sched = [s for s in schedule if _norm_teacher_name(s.get("teacher")) == tkey]
+        admin_teachers.append({
+            **t,
+            "effective_building": eff.get("building") or "",
+            "effective_floor": eff.get("floor"),
+            "effective_office": eff.get("office") or "",
+            "effective_ext": eff.get("ext") or "",
+            "classes": sorted({s["class_name"] for s in t_sched if s.get("class_name")}),
+            "classrooms": sorted({s["classroom"] for s in t_sched if s.get("classroom")}),
+            "courses": sorted({s["course_name"] for s in t_sched if s.get("course_name")}),
+            "registered": True,
+        })
+    unlisted = []
+    for raw_name in sorted({s["teacher"] for s in schedule if s.get("teacher")}):
+        raw = str(raw_name).strip()
+        tkey = _norm_teacher_name(raw)
+        if raw and tkey not in listed_keys:
+            listed_keys.add(tkey)
+            unlisted.append(raw)
+    return ok(
+        buildings=buildings,
+        rooms=rooms,
+        offices=offices,
+        spaces=spaces,
+        all_spaces=all_spaces,
+        gate=load_gate(),
+        teachers=admin_teachers,
+        unlisted_teachers=unlisted,
+    )
 
 
 @bp.route("/api/admin/campus-map/buildings", methods=["POST"])
@@ -909,19 +1003,25 @@ def admin_create_building():
     floors, err = _parse_int(data.get("floors"), 1, 1, 30, "樓層數")
     if err:
         return error(err)
+    basements, err = _parse_int(data.get("basements"), 0, 0, 5, "地下樓層數")
+    if err:
+        return error(err)
     x, err = _parse_int(data.get("x"), 10, 0, 95, "地圖 X 座標")
     if err:
         return error(err)
     y, err = _parse_int(data.get("y"), 10, 0, 62, "地圖 Y 座標")
     if err:
         return error(err)
-    w, err = _parse_int(data.get("w"), 12, 4, 40, "寬度")
+    w, err = _parse_int(data.get("w"), 12, 4, 50, "寬度")
     if err:
         return error(err)
     h, err = _parse_int(data.get("h"), 12, 4, 35, "高度")
     if err:
         return error(err)
-    item = {"code": code, "name": name, "floors": floors, "desc": desc, "x": x, "y": y, "w": w, "h": h}
+    hide_code = data.get("hide_code", False) in (True, 1, "1", "true", "True", "yes")
+    item = {"code": code, "name": name, "floors": floors, "basements": basements, "desc": desc, "x": x, "y": y, "w": w, "h": h}
+    if hide_code:
+        item["hide_code"] = True
     with store.lock:
         buildings = load_buildings()
         if any(b["code"].upper() == code for b in buildings):
@@ -953,19 +1053,28 @@ def admin_update_building(code):
         floors, err = _parse_int(data.get("floors", target["floors"]), target["floors"], 1, 30, "樓層數")
         if err:
             return error(err)
+        cur_base = int(target.get("basements") or 0)
+        basements, err = _parse_int(data.get("basements", cur_base), cur_base, 0, 5, "地下樓層數")
+        if err:
+            return error(err)
         x, err = _parse_int(data.get("x", target["x"]), target["x"], 0, 95, "地圖 X 座標")
         if err:
             return error(err)
         y, err = _parse_int(data.get("y", target["y"]), target["y"], 0, 62, "地圖 Y 座標")
         if err:
             return error(err)
-        w, err = _parse_int(data.get("w", target["w"]), target["w"], 4, 40, "寬度")
+        w, err = _parse_int(data.get("w", target["w"]), target["w"], 4, 50, "寬度")
         if err:
             return error(err)
         h, err = _parse_int(data.get("h", target["h"]), target["h"], 4, 35, "高度")
         if err:
             return error(err)
-        target.update(name=name, desc=desc, floors=floors, x=x, y=y, w=w, h=h)
+        target.update(name=name, desc=desc, floors=floors, basements=basements, x=x, y=y, w=w, h=h)
+        if "hide_code" in data:
+            if data.get("hide_code") in (True, 1, "1", "true", "True", "yes"):
+                target["hide_code"] = True
+            else:
+                target.pop("hide_code", None)
         after = dict(target)
         store.save()
     deps.write_audit_log("campus_map_buildings", code_up, "修改", before=before, after=after)
@@ -988,6 +1097,8 @@ def admin_delete_building(code):
             return error("此大樓底下尚有登錄教室，請先移除或改派教室所在大樓", 409)
         if any(o["building"].upper() == code_up for o in load_offices()):
             return error("此大樓底下尚有登錄處室，請先移除或改派處室所在大樓", 409)
+        if any(s["building"].upper() == code_up for s in map_spaces(load_offices(), load_rooms())):
+            return error("此大樓底下尚有登錄其他樓層空間，請先移除或改派所在大樓", 409)
         before = dict(target)
         buildings[:] = [b for b in buildings if b["code"].upper() != code_up]
         store.save()
@@ -1099,6 +1210,18 @@ def admin_delete_room(room_id):
     return ok(message=f"已刪除教室「{before['name']}」")
 
 
+def _parse_optional_floor(val):
+    if val in (None, "", "null"):
+        return None, None
+    try:
+        num = int(val)
+    except (TypeError, ValueError):
+        return None, "樓層請填寫整數（地下室填負數，如 -1 代表 B1；待確認請留空）"
+    if not (-5 <= num <= 30) or num == 0:
+        return None, "樓層須介於 -5（B5）～30，且不可為 0（待確認請留空）"
+    return num, None
+
+
 @bp.route("/api/admin/campus-map/offices", methods=["POST"])
 @require("管理員", "教職員")
 def admin_create_office():
@@ -1110,6 +1233,9 @@ def admin_create_office():
     building = str(data.get("building") or "").strip().upper()[:10]
     location = str(data.get("location") or "").strip()[:100]
     phone = str(data.get("phone") or "").strip()[:60]
+    floor, ferr = _parse_optional_floor(data.get("floor"))
+    if ferr:
+        return error(ferr)
     if not name:
         return error("請填寫處室名稱")
     with store.lock:
@@ -1117,10 +1243,10 @@ def admin_create_office():
         if building not in bcodes:
             return error("請選擇有效的所在大樓")
         offices = load_offices()
-        # 用穩定的流水號當識別碼，不要用陣列索引：索引會因為別人同時新增/刪除而跑掉，
-        # 導致管理員手上拿著的舊索引之後改到/刪到不同的處室 (詳見 teacher_admin.py 等其他地方已經用穩定 id 的做法)
         office_id = max((o.get("id", 0) for o in offices), default=0) + 1
         item = {"id": office_id, "name": name, "building": building, "location": location or f"{building} 棟", "phone": phone}
+        if floor is not None:
+            item["floor"] = floor
         offices.append(item)
         store.save()
     deps.write_audit_log("campus_map_offices", str(office_id), "新增", after=item)
@@ -1149,6 +1275,14 @@ def admin_update_office(office_id):
             return error("處室名稱不可為空")
         if building not in bcodes:
             return error("請選擇有效的所在大樓")
+        if "floor" in data:
+            floor, ferr = _parse_optional_floor(data.get("floor"))
+            if ferr:
+                return error(ferr)
+            if floor is None:
+                target.pop("floor", None)
+            else:
+                target["floor"] = floor
         target.update(name=name, building=building, location=location, phone=phone)
         after = dict(target)
         store.save()
@@ -1172,4 +1306,111 @@ def admin_delete_office(office_id):
         store.save()
     deps.write_audit_log("campus_map_offices", str(office_id), "刪除", before=before)
     return ok(message=f"已刪除地圖處室「{before['name']}」")
+
+
+@bp.route("/api/admin/campus-map/spaces", methods=["POST"])
+@require("管理員", "教職員")
+def admin_create_space():
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    name = str(data.get("name") or "").strip()[:100]
+    code = str(data.get("code") or "").strip()[:60]
+    building = str(data.get("building") or "").strip().upper()[:10]
+    note = str(data.get("note") or "").strip()[:200]
+    floor, ferr = _parse_optional_floor(data.get("floor"))
+    if ferr:
+        return error(ferr)
+    if not name:
+        return error("請填寫空間名稱")
+    with store.lock:
+        bcodes = {b["code"].upper() for b in load_buildings()}
+        if building not in bcodes:
+            return error("請選擇有效的所在大樓")
+        spaces = load_spaces()
+        sid = max((int(s.get("id") or 0) for s in spaces), default=0) + 1
+        item = {"id": sid, "building": building, "floor": floor, "code": code, "name": name, "note": note, "custom": True}
+        spaces.append(item)
+        store.save()
+    deps.write_audit_log("campus_map_spaces", str(sid), "新增", after=item)
+    return ok(message=f"已新增樓層空間「{name}」，校園地圖已即時同步", data=item)
+
+
+@bp.route("/api/admin/campus-map/spaces/<int:space_id>", methods=["PUT"])
+@require("管理員", "教職員")
+def admin_update_space(space_id):
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    with store.lock:
+        spaces = load_spaces()
+        target = next((s for s in spaces if int(s.get("id") or 0) == space_id), None)
+        if not target:
+            return error("找不到該筆樓層空間", 404)
+        bcodes = {b["code"].upper() for b in load_buildings()}
+        before = dict(target)
+        name = str(data.get("name", target.get("name", "")) or "").strip()[:100]
+        code = str(data.get("code", target.get("code", "")) or "").strip()[:60]
+        building = str(data.get("building", target.get("building", "")) or "").strip().upper()[:10]
+        note = str(data.get("note", target.get("note", "")) or "").strip()[:200]
+        if not name:
+            return error("空間名稱不可為空")
+        if building not in bcodes:
+            return error("請選擇有效的所在大樓")
+        floor = target.get("floor")
+        if "floor" in data:
+            floor, ferr = _parse_optional_floor(data.get("floor"))
+            if ferr:
+                return error(ferr)
+        target.update(building=building, floor=floor, code=code, name=name, note=note, custom=True)
+        after = dict(target)
+        store.save()
+    deps.write_audit_log("campus_map_spaces", str(space_id), "修改", before=before, after=after)
+    return ok(message=f"已更新樓層空間「{name}」，校園地圖已即時同步", data=after)
+
+
+@bp.route("/api/admin/campus-map/spaces/<int:space_id>", methods=["DELETE"])
+@require("管理員", "教職員")
+def admin_delete_space(space_id):
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    with store.lock:
+        spaces = load_spaces()
+        target = next((s for s in spaces if int(s.get("id") or 0) == space_id), None)
+        if not target:
+            return error("找不到該筆樓層空間", 404)
+        before = dict(target)
+        spaces[:] = [s for s in spaces if int(s.get("id") or 0) != space_id]
+        store.save()
+    deps.write_audit_log("campus_map_spaces", str(space_id), "刪除", before=before)
+    return ok(message=f"已移除樓層空間「{before.get('name', space_id)}」")
+
+
+@bp.route("/api/admin/campus-map/gate", methods=["PUT"])
+@require("管理員", "教職員")
+def admin_update_gate():
+    denied = _deny_dorm_only_map()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    with store.lock:
+        gate = load_gate()
+        before = dict(gate)
+        name = str(data.get("name", gate.get("name", "")) or "").strip()[:60]
+        if not name:
+            return error("校門名稱不可為空")
+        x, err = _parse_int(data.get("x", gate.get("x", 2)), gate.get("x", 2), 0, 98, "校門 X 座標")
+        if err:
+            return error(err)
+        y, err = _parse_int(data.get("y", gate.get("y", 40)), gate.get("y", 40), 0, 70, "校門 Y 座標")
+        if err:
+            return error(err)
+        gate.update(name=name, x=x, y=y)
+        after = dict(gate)
+        store.save()
+    deps.write_audit_log("campus_map_gate", "gate", "修改", before=before, after=after)
+    return ok(message="已更新校門標示位置，校園地圖已同步", data=after)
 
