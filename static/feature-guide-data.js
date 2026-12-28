@@ -33969,11 +33969,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/tour.js",
-          "line": 238
+          "line": 239
         },
         {
           "file": "static/js/tour.js",
-          "line": 255
+          "line": 256
         }
       ]
     },
