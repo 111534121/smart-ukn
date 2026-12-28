@@ -314,6 +314,31 @@ dialog.drawer{margin:0 0 0 auto;width:min(86vw,380px);height:100dvh;max-height:1
 #bulkReminder:disabled{opacity:.55;cursor:default}
 #midtermRows article{overflow-wrap:anywhere}
 @media(max-width:600px){#view #midtermFilter+input{min-width:100%}}
+
+dialog.student-progress[open]{width:800px;display:flex;flex-direction:column;color:#133969;background:white}
+.sp-head{padding:18px 22px 12px;border-bottom:1px solid #dce6f4}
+.sp-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sp-line strong{margin-right:auto}
+.sp-head strong{font-size:1.18rem}
+.sp-head p,.sp-card p{margin:8px 0;color:#536885}
+.sp-head button[aria-pressed=true]{background:#003377;color:white}
+.sp-body{overflow:auto;padding:8px 20px 20px;overscroll-behavior:contain}
+.sp-group,.sp-body summary{margin:12px 0;font-weight:600}
+.sp-body summary{cursor:pointer;color:#164f9f;font-size:.86rem}
+.sp-card{border:1px solid #dce6f4;background:#f7f9fc;border-radius:7px;margin:10px 0;padding:14px}
+.sp-card b,.sp-card p{font-size:.84rem}
+.sp-card ol{display:flex;overflow:auto;list-style:none;margin:16px 0 0;padding:0 0 5px}
+.sp-card li{position:relative;flex:1 0 103px;text-align:center;color:#63748a;font-size:.82rem}
+.sp-card li:not(:last-child):before{content:"";position:absolute;left:50%;width:100%;height:3px;background:#dce4ef;top:19px}
+.sp-card li.done:before{background:#148578}
+.sp-card li span{display:grid;place-items:center;position:relative;margin:3px auto 9px;border-radius:50%;width:34px;height:34px;background:white;border:2px solid #cbd5e1}
+.sp-card .done{color:#006957}
+.sp-card .current{color:#003c9d;font-weight:bold}
+.sp-card .rejected,.sp-card:has(.rejected) p{color:#ad302a}
+.sp-card li:is(.current,.done,.rejected) span{border-color:currentColor}
+.sp-card .current span{box-shadow:0 0 0 3px #d9e7ff}
+.sp-card small{display:block;font-size:.72rem}
+@media(max-width:560px){.sp-body,.sp-head,.sp-card{padding:10px}.sp-card li{flex-basis:90px}}
 </style>
 <body class="min-h-screen flex flex-col font-sans antialiased text-slate-800 selection:bg-ukn-700 selection:text-white">
         <header class="ukn-header sticky top-0 z-40">
@@ -373,6 +398,7 @@ dialog.drawer{margin:0 0 0 auto;width:min(86vw,380px);height:100dvh;max-height:1
 <script src="/js/interaction.js"></script>
 <script src="/js/midterm-form.js?v=5"></script>
 <script src="/js/midterm-review.js?v=5"></script>
+<script src="/js/student-progress.js"></script>
 <script src="/js/midterm-office.js?v=4"></script>
 <script src="/js/class-registrations.js"></script>
 <script>
@@ -456,7 +482,7 @@ function go(n,message=''){
    <span class="block my-1">班導師　${esc(advisorText(room))}</span>
    <small>${members(room).length?members(room).length+' 人 · 查看名冊':'尚未匯入學生名冊'}</small></button>`
  ).join('')}</div>`)
- box.oninput=()=>$('#results').innerHTML=table('學號 姓名 年級 班級',members($('#group').value).filter(s=>(s.id+s.name).toLowerCase().includes($('section input').value.trim().toLowerCase())).map(s=>[s.id,s.name,s.grade,s.room]))
+ box.oninput=()=>$('#results').innerHTML=table('學號 姓名 年級 班級 線上申請',members($('#group').value).filter(s=>(s.id+s.name).toLowerCase().includes($('section input').value.trim().toLowerCase())).map(s=>[esc(s.id),esc(s.name),s.grade,esc(s.room),btn('申請進度','showProgress(students['+students.indexOf(s)+'])')]))
  box.oninput()
  }
  if(n===2||n===5){
@@ -502,7 +528,7 @@ function classProgress(room){
 }
 function home(){
  const stats=[
- ['資五忠學生',students.length,'人','go(1)'],['待審案件',waiting(cases),'件','go(2)'],
+ ['全科學生',students.length,'人','go(1)'],['待審案件',waiting(cases),'件','go(2)'],
  ['未繳資料',jobs.reduce((sum,j)=>sum+pending(j).length,0),'件','go(4)'],
  ['待審證照與競賽',waiting(awards),'件','go(5)'],['專題期中審查',projects.length,'組','go(6)'],
  ['最新活動訊息',newsCount(),'','showNews()']]
@@ -652,7 +678,7 @@ async function loadRoster(){
    if(!response.ok)throw Error()
    const {students:rows,advisors:teachers}=await response.json()
    advisors=teachers
-   students.push(...rows.map(({id,name})=>({id,name,grade:'五年級',room:'資五忠'})))
+   students.push(...rows.map(({id,name,room='資五忠'})=>({id,name,grade:'五年級',room})))
    if(location.hash==='#midterms')go(6)
    else{
      await loadMidterms(true).catch(()=>{})

@@ -652,6 +652,22 @@ def test_synthetic_midterm(client,login,monkeypatch,tmp_path):
     assert client.get("/api/projects/midterms").json["data"][0]["stage"]["status"] == "待科助審查"
     roster=client.get("/api/im-office/roster?include=advisors").json["students"]
     assert len(roster)==7 and all("虛構" in m["name"] for m in roster)
+    from im_projects import _intern
+    _intern()["choices"]["S112001"] = dict(choices=["A"], status="導師退回", advisor_comment="請修正")
+    im_projects._store().save()
+    url = "/api/im-office/students/{}/progress"
+    result = client.get(url.format("S112001"))
+    assert result.status_code == 200 and "no-store" in result.headers["Cache-Control"]
+    assert result.json["internship"][0]["steps"][1]["state"] == "rejected"
+    assert result.json["internship"][0]["note"] == "請修正"
+    mids = [t["cards"][2] for t in result.json["teams"]]
+    assert len(mids) == 6 and any(m["steps"][2]["state"] == "rejected" and m["note"] for m in mids)
+    assert {m["status"] for m in mids} >= {"已完成", "已簽核，待收紙本"}
+    assert len(client.get(url.format("D900099")).json["teams"]) == 1
+    assert client.get(url.format("S112003")).status_code == 404
+    login("student1")
+    assert client.get(url.format("S112001")).status_code == 403
+    login("cs")
     assert seed() == ids
     assert im_projects.get_team(tid)["stages"]["midterm"]["status"] == "待科助審查"
     receive = dict(action="receive",version=1,slides=3,reports=1)

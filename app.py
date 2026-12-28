@@ -1045,25 +1045,47 @@ def im_news():
     return jsonify(items=items, stale=stale)
 
 
+def _im_roster():
+    import json
+    from im_projects.seed_midterm import TAG
+    from campus.common import store
+    path = os.path.join(app.root_path, "data", "im-5a.json")
+    rows = {}
+    if not os.getenv("MIDTERM_DEMO_DIR"):
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as f:
+                rows = {str(r["id"]): r for r in json.load(f)}
+        for r in fetch_db_rows("SELECT student_id, full_name, class_name FROM students "
+                               "WHERE class_name IN ('資五忠','資管五忠','資五孝','資管五孝')") or []:
+            sid = str(r["student_id"])
+            rows.setdefault(sid, dict(id=sid, name=r["full_name"], room=r["class_name"].replace("資管五", "資五")))
+    if not rows:
+        rows = {m["student_id"]: dict(id=m["student_id"], name=m["name"])
+                for t in store.data.get("im_project_teams", []) if t.get("fixture") == TAG
+                for m in t["members"]}
+    return list(rows.values())
+
+
+@app.get("/api/im-office/students/<sid>/progress")
+def im_student_progress(sid):
+    from campus.class_events import local_assistant
+    if not local_assistant():
+        return jsonify(error="限科助查詢"), 403
+    if not any(str(r["id"]) == sid for r in _im_roster()):
+        return jsonify(error="不在科內名冊"), 404
+    from im_projects.student_progress import progress
+    return jsonify(progress(sid)), 200, {"Cache-Control": "private, no-store"}
+
+
 @app.get("/api/im-office/roster")
 def im_office_roster():
-    import json
     from campus.class_events import local_assistant
     if not local_assistant():
         return jsonify(error="請使用本機科助帳號登入"), 403
-    roster_path = os.path.join(app.root_path, "data", "im-5a.json")
-    if os.getenv("MIDTERM_DEMO_DIR") or not os.path.isfile(roster_path):
-        from im_projects.seed_midterm import TAG
-        from campus.common import store
-        members = {m["student_id"]: m["name"] for t in store.data.get("im_project_teams", [])
-                   if t.get("fixture") == TAG for m in t["members"]}
-        rows = [dict(id=sid, name=name) for sid, name in members.items()]
-        if request.args.get("include") == "advisors":
-            return jsonify(students=rows, advisors={"資五忠": [], "資五孝": []}), 200, {"Cache-Control":"private, no-store"}
-    else:
-        with open(roster_path, encoding="utf-8") as f:
-            rows = json.load(f)
+    rows = _im_roster()
     if request.args.get("include") == "advisors":
+        if os.getenv("MIDTERM_DEMO_DIR"):
+            return jsonify(students=rows, advisors={"資五忠": [], "資五孝": []}), 200, {"Cache-Control":"private, no-store"}
         import admin_db
         advisors = {"資五忠": [], "資五孝": []}
         try:
