@@ -4015,7 +4015,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 664,
+              "line": 662,
               "function": "_overlap"
             },
             {
@@ -4040,7 +4040,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 660,
+              "line": 658,
               "function": "_is_required"
             },
             {
@@ -4591,7 +4591,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/courses_ext.py",
-          "line": 848,
+          "line": 845,
           "function": "recommend_my_plan",
           "tables": [
             {
@@ -4913,12 +4913,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/courses_ext.py",
-              "line": 848,
+              "line": 845,
               "function": "recommend_my_plan"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 800,
+              "line": 798,
               "function": "recommend_for"
             },
             {
@@ -5108,22 +5108,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 668,
+              "line": 666,
               "function": "_shortfall_types"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 681,
+              "line": 679,
               "function": "recommend_plan"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 664,
+              "line": 662,
               "function": "_overlap"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 660,
+              "line": 658,
               "function": "_is_required"
             },
             {
@@ -5178,7 +5178,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 793,
+              "line": 791,
               "function": "_parse_base_ids"
             }
           ],
@@ -5192,7 +5192,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/courses_ext.py",
-          "line": 865,
+          "line": 862,
           "function": "teacher_recommend_student_plan",
           "tables": [
             {
@@ -5514,12 +5514,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/courses_ext.py",
-              "line": 865,
+              "line": 862,
               "function": "teacher_recommend_student_plan"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 800,
+              "line": 798,
               "function": "recommend_for"
             },
             {
@@ -5709,22 +5709,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 668,
+              "line": 666,
               "function": "_shortfall_types"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 681,
+              "line": 679,
               "function": "recommend_plan"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 664,
+              "line": 662,
               "function": "_overlap"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 660,
+              "line": 658,
               "function": "_is_required"
             },
             {
@@ -5779,12 +5779,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 793,
+              "line": 791,
               "function": "_parse_base_ids"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 883,
+              "line": 880,
               "function": "_check_teacher_student_access"
             }
           ],
@@ -5796,7 +5796,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "campus/courses_ext.py",
-          "line": 1053,
+          "line": 1050,
           "function": "teacher_student_course_plan",
           "tables": [
             {
@@ -6118,7 +6118,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/courses_ext.py",
-              "line": 1053,
+              "line": 1050,
               "function": "teacher_student_course_plan"
             },
             {
@@ -6143,7 +6143,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 925,
+              "line": 922,
               "function": "student_course_status"
             },
             {
@@ -6278,7 +6278,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 660,
+              "line": 658,
               "function": "_is_required"
             },
             {
@@ -6298,7 +6298,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 896,
+              "line": 893,
               "function": "_empty_evaluation"
             },
             {
@@ -6338,7 +6338,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 664,
+              "line": 662,
               "function": "_overlap"
             },
             {
@@ -6393,7 +6393,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 883,
+              "line": 880,
               "function": "_check_teacher_student_access"
             }
           ],
@@ -6409,7 +6409,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/courses_ext.py",
-          "line": 1067,
+          "line": 1064,
           "function": "teacher_check_student_plan",
           "tables": [
             {
@@ -6461,12 +6461,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/courses_ext.py",
-              "line": 1067,
+              "line": 1064,
               "function": "teacher_check_student_plan"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 896,
+              "line": 893,
               "function": "_empty_evaluation"
             },
             {
@@ -6596,7 +6596,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 883,
+              "line": 880,
               "function": "_check_teacher_student_access"
             }
           ],
@@ -6608,7 +6608,7 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "campus/courses_ext.py",
-          "line": 1087,
+          "line": 1084,
           "function": "save_teacher_advisory",
           "tables": [
             {
@@ -6930,7 +6930,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/courses_ext.py",
-              "line": 1087,
+              "line": 1084,
               "function": "save_teacher_advisory"
             },
             {
@@ -7060,7 +7060,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 925,
+              "line": 922,
               "function": "student_course_status"
             },
             {
@@ -7170,7 +7170,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 660,
+              "line": 658,
               "function": "_is_required"
             },
             {
@@ -7180,7 +7180,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 896,
+              "line": 893,
               "function": "_empty_evaluation"
             },
             {
@@ -7190,12 +7190,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 664,
+              "line": 662,
               "function": "_overlap"
             },
             {
               "file": "campus/courses_ext.py",
-              "line": 883,
+              "line": 880,
               "function": "_check_teacher_student_access"
             }
           ],
