@@ -176,29 +176,34 @@ def sign_page(team_id,token):
             if st["pending_score"] is not None:
                 context += f" · {st['pending_score']} 分"
             return render_template("seal_sign.html",valid=True,name=info["name"],project=context,token=token),200,{"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}
-        upload=request.files.get("signature")
-        if not upload:
-            return _error("請先手寫簽名")
-        try:
-            image=Image.open(io.BytesIO(upload.read(2*1024*1024+1)))
-            if image.format!="PNG" or image.width*image.height>5000000:
-                raise ValueError()
-            image=image.convert("RGBA")
-            paper=Image.new("RGB",image.size,"white")
-            paper.paste(image,mask=image.getchannel("A"))
-            lo,hi=paper.convert("L").getextrema()
-            if hi-lo<40 or min(image.size)<4:
-                raise ValueError()
-            buf=io.BytesIO()
-            paper.save(buf,format="PNG")
-        except (ValueError,OSError,Image.DecompressionBombError):
-            return _error("簽名空白或格式錯誤，請重新簽名")
-        filename="mid-"+secrets.token_hex(16)+".png"
-        with open(os.path.join(_upload_dir(),filename),"xb") as f:
-            f.write(buf.getvalue())
-        store.use_sign_token(token)
-        st["pending_image"]=filename
-        _save()
+        return receive_signature(st,store,token)
+
+
+def receive_signature(st,store,token):
+    """Store a single hand-drawn signature while the caller holds the case lock."""
+    upload=request.files.get("signature")
+    if not upload:
+        return _error("請先手寫簽名")
+    try:
+        image=Image.open(io.BytesIO(upload.read(2*1024*1024+1)))
+        if image.format!="PNG" or image.width*image.height>5000000:
+            raise ValueError()
+        image=image.convert("RGBA")
+        paper=Image.new("RGB",image.size,"white")
+        paper.paste(image,mask=image.getchannel("A"))
+        lo,hi=paper.convert("L").getextrema()
+        if hi-lo<40 or min(image.size)<4:
+            raise ValueError()
+        buf=io.BytesIO()
+        paper.save(buf,format="PNG")
+    except (ValueError,OSError,Image.DecompressionBombError):
+        return _error("簽名空白或格式錯誤，請重新簽名")
+    filename="mid-"+secrets.token_hex(16)+".png"
+    with open(os.path.join(_upload_dir(),filename),"xb") as f:
+        f.write(buf.getvalue())
+    store.use_sign_token(token)
+    st["pending_image"]=filename
+    _save()
     return _ok(message="已簽名，請返回審查頁確認送出")
 
 

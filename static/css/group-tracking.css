@@ -1,0 +1,45 @@
+#groupTracking{padding-bottom:24px;border-bottom:1px solid #d9e3ef;margin-bottom:24px;min-width:0}
+#groupTracking .gt-tabs{margin:16px 0;gap:8px}
+#groupTracking [aria-pressed=true]{background:#003477;color:white;border-color:#003477}
+#groupTracking .gt-deadline{margin:12px 0 16px;background:#edf5ff;border-left:4px solid #1259a7;padding:12px 16px;border-radius:5px;line-height:1.8}
+#groupTracking time{display:inline-block;font-weight:600;color:#00479a}
+#groupTracking input{flex:1 1 210px;min-width:0}
+#groupTracking .gt-summary{margin:14px 0 4px;font-size:14px}
+#groupTracking .gt-scroll{max-height:535px;overflow:auto}
+#groupTracking table{min-width:740px;font-size:14px}
+#groupTracking th{position:sticky;top:0;z-index:1}
+#groupTracking td{white-space:normal;vertical-align:top;overflow-wrap:anywhere;line-height:1.65}
+#groupTracking td:first-child{width:25%}
+#groupTracking td:nth-child(2){width:23%}
+#groupTracking td:nth-child(3){width:18%}
+#groupTracking small,#groupTracking a{display:block;margin-top:3px}
+#groupTracking a{color:#064ba1;text-decoration:underline}
+#groupTracking [data-state]{display:inline-block;border-radius:5px;background:#eef2f7;color:#485973;padding:2px 8px}
+#groupTracking [data-state="已繳交"]{background:#ddf6ee;color:#006651}
+#groupTracking [data-state="未繳交"],#groupTracking [data-state="待補件"]{background:#fff3df;color:#914100}
+#groupTracking button:disabled{opacity:.55;cursor:not-allowed}
+html[data-theme=dark] #groupTracking :is(.gt-deadline,th){background:#1c3045}
+html[data-theme=dark] #groupTracking :is(a,time){color:#a5cfff}
+
+#groupTracking .gt-progress{margin:18px 0;padding:15px;background:#f7f9fc;border:1px solid #dce6f4;border-radius:6px;color:#12366a;font-size:14px}
+#groupTracking .gt-progress select{max-width:100%}
+.gt-track{display:flex;list-style:none;margin:12px 0;padding:16px 0 10px;background:white;border:1px solid #dfe6f0;border-radius:5px}
+.gt-track li{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.55;color:#65758d}
+.gt-track li:not(:last-child):before{content:"";position:absolute;height:4px;width:100%;left:50%;top:26px;background:#e1e7f0}
+.gt-icon{display:grid;place-items:center;position:relative;width:56px;height:56px;box-sizing:border-box;border-radius:50%;border:2px solid #e4e9f0;background:#fafbfd;font-size:24px;margin-bottom:7px}
+.gt-track .later .gt-icon{filter:grayscale(1);color:transparent;text-shadow:0 0 #aab1bd}
+.gt-track .current{color:#003f9c}
+.gt-track .current .gt-icon{border-color:#034bba;background:#fff;box-shadow:0 0 0 5px #e1eafa}
+.gt-track .done{color:#006651}
+.gt-track .done .gt-icon{background:#e0f7ef;border-color:#13856e;font-weight:bold}
+.gt-track .done:not(:last-child):before{background:#84c9b7}
+.gt-track .back{color:#af3025}
+.gt-track .back .gt-icon{background:#fff3ef;border-color:#c64637}
+.gt-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#groupTracking .gt-selected td{background:#f1f6ff}
+#groupTracking .gt-choose{font-weight:600;white-space:normal}
+html[data-theme=dark] #groupTracking :is(.gt-progress,.gt-selected td){background:#192d44;color:#e4edff}
+@media(max-width:700px){
+  .gt-track{overflow-x:auto;scroll-snap-type:x proximity}
+  .gt-track li{flex:1 0 122px;scroll-snap-align:center}
+}

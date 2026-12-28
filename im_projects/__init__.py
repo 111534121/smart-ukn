@@ -214,6 +214,8 @@ def _semester_start(today):
 
 
 def stage_due(stage, today=None):
+    if stage in tracking.OTHER_DATES and tracking.settings()[stage]:
+        return date.fromisoformat(tracking.settings()[stage])
     if stage == "midterm" and tracking.settings()["due"]:
         return date.fromisoformat(tracking.settings()["due"])
     return _semester_start(today or date.today()) + timedelta(weeks=STAGE_WEEK[stage])
@@ -868,18 +870,31 @@ def office_midterms():
     if not (midterm.office() or midterm.director()):
         return _error("限資管科助與主任查詢", 403)
     with _store().lock:
-        items = []
+        items, examples = [], []
         for team in _teams():
             if team.get("demo"):
+                if _demo_on() and midterm.office():
+                    examples.append(dict(id=team["id"], name=team["name"], topic=team["topic"],
+                        advisor=team["advisor"], members=team["members"], demo=True,
+                        submissions={k:dict(status=st["status"], submitted_at=st.get("submitted_at"),
+                            files=[_file_public(f) for f in st["files"] if f.get("demo")],
+                            **{**tracking.submission_info(team,k), "can_notify":False})
+                            for k,st in team["stages"].items()}))
                 continue
             if midterm.director() and not team["stages"]["midterm"].get("staff_signature"):
                 continue
             public = public_team(team, "office")
             stage = next(x for x in public["stages"] if x["key"] == "midterm")
             items.append({**{k: public[k] for k in ("id", "name", "topic", "members", "advisor", "thread")},
+                          "submissions": {x["key"]: dict(status=x["status"], files=x["files"],
+                              submitted_at=x["submitted_at"], topic=x["topic"],
+                              last=team.get("last_"+x["key"]+"_notice", {}),
+                              **tracking.submission_info(team, x["key"])) for x in public["stages"]}
+                              if midterm.office() else {},
                           "stage": stage, **tracking.summary(team), "submitted": bool(stage["submitted_at"])})
-    response, status = jsonify(status="success",data=items,director=midterm.director(),proxy=midterm.proxy_chair(),
-                               settings=tracking.settings()), 200
+    response, status = jsonify(status="success",data=items,examples=examples,director=midterm.director(),proxy=midterm.proxy_chair(),
+                               settings=tracking.settings(), stage_dates={k: stage_due(k).isoformat()
+                               for k in tracking.OTHER_DATES}), 200
     response.headers["Cache-Control"] = "private, no-store"
     return response, status
 
@@ -989,7 +1004,9 @@ def download_file(file_id):
         return _error("找不到這個檔案", 404)
     ensure_demo()
     team, f = _find_file(file_id)
-    if not team or not (_can_view(team) or (_office_team(team) and
+    office_submission = (team and (not team.get("demo") or (_demo_on() and f.get("demo"))) and midterm.office() and any(
+        st.get("submitted_at") and f in st.get("files", []) for st in team["stages"].values()))
+    if not team or not (_can_view(team) or office_submission or (_office_team(team) and
             (f in team["stages"]["midterm"]["files"] or any(f in v["files"] for v in team["stages"]["midterm"].get("versions", []))))):
         return _error("找不到這個檔案", 404)
     if f.get("demo"):
@@ -1101,6 +1118,9 @@ def internship_mine():
                 "source": SITES_SOURCE, "categories": [n for n, _ in SITE_CATEGORIES] + [SITE_CATEGORY_OTHER],
                 "choices": mine, "duplicate": _duplicate_message(mine),
                 "updated_at": (data["choices"].get(sid) or {}).get("updated_at", ""), "max": CHOICES_MAX,
+                "id": sid, "forwarded": bool((data["choices"].get(sid) or {}).get("forwarded_at")),
+                "resume_locked": placement.frozen(data, sid),
+                "workflow": placement.public(data["choices"].get(sid)),
                 **_flow_public(data["choices"].get(sid)),
                 "resume": {**secure_docs.summary(doc), "name": doc["name"], "at": resume["at"]} if doc else None})
 
@@ -1153,11 +1173,15 @@ def internship_resume():
     import secure_docs
     sid, owner = session["student_id"], session["username"]
     data = _intern()
+    if placement.frozen(data, sid):
+        return _error("履歷已進入簽核，請先聯絡科助退回", 409)
     old = data["resumes"].get(sid)
     if request.method == "DELETE":
         if not old:
             return _error("還沒有上傳履歷", 404)
         with _store().lock:
+            if placement.frozen(data, sid) or data["resumes"].get(sid) != old:
+                return _error("資料已更新，請重新整理", 409)
             data["resumes"].pop(sid, None)
             _save()
         secure_docs.delete_doc(old["doc"])
@@ -1174,8 +1198,10 @@ def internship_resume():
         doc = secure_docs.usable_for(doc_id, owner) if doc_id else None
         if not doc:
             return _error("請先選履歷檔並確認遮蔽範圍")
-    secure_docs.attach(doc["id"], owner, "internship", sid)
     with _store().lock:
+        if placement.frozen(data, sid) or data["resumes"].get(sid) != old:
+            return _error("資料已更新，請重新整理", 409)
+        secure_docs.attach(doc["id"], owner, "internship", sid)
         data["resumes"][sid] = {"doc": doc["id"], "at": _ts()}
         _save()
     if old and old["doc"] != doc["id"]:
@@ -1437,6 +1463,8 @@ def internship_site_edit(site_id):
             return _error(err)
         if not data:
             return _error("沒有要修改的欄位")
+        if data.get("slots") is not None and data["slots"] < placement.used(site_id):
+            return _error("名額不能低於已分發人數", 409)
         site.update(data)
         s.save()
     return _ok(site, f"已更新實習單位：{site['name']}")
@@ -1467,6 +1495,7 @@ def internship_submit():
         dup = _duplicate_message(rec["choices"])
         if dup:
             return _error(f"{dup}，請修改後儲存再送出", 409)
+        placement.new_round(rec)
         rec.update({"status": "待導師審核", "submitted_at": _ts()})
         _log(rec, "送出給導師")
         s.save()
@@ -1669,4 +1698,4 @@ def pending_alerts():
             })
     return out
 
-from . import midterm, tracking
+from . import midterm, tracking, placement

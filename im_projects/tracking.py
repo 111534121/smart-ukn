@@ -1,14 +1,16 @@
 """期中審查總覽、申請期間與班級通知。"""
 import hashlib
 import json
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from flask import request, session
 
 from campus.class_events import local_assistant
 from . import bp, _teams, _store, _ok, _error, _ts, _members_targets, _advisor_target
 
-DEFAULT = dict(opens="", due="", correction="", allow_late=False, allow_resubmit=True,
+TAIPEI = timezone(timedelta(hours=8))
+OTHER_DATES = ("proposal", "recheck", "final")
+DEFAULT = dict(proposal="", recheck="", final="", opens="", due="", correction="", allow_late=False, allow_resubmit=True,
                three_days=True, one_day=True, revision=0)
 
 
@@ -18,7 +20,7 @@ def settings():
 
 def window(stage, today=None):
     cfg = settings()
-    today = (today or date.today()).isoformat()
+    today = (today or datetime.now(TAIPEI).date()).isoformat()
     returned = stage["status"] == "已退回"
     due = (cfg["correction"] if returned else "") or cfg["due"]
     reason = ""
@@ -40,8 +42,8 @@ def set_dates():
     if not isinstance(data, dict):
         return _error("請提供期限設定")
     cfg = DEFAULT.copy()
-    for key in ("opens", "due", "correction"):
-        value = data.get(key, "")
+    for key in ("opens", "due", "correction", *OTHER_DATES):
+        value = data.get(key, settings().get(key, "") if key in OTHER_DATES else "")
         try:
             cfg[key] = "" if value == "" else date.fromisoformat(value).isoformat()
         except (TypeError, ValueError):
@@ -83,6 +85,29 @@ def deadlines(who, today):
     return result
 
 
+def remaining(due, now=None):
+    if not due:
+        return ""
+    end = datetime.fromisoformat(due).replace(tzinfo=TAIPEI) + timedelta(days=1)
+    seconds = (end - (now or datetime.now(TAIPEI))).total_seconds()
+    if seconds <= 0:
+        return "已逾期"
+    minutes = int(seconds // 60)
+    if not minutes:
+        return "剩不到 1 分鐘"
+    days, minutes = divmod(minutes, 1440)
+    hours, minutes = divmod(minutes, 60)
+    return "剩餘 " + (f"{days} 天 " if days else "") + (f"{hours} 小時 " if hours else "") + f"{minutes} 分鐘"
+
+
+def submission_info(team, key):
+    from . import stage_due
+    st = team["stages"][key]
+    w = window(st) if key == "midterm" else dict(due=stage_due(key).isoformat(), reason="")
+    ready = team["advisor_status"] == "已確認" and st["status"] in ("待送件", "已退回")
+    return dict(due=w["due"], reason=w["reason"], can_notify=bool(ready and not w["reason"] and w["due"]))
+
+
 def reminder(team):
     st = team["stages"]["midterm"]
     w = window(st)
@@ -116,28 +141,47 @@ def notify():
     ids = data.get("ids") if isinstance(data,dict) else None
     if not isinstance(ids,list) or not ids or not all(type(i) is int for i in ids):
         return _error("請先選擇組別")
+    from . import STAGES
+    key = data.get("stage", "midterm")
+    if not isinstance(key, str) or key not in dict(STAGES):
+        return _error("無效的繳交階段")
+    student_only = "stage" in data
+    title = dict(STAGES)[key]
     with _store().lock:
         teams = [t for t in _teams() if not t.get("demo") and t["id"] in ids]
         if len(teams) != len(set(ids)):
             return _error("組別已變更，請重新整理",409)
         batch = []
         for team in teams:
-            item = reminder(team)
+            stage = team["stages"][key]
+            info = submission_info(team, key)
+            if student_only:
+                if not info["can_notify"]:
+                    return _error("組別已繳交、未開放或尚未設定期限，請重新整理", 409)
+                label = ("補件重送" if stage["status"] == "已退回" else "繳交") + title + "資料"
+                item = label, _members_targets(team), [m["name"] for m in team["members"]]
+            else:
+                item = reminder(team)
             if not item:
                 return _error("案件狀態已改變或不在送件期間，請重新整理",409)
             label, targets, people = item
-            stage = team["stages"]["midterm"]
+            due = info["due"] if stage["status"] in ("待送件", "已退回") else ""
             batch.append(dict(id=team["id"], name=team["name"], people=people, targets=targets,
-                              text=f"請{label}。請至「專題審查與實習」查看進度。",
-                              version=len(stage.get("versions",[])), last=team.get("last_midterm_notice")))
+                              text=f"請{label}。請至「專題審查」查看進度。", due=due, stage=key,
+                              status=stage["status"], student_only=student_only,
+                              version=len(stage.get("versions",[])), last=team.get("last_"+key+"_notice")))
         digest = hashlib.sha256(json.dumps(batch,sort_keys=True).encode()).hexdigest()
+        # Recalculate at send time without invalidating a preview on every minute boundary.
+        for entry in batch:
+            if entry["due"]:
+                entry["text"] += f' 截止 {entry["due"]} 23:59（台灣時間），{remaining(entry["due"])}。'
         if data.get("action") == "preview":
             return _ok(dict(key=digest, items=[{k:v for k,v in b.items() if k!="targets"} for b in batch]))
         if data.get("action") != "send" or data.get("key") != digest:
             return _error("收件人或案件狀態已改變，請重新預覽",409)
         for team, entry in zip(teams,batch):
-            notice = interaction.push(entry["targets"], "application", "期中審查提醒 · "+team["name"],
+            notice = interaction.push(entry["targets"], "application", title+"提醒 · "+team["name"],
                                       entry["text"], {"tab":"tab-projects"}, f"project:{team['id']}")
-            team["last_midterm_notice"] = dict(at=_ts(), by=session["username"], id=notice["id"])
+            team["last_"+key+"_notice"] = dict(at=_ts(), by=session["username"], id=notice["id"])
         _store().save()
         return _ok(message=f"已發送 {len(batch)} 組站內提醒")

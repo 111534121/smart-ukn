@@ -6797,6 +6797,7 @@ def _project_teacher_names():
 
 
 im_projects.init_app(app, SimpleNamespace(
+    department_students=lambda: _department_students(),
     load_student=_load_student_info,
     teacher_username=_teacher_username,
     class_student_ids=_get_class_student_ids,  # 實習志願：班導看自己導師班

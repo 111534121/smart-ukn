@@ -5,15 +5,19 @@ async function loadDepartmentInternships(box) {
   try {
     const res = await fetch('/api/im-office/internships',{cache:'no-store'})
     if (!res.ok) throw Error()
-    const {students,sites} = await res.json()
+    const {students,sites,reviewer} = await res.json()
     const filters = {
-      '全部':()=>true, '已送科助':r=>r.status==='已送科助', '待導師審核':r=>r.status==='待導師審核',
-      '導師退回':r=>r.status==='導師退回', '未送出':r=>['草稿','尚未填寫'].includes(r.status),
-      '缺履歷':r=>!r.uploaded
+      '全部':()=>true, '待科助審核':r=>r.workflow.stage==='待科助審查',
+      '待補件':r=>['待補履歷','待修改志願','導師退回'].includes(r.workflow.stage),
+      '待主任核准':r=>r.workflow.stage==='待科主任複審',
+      '待分發':r=>r.workflow.stage==='待分發','已分發':r=>r.workflow.stage==='待學生確認',
+      '已完成':r=>r.workflow.stage==='已完成','待導師':r=>r.status==='待導師審核',
+      '未送出':r=>['草稿','尚未填寫'].includes(r.status),'缺履歷':r=>!r.uploaded
     }
-    students.sort((a,b)=>Number(filters.已送科助(b))-Number(filters.已送科助(a)))
+    const priority=r=>filters[reviewer==='科助'?'待科助審核':'待主任核准'](r)?0:r.forwarded?1:2
+    students.sort((a,b)=>priority(a)-priority(b))
     box.innerHTML = `<div class="di-row"><h2>實習志願與履歷</h2><button data-refresh>重新整理</button></div>
-      <p>學生送出 → 導師審核 → 科助彙整。導師同意後可查看志願序與遮蔽版履歷。</p>
+      <p>導師審核 → 科助簽核 → 科主任核准 → 科助分發 → 學生確認</p>
       <div class="di-row di-tabs"></div>
       <div class="di-row"><select aria-label="篩選班級"><option value="">全部班級</option><option>資五忠</option><option>資五孝</option></select>
       <input type="search" aria-label="搜尋學生或志願" placeholder="姓名、學號、實習單位或職務"></div>
@@ -30,11 +34,12 @@ async function loadDepartmentInternships(box) {
       }
       box.querySelector('.di-list').innerHTML=group.filter(filters[active]).map(r=>`
         <article><div class="di-row"><strong>${esc(r.room)}　${esc(r.name)}　${esc(r.id)}</strong>
-        <span class="${r.status==='已送科助'?'di-ok':''}">${esc(r.status)}</span>
+        <span class="${r.status==='已送科助'?'di-ok':''}">${esc(r.workflow.stage)}</span>
         ${r.preview?`<a href="/api/im-office/internships/${encodeURIComponent(r.id)}/resume" target="_blank" rel="noopener">查看遮蔽版履歷 ↗</a>`:r.uploaded?'履歷已上傳':'履歷未上傳'}</div>
         ${r.submitted_at?'<p>送出 '+esc(r.submitted_at)+'</p>':''}
         ${r.choices.map((c,i)=>`<div>第 ${i+1} 志願　${esc(c.name)} ｜ ${esc(c.role)}</div>`).join('')}
-        ${r.choices.length?`<p>導師 ${esc(r.advisor)} 同意　${esc(r.forwarded_at)}　${esc(r.comment)}</p>`:''}</article>`).join('')||'<p>目前沒有符合條件的學生。</p>'
+        ${r.choices.length?`<p>導師 ${esc(r.advisor)} 同意　${esc(r.forwarded_at)}　${esc(r.comment)}</p>`:''}${r.forwarded?InternFlow.panel(r,reviewer):''}</article>`).join('')||'<p>目前沒有符合條件的學生。</p>'
+      InternFlow.bind(box,students,()=>loadDepartmentInternships(box))
     }
     for(const key of Object.keys(filters)){
       const b=document.createElement('button')

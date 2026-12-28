@@ -134,6 +134,7 @@
         const select=document.getElementById('sampleCase');
         if(select)select.onchange=()=>{sampleId=Number(select.value);loadProjects()};
         paint(internRoot(), mine.eligible ? internshipBox(intern) : notIm('實習志願系統'));
+        if(mine.eligible && internRoot()) InternFlow.bind(internRoot(),[intern],loadProjects);
     }
 
     function createForm(mine) {
@@ -172,7 +173,8 @@
             </form>` : '';
         return `<div class="rounded border border-slate-200 p-3 space-y-2 min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-bold text-slate-900">${esc(s.name)}</span>
-                <span class="flex items-center gap-2 text-xs text-slate-500">${s.due ? (s.window?.returned?'補件截止 ':'截止 ')+esc(s.due) : '未設定截止日'} ${badge(s.status)}</span></div>
+                <span class="flex items-center gap-2 text-xs text-slate-500">${s.due ? (s.window?.returned?'補件截止 ':'截止 ')+esc(s.due) + ' 23:59' : '未設定截止日'} ${badge(s.status)}</span></div>
+            ${s.due && ['待送件','已退回'].includes(s.status) ? projectCountdown(s.due) : ''}
             ${s.window && ['待送件','已退回'].includes(s.status) ? `<p class="text-sm text-amber-800">${esc(s.window.reason || (s.window.late?'已逾期，仍可送件':''))}</p>`:''}
             ${s.status === '未開放' ? `<p class="text-xs text-slate-500">${s.key === 'recheck' ? '初審被判定「未通過」才需要複評' : '前一階段通過後開放'}。要交：${s.spec.map(f => esc(f.label)).join('、')}</p>` : ''}
             ${s.status === '未通過' ? `<p class="text-xs text-rose-800">初審未通過，請看下面老師的審查意見，到「初審複評」送件。</p>` : ''}
@@ -230,18 +232,16 @@
 
     // 實習流程 (12/17)：草稿 → 待導師審核 → 導師同意 (已送科助) / 導師退回
     const FLOW_TONE = {
+        '待補履歷':'border-rose-300 text-rose-800',
+        '待修改志願':'border-rose-300 text-rose-800',
+        '待學生確認':'border-amber-300 text-amber-900',
+        '已完成':'border-emerald-300 text-emerald-800',
         '草稿': 'border-slate-300 bg-slate-50 text-slate-700',
         '待導師審核': 'border-amber-300 bg-amber-50 text-amber-900',
         '導師退回': 'border-rose-300 bg-rose-50 text-rose-800',
         '已送科助': 'border-emerald-300 bg-emerald-50 text-emerald-800',
     };
     const flowBadge = st => st ? `<span class="inline-block text-xs border rounded px-1.5 py-0.5 whitespace-nowrap ${FLOW_TONE[st] || ''}">${esc(st)}</span>` : '<span class="text-xs text-slate-500">還沒填</span>';
-    const FLOW_STEPS = ['填志願', '送導師', '導師同意', '科助彙整'];
-    function flowStepper(st) {
-        const at = { null: 0, undefined: 0, '草稿': 1, '導師退回': 1, '待導師審核': 2, '已送科助': 4 }[st] ?? 0;
-        return `<ol class="grid grid-cols-4 gap-1 text-center" aria-label="實習志願進度">${FLOW_STEPS.map((n, i) => `<li class="rounded border px-1 py-1 min-w-0 text-[11px] sm:text-xs ${i < at ? 'border-emerald-300 bg-emerald-50 text-emerald-800 font-semibold' : i === at ? 'border-ukn-400 bg-ukn-50 text-ukn-900 font-bold' : 'border-slate-200 text-slate-500'}">
-            <span class="block truncate">${i + 1}. ${n}</span></li>`).join('')}</ol>`;
-    }
     // 實習單位：資管科官網「實習合作單位一覽表」；官網沒寫的欄位 (名額、地區、期間、工作內容) 一律顯示「依科辦公告」
     const TBA = '依科辦公告';
     const slotsText = s => (s.slots ? `${Number(s.slots)} 名` : TBA);
@@ -336,11 +336,11 @@
         const resume = intern.resume
             ? `<div class="flex flex-wrap items-center gap-2 text-sm">${SecureDocs.fileChip({ ...intern.resume, name: intern.resume.name }, '履歷')}
                 <span class="text-xs text-slate-500">${esc(intern.resume.at)}</span>
-                <button type="button" onclick="Projects.deleteResume()" class="text-xs text-rose-700 hover:underline">刪除</button></div>`
+                <button ${intern.resume_locked?"hidden":""} type="button" onclick="Projects.deleteResume()" class="text-xs text-rose-700 hover:underline">刪除</button></div>`
             : '<p class="text-sm text-slate-500">還沒上傳履歷。</p>';
         const comment = intern.advisor_comment ? `<div class="rounded border ${st === '導師退回' ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'} px-3 py-2 text-sm break-words">
             <b>${esc(intern.advisor_name || '導師')} 的意見</b>（${esc(intern.reviewed_at)}）：${esc(intern.advisor_comment)}</div>` : '';
-        const actions = st === '草稿' || st === '導師退回'
+        const actions = st === '草稿' || st === '導師退回' || st === '待修改志願'
             ? `<button type="button" onclick="Projects.submitInternship()" class="${btn} w-full sm:w-auto">送出給導師</button>`
             : st === '待導師審核' ? `<button type="button" onclick="Projects.withdrawInternship()" class="${btnGhost} w-full sm:w-auto">撤回（要改志願）</button>` : '';
         const hint = { '草稿': '志願已存好，按「送出給導師」導師才看得到。', '導師退回': '導師退回了，照意見改好、儲存後再送出。',
@@ -348,10 +348,10 @@
         const chip = (c, label) => `<button type="button" data-intern-cat="${esc(c)}" onclick="Projects.setInternCat('${esc(c)}')" class="intern-cat text-xs rounded-full border px-2.5 py-1 whitespace-nowrap">${esc(label)}</button>`;
         setTimeout(filterSites, 0);
         return box('實習志願序與履歷', `
-            <div class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm text-slate-700">目前狀態：${flowBadge(st)}</span>
+            <div class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm text-slate-700">目前狀態：${flowBadge(intern.workflow.stage)} <button type="button" class="${btnGhost}" onclick="Projects.load()">重新整理</button></span>
                 ${intern.submitted_at ? `<span class="text-xs text-slate-500">送出 ${esc(intern.submitted_at)}</span>` : ''}</div>
-            ${flowStepper(st)}
-            <p class="text-xs text-slate-600">${esc(hint)}</p>
+            ${InternFlow.panel(intern,"學生")}
+            <p class="text-xs text-slate-600">${st==="已送科助"||st==="待修改志願"?"":esc(hint)}</p>
             ${comment}
             <div class="space-y-2 min-w-0">
                 <div class="text-sm font-semibold text-slate-700">實習合作單位（共 ${sites.length} 個）</div>
@@ -374,7 +374,7 @@
                 <div class="text-sm font-semibold text-slate-700">履歷（PDF、JPG、PNG）</div>
                 <p class="text-xs text-slate-500">履歷上有電話、地址、生日：上傳後會自動遮蔽，你可以再框選要遮的地方；老師看的是遮蔽版，要看原件須輸入驗證碼並加浮水印。</p>
                 ${resume}
-                <label class="${btnGhost} inline-block cursor-pointer">${intern.resume ? '換一份履歷' : '上傳履歷'}<input type="file" accept=".pdf,.jpg,.jpeg,.png" class="hidden" onchange="Projects.uploadResume(this)"></label>
+                <label class="${btnGhost} ${intern.resume_locked?"hidden":"inline-block"} cursor-pointer">${intern.resume ? '換一份履歷' : '上傳履歷'}<input type="file" accept=".pdf,.jpg,.jpeg,.png" class="hidden" onchange="Projects.uploadResume(this)"></label>
             </div>`);
     }
 

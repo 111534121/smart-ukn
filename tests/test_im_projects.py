@@ -767,3 +767,37 @@ def test_progress_access_by_relationship(client, login, monkeypatch):
     assert client.get(url.format("D")).status_code == 404
     login("student1")
     assert client.get(roster).status_code == 403
+
+
+def test_group_progress_deadline_and_file(client, login):
+    from datetime import datetime, timedelta
+    from im_projects import tracking
+    tid = accepted_team(client, login)
+    path = "/api/projects/midterms"
+    login("cs")
+    cfg = client.get(path).json["settings"]
+    due = (datetime.now(tracking.TAIPEI).date()+timedelta(days=2)).isoformat()
+    assert client.put(path+"/settings", json=dict(cfg, proposal=due)).status_code == 200
+    row = client.get(path).json["data"][0]["submissions"]["proposal"]
+    assert row["can_notify"] and row["due"] == due
+    data = dict(stage="proposal", ids=[tid], action="preview")
+    preview = client.post(path+"/reminders", json=data).json["data"]
+    item = preview["items"][0]
+    assert len(item["people"]) == 2 and "剩餘" in item["text"] and due+" 23:59" in item["text"]
+    assert client.post(path+"/reminders",json=dict(data,action="send",key=preview["key"])).status_code == 200
+    stale = client.post(path+"/reminders",json=data).json["data"]["key"]
+    for account in ["student1","student2"]:
+        login(account)
+        assert any("題目初審提醒" in n["title"] for n in client.get("/api/notifications").json["data"])
+    login("student1")
+    assert submit(client,tid,"proposal").status_code == 200
+    login("cs")
+    assert client.post(path+"/reminders",json=dict(data,action="send",key=stale)).status_code == 409
+    row = client.get(path).json["data"][0]["submissions"]["proposal"]
+    assert row["submitted_at"] and not row["can_notify"]
+    url = row["files"][0]["url"]
+    assert client.get(url).status_code == 200
+    login("S112004")
+    assert client.get(url).status_code == 404
+    assert tracking.remaining("2026-12-28",datetime(2026,12,28,23,59,50,tzinfo=tracking.TAIPEI)) == "剩不到 1 分鐘"
+    assert tracking.remaining("2026-12-28",datetime(2026,12,29,tzinfo=tracking.TAIPEI)) == "已逾期"
