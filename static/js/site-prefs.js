@@ -23,13 +23,10 @@
     const root = document.documentElement;
 
     // ---------- 黑暗模式 ----------
-    // 沒選過就跟著手機／電腦的系統設定；按過一次就記住自己選的
-    function systemDark() {
-        try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; }
-    }
+    // 12/28：沒選過一律淺色 (不再跟著手機／電腦的系統深色設定)；按過一次就記住自己選的
     function currentTheme() {
         const saved = store.get(THEME_KEY);
-        return saved === 'dark' || saved === 'light' ? saved : (systemDark() ? 'dark' : 'light');
+        return saved === 'dark' ? 'dark' : 'light';
     }
     function applyTheme(theme) {
         root.dataset.theme = theme === 'dark' ? 'dark' : 'light';
@@ -46,11 +43,6 @@
         applyTheme(next);
     }
     applyTheme(currentTheme());
-    try {
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-            if (!store.get(THEME_KEY)) applyTheme(currentTheme());
-        });
-    } catch (e) { /* 舊瀏覽器 */ }
 
     // ---------- 語言 ----------
     let lang = LANGS.some(l => l[0] === store.get(LANG_KEY)) ? store.get(LANG_KEY) : 'zh';
