@@ -81,31 +81,26 @@ def test_only_students_save(client, login):
     assert save(client, ["CS102-A"]).status_code == 403
 
 
-def test_plan_blocked_when_total_credits_would_exceed_graduation_cap(monkeypatch):
-    """已修學分加上本次規劃學分，合計超過畢業學分上限 (220) 時不能存：不管學生實際修了多少課，
-    只要「已修 + 本次規劃」超過上限就該擋下來，不能多修。"""
+def test_plan_can_exceed_220_graduation_credits(monkeypatch):
+    """12/28：220 是畢業最低學分，不是上限：已修 + 本次規劃超過 220 照樣可以存，不出錯誤也不提醒"""
     from campus.courses_ext import evaluate_plan, Passed
     from campus import courses_ext
 
     fake_course_map = [
         {"course_id": "ALREADY-1", "course_name": "已修課程一", "credits": 110},
-        {"course_id": "ALREADY-2", "course_name": "已修課程二", "credits": 100},
-        {"course_id": "CS102", "course_name": "程式設計(一)", "credits": 3, "course_type": "必修"},
+        {"course_id": "ALREADY-2", "course_name": "已修課程二", "credits": 115},
+        {"course_id": "5344356H", "course_name": "響應式網頁設計", "credits": 3, "course_type": "選修"},
     ]
     monkeypatch.setattr(courses_ext.deps, "load_course_map", lambda: fake_course_map)
     monkeypatch.setattr(courses_ext.deps, "graduation_threshold", 220)
 
-    passed = Passed({"ALREADY-1", "ALREADY-2"}, fake_course_map)  # 已修 210 學分
-    result, message = evaluate_plan(["CS102-A"], passed, set())  # 再選 3 學分 -> 合計 213，還沒超過
+    passed = Passed({"ALREADY-1", "ALREADY-2"}, fake_course_map)  # 已修 225 學分，已經超過 220
+    result, message = evaluate_plan(["WEB356-A"], passed, set())  # 115-2 有開的選修
     assert message is None
-    assert not any(i["type"] == "over_graduation_cap" for i in result["issues"])
-
-    fake_course_map[1]["credits"] = 115  # 已修改成 110 + 115 = 225，已經超過畢業學分上限
-    passed = Passed({"ALREADY-1", "ALREADY-2"}, fake_course_map)
-    result, message = evaluate_plan([], passed, set())
-    assert message is None
-    over = next(i for i in result["issues"] if i["type"] == "over_graduation_cap")
-    assert over["level"] == "error" and "225" in over["message"] and "220" in over["message"]
+    assert not [i for i in result["issues"] if i["level"] == "error"], result["issues"]
+    assert not any("220" in i["message"] for i in result["issues"])
+    cr = result["credits"]
+    assert cr["projected"] == 228 and cr["remaining"] == 0 and cr["enough"] is True and cr["progress_score"] == 100
 
 
 def test_donut_lists_earned_and_planned_courses(monkeypatch):

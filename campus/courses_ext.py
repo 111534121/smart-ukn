@@ -609,9 +609,7 @@ def evaluate_plan(chosen_ids, passed, failed, limits=None, fixed=()):
     earned = sum(all_courses[c]["credits"] for c in passed if c in all_courses)
     projected = earned + planned_credits
     remaining = max(0, threshold - projected)
-    if projected > threshold:
-        issues.append({"type": "over_graduation_cap", "level": "error", "offering_ids": [],
-                       "message": f"已修 {earned} 學分 + 本次規劃 {planned_credits} 學分，合計 {projected} 學分會超過畢業學分上限 {threshold}，請減少選課學分數"})
+    # 12/28：220 是畢業「最低」學分 (五專畢業應修學分不得少於 220)，超過可以，不擋也不提醒；每學期上限看 max_credits
 
     # 評分：以畢業 220 學分為 100 分，加上本學期選課健康度
     progress_score = round(min(100, projected / threshold * 100), 1)
@@ -803,11 +801,10 @@ def recommend_for(student_id, base_ids):
     fixed = fixed_classes(student_id)
     offerings = [{**o, "blocked": block_reason(o, passed, fixed)} for o in offerings_with_course()]
     lo, hi, _ = student_limits(student_id)
-    # 不能超過畢業學分上限 (evaluate_plan 的 over_graduation_cap)：已修 + 本學期 ≤ 畢業學分
+    # 12/28：推薦只受每學期學分上限限制；已修學分超過畢業 220 學分也照樣推薦 (220 是最低門檻，不是上限)
     all_courses = {c["course_id"]: c for c in deps.load_course_map()}
     earned = sum(all_courses[c]["credits"] for c in passed if c in all_courses)
-    room = deps.graduation_threshold - earned
-    cap = min(hi, room) if room > 0 else hi
+    cap = hi
     audit = None
     try:
         audit = deps.graduation_audit(student_id) if getattr(deps, "graduation_audit", None) else None
