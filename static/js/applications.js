@@ -131,6 +131,8 @@ async function loadOnlineApps() {
     onlineAppsCache = data.data;
     document.querySelector('[data-secure-log="apps"]')?.classList.toggle('hidden', !isLoggedIn() || currentUser.role !== '學生');
     loadApplyDrafts();
+    // 12/28 送出、撤回、補件後「資管科專題／實習表單」的進度一起更新 (以前要重開分頁才會動)
+    if (typeof window.loadImFormsHub === 'function') ['專題', '實習'].forEach(g => window.loadImFormsHub(g));
     // 通知中心 (index.html 的 buildNotifications)：申請全部蓋完章或被退回時提醒
     if (typeof notifSources !== 'undefined') {
         notifSources.applications = onlineAppsCache;

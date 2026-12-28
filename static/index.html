@@ -3875,9 +3875,12 @@
         };
         let systemNotifications = [];
         // ①互動服務：每則通知的類型 (篩選、設定要收哪些用)；伺服器端通知 (interaction.js) 本身就帶 type
-        const NOTIF_TYPE_BY_PREFIX = [['notice-', 'announcement'], ['ann-', 'announcement'], ['hw-', 'assignment'], ['sch-', 'deadline'],
-            ['schfav-', 'deadline'], ['cal-', 'deadline'], ['leave-', 'application'], ['issue-', 'feedback']];
-        const NOTIF_TYPE_ICON = { application: '📋', comment: '💬', deadline: '⏰', feedback: '📮', announcement: '📢', assignment: '📝', other: '🔔' };
+        // 12/28：分類細一點 (請假、缺曠課、獎助學金、會議各自一類)，跟伺服器 interaction.TYPES 同一份名稱
+        const NOTIF_TYPE_BY_PREFIX = [['notice-', 'announcement'], ['ann-', 'announcement'], ['hw-', 'assignment'], ['sch-', 'scholarship'],
+            ['schfav-', 'scholarship'], ['cal-', 'deadline'], ['leave-', 'leave'], ['absence-', 'attendance'], ['att-', 'attendance'],
+            ['meet-', 'meeting'], ['issue-', 'feedback']];
+        const NOTIF_TYPE_ICON = { application: '📋', project: '🎓', internship: '🏢', leave: '📝', care: '🤝', attendance: '⚠️', scholarship: '💰', comment: '💬',
+            deadline: '⏰', feedback: '📮', announcement: '📢', assignment: '📝', meeting: '🎥', class_meeting: '🗣️', other: '🔔' };
         let notifFilterType = '';
         function notifTypeOf(n) {
             return n.type || (NOTIF_TYPE_BY_PREFIX.find(([p]) => n.id.startsWith(p)) || [])[1] || 'other';
@@ -3952,10 +3955,21 @@
             const list = [];
             // 老師、行政人員的待辦 (請假、證照、預警、教室借用、宿舍待審)：campus-shell.js 的 pollStaffAlerts 每 90 秒更新
             if (typeof staffAlerts !== 'undefined' && typeof isStaff === 'function' && isStaff()) {
+                // 12/28：待辦也照類型分 (專題、實習、請假、學生關懷…)，不要全部擠在「申請進度」
+                const todoType = a => {
+                    const t = String(a.type || ''), text = t + String(a.title || '');
+                    if (/專題/.test(text)) return 'project';
+                    if (/實習/.test(text)) return 'internship';
+                    if (/請假|假單/.test(t)) return 'leave';
+                    if (/預警|關懷|暑修/.test(t)) return 'care';
+                    if (/獎助|獎學金/.test(t)) return 'scholarship';
+                    if (/留言/.test(t)) return 'comment';
+                    return 'application';
+                };
                 staffAlerts.forEach(a => {
                     const goto = String(a.goto || '');
                     list.push({
-                        id: `todo-${a.key}`, type: 'application', level: a.type === '預警' ? 'warning' : 'info', pin: 'normal', icon: '📌',
+                        id: `todo-${a.key}`, type: todoType(a), level: a.type === '預警' ? 'warning' : 'info', pin: 'normal', icon: '📌',
                         title: `待處理・${a.type}：${a.title}`, desc: a.detail || '', time: a.at ? String(a.at).slice(5, 16) : '待處理',
                         ...(goto.startsWith('/') ? { href: goto } : { tab: goto })
                     });
@@ -4181,7 +4195,9 @@
             const bar = document.getElementById('notificationFilters');
             if (!bar) return;
             const types = typeof Interaction !== 'undefined' ? Interaction.server.types : {};
-            const present = [...new Set(systemNotifications.map(n => n.type))];
+            const order = Object.keys(types);  // 依伺服器定義的順序排 (申請進度、專題、實習、請假…)
+            const present = [...new Set(systemNotifications.map(n => n.type))]
+                .sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
             if (notifFilterType && !present.includes(notifFilterType)) notifFilterType = '';
             const chip = (t, label) => {
                 const unread = systemNotifications.filter(n => (!t || n.type === t) && !n.isRead).length;

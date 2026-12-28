@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="ukn-campus-map" viewBox="-28 -45 1750 1080" role="group" aria-labelledby="map-title map-desc">
+  <title id="map-title">康寧大學校園導覽圖</title>
+  <desc id="map-desc">依使用者提供的校方緊急疏散圖描繪，北方朝右。非測量圖；設施和路線須經校方確認。</desc>
+  <metadata>Source: user-provided 康寧大學校園安全及危險區域緊急疏散圖, 670×431 px. Tracing transform: x=3*(sourceX-25), y=3*(sourceY-60). Geometry is approximate. No routable network inferred.</metadata>
+  <defs>
+    <pattern id="ukn-hazard-hatch" patternUnits="userSpaceOnUse" width="16" height="16" patternTransform="rotate(45)">
+      <rect width="16" height="16" fill="#f9e8e2"/><path d="M0 0V16" stroke="#d8a49a" stroke-width="4" opacity=".65"/>
+    </pattern>
+    <style>
+      #ukn-campus-map {font-family:"Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;}
+      #ukn-campus-map .footprint {fill:#DCE9F5;stroke:#527CA8;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transition:fill .15s,stroke .15s;}
+      #ukn-campus-map .feature {cursor:pointer;outline:none;}
+      #ukn-campus-map .feature:hover .footprint,#ukn-campus-map .feature:focus-visible .footprint {fill:#C6DCF0;stroke:#2F5F8F;stroke-width:4;}
+      #ukn-campus-map .feature.is-selected .footprint {fill:#FF8A45;stroke:#D65A20;stroke-width:4.5;}
+      #ukn-campus-map .open-space .footprint {fill:#E1EFE5;stroke:#769d88;stroke-width:3;}
+      #ukn-campus-map .open-space:hover .footprint,#ukn-campus-map .open-space:focus-visible .footprint {fill:#c6e2d0;stroke:#527e65;}
+      #ukn-campus-map .open-space.is-selected .footprint {fill:#FF8A45;stroke:#D65A20;}
+      #ukn-campus-map .map-label {fill:#173B5E;font-size:31px;font-weight:700;text-anchor:middle;pointer-events:none;}
+      #ukn-campus-map .small-label {fill:#64748B;font-size:23px;font-weight:500;text-anchor:middle;pointer-events:none;}
+      #ukn-campus-map .micro-label {fill:#64748B;font-size:18px;pointer-events:none;}
+      #ukn-campus-map .gate {cursor:pointer;outline:none;}
+      #ukn-campus-map .gate .gate-dot {fill:#fff;stroke:#2877a4;stroke-width:5;}
+      #ukn-campus-map .gate:hover .gate-dot,#ukn-campus-map .gate:focus-visible .gate-dot,#ukn-campus-map .gate.is-selected .gate-dot {fill:#FF8A45;stroke:#D65A20;}
+      #ukn-campus-map .gate-text {font-size:24px;font-weight:700;fill:#21648a;paint-order:stroke;stroke:#f7fbfd;stroke-width:7;stroke-linejoin:round;pointer-events:none;}
+      #ukn-campus-map .hazard-text {font-size:23px;font-weight:600;fill:#93564f;pointer-events:none;}
+      #ukn-campus-map .walkway {fill:none;stroke:#c8d5dc;stroke-width:26;stroke-linecap:round;stroke-linejoin:round;}
+      #ukn-campus-map .walkway-inner {fill:none;stroke:#f4f7f9;stroke-width:19;stroke-linecap:round;stroke-linejoin:round;}
+      #ukn-campus-map .feature.is-selected .map-label,#ukn-campus-map .feature.is-selected .small-label,#ukn-campus-map .feature.is-selected .micro-label {fill:#fff;}
+      #ukn-campus-map .passage .footprint {fill:#A855F7;stroke:#6B21A8;stroke-width:2.5;}
+      #ukn-campus-map .passage:hover .footprint,#ukn-campus-map .passage:focus-visible .footprint {fill:#C084FC;stroke:#581C87;}
+      #ukn-campus-map .stair,#ukn-campus-map .elevator {cursor:pointer;}
+      #ukn-campus-map .stair:hover rect,#ukn-campus-map .elevator:hover rect {stroke:#D65A20;stroke-width:4;}
+      #ukn-campus-map .stair rect {fill:#FACC15;stroke:#A16207;stroke-width:2;}
+      #ukn-campus-map .stair text {font-size:15px;font-weight:700;fill:#713F12;text-anchor:middle;}
+      #ukn-campus-map .elevator rect {fill:#3B82F6;stroke:#1D4ED8;stroke-width:2;}
+      #ukn-campus-map .elevator text {font-size:20px;text-anchor:middle;}
+      #ukn-campus-map .passage.is-selected .footprint {fill:#FF8A45;stroke:#D65A20;}
+    </style>
+  </defs>
+  <g id="layer-background">
+    <rect x="-28" y="-45" width="1750" height="1080" fill="#F5F8FA" rx="24"/>
+    <path d="M289 45 H1097 L1218 411 1304 670 1649 1000 H1090 L1005 936 75 461 106 408 Z" fill="#fff"/>
+  </g>
+  <g id="layer-roads" aria-label="校外道路">
+    <!-- Outer roadway edges traced from solid black boundaries -->
+    <path d="M254 51 H286 L290 111 74 421 Q40 459 44 477 Q45 498 80 514 L944 943 Q1014 980 1052 1035 L861 1035 Q844 1004 810 986 L22 595 -28 569 V467 L32 380 206 121 220 91 217 51Z" fill="#E2E6EB"/>
+    <path d="M254 51 H286 L290 111 74 421 Q40 459 44 477 Q45 498 80 514 L944 943 Q1014 980 1052 1035 M22 595 L810 986 Q844 1004 861 1035" fill="none" stroke="#aebec8" stroke-width="4" stroke-linecap="round"/>
+    <text x="475" y="754" transform="rotate(27 475 754)" class="map-label" style="font-size:30px;letter-spacing:3px;fill:#617d91">康寧路三段七十五巷</text>
+    <path d="M27 398 L218 122" stroke="#c5d3dc" stroke-width="10" fill="none"/>
+    <text x="106" y="301" transform="rotate(-55 106 301)" class="small-label" style="font-size:20px">步道</text>
+  </g>
+  <g id="layer-hazards" aria-label="原圖危險區域">
+    <path id="hazard-west" d="M290 49 H572 V155 H281 L298 111 Z" fill="url(#ukn-hazard-hatch)" stroke="#d2a49b" stroke-width="2"/>
+    <path id="hazard-north" d="M949 100 H1116 L1216 411 1004 311 V164 H949 Z M949 206 H989 V323 L1018 344 1005 389 H949Z" fill="url(#ukn-hazard-hatch)" stroke="#d2a49b" stroke-width="2"/>
+    <path id="hazard-east" d="M1217 419 L1283 627 H1214Z" fill="url(#ukn-hazard-hatch)" stroke="#d2a49b" stroke-width="2"/>
+    <text x="433" y="111" text-anchor="middle" class="hazard-text">原圖危險區域</text>
+    <text x="1090" y="237" text-anchor="middle" class="hazard-text">危險區域</text>
+  </g>
+  <g id="layer-walkways" aria-label="原圖可辨識的校內通道">
+    <!-- Pale strips represent visible yellow/internal passages, not verified routable links. -->
+    <g>
+      <path class="walkway" d="M587 71 H715 M588 73 V191 H636 M588 204 V381 H635 M448 370 H588 M648 420 L796 453 H1049 M1011 181 V317 L1098 363 1118 416 M1119 507 V626 H1210 M796 470 V550 H788 V585 L802 609 V702 M1070 499 V910 H977 M1119 627 V662"/>
+      <path class="walkway-inner" d="M587 71 H715 M588 73 V191 H636 M588 204 V381 H635 M448 370 H588 M648 420 L796 453 H1049 M1011 181 V317 L1098 363 1118 416 M1119 507 V626 H1210 M796 470 V550 H788 V585 L802 609 V702 M1070 499 V910 H977 M1119 627 V662"/>
+      <path d="M578 209H599 M578 220H599 M578 231H599 M578 242H599 M578 253H599 M578 264H599 M578 275H599 M578 286H599 M578 297H599 M578 308H599 M578 319H599 M578 330H599 M578 341H599 M578 352H599 M578 363H599" fill="none" stroke="#b4c5d0" stroke-width="2"/>
+    </g>
+  </g>
+  <g id="layer-open-spaces">
+    <g id="parking" class="feature open-space" data-name="停車場（地下室）" data-kind="outdoor" tabindex="0" role="button" aria-label="停車場，在地下室" aria-pressed="false">
+      <title>停車場（地下室；輪廓近似）</title><path class="footprint" d="M116 385 Q147 326 182 336 Q214 342 261 368 V420 H117Z" fill="#edf4f0" stroke-dasharray="6 5"/>
+      <text x="191" y="377" class="small-label">停車場</text><text x="191" y="402" class="micro-label" text-anchor="middle" style="font-weight:700;fill:#7C3AED">B1 地下室</text>
+    </g>
+    <g id="plaza-kangning" class="feature open-space" data-name="康寧廣場" data-kind="outdoor" data-status="verify-name" tabindex="0" role="button" aria-label="康寧廣場，名稱待確認" aria-pressed="false">
+      <title>康寧廣場（名稱沿用既有程式，原圖字樣待確認）</title><circle class="footprint" cx="459" cy="295" r="65" stroke-dasharray="5 4"/>
+      <text x="459" y="285" class="small-label">康寧廣場</text><text x="459" y="312" class="micro-label" text-anchor="middle">待確認</text>
+    </g>
+    <g id="plaza-angel" class="feature open-space" data-name="天使廣場" data-kind="outdoor" data-status="verify-name" tabindex="0" role="button" aria-label="天使廣場，名稱待確認" aria-pressed="false">
+      <title>天使廣場（名稱沿用既有程式，原圖字樣待確認）</title><circle class="footprint" cx="325" cy="508" r="64" stroke-dasharray="5 4"/>
+      <text x="325" y="500" class="small-label">天使廣場</text><text x="325" y="527" class="micro-label" text-anchor="middle">待確認</text>
+    </g>
+    <g id="plaza-east" class="feature open-space" data-name="于斆廣場" data-kind="outdoor" data-status="verify-name" tabindex="0" role="button" aria-label="于斆廣場，名稱待確認" aria-pressed="false">
+      <title>于斆廣場（名稱沿用既有程式，原圖字樣待確認）</title><circle class="footprint" cx="1116" cy="459" r="55" stroke-dasharray="5 4"/>
+      <text x="1116" y="452" class="small-label" style="font-size:21px">于斆廣場</text><text x="1116" y="479" class="micro-label" text-anchor="middle">待確認</text>
+    </g>
+    <g id="sports-field" class="feature open-space" data-name="學生運動場" data-kind="outdoor" tabindex="0" role="button" aria-label="學生運動場" aria-pressed="false">
+      <title>學生運動場（不推定球場用途）</title><path class="footprint" d="M1309 677 1638 994 H1309Z"/>
+      <text x="1433" y="911" class="map-label" style="font-size:27px">學生運動場</text>
+      <text x="1433" y="943" class="small-label">戶外空間</text>
+    </g>
+  </g>
+  <g id="layer-buildings">
+    <g id="building-admin" class="feature building" data-name="行政大樓" data-kind="building" tabindex="0" role="button" aria-label="行政大樓" aria-pressed="false">
+      <title>行政大樓</title>
+      <path class="footprint" d="M294 157 H539 V217 H376 V390 Q376 404 365 404 Q354 403 354 390 V370 H294Z"/>
+      <text x="335" y="280" class="map-label" style="font-size:25px;writing-mode:vertical-rl">行政大樓</text>
+    </g>
+    <g id="building-cih" class="feature building" data-name="慈暉樓" data-kind="building" tabindex="0" role="button" aria-label="慈暉樓，原圖亦標學生宿舍" aria-pressed="false">
+      <title>慈暉樓；上方標有學生宿舍，分界待確認</title>
+      <path class="footprint" fill-rule="evenodd" d="M636 100 H726 V131 H852 V100 H949 V163 H899 V203 H949 V389 H845 V396 H724 V389 H637 V274 H617 V252 H637 V203 H686 V163 H636Z M728 206 H859 V344 H728Z"/>
+      <rect x="729" y="207" width="129" height="136" fill="none" stroke="#9bb8c9" stroke-width="2.5" stroke-dasharray="5 4" pointer-events="none"/>
+      <path d="M730 208 857 342 M857 208 730 342" stroke="#bdcfd7" stroke-width="2" pointer-events="none"/>
+      <text x="787" y="166" class="small-label" style="font-size:24px">學生宿舍</text>
+      <text x="794" y="368" class="map-label" style="font-size:27px">慈暉樓</text>
+      <text x="793" y="272" class="micro-label" text-anchor="middle">留空</text>
+      <text x="793" y="296" class="micro-label" text-anchor="middle">用途待確認</text>
+    </g>
+    <g id="building-e" class="feature building" data-name="第二教學大樓" data-kind="building" tabindex="0" role="button" aria-label="第二教學大樓" aria-pressed="false">
+      <title>第二教學大樓</title>
+      <path class="footprint" d="M394 435 H578 Q594 435 594 447 Q594 457 578 457 H551 V490 H597 V710 L394 604Z"/>
+      <text x="468" y="548" class="map-label" style="font-size:25px">第二教學大樓</text>
+    </g>
+    <g id="building-first" class="feature building" data-name="第一教學大樓" data-kind="building" tabindex="0" role="button" aria-label="第一教學大樓" aria-pressed="false">
+      <title>第一教學大樓；包含原圖可辨識的圓頭翼部與留空</title>
+      <path class="footprint" d="M648 548 Q648 495 694 495 Q741 495 741 548 V710 H958 V580 H817 V551 H862 V504 H1028 V800 H982 V812 H958 V779 H741 V745 H648Z"/>
+      <rect x="884" y="579" width="74" height="117" fill="none" stroke="#9bb8c9" stroke-width="2.5" stroke-dasharray="5 4" pointer-events="none"/>
+      <path d="M885 580 957 695 M957 580 885 695" stroke="#bdcfd7" stroke-width="2" pointer-events="none"/>
+      <text x="862" y="755" class="map-label" style="font-size:27px">第一教學大樓</text>
+      <text x="919" y="633" class="micro-label" text-anchor="middle">留空</text>
+      <text x="919" y="657" class="micro-label" text-anchor="middle" style="font-size:16px">用途待確認</text>
+    </g>
+    <g id="building-sac" class="feature building" data-name="野聲館" data-kind="building" tabindex="0" role="button" aria-label="野聲館" aria-pressed="false">
+      <title>野聲館</title>
+      <path class="footprint" d="M1103 704 H1117 V680 H1234 V706 H1250 V945 H1230 L1222 954 H1130 L1120 945 H1103Z"/>
+      <text x="1177" y="813" class="map-label" style="font-size:29px">野聲館</text>
+    </g>
+    <g id="guardhouse" class="feature building" data-name="警衛室" data-kind="facility" data-status="approximate" tabindex="0" role="button" aria-label="警衛室，位置近似" aria-pressed="false">
+      <title>警衛室（小型輪廓與位置近似）</title>
+      <path class="footprint" d="M211 429 H260 V477 H211Z"/>
+      <text x="235" y="450" class="small-label" style="font-size:17px">警衛室</text>
+      <text x="235" y="470" class="micro-label" text-anchor="middle" style="font-size:14px">近似</text>
+    </g>
+  </g>
+  <g id="layer-vertical" aria-label="樓梯與電梯 (依使用者手繪標示，近似位置)">
+    <g class="stair" data-building="A"><title>行政大樓・樓梯</title><rect x="294" y="157" width="52" height="44" rx="4"/><text x="320.0" y="185.0">樓梯</text></g>
+    <g class="stair" data-building="A"><title>行政大樓・樓梯</title><rect x="428" y="157" width="23" height="47" rx="4"/></g>
+    <g class="stair" data-building="A"><title>行政大樓・樓梯</title><rect x="294" y="342" width="82" height="28" rx="4"/><text x="335.0" y="362.0">樓梯</text></g>
+    <g class="stair" data-building="E"><title>第二教學大樓・樓梯</title><rect x="503" y="464" width="51" height="25" rx="4"/></g>
+    <g class="stair" data-building="C"><title>第一教學大樓・樓梯</title><rect x="948" y="507" width="75" height="62" rx="4"/><text x="985.5" y="544.0">樓梯</text></g>
+    <g class="stair" data-building="C"><title>第一教學大樓・樓梯</title><rect x="948" y="733" width="75" height="60" rx="4"/><text x="985.5" y="769.0">樓梯</text></g>
+    <g class="stair" data-building="C"><title>第一教學大樓・樓梯</title><rect x="652" y="668" width="76" height="72" rx="4"/><text x="690.0" y="710.0">樓梯</text></g>
+    <g class="elevator" data-building="A"><title>行政大樓・電梯</title><rect x="378" y="175" width="50" height="42" rx="4"/><text x="403.0" y="203.0">🛗</text></g>
+    <g class="elevator" data-building="CIH"><title>慈暉樓・電梯</title><rect x="600" y="248" width="40" height="44" rx="4"/><text x="620.0" y="277.0">🛗</text></g>
+    <g class="elevator" data-building="E"><title>第二教學大樓・電梯</title><rect x="548" y="513" width="49" height="39" rx="4"/><text x="572.5" y="539.5">🛗</text></g>
+    <g class="elevator" data-building="E"><title>第二教學大樓・電梯</title><rect x="548" y="558" width="49" height="39" rx="4"/><text x="572.5" y="584.5">🛗</text></g>
+    <g class="elevator" data-building="C"><title>第一教學大樓・電梯</title><rect x="951" y="575" width="72" height="55" rx="4"/><text x="987.0" y="609.5">🛗</text></g>
+    <g class="elevator" data-building="C"><title>第一教學大樓・電梯</title><rect x="951" y="650" width="72" height="55" rx="4"/><text x="987.0" y="684.5">🛗</text></g>
+  </g>
+  <g id="passage-ce" class="feature passage" data-name="C棟–E棟 1F 通道" data-kind="walkway" tabindex="0" role="button" aria-label="第一教學大樓 C 棟與第二教學大樓 E 棟的 1 樓通道，靠圍欄" aria-pressed="false">
+      <title>C 棟（第一教學大樓）↔ E 棟（第二教學大樓）1F 通道，靠康寧路側圍欄</title>
+      <path class="footprint" d="M595 688 L650 716 V752 L595 725Z"/>
+      <text x="622" y="726" transform="rotate(27 622 726)" class="micro-label" text-anchor="middle" style="font-size:14px;font-weight:700;fill:#fff">1F 通道</text>
+    </g>
+  <g id="layer-boundary" aria-label="校園邊界">
+    <path d="M289 45 H1097 L1218 411 1304 670 1649 1000 H1090 L1005 936 75 461 106 408Z" fill="none" stroke="#7892AD" stroke-width="3.7" stroke-dasharray="12 8" stroke-linejoin="round" pointer-events="none"/>
+  </g>
+  <g id="layer-entrances">
+    <g id="gate-main" class="gate feature" data-name="大門" data-kind="gate" tabindex="0" role="button" aria-label="大門" aria-pressed="false">
+      <title>大門（依原圖大門標示定位）</title><circle class="gate-dot" cx="145" cy="498" r="16"/><path d="M139 490 H151 V506 H139 Z M139 498 H145" fill="none" stroke="#2877a4" stroke-width="3" stroke-linecap="round"/><text x="101" y="538" class="gate-text">大門</text>
+    </g>
+    <g id="gate-back" class="gate feature" data-name="後門出口" data-kind="gate" tabindex="0" role="button" aria-label="後門出口" aria-pressed="false">
+      <title>後門出口</title><circle class="gate-dot" cx="1039" cy="45" r="16"/><path d="M1033 37 H1045 V53 H1033 Z M1033 45 H1039" fill="none" stroke="#2877a4" stroke-width="3" stroke-linecap="round"/><text x="1039" y="10" class="gate-text" text-anchor="middle">後門出口</text>
+    </g>
+    <g id="gate-side" class="gate feature" data-name="側門出口" data-kind="gate" tabindex="0" role="button" aria-label="側門出口" aria-pressed="false">
+      <title>側門出口</title><circle class="gate-dot" cx="950" cy="910" r="16"/><path d="M944 902 H956 V918 H944 Z M944 910 H950" fill="none" stroke="#2877a4" stroke-width="3" stroke-linecap="round"/><text x="897" y="946" class="gate-text" text-anchor="middle">側門出口</text>
+    </g>
+  </g>
+  <!-- Reserved empty layers. Do not add facility or route coordinates without verification. -->
+  <g id="layer-facilities"/>
+  <g id="layer-navigation" pointer-events="none"/>
+  <g id="layer-user-location" pointer-events="none"/>
+  <g id="layer-legend" transform="translate(1322 96)" pointer-events="none">
+    <text x="0" y="-15" font-size="16" font-weight="700" fill="#668799" letter-spacing="2">方向</text>
+    <path d="M0 22 H80" stroke="#397da2" stroke-width="5" stroke-linecap="round"/>
+    <path d="M83 22 64 11V33Z" fill="#397da2"/><text x="100" y="32" font-size="29" font-weight="700" fill="#234d68">N</text>
+    <path d="M0 59 H260" stroke="#d4e0e8" stroke-width="2"/>
+    <text y="94" font-size="23" font-weight="700" fill="#183b53">圖例</text>
+    <rect x="0" y="115" width="28" height="21" rx="3" fill="#d5e6f4" stroke="#618bad" stroke-width="2"/>
+    <text x="45" y="133" font-size="22" fill="#456275">建築物</text>
+    <rect x="0" y="157" width="28" height="21" rx="3" fill="#e0eddf" stroke="#769d88" stroke-width="2"/>
+    <text x="45" y="175" font-size="22" fill="#456275">戶外空間</text>
+    <rect x="0" y="199" width="28" height="21" rx="3" fill="#f4f7f9" stroke="#c8d5dc" stroke-width="3"/>
+    <text x="45" y="217" font-size="22" fill="#456275">可辨識通道</text>
+    <rect x="0" y="241" width="28" height="21" rx="3" fill="url(#ukn-hazard-hatch)" stroke="#d2a49b" stroke-width="2"/>
+    <text x="45" y="259" font-size="22" fill="#456275">原圖危險區域</text>
+    <path d="M0 294 H28" stroke="#6c889c" stroke-width="3" stroke-dasharray="6 4"/>
+    <text x="45" y="301" font-size="22" fill="#456275">校園邊界</text>
+    <circle cx="14" cy="336" r="10" fill="#fff" stroke="#2877a4" stroke-width="3"/>
+    <text x="45" y="343" font-size="22" fill="#456275">出入口</text>
+    <text x="0" y="394" font-size="19" fill="#567080">依校方疏散圖重繪</text>
+    <text x="0" y="423" font-size="19" fill="#567080">非測量圖，非即時導航</text>
+    <text x="0" y="452" font-size="19" fill="#567080">不清楚處已標待確認</text>
+  </g>
+</svg>

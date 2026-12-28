@@ -565,7 +565,8 @@ def _internship(qtype, ctx, q):
         if isinstance(d, dict):
             n = len(d.get("students") or [])
             first = f"目前有 {n} 份實習志願已送科助。" if n else "目前還沒有實習志願送到科助。"
-            return new_card(t, qtype, first, lines=[f"還有 {d.get('waiting_advisor', 0)} 份在等導師審核。"],
+            wait = d.get("waiting_advisor", 0)
+            return new_card(t, qtype, first, lines=[f"還有 {wait} 份舊案件在等導師審核。"] if wait else ["學生送出後直接到科助，不用導師簽核。"],
                             actions=[{"label": "看彙整", "url": "/#internship", "kind": "link"}])
     if g == "staff" and qtype == "change" and re.search(r"單位", q):
         return new_card(t, qtype, "科助可以在「實習志願與履歷」的實習單位清單新增、修改或刪除單位；已被學生選的單位刪除後，學生要重選。",
@@ -580,14 +581,14 @@ def _internship(qtype, ctx, q):
     status = (mine or {}).get("status") if isinstance(mine, dict) else None
     if qtype == "change":
         if g != "student":
-            return new_card(t, qtype, "導師審核前可以修改：已送出的要先按「撤回」再改；導師同意後就不能改，要改請洽科助。",
+            return new_card(t, qtype, "送出前可以隨時修改；送出後直接到科助 (不用導師簽核)，就不能自己改，要改請洽科助。",
                             contact=contact_for(t["office"], ctx.deps))
         if status == "待導師審核":
             first = "可以，你的志願還在等導師審核，先按「撤回」就能修改，改好再送出。"
         elif status == "已送科助":
-            first = "不行，導師已經同意、志願已送科助，不能再改；要改請洽資管科科辦。"
+            first = "不行，志願已送科助，不能再改；要改請洽資管科科辦。"
         else:
-            first = "可以，還沒送出前都能修改；送出後在導師審核前也能先撤回再改。"
+            first = "可以，還沒送出前都能修改；送出後會直接到科助，就不能自己改了。"
         return new_card(t, qtype, first, actions=[{"label": "我的實習志願", "url": "/#internship", "kind": "link"}])
     if qtype in ("status", "only_topic") and g == "student" and isinstance(mine, dict):
         if not mine.get("eligible"):
@@ -595,7 +596,7 @@ def _internship(qtype, ctx, q):
         if not status:
             first = "你還沒填實習志願。"
         elif status == "草稿":
-            first = f"你的志願已儲存但還沒送出 ({len(mine.get('choices') or [])} 個)，按「送出給導師」導師才看得到。"
+            first = f"你的志願已儲存但還沒送出 ({len(mine.get('choices') or [])} 個)，按「送出給科助」才算繳交，導師會收到提醒。"
         else:
             first = f"在「{status}」，{(mine.get('submitted_at') or '')[:10]} 送出。"
             if status == "導師退回" and mine.get("advisor_comment"):

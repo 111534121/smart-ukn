@@ -38,9 +38,16 @@ def test_layout_traced_from_evacuation_map(client):
     by = {b["code"]: b for b in d["buildings"]}
     assert {by[k].get("shape") for k in ("KNP", "AGP", "YSP")} == {"circle"} and by["BBC"]["shape"] == "tri"
     assert len(by["C"]["poly"]) == 10 and by["A"]["vertical"]  # 第一教學大樓照使用者手繪
-    c, lib = by["C"], by["D"]  # 圖書館是左邊的小方塊
-    assert lib["label"] == "圖書館" and lib["x"] + lib["w"] < 43.3 and lib["y"] + lib["h"] < 46
-    assert any(sh["code"] == "C" and sh["label"] == "樓梯" for sh in L["shapes"]) and L["lines"]
+    c, lib = by["C"], by["D"]  # 圖書館在 C 棟中庭左邊 (12/28 晚放大)
+    assert lib["label"] == "圖書館" and lib["w"] >= 7 and lib["x"] + lib["w"] <= 47.5 and lib["y"] + lib["h"] < 46
+    stairs = next(sh for sh in L["shapes"] if sh["code"] == "C" and sh["label"] == "樓梯")
+    assert min(p[1] for p in stairs["points"]) < 28 and max(p[1] for p in stairs["points"]) >= 32.3  # 從康寧大道下到 C 棟
+    passage = next(sh for sh in L["shapes"] if sh["label"] == "1F 通道")
+    assert passage["fill"] != "#003c9d" and L["lines"]  # 走廊用別的顏色
+    assert by["PRK"]["sub"] == "地下室" and by["GRD"]["w"] >= 7 and by["YSP"]["w"] >= 8.5
+    spots = {s["id"]: s for s in d["spots"]}
+    assert {"delivery", "delivery_gate", "familymart"} <= set(spots)
+    assert next(e for e in L["elevators"] if e["code"] == "C")["y"] > 48  # C 棟電梯在右下
 
 
 def test_delivery_outside_fence_and_elevators(client):

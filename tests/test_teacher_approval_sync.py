@@ -77,7 +77,7 @@ def test_online_application_syncs_between_student_teacher_and_staff_alerts(clien
     assert app["status"] == "已完成" and app["progress_percent"] == 100
 
 
-def test_project_advisor_stage_routes_to_named_advisor_across_classes(client, login, monkeypatch):
+def test_project_form_skips_advisor_and_goes_to_office(client, login, monkeypatch):
     # S112004 (資管五孝) 不是 teacher1 (資管五忠) 的導師班學生，但指定彭賓鈺為指導老師
     fake_item = {
         "item_id": 901, "category_id": 1, "category_name": "資訊管理科",
@@ -100,15 +100,10 @@ def test_project_advisor_stage_routes_to_named_advisor_across_classes(client, lo
     assert r.status_code == 201, r.get_json()
     app_id = r.get_json()["data"]["id"]
 
-    # 彭賓鈺老師雖非該生班導，仍須看得到並可簽核「指導老師確認」
-    teacher_alerts = _alerts(client, login, "teacher1")
-    assert any(a["key"] == f"app-{app_id}" for a in teacher_alerts)
-    pending = client.get("/api/applications/review?status=pending").get_json()["data"]
-    assert any(a["id"] == app_id and a["can_review"] for a in pending)
-
-    res = client.post(f"/api/applications/{app_id}/review", json={"action": "approve", "note": "確認已修正"})
-    assert res.status_code == 200
+    # 12/28：專題表單簽核不經過老師 (指導老師、導師都不用簽)，送出直接到「專題召集人評審結果」
     assert all(a["key"] != f"app-{app_id}" for a in _alerts(client, login, "teacher1"))
+    pending = client.get("/api/applications/review?status=pending").get_json()["data"]
+    assert not any(a["id"] == app_id for a in pending)
 
     # 下一關「專題召集人評審結果」同步到行政人員端
     assert any(a["key"] == f"app-{app_id}" for a in _alerts(client, login, "staff1"))
@@ -158,16 +153,13 @@ def test_project_review_and_internship_sync_with_teacher_alerts_and_assistant_ro
     team = next(t for t in adv.get_json()["data"]["teams"] if t["id"] == tid)
     assert team["stages"][0]["status"] == "已通過"
 
-    # 2. 實習志願：學生送出 -> 導師待辦出現 -> 導師同意 -> 導師待辦消失、科助彙整與通知同步收到
+    # 2. 實習志願 (12/28 起不經過導師)：學生送出 -> 導師沒有待辦、收到「已繳交」提醒 -> 科助彙整與通知同步收到
     login("student1")
     assert client.put("/api/internship/choices", json={"choices": ["IM01", "IM02"]}).status_code == 200
     assert client.post("/api/internship/submit").status_code == 200
 
-    t_alerts = _alerts(client, login, "teacher1")
-    assert any(a["key"] == "intern-S112001" and a["type"] == "實習志願" for a in t_alerts)
-
-    assert client.post("/api/internship/review/S112001", json={"decision": "approve", "comment": "同意"}).status_code == 200
     assert all(a["key"] != "intern-S112001" for a in _alerts(client, login, "teacher1"))
+    assert any("已繳交實習志願" in n["title"] for n in client.get("/api/notifications").get_json()["data"])
 
     login("im_assistant_sync", "Pass12345")
     summary = client.get("/api/internship/summary")
@@ -180,7 +172,7 @@ def test_project_review_and_internship_sync_with_teacher_alerts_and_assistant_ro
     assert ov_row["status"] == "已送科助"
 
     notifs = client.get("/api/notifications").get_json()["data"]
-    assert any("實習志願已由導師同意" in n["title"] for n in notifs)
+    assert any("送出實習志願" in n["title"] for n in notifs)
 
 
 def test_multiday_leave_disappears_from_teacher_alerts_after_stage1(client, login):

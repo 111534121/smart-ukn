@@ -37,13 +37,15 @@
         const el = conf && document.getElementById(conf.hub);
         if (!el) return;
         try {
-            const [list, mine] = await Promise.all([
+            const student = typeof currentUser !== 'undefined' && currentUser && currentUser.role === '學生';
+            const [list, mine, proj] = await Promise.all([
                 api('/api/checklists'),
                 api('/api/applications/mine').catch(() => ({ data: [] })),
+                group === '專題' && student ? api('/api/projects/mine').catch(() => null) : null,
             ]);
             const items = (list.data || []).filter(c => c.online && c.online.group === group);
             if (!items.length) { el.innerHTML = ''; return; }
-            render(el, items, mine.data || [], group);
+            render(el, items, mine.data || [], group, student && group === '專題' ? (proj?.data?.team || null) : undefined);
         } catch (e) {
             el.innerHTML = `<p class="text-sm text-rose-700">${esc(e.message)}</p>`;
         }
@@ -56,6 +58,30 @@
             if (a.status === '已撤回') continue;
             const id = Number(a.item_id);
             if (!map[id] || Number(a.id) > Number(map[id].id)) map[id] = a;
+        }
+        return map;
+    }
+
+    // 12/28「進度不會跑」：在下方專題系統辦的 4 張 (指導、初審、期中、期末) 也算進度，依我這組在專題系統的狀態
+    function stageState(st) {
+        if (!st || ['未開放', '待送件', '草稿', ''].includes(st)) return '還沒申請';
+        if (['已通過', '不需複評'].includes(st)) return '已完成';
+        if (st.includes('退回') || st === '未通過') return '已退回';
+        return '審核中';
+    }
+    function projectStatus(items, team) {
+        const map = {};
+        if (!team) return map;
+        const stage = k => (team.stages || []).find(s => s.key === k)?.status || '';
+        for (const c of items) {
+            if (c.online.mode !== 'projects') continue;
+            const t = `${c.business_name} ${c.online.label || ''}`;
+            let st;
+            if (/指導/.test(t)) st = team.advisor_status === '已確認' ? '已完成' : /退回|拒絕/.test(team.advisor_status || '') ? '已退回' : '審核中';
+            else if (/初審/.test(t)) st = stage('proposal') === '未通過' ? stageState(stage('recheck')) : stageState(stage('proposal'));
+            else if (/期中/.test(t)) st = stageState(stage('midterm'));
+            else if (/期末/.test(t)) st = stageState(stage('final'));
+            if (st && st !== '還沒申請') map[Number(c.item_id)] = { status: st };
         }
         return map;
     }
@@ -134,11 +160,12 @@
             }).join('')}</ol></section>`;
     }
 
-    function render(el, items, apps, group) {
+    function render(el, items, apps, group, team) {
         const counts = {};
         items.forEach(c => { counts[c.online.mode] = (counts[c.online.mode] || 0) + 1; });
-        const status = latestStatus(apps);
-        const onlineForms = items.filter(c => c.online.mode === 'form');
+        const status = { ...latestStatus(apps), ...projectStatus(items, team) };
+        // 學生的進度：線上填寫 + 專題系統辦的那幾張 (都要辦)；參考文件不用繳，不算
+        const onlineForms = items.filter(c => c.online.mode === 'form' || (team !== undefined && c.online.mode === 'projects'));
         const stateCounts = {};
         onlineForms.forEach(c => {
             const k = status[Number(c.item_id)]?.status || '還沒申請';
@@ -165,7 +192,7 @@
                     </div>
                     <div class="min-w-0">
                         <div class="flex items-baseline justify-between mb-2">
-                            <div class="text-xs font-bold text-slate-600">${isStudentSide ? '我的線上表單進度' : '線上表單'}</div>
+                            <div class="text-xs font-bold text-slate-600">${isStudentSide ? '我的表單進度' : '線上表單'}</div>
                             ${isStudentSide ? `<div class="text-sm"><b class="text-2xl text-slate-900 tabular-nums">${done}</b><span class="text-slate-500"> / ${onlineForms.length} 已完成</span></div>` : ''}
                         </div>
                         ${!onlineForms.length ? `<p class="text-sm text-slate-600">${group}表單都在下方${HOSTS[group].system}辦，沒有另外要線上簽核的。</p>`

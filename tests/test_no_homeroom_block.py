@@ -27,7 +27,7 @@ def no_homeroom(monkeypatch):
     monkeypatch.setattr(applications.deps, "class_advisor", lambda class_name: None)
 
 
-def upload(client, kind="internship"):
+def upload(client, kind="transfer"):  # 12/28 校外實習不經導師，改用仍有導師關卡的轉科
     data = {"type": kind, "phone": "0912-000-000", "reason": "寒假實習", "form": [(io.BytesIO(PDF), "申請表.pdf")]}
     return client.post("/api/applications/upload", data=data, content_type="multipart/form-data")
 

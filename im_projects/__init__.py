@@ -784,6 +784,9 @@ def submit_stage(team_id, stage):
             pass
     _push([t for t in [_advisor_target(team)] if t], "application", f"專題{STAGE_NAME[stage]}待審：{team['name']}",
           topic or "組員已上傳檔案", team)
+    # 12/28：送件的組員 (含自己) 也收到「已送出」，跟線上申辦一樣有紀錄可查
+    _push(_members_targets(team), "application", f"已送出專題{STAGE_NAME[stage]}：{team['name']}",
+          f"等 {team.get('advisor') or '指導'} 老師審查", team, actor="system")
     return _ok(public_team(team, "member"), f"已送出「{STAGE_NAME[stage]}」，等指導老師審查")
 
 
@@ -1062,6 +1065,14 @@ def _intern():
     data = _store().section("im_internship", dict)
     data.setdefault("choices", {})
     data.setdefault("resumes", {})
+    if not data.get("no_advisor_1228"):
+        # 12/28：簽核不經過導師 → 之前送出、還停在「待導師審核」的一次轉成「已送科助」(只做一次)
+        for rec in data["choices"].values():
+            if isinstance(rec, dict) and rec.get("status") == "待導師審核":
+                rec.update(status="已送科助", forwarded_at=rec.get("submitted_at") or _ts())
+                rec.setdefault("history", []).append({"at": _ts(), "action": "簽核不經過導師，直接傳給科助", "comment": ""})
+        data["no_advisor_1228"] = True
+        _store().save()
     return data
 
 
@@ -1210,8 +1221,9 @@ def internship_overview():
 
 # =====================================================================
 # 12/17 老師意見：實習流程做完整
-#   實習單位基本資料 (科助維護) → 學生填志願「送出」→ 班導線上看、給意見 (同意／退回)
-#   → 班導同意後自動傳給科助彙整 (彙整表、下載 CSV)。實習媒合這次不做。
+#   實習單位基本資料 (科助維護) → 學生填志願「送出」→ 直接傳給科助彙整 (彙整表、下載 CSV)。實習媒合這次不做。
+#   12/28：簽核不經過導師；導師收到「已繳交」提醒，可在導師班清單看內容。
+#   舊資料還停在「待導師審核」的，導師仍可同意／退回 (review 端點保留給這些舊案件)。
 # =====================================================================
 
 FLOW_STATUSES = ("草稿", "待導師審核", "導師退回", "已送科助")
@@ -1467,12 +1479,21 @@ def internship_submit():
         dup = _duplicate_message(rec["choices"])
         if dup:
             return _error(f"{dup}，請修改後儲存再送出", 409)
-        rec.update({"status": "待導師審核", "submitted_at": _ts()})
-        _log(rec, "送出給導師")
+        # 12/28：簽核不經過導師，送出就直接傳給科助；導師只會收到「已繳交」提醒、可以在導師班清單看內容
+        now = _ts()
+        rec.update({"status": "已送科助", "submitted_at": now, "forwarded_at": now,
+                    "advisor_comment": "", "advisor_name": "", "reviewed_at": ""})
+        _log(rec, "送出，直接傳給科助")
         s.save()
-    _intern_push([{"role": "老師", "class": stu.get("class_name", "")}], f"{stu.get('full_name', sid)} 送出實習志願",
-                 "請到「實習志願與履歷」看志願並給意見", sid)
-    return _ok(_flow_public(rec), "已送出給導師，導師同意後會傳給科助彙整")
+    name = stu.get("full_name", sid)
+    import interaction
+    interaction.push([interaction.student_target(sid)], "internship", "已送出實習志願",
+                     "已直接傳給科助彙整，導師也會收到你已繳交的提醒", {"tab": "tab-internship"}, f"internship:{sid}", actor="system")
+    _intern_push([{"role": "行政人員"}], f"{name} 送出實習志願", "請到「實習志願與履歷」的實習志願彙整查看", sid)
+    if stu.get("class_name"):
+        _intern_push([{"role": "老師", "class": stu["class_name"]}], f"導師班 {name} 已繳交實習志願",
+                     "已直接送科助彙整，不用你簽核；可以到「實習志願與履歷」的導師班清單看內容", sid)
+    return _ok(_flow_public(rec), "已送出，志願直接傳給科助彙整；導師會收到你已繳交的提醒")
 
 
 @bp.route("/api/internship/withdraw", methods=["POST"])
@@ -1514,9 +1535,10 @@ def internship_advisees():
                      "choices": [{"id": c, "name": sites[c]["name"], "role": sites[c]["role"]} if c in sites else {"id": c, "name": "（已刪除的單位）", "role": ""}
                                  for c in (rec or {}).get("choices", [])],
                      "resume": {**secure_docs.summary(doc), "name": doc["name"]} if doc else None})
-    order = {"待導師審核": 0, "導師退回": 1, "已送科助": 2, "草稿": 3, None: 4}
+    order = {"待導師審核": 0, "已送科助": 1, "導師退回": 2, "草稿": 3, None: 4}
     rows.sort(key=lambda r: (order.get(r["status"], 5), r["student_id"]))
-    return _ok({"class_name": cls, "students": rows,
+    submitted = sum(1 for r in rows if r["status"] == "已送科助")
+    return _ok({"class_name": cls, "students": rows, "submitted": submitted, "total": len(rows),
                 "pending": sum(1 for r in rows if r["status"] == "待導師審核")})
 
 

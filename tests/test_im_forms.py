@@ -148,3 +148,38 @@ def test_group_variants_attached_to_project_forms(im_scope):
     client = app_module.app.test_client()
     hits = client.get("/api/campus/forms?q=頻道經營").get_json()["data"]
     assert hits and any("頻道經營" in v["label"] for v in hits[0]["variants"])
+
+
+IM_PROJECT_INTERN_FORMS = ("im_intern_parent_consent", "im_intern_weekly", "im_intern_leave", "im_project_review_reply",
+                           "im_project_license", "im_project_change", "im_project_borrow")
+
+
+def test_project_and_internship_forms_skip_teacher_signing():
+    """12/28：專題、實習表單簽核不經過老師，送出直接到下一關；導師只收到已繳交提醒"""
+    for code in IM_PROJECT_INTERN_FORMS:
+        signers = FORMS[code]["signers"]
+        assert signers and all(s["role"] != "老師" for s in signers), code
+        assert FORMS[code].get("homeroom_notice") is True, code
+
+
+def test_weekly_journal_goes_to_office_and_homeroom_sees_it(client, login, im_scope):
+    login("student1")
+    fields = {f["key"]: f["example"] for f in client.get("/api/applications/form/901").get_json()["fields"]}
+    res = client.post("/api/applications", json={"item_id": 901, "fields": {**fields, "phone": "0912-345-678"}})
+    assert res.status_code == 201, res.get_json()
+    app_id = res.get_json()["data"]["id"]
+    mine = next(a for a in client.get("/api/applications/mine").get_json()["data"] if a["id"] == app_id)
+    assert "老師" not in str([s.get("role") for s in mine["stages"]])
+    client.post("/api/auth/logout")
+
+    login("teacher1")
+    assert app_id not in [a["id"] for a in client.get("/api/applications/review").get_json()["data"]]  # 不用導師簽
+    assert app_id in [a["id"] for a in client.get("/api/applications/review?status=all").get_json()["data"]]  # 但看得到
+    assert client.post(f"/api/applications/{app_id}/review", json={"action": "approve"}).status_code in (403, 404)
+    notifs = client.get("/api/notifications").get_json()["data"]
+    assert any("已經繳交" in n["title"] and "實習週記" in n["title"] for n in notifs)
+    client.post("/api/auth/logout")
+
+    login("staff1")
+    res = client.post(f"/api/applications/{app_id}/review", json={"action": "approve"})
+    assert res.status_code == 200 and "完成" in res.get_json()["message"]
