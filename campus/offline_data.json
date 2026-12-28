@@ -22,7 +22,8 @@
 "0033_parking_permit_online.py",
 "0036_sick_leave_five_days.py",
 "0045_leave_deadline_text.py",
-"0055_intl_apply_url_reachable.py"
+"0055_intl_apply_url_reachable.py",
+"0056_student_affairs_sheet_1228.py"
 ],
 "checklist_items": [
 {
@@ -1604,7 +1605,7 @@
 "office_hours": "週一至週五 08:30 - 17:00",
 "office_location": "行政大樓 1 樓 學務處",
 "contact_phone": "02-2632-1181 分機 464, 412",
-"form_download_url": "https://ukn05.ukn.edu.tw/var/file/3/1003/img/341/278521721.pdf",
+"form_download_url": "https://ukn05.ukn.edu.tw/var/file/3/1003/img/353821687.docx",
 "system_url": null,
 "deadline_week_info": null,
 "related_kb_id": null,
@@ -1623,7 +1624,7 @@
 "office_hours": "週一至週五 08:30 - 17:00",
 "office_location": "行政大樓 1 樓 學務處",
 "contact_phone": "02-2632-1181 分機 464, 412",
-"form_download_url": "https://ukn05.ukn.edu.tw/var/file/3/1003/img/341/492029604.pdf",
+"form_download_url": "https://ukn05.ukn.edu.tw/var/file/3/1003/img/523295281.docx",
 "system_url": null,
 "deadline_week_info": null,
 "related_kb_id": null,
@@ -9334,6 +9335,24 @@
 "deadline_week_info": null,
 "related_kb_id": null,
 "audience": "護理科實習學生"
+},
+{
+"item_id": 492,
+"category_id": 2,
+"category_name": "學務處 課外活動組",
+"business_name": "社團活動計畫書、成果報告",
+"steps_json": [
+"參閱連結中的作業流程說明"
+],
+"required_docs": "申請方式：待確認\n來源：https://ukn05.ukn.edu.tw/p/450-1003-38640,c0.php?Lang=zh-tw",
+"office_hours": "週一至週五 08:30 - 17:00",
+"office_location": "行政大樓 1 樓 學務處",
+"contact_phone": "02-2632-1181 分機 420",
+"form_download_url": "https://ukn05.ukn.edu.tw/p/405-1003-40744,c1190.php?Lang=zh-tw",
+"system_url": null,
+"deadline_week_info": null,
+"related_kb_id": null,
+"audience": "社團"
 }
 ],
 "knowledge_base": [
