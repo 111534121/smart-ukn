@@ -198,3 +198,45 @@ def test_submit_blocks_deleted_site(client, login):
         sites = store.data["im_internship"]["sites"]
         sites[:] = [x for x in sites if x["id"] != sid]
     assert client.post("/api/internship/submit").status_code == 409
+
+
+def test_department_internship_inbox(client, login, monkeypatch):
+    import app
+    import secure_docs
+    monkeypatch.setattr(app, "_department_students", lambda: [
+        dict(id="S112001", name="甲", room="資五忠"), dict(id="B", name="乙", room="資五孝")])
+    monkeypatch.delenv("IM_PROJECT_DIRECTORS", raising=False)
+    monkeypatch.delenv("APPROVAL_DIRECTORS", raising=False)
+    path = "/api/im-office/internships"
+    resume = path + "/S112001/resume"
+    login("student1")
+    assert save(client, ["IM02", "IM03"]).status_code == 200
+    assert client.post("/api/internship/submit").status_code == 200
+    assert client.get(path).status_code == 403
+    import io
+    from doc_samples import PDF
+    upload = client.post("/api/internship/resume", data={"file": (io.BytesIO(PDF), "履歷.pdf")},
+                         content_type="multipart/form-data")
+    assert upload.status_code == 200
+    doc = secure_docs.get_doc(im_projects._intern()["resumes"]["S112001"]["doc"])
+    login("cs")
+    assert not any(x["choices"] for x in client.get(path).json["students"])
+    assert client.get(resume).status_code == 404
+    login("teacher1")
+    assert client.get(path).status_code == 403
+    assert client.post("/api/internship/review/S112001", json={"decision":"approve","comment":"同意"}).status_code == 200
+    login("cs")
+    for role in ("科助", "主任"):
+        if role == "主任":
+            with client.session_transaction() as sess:
+                sess.update(username="im", role="資管科主任")
+        result = client.get(path)
+        assert result.status_code == 200 and "no-store" in result.headers["Cache-Control"]
+        row = next(x for x in result.json["students"] if x["id"] == "S112001")
+        assert row["comment"] == "同意" and len(row["choices"]) == 2 and row["preview"]
+        preview = client.get(resume)
+        assert preview.data.startswith(b"%PDF") and preview.data != PDF
+        assert "no-store" in preview.headers["Cache-Control"]
+        assert client.get(path + "/B/resume").status_code == 404
+    monkeypatch.setattr(secure_docs, "get_doc", lambda key: dict(doc, owner_student_id="B"))
+    assert client.get(resume).status_code == 404

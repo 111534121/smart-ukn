@@ -1072,6 +1072,40 @@ def im_news():
     return jsonify(items=items, stale=stale)
 
 
+def _department_students():
+    import json
+    from campus.class_events import room_name, ROOMS
+    roster_path = os.path.join(app.root_path, "data", "im-5a.json")
+    if os.getenv("MIDTERM_DEMO_DIR"):
+        from im_projects.seed_midterm import TAG
+        from campus.common import store
+        members = {m["student_id"]: m["name"] for t in store.data.get("im_project_teams", [])
+                   if t.get("fixture") == TAG for m in t["members"]}
+        rows = [dict(id=sid, name=name, room="資五忠") for sid, name in members.items()]
+        return rows
+    if os.path.isfile(roster_path):
+        with open(roster_path, encoding="utf-8") as f:
+            rows = [dict(r, room=r.get("room") or "資五忠") for r in json.load(f)]
+    else:
+        db_rows = fetch_db_rows(
+            "SELECT student_id, full_name, class_name FROM students WHERE class_name IN (%s, %s, %s, %s) ORDER BY class_name, student_id",
+            ("資管五忠", "資五忠", "資管五孝", "資五孝")) or []
+        rows = [dict(id=str(r["student_id"]), name=r["full_name"], room=room_name(r["class_name"])) for r in db_rows
+                if room_name(r["class_name"]) in ROOMS]
+    return rows
+
+
+@app.get("/api/im-office/internships")
+@app.get("/api/im-office/internships/<sid>/resume")
+def department_internships(sid=None):
+    from campus.class_events import local_assistant
+    from im_projects.midterm import director
+    from im_projects.department_internships import dashboard
+    if not (local_assistant() or director()):
+        return jsonify(error="限資管科助及科主任查詢"), 403
+    return dashboard(_department_students(), sid)
+
+
 @app.get("/api/im-office/roster")
 def im_office_roster():
     """科助工作台的學生名冊 [{id, name, room}]：
@@ -1084,25 +1118,11 @@ def im_office_roster():
     if not local_assistant():
         return jsonify(error="這個帳號沒有資管科助權限"), 403
     no_store = {"Cache-Control": "private, no-store"}
-    roster_path = os.path.join(app.root_path, "data", "im-5a.json")
+    rows = _department_students()
     if os.getenv("MIDTERM_DEMO_DIR"):
-        from im_projects.seed_midterm import TAG
-        from campus.common import store
-        members = {m["student_id"]: m["name"] for t in store.data.get("im_project_teams", [])
-                   if t.get("fixture") == TAG for m in t["members"]}
-        rows = [dict(id=sid, name=name, room="資五忠") for sid, name in members.items()]
         if request.args.get("include") == "advisors":
             return jsonify(students=rows, advisors={"資五忠": [], "資五孝": []}), 200, no_store
         return jsonify(rows), 200, no_store
-    if os.path.isfile(roster_path):
-        with open(roster_path, encoding="utf-8") as f:
-            rows = [dict(r, room=r.get("room") or "資五忠") for r in json.load(f)]
-    else:
-        db_rows = fetch_db_rows(
-            "SELECT student_id, full_name, class_name FROM students WHERE class_name IN (%s, %s, %s, %s) ORDER BY class_name, student_id",
-            ("資管五忠", "資五忠", "資管五孝", "資五孝")) or []
-        rows = [dict(id=str(r["student_id"]), name=r["full_name"], room=room_name(r["class_name"])) for r in db_rows
-                if room_name(r["class_name"]) in ROOMS]
     if request.args.get("include") == "advisors":
         import admin_db
         advisors = {"資五忠": [], "資五孝": []}

@@ -425,6 +425,7 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#405069}
 <script src="/js/midterm-office.js?v=5"></script>
 <script src="/js/class-registrations.js?v=20261227-a"></script>
 <script>window.escapeHtml=window.escapeHtml||(v=>String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;"))</script>
+<link rel="stylesheet" href="/css/department-internships.css"><script src="/js/department-internships.js"></script>
 <script src="/js/internship-admin.js?v=20261227-b"></script>
 <script>
 const LINE_ICONS = {
@@ -455,7 +456,7 @@ function paintLineIcons(root = document) {
 paintLineIcons();document.querySelector('#bell').innerHTML=lineIcon('bell','w-5 h-5')
 const $=s=>document.querySelector(s),modal=$('dialog'),view=$('#view')
 
-const titles=['科務首頁','學生資料管理','申請案件管理','科內公告管理','資料收繳管理','證照與競賽管理','專題管理','活動與比賽報名','實習彙整與實習單位維護']
+const titles=['科務首頁','學生資料管理','申請案件管理','科內公告管理','資料收繳管理','證照與競賽管理','專題管理','活動與比賽報名','實習志願與履歷']
 const students=[]
 let advisors=null
 function advisorText(room){
@@ -484,8 +485,8 @@ function toggleSearch(open=$('#homeSearch').hidden){
 }
 function go(n,message=''){
  toggleSearch(false)
- if(n===6 || location.hash==='#midterms'){
-   history.replaceState(null,'',location.pathname+location.search+(n===6?'#midterms':''))
+ if([6,8].includes(n) || ['#midterms','#internships'].includes(location.hash)){
+   history.replaceState(null,'',location.pathname+location.search+(n===6?'#midterms':n===8?'#internships':''))
  }
  page=n
 
@@ -502,7 +503,14 @@ function go(n,message=''){
  if(!n)return home()
  const box=$('#view section')
  if(n===7)return showClassRegistrations(box)
- if(n===8){box.innerHTML='<div id="adminInternshipBody"></div>';return InternshipAdmin.load()}  // 12/22：實習志願彙整、實習單位新增／修改／刪除 (internship-admin.js)
+ if(n===6||n===8)box.insertAdjacentHTML('beforebegin',`<div class="di-nav">
+  <button aria-pressed="${n===6}" onclick="go(6)">專題管理</button>
+  <button aria-pressed="${n===8}" onclick="go(8)">實習志願與履歷</button></div>`)
+ if(n===8){
+   box.innerHTML='<div id="internDesk"></div><details><summary class="cursor-pointer font-bold">志願統計、CSV 匯出與實習單位維護</summary><div id="adminInternshipBody"></div></details>'
+   box.querySelector('details').ontoggle=e=>{if(e.target.open)InternshipAdmin.load()}
+   return loadDepartmentInternships($('#internDesk'))
+ }
  if(n===1){
  box.innerHTML='<div class="row">'+select('group',groups)+'<input aria-label="姓名或學號" placeholder="搜尋姓名或學號"></div><div id="results"></div>'
  box.insertAdjacentHTML('afterbegin',`<h2 class="ukn-title">班級與導師</h2>
@@ -537,16 +545,16 @@ async function refreshNews(){
  if(modal.open&&$('#newsList'))$('#newsList').innerHTML=newsList()
 }
 function newsCount(){return news.length?news.length+' 則':'查看公告'}
-// 12/27：首頁「實習彙整與單位維護」卡片原本沒有數字，補上已交志願人數與上架中的實習單位數 (/api/internship/summary)
+// 12/27：首頁「實習志願與履歷」卡片原本沒有數字，補上已交志願人數與上架中的實習單位數 (/api/internship/summary)
 let internStat=null
 function internCount(){return internStat?`${internStat.students} 位`:'…'}
 function internNote(){return internStat?`已交志願 · ${internStat.sites} 個單位`:'讀取中'}
 async function refreshIntern(){
  try{
-  const response=await fetch('/api/internship/summary')
+  const response=await fetch('/api/im-office/internships')
   if(!response.ok)throw Error()
-  const {data}=await response.json()
-  internStat={students:(data.students||[]).length,sites:(data.sites||[]).filter(s=>!s.retired).length}
+  const data=await response.json()
+  internStat={students:data.students.filter(r=>r.status==='已送科助').length,sites:(data.sites||[]).filter(s=>!s.retired).length}
  }catch{internStat=null}
  if($('#internCount'))$('#internCount').textContent=internStat?internCount():'查看'
  if($('#internNote'))$('#internNote').textContent=internStat?internNote():'暫時無法讀取'
@@ -573,7 +581,7 @@ function home(){
  const stats=[
  ['資管五忠學生',members('資管五忠').length,'人','go(1)'],['待審案件',waiting(cases),'件','go(2)'],
  ['未繳資料',jobs.reduce((sum,j)=>sum+pending(j).length,0),'件','go(4)'],
- ['待審證照與競賽',waiting(awards),'件','go(5)'],['專題期中審查',projects.length,'組','go(6)'],['實習彙整與單位維護',internCount(),'','go(8)'],
+ ['待審證照與競賽',waiting(awards),'件','go(5)'],['專題期中審查',projects.length,'組','go(6)'],['實習志願與履歷',internCount(),'','go(8)'],
  ['最新活動訊息',newsCount(),'','showNews()']]
  const now=new Date(),greeting=now.getHours()<12?'早安':now.getHours()<18?'午安':'晚安'
  const date=now.toLocaleDateString('zh-TW',{month:'numeric',day:'numeric',weekday:'long'})
@@ -589,7 +597,7 @@ function home(){
  <p class="text-xs text-slate-500 mb-5">${date} · 資訊管理科</p>
  <div id="dashStats">${stats.map(([label,count,unit,action])=>`<button class="summary" onclick="${action}"><span>${label}</span><strong ${action==='showNews()'?'id="newsCount"':action==='go(8)'?'id="internCount"':''}>${count} ${unit}</strong>${action==='go(8)'?`<small id="internNote" class="text-[11px] text-slate-500">${internNote()}</small>`:''}</button>`).join('')}</div></section>
  <section><h2 class="ukn-title">今日待辦事項</h2>${tasks.join('')||'目前沒有待辦事項'}</section>
- <section><h2 class="ukn-title">常用功能</h2><div id="quickLinks">${['學生名冊','案件審核','發布公告','資料收繳','證照審核','專題管理','活動與比賽報名','實習彙整與單位維護'].map((t,i)=>btn(t,i===2?'go(3);createItem()':'go('+(i+1)+')')).join('')}</div></section>
+ <section><h2 class="ukn-title">常用功能</h2><div id="quickLinks">${['學生名冊','案件審核','發布公告','資料收繳','證照審核','專題管理','活動與比賽報名','實習志願與履歷'].map((t,i)=>btn(t,i===2?'go(3);createItem()':'go('+(i+1)+')')).join('')}</div></section>
  <section><h2 class="ukn-title">資料收繳進度</h2>${groups.slice(1).map(classProgress).join('')}</section>`
  refreshIntern()  // 每次回首頁都重讀，學生剛交志願或剛新增單位也會更新
 }
@@ -647,7 +655,7 @@ const OFFICE_CATALOG = [
  { id: 4, icon: '📥', group: '審核與收繳作業', name: '資料收繳管理', desc: '建立班級資料收繳任務、追蹤未繳名單並一鍵提醒催繳', kw: '催繳 未繳 名單 截止 繳交' },
  { id: 5, icon: '🏅', group: '審核與收繳作業', name: '證照與競賽管理', desc: '審核學生上傳之證照與競賽獎狀，並可匯出成果統計 CSV', kw: '證照 獎狀 比賽 統計 CSV 成果' },
  { id: 6, icon: '🧑‍💻', group: '專題、實習與活動', name: '專題管理', desc: '檢視專題分組、指導老師、期中審查進度與紙本收件狀態', kw: '專題 分組 指導老師 期中 審查 紙本' },
- { id: 8, icon: '🏢', group: '專題、實習與活動', name: '實習彙整與實習單位維護', desc: '彙整全科學生實習志願序，新增、編輯或管理合作實習廠商', kw: '實習 志願 廠商 單位 履歷 媒合' },
+ { id: 8, icon: '🏢', group: '專題、實習與活動', name: '實習志願與履歷', desc: '查看志願序、遮蔽版履歷、導師審核及合作單位', kw: '實習 志願 廠商 單位 履歷 媒合' },
  { id: 7, icon: '🎉', group: '專題、實習與活動', name: '活動與比賽報名', desc: '管理科內活動、競賽報名名單與出席簽到紀錄', kw: '活動 比賽 報名 簽到 講座' },
  { id: 3, icon: '📣', group: '公告與資訊', name: '科內公告管理', desc: '發布全科或指定班級公告，並查看各班已讀與未讀人數', kw: '公告 通知 廣播 已讀 未讀 最新消息' },
 ];
@@ -888,7 +896,7 @@ function filterNavItems(value){
  }
  add('最新活動訊息',showNews,'資管科官網公告')
  news.forEach(item=>add(item.title,showNews))
- const keys=['今日待辦','學生名冊學號','案件審核 申請審核 退回補件','發布公告','催繳文件 收繳資料 收繳進度','統計報表 證照審核 審核證照','專題分組 指導老師 期中審查 紙本收件 補件','競賽報名 活動報名 參賽 簽到']
+ const keys=['今日待辦','學生名冊學號','案件審核 申請審核 退回補件','發布公告','催繳文件 收繳資料 收繳進度','統計報表 證照審核 審核證照','專題分組 指導老師 期中審查 紙本收件 補件','競賽報名 活動報名 參賽 簽到','實習 志願序 履歷 單位維護']
  titles.forEach((t,i)=>add(t,()=>{go(i);if(i===3&&q==='發布公告')createItem()},keys[i]))
  groups.forEach((g,i)=>add(g+(i?' · 班導師 '+advisorText(g):'')+' · '+(members(g).length?'學生名冊（'+members(g).length+' 人）':'尚未匯入學生名冊'),()=>openRoster(i),g.replace('資五','資管五')))
  students.forEach((s,i)=>add(s.name+' · '+s.id,()=>openRoster(0,i)))
@@ -924,7 +932,7 @@ async function loadRoster(){
    const {students:rows,advisors:teachers}=await response.json()
    advisors=teachers&&Object.fromEntries(Object.entries(teachers).map(([k,v])=>[ROOM_LABEL(k),v]))
    students.push(...rows.map(({id,name,room})=>({id,name,grade:'五年級',room:ROOM_LABEL(room||'資五忠')})))  // 12/22：班級照名冊；12/27 顯示成資管五忠／資管五孝
-   if(location.hash==='#midterms')go(6)
+   if(location.hash==='#internships')go(8);else if(location.hash==='#midterms')go(6)
    else{
      await loadMidterms(true).catch(()=>{})
      go(0)
@@ -935,6 +943,6 @@ async function loadRoster(){
  }
 }
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
-window.addEventListener('hashchange',()=>{if(location.hash==='#midterms')go(6)})
+window.addEventListener('hashchange',()=>{if(location.hash==='#internships')go(8);else if(location.hash==='#midterms')go(6)})
 loadRoster()
 </script></html>
