@@ -85,7 +85,8 @@ ROUTE_OPTIONS = [
 ROUTE_BY_KEY = {o["key"]: o for o in ROUTE_OPTIONS}
 # 學生只要選「要申請什麼」，簽章關卡由系統依申請種類排好，不用自己挑
 UPLOAD_TYPES = [
-    {"key": "internship", "name": "校外實習申請", "route": ["advisor", "chair", "research"]},
+    # 12/28：實習簽核不經過導師，送出直接到科主任；導師收到「已繳交」提醒、看得到內容
+    {"key": "internship", "name": "校外實習申請", "route": ["chair", "research"], "homeroom_notice": True},
     {"key": "suspend", "name": "休學申請", "route": ["advisor", "chair", "student_affairs", "registry"]},
     {"key": "resume", "name": "復學申請", "route": ["advisor", "registry"]},
     {"key": "transfer", "name": "轉科申請", "route": ["advisor", "chair", "registry"]},
@@ -914,6 +915,29 @@ def _notify_submitted(app_id):
                      f"下一關：{app['stages'][1]['name']}", link, f"application:{app_id}", actor="system")
     interaction.push(stage_targets(app, 1), "application", f"新申請待審：{app['business_name']}",
                      f"申請編號 #{app_id}", {"tab": "tab-checklist"}, f"application:{app_id}")
+    _notify_homeroom_submitted(app)
+
+
+def _notify_homeroom_submitted(app):
+    """12/28：專題、實習表單簽核不經過老師 → 送出時提醒導師班老師「已繳交」(只是告知，不用簽)；
+    導師可以在首頁「線上申辦審核」選「全部」看到內容 (can_view 本來就允許導師班老師)"""
+    import interaction
+    code = app.get("form_code") or ""
+    tpl = (UPLOAD_TYPE_BY_KEY.get(str((app.get("fields") or {}).get("type") or "")) if code == UPLOAD_FORM_CODE
+           else FORMS.get(code)) or {}
+    if not tpl.get("homeroom_notice"):
+        return
+    student = deps.load_student(app["student_id"]) or {}
+    cls = student.get("class_name")
+    if not cls:
+        return
+    who = student.get("full_name") or app["student_id"]
+    project = str((app.get("fields") or {}).get("project") or "").strip()
+    title = (f"導師班 {who} 這組已經繳交：{app['business_name']}" if project
+             else f"導師班 {who} 已經繳交：{app['business_name']}")
+    body = (f"專題：{project}。" if project else "") + "不用你簽核，已直接送到下一關；可以在首頁「線上申辦審核」選「全部」看內容"
+    interaction.push([{"role": "老師", "class": cls}], "application", title, body,
+                     {"tab": "tab-home", "scrollTo": "homeAppReview"}, f"application:{app['id']}")
 
 
 # ---------- 學生：上傳自己的申請表，選申請種類，關卡由系統排好 ----------

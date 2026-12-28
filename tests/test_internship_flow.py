@@ -1,5 +1,5 @@
 """12/17 老師意見：實習流程做完整
-實習單位基本資料 (科助增刪改) → 學生填志願「送出」→ 班導線上看、給意見 (同意／退回) → 班導同意後傳給科助彙整
+實習單位基本資料 (科助增刪改) → 學生填志願「送出」→ 直接傳給科助彙整 (12/28 起不經過導師；導師收到已繳交提醒、可看內容)
 權限：只有本班班導能審、只有資管科科助 (行政人員) 與管理員能看彙整／改單位；學生、家長、別處室都不行
 """
 import pytest
@@ -42,60 +42,70 @@ def test_sites_are_official_list_without_made_up_fields(client, login):
     assert cats["日盛聯合會計師事務所"] == ["行政／會計"] and "測試" in cats["宇泰華科技股份有限公司"]
 
 
-def test_full_flow_submit_return_resubmit_approve_summary(client, login):
+def _make_legacy_pending(sid="S112001"):
+    """12/28 前送出、還停在「待導師審核」的舊案件 (導師仍可同意／退回)"""
+    from campus.common import store
+    with store.lock:
+        store.data["im_internship"]["choices"][sid]["status"] = "待導師審核"
+
+
+def test_submit_goes_straight_to_staff_and_homeroom_is_notified(client, login):
+    """12/28：簽核不經過導師；送出直接到科助彙整，導師收到「已繳交」提醒、可以看內容但不用審"""
     login("student1")
     assert client.post("/api/internship/submit").status_code == 400   # 還沒選志願
     assert save(client, ["IM03", "IM01"]).status_code == 200
     mine = client.get("/api/internship/mine").get_json()["data"]
     assert mine["status"] == "草稿"
     r = client.post("/api/internship/submit")
-    assert r.status_code == 200 and r.get_json()["data"]["status"] == "待導師審核"
+    assert r.status_code == 200 and r.get_json()["data"]["status"] == "已送科助"
+    assert "導師" in r.get_json()["message"]
     assert client.post("/api/internship/submit").status_code == 409          # 不能重送
     assert save(client, ["IM02"]).status_code == 409                          # 送出後不能改
-    # 撤回再送
-    assert client.post("/api/internship/withdraw").status_code == 200
-    assert save(client, ["IM02", "IM03"]).status_code == 200
-    assert client.post("/api/internship/submit").status_code == 200
+    assert client.post("/api/internship/withdraw").status_code == 409         # 已送科助不能自己撤回
 
-    # 科助還看不到 (導師還沒同意)
+    # 科助馬上看得到
     login("staff1")
     s = client.get("/api/internship/summary").get_json()["data"]
-    assert s["students"] == [] and s["waiting_advisor"] == 1
+    assert [r["student_id"] for r in s["students"]] == ["S112001"] and s["waiting_advisor"] == 0
+    assert s["students"][0]["choice_ids"] == ["IM03", "IM01"]
+    s03 = next(x for x in s["sites"] if x["id"] == "IM03")
+    assert s03["ranks"][0] == 1
+    csv = client.get("/api/internship/summary.csv")
+    assert csv.status_code == 200 and "S112001" in csv.get_data(as_text=True) and "第1志願" in csv.get_data(as_text=True)
 
-    # 班導退回要寫意見
+    # 導師：看得到內容、已繳交人數；沒有要審的；不能再審
     login("teacher1")
     adv = client.get("/api/internship/advisees").get_json()["data"]
     me = next(x for x in adv["students"] if x["student_id"] == "S112001")
-    assert me["status"] == "待導師審核" and [c["id"] for c in me["choices"]] == ["IM02", "IM03"] and adv["pending"] == 1
+    assert me["status"] == "已送科助" and [c["id"] for c in me["choices"]] == ["IM03", "IM01"]
+    assert adv["pending"] == 0 and adv["submitted"] == 1 and adv["total"] == len(adv["students"])
+    assert client.post("/api/internship/review/S112001", json={"decision": "approve"}).status_code == 409
+    notifs = client.get("/api/notifications").get_json()["data"]
+    assert any("已繳交實習志願" in n["title"] for n in notifs)
+    alerts = client.get("/api/staff/alerts").get_json()
+    alerts = alerts.get("data", alerts) if isinstance(alerts, dict) else alerts
+    assert not any(str(a.get("key")) == "intern-S112001" for a in (alerts if isinstance(alerts, list) else []))
+
+
+def test_legacy_pending_can_still_be_returned_and_approved(client, login):
+    """12/28 前就停在「待導師審核」的舊案件：導師仍可退回 (要寫意見) 或同意"""
+    login("student1")
+    save(client, ["IM02", "IM03"])
+    client.post("/api/internship/submit")
+    _make_legacy_pending()
+    login("teacher1")
+    assert client.get("/api/internship/advisees").get_json()["data"]["pending"] == 1
     assert client.post("/api/internship/review/S112001", json={"decision": "return"}).status_code == 400
     assert client.post("/api/internship/review/S112001", json={"decision": "maybe"}).status_code == 400
     assert client.post("/api/internship/review/S112001", json={"decision": "return", "comment": "x" * 501}).status_code == 400
-    r = client.post("/api/internship/review/S112001", json={"decision": "return", "comment": "第一志願請改成跟你專題相關的單位"})
-    assert r.status_code == 200
-    assert client.post("/api/internship/review/S112001", json={"decision": "approve"}).status_code == 409  # 已退回
-
+    assert client.post("/api/internship/review/S112001", json={"decision": "return", "comment": "第一志願請改成跟你專題相關的單位"}).status_code == 200
     login("student1")
     mine = client.get("/api/internship/mine").get_json()["data"]
     assert mine["status"] == "導師退回" and "專題" in mine["advisor_comment"]
     assert save(client, ["IM01", "IM02"]).status_code == 200
-    assert client.post("/api/internship/submit").status_code == 200
-
-    login("teacher1")
-    r = client.post("/api/internship/review/S112001", json={"decision": "approve", "comment": "可以"})
+    r = client.post("/api/internship/submit")   # 重送：一樣直接到科助
     assert r.status_code == 200 and r.get_json()["data"]["status"] == "已送科助"
-
-    login("student1")
-    assert save(client, ["IM03"]).status_code == 409   # 已送科助不能改
-    assert client.post("/api/internship/withdraw").status_code == 409
-
-    login("staff1")
-    s = client.get("/api/internship/summary").get_json()["data"]
-    assert [r["student_id"] for r in s["students"]] == ["S112001"]
-    assert s["students"][0]["choices"][0] == "台北市聯合院本部資訊室"
-    s01 = next(x for x in s["sites"] if x["id"] == "IM01")
-    assert s01["ranks"][0] == 1
-    csv = client.get("/api/internship/summary.csv")
-    assert csv.status_code == 200 and "S112001" in csv.get_data(as_text=True) and "第1志願" in csv.get_data(as_text=True)
+    assert r.get_json()["data"]["advisor_comment"] == ""
 
 
 def test_review_permissions(client, login):
@@ -136,6 +146,7 @@ def test_csv_blocks_formula_injection(client, login):
     login("student1")
     save(client, ["IM01"])
     client.post("/api/internship/submit")
+    _make_legacy_pending()
     login("teacher1")
     client.post("/api/internship/review/S112001", json={"decision": "approve", "comment": "=HYPERLINK(\"x\")"})
     login("staff1")
@@ -219,12 +230,9 @@ def test_department_internship_inbox(client, login, monkeypatch):
                          content_type="multipart/form-data")
     assert upload.status_code == 200
     doc = secure_docs.get_doc(im_projects._intern()["resumes"]["S112001"]["doc"])
-    login("cs")
-    assert not any(x["choices"] for x in client.get(path).json["students"])
-    assert client.get(resume).status_code == 404
+    # 12/28 起送出直接到科辦，不用等導師同意
     login("teacher1")
     assert client.get(path).status_code == 403
-    assert client.post("/api/internship/review/S112001", json={"decision":"approve","comment":"同意"}).status_code == 200
     login("cs")
     for role in ("科助", "主任"):
         if role == "主任":
@@ -233,7 +241,7 @@ def test_department_internship_inbox(client, login, monkeypatch):
         result = client.get(path)
         assert result.status_code == 200 and "no-store" in result.headers["Cache-Control"]
         row = next(x for x in result.json["students"] if x["id"] == "S112001")
-        assert row["comment"] == "同意" and len(row["choices"]) == 2 and row["preview"]
+        assert row["comment"] == "" and len(row["choices"]) == 2 and row["preview"]
         preview = client.get(resume)
         assert preview.data.startswith(b"%PDF") and preview.data != PDF
         assert "no-store" in preview.headers["Cache-Control"]

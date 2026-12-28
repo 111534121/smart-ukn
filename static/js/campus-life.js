@@ -978,6 +978,7 @@ let mapData = null, mapHighlight = null;
 async function loadMap() {
     try {
         mapData = await api('/api/campus/map');
+        await uknMapLoad().catch(() => {});
         if (mapHighlight && mapData.buildings.some(b => b.code === mapHighlight)) {
             selectBuilding(mapHighlight, mapFloor, { keep: true, focus: !!mapOnlyTeacher });
         } else {
@@ -996,45 +997,32 @@ async function refreshMap() {
 }
 
 function renderMap(infoHtml) {
+    if (!/data-spot-info/.test(infoHtml || '')) uknMapSpotSel = null;
     const b = mapData.buildings;
     const sf = mapData.safety || null;
     const safe = !!sf && mapSafetyOn();
     document.getElementById('mapBody').innerHTML = `
         <div class="lg:col-span-2">
+            <div class="flex flex-wrap items-center gap-1.5 mb-1 text-xs" data-ukn-map-tools>
+                <button type="button" onclick="uknMapZoom(0.8)" class="px-2 py-0.5 rounded border border-slate-300 bg-white" aria-label="縮小地圖">－</button>
+                <span class="w-12 text-center text-slate-600" data-ukn-map-zoom>100%</span>
+                <button type="button" onclick="uknMapZoom(1.25)" class="px-2 py-0.5 rounded border border-slate-300 bg-white" aria-label="放大地圖">＋</button>
+                <button type="button" onclick="uknMapReset()" class="px-2 py-0.5 rounded border border-slate-300 bg-white">重設</button>
+                <span class="text-[11px] text-slate-500">放大後可拖曳移動；北方朝右</span>
+            </div>
             <p class="sm:hidden text-[11px] text-slate-500 mb-1" data-map-swipe>← 地圖可以左右滑動 →</p>
             <div class="overflow-x-auto -mx-1 px-1 sm:mx-0 sm:px-0" data-map-scroll>
-            <svg viewBox="0 -3 100 75" class="w-full min-w-[640px] sm:min-w-0 h-auto rounded border border-slate-200 bg-emerald-50/40" role="img" aria-label="康寧大學校園示意地圖">
-                ${mapLayoutHtml(mapData.layout)}
-                ${safe ? mapDangerHtml(sf) : ''}
-                ${mapShapesHtml(mapData.layout)}
-                ${b.map(x => mapBuildingHtml(x, mapHighlight === x.code, safe && (sf.evac || []).includes(x.code))).join('')}
-                ${mapRoadLabelsHtml(mapData.layout)}
-                ${safe ? mapSafetyMarksHtml(sf) : ''}
-                ${sf ? mapExitsHtml(sf) : ''}
-                ${mapElevatorsHtml(mapData.layout)}
-                ${(mapData.spots || []).map(sp => { const r = Number(sp.r) || 2.6; return `<g role="button" tabindex="0" aria-label="${esc(sp.name)}" data-map-spot="${esc(sp.id)}" onclick="showMapSpot('${esc(sp.id)}')" onkeydown="if(event.key==='Enter')showMapSpot('${esc(sp.id)}')" style="cursor:pointer">
-                    <circle cx="${sp.x}" cy="${sp.y}" r="${r}" fill="#fff" stroke="#16a34a" stroke-width="0.35"/>
-                    <text x="${sp.x}" y="${sp.y + r * 0.38}" text-anchor="middle" font-size="${(r * 1.08).toFixed(2)}">${esc(sp.icon || '📍')}</text>
-                    ${sp.label === 'left'
-                        ? `<text x="${sp.x - r - 0.6}" y="${sp.y + 0.6}" text-anchor="end" font-size="1.8" font-weight="700" fill="#166534">${esc(sp.name)}</text>`
-                        : `<text x="${sp.x}" y="${sp.y + r + 2.4}" text-anchor="middle" font-size="1.8" font-weight="700" fill="#166534">${esc(sp.name)}</text>`}
-                </g>`; }).join('')}
-                <circle cx="${mapData.gate.x}" cy="${mapData.gate.y}" r="1.5" fill="#ff5511"/><text x="${mapData.gate.x + 2.5}" y="${mapData.gate.y + 0.8}" font-size="2.3" fill="#9a3412">${esc(mapData.gate.name.split('(')[0].trim())}</text>
-            </svg>
+            <div class="ukn-map-viewport min-w-[720px] sm:min-w-0 rounded border border-slate-200 bg-[#F5F8FA]" data-ukn-map>${uknMapSvg || '<div class="p-6 text-sm text-slate-500">地圖載入中…</div>'}</div>
             </div>
             <div class="flex items-center justify-between gap-2 mt-1">
-                <p class="text-[11px] text-slate-400">校園配置示意圖（由後台動態維護），點建築物可查看教室、處室與老師資料。</p>
+                <p class="text-[11px] text-slate-400">依校方「校園安全及危險區域緊急疏散圖」重描的近似圖 (非測量圖)，點建築物可查看教室、處室與老師資料。</p>
                 <button type="button" onclick="refreshMap()" class="text-[11px] text-ukn-700 hover:underline font-semibold shrink-0">↻ 重新整理地圖</button>
             </div>
             ${sf ? `<div class="mt-2 rounded border border-slate-200 bg-white px-3 py-2 space-y-1.5" data-map-legend>
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600"><span>🛗 電梯</span><span><span class="inline-block w-2.5 h-2.5 rounded-full align-middle mr-1 bg-orange-600"></span>大門／側門／後門</span><span>🛵 外送取餐（圍欄外）</span></div>
+                ${uknMapExtrasHtml()}
                 <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800"><input type="checkbox" ${safe ? 'checked' : ''} onchange="toggleMapSafety(this.checked)"> 顯示安全與疏散資訊</label>
-                ${safe ? `<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600"><span><span class="inline-block w-3 h-3 align-middle mr-1 bg-red-600"></span>危險區域（點紅色區域看說明）</span>
-                <span><span class="inline-block w-2.5 h-2.5 rounded-full align-middle mr-1 bg-green-600"></span>戶外緊急按鈕</span>
-                <span><span class="inline-block px-0.5 align-middle mr-1 border border-red-600 text-red-600 text-[9px] font-bold leading-none">AED</span>AED 放置處</span>
-                <span><span class="inline-block w-3 h-3 rounded-full align-middle mr-1 border border-dashed border-red-600"></span>疏散空地</span>
-                <span><span class="inline-block w-4 align-middle mr-1 border-t-2 border-dashed border-blue-700"></span>校園外圍</span>
-                ${(sf.phones || []).length ? '<span>📞 公共電話</span>' : ''}</div>
+                ${safe ? `<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600"><span><span class="inline-block w-3 h-3 align-middle mr-1 border border-[#d2a49b] bg-[#f9e8e2]"></span>斜線＝原圖危險區域 (不是通道，也不能當捷徑)</span>
+                <span>戶外緊急按鈕、AED、巡邏點與疏散箭頭還沒依新圖核對座標，暫不畫在地圖上</span></div>
                 ${(sf.danger || []).length ? `<div class="pt-1 border-t border-slate-100" data-danger-notes>
                     <div class="text-xs font-bold text-red-800 mb-0.5">校園有安全顧慮地點說明</div>
                     <ol class="space-y-0.5 text-[11px] text-slate-700">${sf.danger.map(z => `<li class="flex gap-1.5"><button type="button" onclick="showMapDanger(${Number(z.id)})" class="shrink-0 rounded-full bg-red-600 text-white font-bold w-4 h-4 leading-4 text-center text-[10px]" aria-label="在地圖上看危險區域 ${Number(z.id)}">${Number(z.id)}</button><span>${esc(z.note)}</span></li>`).join('')}</ol></div>` : ''}
@@ -1043,6 +1031,174 @@ function renderMap(infoHtml) {
         </div>
         <div id="mapInfo" class="space-y-3">${infoHtml || `<div class="text-sm text-slate-500">點地圖上的建築物，或在上方搜尋教室代碼、班級、處室、老師。</div>
             <div class="text-xs text-slate-600 space-y-1"><div class="font-bold">教室代碼怎麼看？</div><div>第一個字母是大樓，第一個數字是樓層：C402 = 第一教學大樓 (C) 4 樓。</div></div>`}</div>`;
+    uknMapWire();
+}
+
+// ---------- 12/28 新版校園地圖：static/img/ukn-campus-map.svg (依校方疏散圖重描、北方朝右，viewBox -28 -45 1750 1080) ----------
+// SVG 的地點 id → 原本的建築代碼 (後端 campus/facilities.py)；建築資料、樓層、教室查詢都沿用原本的代碼
+const UKN_MAP_SVG_URL = '/img/ukn-campus-map.svg';
+const UKN_MAP_IDS = { 'building-admin': 'A', 'building-cih': 'CIH', 'building-first': 'C', 'building-e': 'E', 'building-sac': 'SAC',
+    'sports-field': 'BBC', 'parking': 'PRK', 'guardhouse': 'GRD', 'plaza-kangning': 'KNP', 'plaza-angel': 'AGP', 'plaza-east': 'YSP' };
+const UKN_MAP_NOTES = {
+    'passage-ce': 'C 棟（第一教學大樓）和 E 棟（第二教學大樓）1 樓相連的通道，靠康寧路側的圍欄。寬度為示意。',
+    'parking': '停車場在地下室 (B1)；地圖上的範圍為近似位置。',
+    'gate-main': '依原圖入口標示近似定位；通行狀態待確認。',
+    'gate-back': '依原圖後門出口標示近似定位；通行狀態待確認。',
+    'gate-side': '依原圖側門出口標示近似定位；通行狀態待確認。',
+};
+// 生活點在新圖上的位置 (12/28 依使用者說明)：外送都在圍欄外，外送員不進校園
+// familymart = 第二教學大樓 (E) 和第一教學大樓 (C) 中間；delivery = 第二教學大樓 (E) 和第一教學大樓 (C) 中間那條路走到底的圍欄外；delivery_gate = 大門旁、警衛室外的圍欄外
+const UKN_MAP_SPOTS = { delivery: { x: 655, y: 792, label: 'right' }, delivery_gate: { x: 250, y: 582, label: 'right' },
+    familymart: { x: 622, y: 600, label: 'below', color: '#0EA5E9', text: '#0369A1' } };  // 全家：C棟和E棟中間 (圍欄內)
+function uknMapSpotsSvg() {
+    return uknMapSpotsSvgFor(mapData?.spots || [], uknMapSpotSel, esc);
+}
+// 後台地圖 (admin-core.js) 也用同一套畫法；位置存在資料 (map_x/map_y，後台可改)，舊資料沒有才用預設
+function uknMapSpotsSvgFor(spots, selected, escFn) {
+    const esc = escFn;
+    return spots.map(sp => {
+        const d = UKN_MAP_SPOTS[sp.id] || {};
+        const at = { x: sp.map_x ?? d.x, y: sp.map_y ?? d.y, label: sp.map_label || d.label, color: d.color, text: d.text };
+        if (at.x === undefined || at.y === undefined) return '';
+        const on = selected === sp.id;
+        return `<g class="ukn-spot" data-map-spot="${esc(sp.id)}" role="button" tabindex="0" aria-label="${esc(sp.name)}" style="cursor:pointer">
+            <title>${esc(sp.name)}：${esc(sp.detail || '')}</title>
+            <circle cx="${at.x}" cy="${at.y}" r="24" fill="${on ? '#FF8A45' : '#fff'}" stroke="${on ? '#D65A20' : (at.color || '#E11D48')}" stroke-width="4"/>
+            <text x="${at.x}" y="${at.y + 10}" text-anchor="middle" font-size="27" pointer-events="none">${esc(sp.icon || '🛵')}</text>
+            <text x="${at.label === 'below' ? at.x : at.x + 32}" y="${at.label === 'below' ? at.y + 52 : at.y + 9}"${at.label === 'below' ? ' text-anchor="middle"' : ''} font-size="25" font-weight="700" fill="${at.text || '#BE123C'}" pointer-events="none" style="paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round">${esc(sp.name)}</text></g>`;
+    }).join('');
+}
+const UKN_MAP_BASE = { x: -28, y: -45, w: 1750, h: 1080 };
+let uknMapSpotSel = null, uknMapSvg = null, uknMapView = { ...UKN_MAP_BASE }, uknMapSel = null, uknMapDrag = null, uknMapSuppress = false;
+async function uknMapLoad() {
+    if (uknMapSvg) return;
+    const r = await fetch(UKN_MAP_SVG_URL);
+    if (!r.ok) throw new Error('校園地圖載入失敗');
+    uknMapSvg = await r.text();
+}
+// 12/28：對應改存在後台資料 (大樓的 map_id)，後台改了學生端、行政人員、管理員看到的都一樣；舊資料沒有 map_id 才用預設
+function uknMapIds() {
+    const m = {};
+    (mapData?.buildings || []).forEach(b => { if (b.map_id) m[b.map_id] = b.code; });
+    return Object.keys(m).length ? m : UKN_MAP_IDS;
+}
+const uknMapCodeToId = code => Object.keys(uknMapIds()).find(k => uknMapIds()[k] === code) || null;
+// 下拉選單選地點 (12/28)：地圖上的建築／戶外空間、出入口與通道、新圖沒畫出位置的建築 (例：克明樓)、生活點 (外送取餐…)
+const UKN_MAP_OTHERS = [['passage-ce', 'C棟–E棟 1F 通道'], ['gate-main', '大門'], ['gate-side', '側門出口'], ['gate-back', '後門出口']];
+function uknMapExtrasHtml() {
+    const onMap = new Set(Object.values(uknMapIds()));
+    const all = mapData?.buildings || [];
+    const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
+    const mapped = Object.entries(uknMapIds()).map(([, code]) => all.find(x => x.code === code)).filter(Boolean);
+    const others = all.filter(x => !onMap.has(x.code));
+    const spots = mapData?.spots || [];
+    const cur = mapHighlight ? 'b:' + mapHighlight : uknMapSel ? 'f:' + uknMapSel : uknMapSpotSel ? 's:' + uknMapSpotSel : '';
+    const html = `<label class="flex flex-wrap items-center gap-1.5 text-xs text-slate-700" data-ukn-map-extra>
+        <span class="font-semibold">選擇地點</span>
+        <select onchange="uknMapPick(this.value)" class="border border-slate-300 rounded px-2 py-1 text-xs bg-white max-w-full" data-ukn-map-select>
+            <option value="">— 請選擇建築、出入口或生活點 —</option>
+            <optgroup label="建築與戶外空間">${mapped.map(x => opt('b:' + x.code, x.name)).join('')}</optgroup>
+            <optgroup label="出入口與通道">${UKN_MAP_OTHERS.map(([id, n]) => opt('f:' + id, n)).join('')}</optgroup>
+            ${others.length ? `<optgroup label="新圖未標出位置的建築">${others.map(x => opt('b:' + x.code, x.name)).join('')}</optgroup>` : ''}
+            ${spots.length ? `<optgroup label="生活點">${spots.map(sp => opt('s:' + sp.id, `${sp.icon || '📍'} ${sp.name}`)).join('')}</optgroup>` : ''}
+        </select></label>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600 mt-1"><span><span class="inline-block w-3 h-2 rounded-sm align-middle mr-1 bg-purple-500"></span>C棟–E棟 1F 通道 (靠圍欄)</span><span><span class="inline-block w-3 h-3 rounded-sm align-middle mr-1 bg-yellow-400 border border-yellow-700"></span>樓梯</span><span><span class="inline-block w-3 h-3 rounded-sm align-middle mr-1 bg-blue-500 border border-blue-700"></span>電梯</span><span><span class="font-bold text-violet-700">B1</span> 停車場在地下室</span><span><span class="inline-block w-2.5 h-2.5 rounded-full align-middle mr-1 border-2 border-rose-600"></span>🛵 外送取餐 (圍欄外)</span><span><span class="inline-block w-2.5 h-2.5 rounded-full align-middle mr-1 border-2 border-sky-500"></span>🏪 全家</span></div>`;
+    return cur ? html.replace(`value="${esc(cur)}"`, `value="${esc(cur)}" selected`) : html;
+}
+function uknMapPick(v) {
+    if (!v) return;
+    const [kind, id] = [v.slice(0, 1), v.slice(2)];
+    if (kind === 'b') { uknMapSel = null; selectBuilding(id); }
+    else if (kind === 's') showMapSpot(id);
+    else { const el = document.querySelector(`[data-ukn-map] svg #${CSS.escape(id)}`); if (el) uknMapChoose(el); }
+}
+function uknMapApply() {
+    const svg = document.querySelector('[data-ukn-map] svg');
+    if (!svg) return;
+    const B = UKN_MAP_BASE, v = uknMapView;
+    v.x = Math.max(B.x, Math.min(B.x + B.w - v.w, v.x));
+    v.y = Math.max(B.y, Math.min(B.y + B.h - v.h, v.y));
+    svg.setAttribute('viewBox', [v.x, v.y, v.w, v.h].join(' '));
+    const z = document.querySelector('[data-ukn-map-zoom]');
+    if (z) z.textContent = Math.round(B.w / v.w * 100) + '%';
+    const box = document.querySelector('[data-ukn-map]');
+    if (box) { box.classList.toggle('cursor-grab', v.w < B.w); box.style.touchAction = v.w < B.w ? 'none' : ''; }  // 放大後手指拖曳移動地圖；沒放大時照常捲動頁面
+}
+function uknMapZoom(factor) {
+    const B = UKN_MAP_BASE, v = uknMapView, oldW = v.w, oldH = v.h;
+    v.w = Math.max(B.w / 4, Math.min(B.w, v.w / factor));
+    v.h = v.w * B.h / B.w;
+    v.x += (oldW - v.w) / 2; v.y += (oldH - v.h) / 2;
+    uknMapApply();
+}
+function uknMapReset() { uknMapView = { ...UKN_MAP_BASE }; uknMapApply(); }
+function uknMapChoose(el) {
+    const code = uknMapIds()[el.id];
+    if (code && (mapData?.buildings || []).some(x => x.code === code)) { uknMapSel = null; selectBuilding(code); return; }
+    mapHighlight = null;
+    uknMapSel = el.id;
+    const pending = el.dataset.status === 'verify-name' ? '名稱沿用原程式，官方圖字樣待確認。' : '';
+    renderMap(`<div class="rounded border border-slate-200 bg-white p-3 space-y-1" data-ukn-map-info>
+        <div class="font-bold text-slate-900">${esc(el.dataset.name || '')}</div>
+        <p class="text-sm text-slate-700">${esc(UKN_MAP_NOTES[el.id] || pending || '依官方疏散圖近似描繪，詳細資料請洽校方。')}</p></div>`);
+}
+function uknMapWire() {
+    const box = document.querySelector('[data-ukn-map]');
+    const svg = box?.querySelector('svg');
+    if (!svg) {
+        if (!uknMapSvg) uknMapLoad().then(() => renderMap(document.getElementById('mapInfo')?.innerHTML)).catch(() => {});
+        return;
+    }
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svg.setAttribute('role', 'group');
+    svg.style.width = '100%'; svg.style.height = 'auto'; svg.style.display = 'block';
+    const selId = mapHighlight ? uknMapCodeToId(mapHighlight) : uknMapSel;
+    svg.querySelectorAll('.feature').forEach(f => {
+        const on = f.id === selId;
+        f.classList.toggle('is-selected', on);
+        f.setAttribute('aria-pressed', String(on));
+        if (on) {  // 📍 標出選到的地點在哪 (後台地圖也一樣)
+            const r = f.getBBox(), cx = r.x + r.width / 2, top = Math.max(r.y - 8, -30);
+            f.parentNode.insertAdjacentHTML('beforeend', `<g pointer-events="none" data-map-pin><text x="${cx}" y="${top}" text-anchor="middle" font-size="46">📍</text>
+                <text x="${cx}" y="${top - 50}" text-anchor="middle" font-size="26" font-weight="700" fill="#C2410C" style="paint-order:stroke;stroke:#fff;stroke-width:6px">${esc(f.dataset.name || '')}</text></g>`);
+        }
+    });
+    const fac = svg.querySelector('#layer-facilities');
+    if (fac) fac.innerHTML = uknMapSpotsSvg();
+    const hz = svg.querySelector('#layer-hazards');
+    if (hz) hz.style.display = mapData?.safety && mapSafetyOn() ? '' : 'none';
+    svg.addEventListener('click', e => {
+        if (uknMapSuppress) { uknMapSuppress = false; return; }
+        const sp = e.target.closest('.ukn-spot');
+        if (sp) { showMapSpot(sp.dataset.mapSpot); return; }
+        const v = e.target.closest('.stair, .elevator');  // 點樓梯／電梯 = 看所在的那棟
+        if (v && v.dataset.building) { uknMapSel = null; selectBuilding(v.dataset.building); return; }
+        const f = e.target.closest('.feature');
+        if (f && svg.contains(f)) uknMapChoose(f);
+    });
+    svg.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const sp = e.target.closest('.ukn-spot');
+        if (sp) { e.preventDefault(); showMapSpot(sp.dataset.mapSpot); return; }
+        const f = e.target.closest('.feature');
+        if (f) { e.preventDefault(); uknMapChoose(f); }
+    });
+    box.addEventListener('pointerdown', e => {
+        uknMapSuppress = false;
+        if (e.button !== 0 || uknMapView.w >= UKN_MAP_BASE.w) return;
+        uknMapDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, vx: uknMapView.x, vy: uknMapView.y, moved: false };
+    });
+    box.addEventListener('pointermove', e => {
+        const d = uknMapDrag;
+        if (!d || d.id !== e.pointerId) return;
+        const dx = e.clientX - d.x, dy = e.clientY - d.y;
+        if (!d.moved && Math.hypot(dx, dy) > 5) { d.moved = true; box.setPointerCapture(e.pointerId); }
+        if (d.moved) { const k = svg.getScreenCTM().a; uknMapView.x = d.vx - dx / k; uknMapView.y = d.vy - dy / k; uknMapApply(); }
+    });
+    const finish = e => { if (!uknMapDrag || uknMapDrag.id !== e.pointerId) return; uknMapSuppress = uknMapDrag.moved; uknMapDrag = null; };
+    box.addEventListener('pointerup', finish);
+    box.addEventListener('pointercancel', finish);
+    uknMapApply();
 }
 
 // ---------- 地圖外形 (依學校「校園安全及危險區域緊急疏散圖」描的，後端 campus/facilities.py MAP_LAYOUT) ----------
@@ -1075,11 +1231,11 @@ function mapShapesHtml(L) {
     const lines = (L.lines || []).map(pts => `<path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join(' ')}" fill="none" stroke="#003c9d" stroke-width="0.3" stroke-linejoin="round" data-map-line/>`);
     const shapes = (L.shapes || []).map(sh => {
         const xs = sh.points.map(p => p[0]), ys = sh.points.map(p => p[1]);
-        const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+        const [cx, cy] = sh.label_at || [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
         const on = mapHighlight === sh.code;
         return `<g role="button" tabindex="0" aria-label="${esc(sh.label || '')}" onclick="selectBuilding('${esc(sh.code)}')" style="cursor:pointer" data-map-shape>
-            <polygon points="${sh.points.map(p => p.join(',')).join(' ')}" fill="${on ? '#ff5511' : '#003c9d'}" fill-opacity="${on ? 0.9 : 0.14}" stroke="${on ? '#c2410c' : '#003c9d'}" stroke-width="0.3" stroke-linejoin="round"/>
-            ${sh.label ? `<text x="${cx}" y="${cy + 0.6}" text-anchor="middle" font-size="1.7" font-weight="700" fill="${on ? '#fff' : '#00295f'}">${esc(sh.label)}</text>` : ''}</g>`;
+            <polygon points="${sh.points.map(p => p.join(',')).join(' ')}" fill="${on ? '#ff5511' : (sh.fill || '#003c9d')}" fill-opacity="${on ? 0.9 : (sh.fill ? 0.55 : 0.14)}" stroke="${on ? '#c2410c' : (sh.stroke || '#003c9d')}" stroke-width="0.3" stroke-linejoin="round"/>
+            ${sh.label ? `<text x="${cx}" y="${cy + 0.6}" text-anchor="middle" font-size="${sh.font || 1.7}" font-weight="700" fill="${on ? '#fff' : (sh.text || '#00295f')}"${sh.angle ? ` transform="rotate(${sh.angle} ${cx} ${cy})"` : ''}>${esc(sh.label)}</text>` : ''}</g>`;
     });
     return lines.join('') + shapes.join('');
 }
@@ -1105,7 +1261,7 @@ function mapBuildingHtml(x, on, evac) {
     } else {
         shape = `<rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" rx="0.8" ${attrs}/>`;
     }
-    let sub = evac ? '疏散空地' : x.floors < 2 ? '戶外空間' : (x.hide_code ? `${x.floors}F` : `${x.code} 棟 · ${x.floors}F`);
+    let sub = evac ? '疏散空地' : x.sub ? x.sub : x.floors < 2 ? '戶外空間' : (x.hide_code ? `${x.floors}F` : `${x.code} 棟 · ${x.floors}F`);
     const nameFill = on ? '#fff' : '#00295f', subFill = on ? '#fff' : '#475569';
     const shown = x.label || x.name;  // 地圖上空間小時顯示的短名 (例：克明樓 → 圖書館)；完整名稱在 title
     const chars = [...shown];
@@ -1179,6 +1335,7 @@ function mapElevatorsHtml(L) {
 }
 
 function showMapDanger(id) {
+    uknMapSel = null;
     const z = (mapData?.safety?.danger || []).find(x => Number(x.id) === Number(id));
     if (!z) return;
     mapHighlight = null;
@@ -1190,9 +1347,11 @@ function showMapDanger(id) {
 
 // 生活點 (外送取餐…)：點了在右邊顯示說明
 function showMapSpot(id) {
+    uknMapSel = null;
     const sp = (mapData?.spots || []).find(x => x.id === id);
     if (!sp) return;
     mapHighlight = null;
+    uknMapSpotSel = id;
     renderMap(`<div class="rounded border border-emerald-200 bg-emerald-50 p-3 space-y-1" data-spot-info>
         <div class="font-bold text-slate-900">${esc(sp.icon || '📍')} ${esc(sp.name)}</div>
         <p class="text-sm text-slate-700">${esc(sp.detail || '')}</p></div>`);

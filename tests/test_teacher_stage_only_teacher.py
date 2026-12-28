@@ -24,7 +24,7 @@ def fresh_apps(monkeypatch, tmp_path):
 
 
 def submit_internship(client):
-    data = {"type": "internship", "phone": "0912-000-000", "reason": "寒假實習",
+    data = {"type": "transfer", "phone": "0912-000-000", "reason": "寒假實習",  # 12/28 校外實習不經導師，改用轉科
             "form": [(io.BytesIO(PDF), "校外實習申請.pdf")]}
     res = client.post("/api/applications/upload", data=data, content_type="multipart/form-data")
     assert res.status_code == 201, res.get_json()
@@ -64,7 +64,7 @@ def test_office_cannot_sign_homeroom_stage_then_signs_chair_stage(client, login)
     assert app_id in pending_ids(client)
     res = client.post(f"/api/applications/{app_id}/review", json={"action": "approve"})
     assert res.status_code == 200, res.get_json()
-    assert stage_of(app_id) == 3  # 研究發展處
+    assert stage_of(app_id) == 3  # 註冊組
 
 
 def test_office_cannot_sign_course_teacher_stage(client, login):

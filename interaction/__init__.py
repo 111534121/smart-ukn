@@ -26,13 +26,35 @@ deps = SimpleNamespace()
 
 TYPES = {
     "application": "申請進度",
+    "project": "專題",
+    "internship": "實習",
+    "leave": "請假",
+    "care": "學生關懷",
+    "attendance": "缺曠課",
+    "scholarship": "獎助學金",
     "comment": "留言",
     "deadline": "截止提醒",
     "announcement": "公告",
     "assignment": "作業",
+    "meeting": "會議",
+    "class_meeting": "班會",
     "feedback": "問題反映",
     "other": "其他",
 }
+
+
+def classify(type_, title="", ref=""):
+    """12/28：鈴鐺分類細一點 (專題、實習、請假…)，資訊太多才找得到。
+    呼叫端多半只寫 "application"，這裡依 ref 與標題分到專題／實習／請假；沒對到維持原類型"""
+    ref, title = str(ref or ""), str(title or "")
+    if type_ in ("application", "announcement", "other"):
+        if ref.startswith(("project:", "project-results:")) or "專題" in title:
+            return "project"
+        if ref.startswith("internship:") or "實習" in title:
+            return "internship"
+        if type_ == "application" and ("請假" in title or "假單" in title):
+            return "leave"
+    return type_ if type_ in TYPES else "other"
 COMMENT_MAX = 500
 RATING_COMMENT_MAX = 300
 INBOX_KEEP = 5000
@@ -142,7 +164,7 @@ def push(targets, type_, title, body="", link=None, ref="", actor=None):
     if actor is None:
         who = me()
         actor = who["key"] if who else ""
-    item = {"id": "n" + uuid.uuid4().hex[:12], "targets": targets, "type": type_ if type_ in TYPES else "other",
+    item = {"id": "n" + uuid.uuid4().hex[:12], "targets": targets, "type": classify(type_, title, ref),
             "title": str(title)[:120], "body": str(body or "")[:300], "link": link or {}, "ref": str(ref)[:60],
             "actor": actor, "at": _ts()}
     s = _store()
@@ -247,6 +269,7 @@ def inbox_for(who, today=None):
     for n in items:
         n.pop("targets", None)
         n.pop("actor", None)
+        n["type"] = classify(n.get("type"), n.get("title"), n.get("ref"))  # 舊通知 (分類變細以前存的) 也照新分類
     if who["role"] in ("學生",):
         items += deadline_items(today, who)
     # 時間只記到分鐘：同一分鐘裡後寫入的排前面 (12/27 情境 2：簽核連續完成時，

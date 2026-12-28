@@ -275,7 +275,7 @@
         const count = t => all.filter(n => (!t || n.type === t) && !n.isRead).length;
         const chip = (t, label) => `<button type="button" data-type="${esc(t)}" class="shrink-0 text-xs rounded-full border px-3 py-2 sm:px-2.5 sm:py-1 whitespace-nowrap ${centerType === t ? 'border-ukn-700 bg-ukn-800 text-white' : 'border-slate-300 text-slate-700 hover:border-ukn-500'}">${esc(label)}${count(t) ? ` <b>${count(t)}</b>` : ''}</button>`;
         el.innerHTML = `
-            <div class="flex items-center gap-1.5 overflow-x-auto -mx-1 px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" role="tablist" aria-label="通知類型">${chip('', '全部')}${Object.entries(server.types).filter(([t]) => server.prefs[t] !== false).map(([t, l]) => chip(t, l)).join('')}</div>
+            <div class="flex items-center gap-1.5 overflow-x-auto -mx-1 px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" role="tablist" aria-label="通知類型">${chip('', '全部')}${Object.entries(server.types).filter(([t]) => server.prefs[t] !== false && (t === centerType || all.some(n => n.type === t))).map(([t, l]) => chip(t, l)).join('')}</div>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs text-slate-500">${count(centerType) ? `${count(centerType)} 則未讀` : '沒有未讀'}${urgentCount ? `<span class="ml-2 font-bold text-rose-700">${urgentCount} 則緊急</span>` : ''}<span class="ml-2 text-slate-400">緊急、重要、快截止的排在最前面</span></span>
                 <div class="flex gap-2">

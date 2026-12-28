@@ -6350,11 +6350,18 @@ def staff_alerts():
     today = _date.today().isoformat()
     scoped_ids = [s["student_id"] for s in counseling.all_students()
                   if role != "老師" or (advised and s.get("class_name") == advised)]
+    # 12/28：同一位學生有好幾筆到期只列一則 (以前兩筆會出現兩行一模一樣的「關懷追蹤到期」)
+    due_by_student = {}
     for r in counseling.load_records(scoped_ids):
         if r["follow_up"] and not r["follow_up_done"] and r["follow_up_date"] and r["follow_up_date"] <= today:
-            items.append({"key": f"care-{r['id']}", "type": "關懷", "goto": "tab-counseling",
-                          "title": f"{names.get(r['student_id'], r['student_id'])}：關懷追蹤到期",
-                          "detail": r["follow_up_date"], "at": r["follow_up_date"], "due_date": r["follow_up_date"]})
+            due_by_student.setdefault(r["student_id"], []).append(r)
+    for sid, rows in due_by_student.items():
+        rows.sort(key=lambda r: (r["follow_up_date"], r["id"]))
+        first = rows[0]
+        items.append({"key": f"care-{first['id']}" if len(rows) == 1 else f"care-{sid}-{len(rows)}", "type": "關懷", "goto": "tab-counseling",
+                      "title": f"{names.get(sid, sid)}：關懷追蹤到期" + (f" ({len(rows)} 筆)" if len(rows) > 1 else ""),
+                      "detail": first["follow_up_date"] if len(rows) == 1 else f"最早 {first['follow_up_date']} 到期",
+                      "at": first["follow_up_date"], "due_date": first["follow_up_date"]})
     for n in messaging.load_notices(sender_username=None if role in ("管理員", "系統管理員") else session["username"]):
         missing = len(n["recipients"]) - len(n.get("replies", {}))
         if n.get("reply_required") and missing:

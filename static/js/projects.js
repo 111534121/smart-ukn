@@ -46,6 +46,8 @@
                 const note = document.getElementById('projDemoNote'), team = mine.data && mine.data.team;
                 if (note) note.hidden = !!(team && !team.demo);
                 renderStudent();
+                if (loadProjects.ran) window.loadImFormsHub?.('專題');  // 12/28 送分組、送審後上方「資管科專題表單」進度跟著更新
+                loadProjects.ran = true;
             } else if (currentUser && currentUser.role === '家長') {
                 // 家長看不到組別資料 (後端只開放學生本人、老師、行政)：不顯示虛構組別說明，改給家長版說明
                 const note = document.getElementById('projDemoNote');
@@ -230,7 +232,8 @@
     }
     function setOffKind(k) { state.offKind = k; (currentUser && currentUser.role === '學生' ? renderStudent : renderStaff)(); }
 
-    // 實習流程 (12/17)：草稿 → 待導師審核 → 導師同意 (已送科助) / 導師退回
+    // 實習流程 (12/17)：草稿 → 送出 (直接到科助)。12/28 起簽核不經過導師，導師只收到「已繳交」提醒、看得到內容；
+    // 「待導師審核／導師退回」只剩舊資料會出現
     const FLOW_TONE = {
         '待補履歷':'border-rose-300 text-rose-800',
         '待修改志願':'border-rose-300 text-rose-800',
@@ -341,10 +344,10 @@
         const comment = intern.advisor_comment ? `<div class="rounded border ${st === '導師退回' ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'} px-3 py-2 text-sm break-words">
             <b>${esc(intern.advisor_name || '導師')} 的意見</b>（${esc(intern.reviewed_at)}）：${esc(intern.advisor_comment)}</div>` : '';
         const actions = st === '草稿' || st === '導師退回' || st === '待修改志願'
-            ? `<button type="button" onclick="Projects.submitInternship()" class="${btn} w-full sm:w-auto">送出給導師</button>`
+            ? `<button type="button" onclick="Projects.submitInternship()" class="${btn} w-full sm:w-auto">送出給科助</button>`
             : st === '待導師審核' ? `<button type="button" onclick="Projects.withdrawInternship()" class="${btnGhost} w-full sm:w-auto">撤回（要改志願）</button>` : '';
-        const hint = { '草稿': '志願已存好，按「送出給導師」導師才看得到。', '導師退回': '導師退回了，照意見改好、儲存後再送出。',
-            '待導師審核': '已送出，等導師看；要改請先撤回。', '已送科助': '導師已同意，志願已傳給科助彙整。' }[st] || '先看下面的實習單位，選好志願後儲存。';
+        const hint = { '草稿': '志願已存好，按「送出給科助」才算繳交；不用等導師簽核，導師會收到你已繳交的提醒。', '導師退回': '導師退回了，照意見改好、儲存後再送出。',
+            '待導師審核': '已送出，等導師看；要改請先撤回。', '已送科助': '已繳交，志願已傳給科助彙整；要改請洽資管科科辦。' }[st] || '先看下面的實習單位，選好志願後儲存。';
         const chip = (c, label) => `<button type="button" data-intern-cat="${esc(c)}" onclick="Projects.setInternCat('${esc(c)}')" class="intern-cat text-xs rounded-full border px-2.5 py-1 whitespace-nowrap">${esc(label)}</button>`;
         setTimeout(filterSites, 0);
         return box('實習志願序與履歷', `
@@ -379,7 +382,7 @@
     }
 
     async function submitInternship() {
-        if (!confirm('送出後導師會收到通知；導師看完之前要改，請先撤回。確定送出？')) return;
+        if (!confirm('送出後直接傳給科助彙整 (不用導師簽核)，導師會收到你已繳交的提醒；送出後就不能自己改。確定送出？')) return;
         try { const res = await api('/api/internship/submit', { method: 'POST', json: {} }); toast(res.message); loadProjects(); }
         catch (e) { toast(e.message, 'error'); }
     }
@@ -506,12 +509,13 @@
                 : '<p class="text-sm text-slate-500">還沒有學生填志願或上傳履歷。</p>'}`);
     }
 
-    // ---------- 實習：班導審志願 ----------
+    // ---------- 實習：班導看導師班志願 (12/28 起不用簽核，只看、收已繳交提醒；舊的「待導師審核」案件仍可同意／退回) ----------
     function adviseesBox(d) {
         const rows = d.students.filter(r => r.status);
-        const notYet = d.students.length - rows.length;
-        return box(`導師班實習志願（${esc(d.class_name)}）${d.pending ? ` <span class="text-sm font-normal text-amber-800">待你看 ${Number(d.pending)} 位</span>` : ''}`, `
-            <p class="text-xs text-slate-600">學生送出後在這裡看志願、給意見：同意就自動傳給科助彙整；退回要寫意見。${notYet ? `還有 ${notYet} 位沒填。` : ''}</p>
+        const sent = d.students.filter(r => r.status === '已送科助').length;
+        const notSent = d.students.length - sent - (d.pending || 0);
+        return box(`導師班實習志願（${esc(d.class_name)}）<span class="text-sm font-normal text-emerald-800">已繳交 ${sent}／${d.students.length} 位</span>${d.pending ? ` <span class="text-sm font-normal text-amber-800">舊案件待你看 ${Number(d.pending)} 位</span>` : ''}`, `
+            <p class="text-xs text-slate-600">學生送出後直接傳給科助彙整，不用你簽核；有學生繳交時你會收到提醒，可以在這裡看志願和履歷。${notSent > 0 ? `還有 ${notSent} 位沒繳交。` : ''}</p>
             ${rows.length ? `<ul class="space-y-2">${rows.map(r => `<li class="rounded border border-slate-200 p-2.5 text-sm min-w-0 space-y-1.5">
                 <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-semibold text-slate-900 break-words">${esc(r.name)} <span class="font-mono text-xs text-slate-500">${esc(r.student_id)}</span></span>${flowBadge(r.status)}</div>
                 <ol class="list-decimal list-inside text-xs text-slate-700 break-words">${r.choices.map(c => `<li>${esc(c.name)}${c.role ? `｜${esc(c.role)}` : ''}</li>`).join('')}</ol>
@@ -534,8 +538,8 @@
     // ---------- 實習：科助彙整與實習單位管理 ----------
     function summaryBox(d) {
         const head = Array.from({ length: 5 }, (_, i) => `<th class="p-1.5 font-semibold whitespace-nowrap">第${i + 1}</th>`).join('');
-        return box('實習志願彙整（導師已同意）', `
-            <div class="flex flex-wrap items-center justify-between gap-2 text-sm"><span class="text-slate-700">已收到 <b>${d.students.length}</b> 位${d.waiting_advisor ? `，另有 ${Number(d.waiting_advisor)} 位還在等導師看` : ''}</span>
+        return box('實習志願彙整（學生已送出）', `
+            <div class="flex flex-wrap items-center justify-between gap-2 text-sm"><span class="text-slate-700">已收到 <b>${d.students.length}</b> 位${d.waiting_advisor ? `，另有 ${Number(d.waiting_advisor)} 位是舊案件還在等導師看` : ''}</span>
                 <a href="/api/internship/summary.csv" class="${btnGhost} text-xs">下載彙整表 (CSV)</a></div>
             <div class="overflow-x-auto"><table class="w-full min-w-[480px] text-xs border-collapse">
                 <thead><tr class="bg-slate-50 text-slate-600"><th class="p-1.5 text-left">實習單位｜職缺</th><th class="p-1.5">名額</th>${head}</tr></thead>
@@ -544,7 +548,7 @@
             <p class="text-[11px] text-slate-500">名額可以直接在表格裡填 (1–50，改完離開欄位就存)；留空是「未設定」，學生那邊顯示「依科辦公告」。</p>
             ${d.students.length ? `<ul class="space-y-1.5">${d.students.map(r => `<li class="rounded border border-slate-200 px-2.5 py-2 text-xs min-w-0 break-words">
                 <b class="text-slate-900">${esc(r.name)}</b> <span class="font-mono text-slate-500">${esc(r.student_id)}</span> ${esc(r.class)} · ${r.choices.map((c, i) => `${i + 1}.${esc(c)}`).join('　')}
-                <span class="block text-slate-500">導師 ${esc(r.advisor_name)} 同意 ${esc(r.forwarded_at)}${r.advisor_comment ? `：${esc(r.advisor_comment)}` : ''}${r.has_resume ? '' : ' · 還沒上傳履歷'}</span></li>`).join('')}</ul>` : ''}`);
+                <span class="block text-slate-500">${r.advisor_name ? `導師 ${esc(r.advisor_name)} 同意` : '送出'} ${esc(r.forwarded_at)}${r.advisor_comment ? `：${esc(r.advisor_comment)}` : ''}${r.has_resume ? '' : ' · 還沒上傳履歷'}</span></li>`).join('')}</ul>` : ''}`);
     }
 
     // 12/27：科辦端名額可以直接填；沒填顯示「未設定」(學生端維持「依科辦公告」)
