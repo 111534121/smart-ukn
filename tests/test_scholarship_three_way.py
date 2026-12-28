@@ -75,9 +75,14 @@ def test_search_counts_match_groups_and_privacy_last(client, login, user):
     import re
     login(user)
     card = ask(client)
-    nums = {k: int(v) for v, k in re.findall(r"(\d+) 項(符合|差一點|待確認|看身分)", card["first"])}
-    assert list(nums) == ["符合", "差一點", "待確認", "看身分"], card["first"]
     groups = {g["title"]: g for g in card["groups"]}
+    if card["first"] == "依成績暫無符合項目，身分條件請到獎助學金頁確認":
+        # 12/28：0 項符合只改說法 (第一行不列數字)，其餘分組照舊；按鈕帶去獎助學金頁
+        assert "符合" not in groups and [a["url"] for a in card["actions"]] == ["/#scholarship"]
+        nums = {t: (groups[t]["count"] if t in groups else 0) for t in ("符合", "差一點", "待確認", "看身分")}
+    else:
+        nums = {k: int(v) for v, k in re.findall(r"(\d+) 項(符合|差一點|待確認|看身分)", card["first"])}
+    assert list(nums) == ["符合", "差一點", "待確認", "看身分"], card["first"]
     for title, n in nums.items():
         g = groups.get(title)
         assert (g["count"] if g else 0) == n

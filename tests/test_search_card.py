@@ -94,7 +94,12 @@ def test_answer_card_comes_with_disclaimer(client):
 # ---------- 試算表的例子 ----------
 def test_scholarship_only_topic_is_personal_when_logged_in(client):
     card = ask(client, "獎學金", STUDENT)
-    assert card["first"].startswith("依你的成績：") and "項符合" in card["first"] and card.get("groups")
+    assert card.get("groups")
+    if card["first"].startswith("依成績暫無符合項目"):  # 12/28：0 項符合改說法，按鈕帶去獎助學金頁
+        assert card["first"] == "依成績暫無符合項目，身分條件請到獎助學金頁確認"
+        assert [a["url"] for a in card["actions"]] == ["/#scholarship"]
+    else:
+        assert card["first"].startswith("依你的成績：") and "項符合" in card["first"]
 
 
 def test_leave_backfill_uses_the_real_limit(client):

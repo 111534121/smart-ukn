@@ -777,6 +777,10 @@ def _scholarship_groups(t, qtype, who, parent, eligible, near, confirm, idents, 
     links = [{"name": n, "url": f"/#scholarship-{int(s['id'])}"} for n, s in zip(names, idents)]
     count = {**{k: len(v) for k, v in items.items()}, "ident": len(names)}
     first = f"依{who}的成績：" + "、".join(f"{count[k]} 項{title}" for k, title, _ in SCHOLARSHIP_GROUPS)
+    if not count["ok"]:
+        # 12/28：0 項符合時只改說法 (比對邏輯不變)，按鈕帶去獎助學金頁看身分條件
+        first = "依成績暫無符合項目，身分條件請到獎助學金頁確認"
+        page = [{"label": "到獎助學金頁確認", "url": "/#scholarship", "kind": "link"}]
     privacy = ("身分別只有學生本人看得到，請學生本人登入查看。" if parent else SCHOLARSHIP_PRIVACY) if names else ""
     groups = [{"key": k, "title": title, "count": count[k], "open": opened,
                **({"names": names, "links": links, "note": privacy}
