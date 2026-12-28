@@ -3722,7 +3722,7 @@ async function adminMapVisual() {
         box = document.getElementById('adminMapVisual');
     }
     try {
-        if (!_adminMapSvg) _adminMapSvg = await (await fetch('/img/ukn-campus-map.svg?v=20261228b')).text();
+        if (!_adminMapSvg) _adminMapSvg = await (await fetch('/img/ukn-campus-map.svg?v=20261228c')).text();
         _adminMapPublic = (await adminFetch('/api/campus/map'));
     } catch (e) { box.innerHTML = `<p class="text-xs text-rose-600">地圖載入失敗：${escapeHtml(e.message)}</p>`; return; }
     adminMapRender();

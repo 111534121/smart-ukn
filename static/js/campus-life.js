@@ -1036,12 +1036,12 @@ function renderMap(infoHtml) {
 
 // ---------- 12/28 新版校園地圖：static/img/ukn-campus-map.svg (依校方疏散圖重描、北方朝右，viewBox -28 -45 1750 1080) ----------
 // SVG 的地點 id → 原本的建築代碼 (後端 campus/facilities.py)；建築資料、樓層、教室查詢都沿用原本的代碼
-const UKN_MAP_SVG_URL = '/img/ukn-campus-map.svg?v=20261228b';
+const UKN_MAP_SVG_URL = '/img/ukn-campus-map.svg?v=20261228c';
 const UKN_MAP_IDS = { 'building-admin': 'A', 'building-cih': 'CIH', 'building-first': 'C', 'building-e': 'E', 'building-sac': 'SAC',
     'sports-field': 'BBC', 'parking': 'PRK', 'guardhouse': 'GRD', 'plaza-kangning': 'KNP', 'plaza-angel': 'AGP', 'plaza-east': 'YSP' };
 const UKN_MAP_NOTES = {
     'passage-ce': 'C 棟（第一教學大樓）和 E 棟（第二教學大樓）1 樓相連的通道，靠康寧路側的圍欄。寬度為示意。',
-    'parking': '停車場在地下室 (B1)；地圖上的範圍為近似位置。',
+    'parking': '停車場在地下室 (B1)。',
     'gate-main': '依原圖入口標示近似定位。',
     'gate-back': '依原圖後門出口標示近似定位。',
     'gate-side': '依原圖側門出口標示近似定位。',
