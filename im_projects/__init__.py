@@ -214,6 +214,8 @@ def _semester_start(today):
 
 
 def stage_due(stage, today=None):
+    if stage in tracking.OTHER_DATES and tracking.settings()[stage]:
+        return date.fromisoformat(tracking.settings()[stage])
     if stage == "midterm" and tracking.settings()["due"]:
         return date.fromisoformat(tracking.settings()["due"])
     return _semester_start(today or date.today()) + timedelta(weeks=STAGE_WEEK[stage])
@@ -868,18 +870,31 @@ def office_midterms():
     if not (midterm.office() or midterm.director()):
         return _error("限資管科助與主任查詢", 403)
     with _store().lock:
-        items = []
+        items, examples = [], []
         for team in _teams():
             if team.get("demo"):
+                if _demo_on() and midterm.office():
+                    examples.append(dict(id=team["id"], name=team["name"], topic=team["topic"],
+                        advisor=team["advisor"], members=team["members"], demo=True,
+                        submissions={k:dict(status=st["status"], submitted_at=st.get("submitted_at"),
+                            files=[_file_public(f) for f in st["files"] if f.get("demo")],
+                            **{**tracking.submission_info(team,k), "can_notify":False})
+                            for k,st in team["stages"].items()}))
                 continue
             if midterm.director() and not team["stages"]["midterm"].get("staff_signature"):
                 continue
             public = public_team(team, "office")
             stage = next(x for x in public["stages"] if x["key"] == "midterm")
             items.append({**{k: public[k] for k in ("id", "name", "topic", "members", "advisor", "thread")},
+                          "submissions": {x["key"]: dict(status=x["status"], files=x["files"],
+                              submitted_at=x["submitted_at"], topic=x["topic"],
+                              last=team.get("last_"+x["key"]+"_notice", {}),
+                              **tracking.submission_info(team, x["key"])) for x in public["stages"]}
+                              if midterm.office() else {},
                           "stage": stage, **tracking.summary(team), "submitted": bool(stage["submitted_at"])})
-    response, status = jsonify(status="success",data=items,director=midterm.director(),proxy=midterm.proxy_chair(),
-                               settings=tracking.settings()), 200
+    response, status = jsonify(status="success",data=items,examples=examples,director=midterm.director(),proxy=midterm.proxy_chair(),
+                               settings=tracking.settings(), stage_dates={k: stage_due(k).isoformat()
+                               for k in tracking.OTHER_DATES}), 200
     response.headers["Cache-Control"] = "private, no-store"
     return response, status
 
@@ -989,7 +1004,9 @@ def download_file(file_id):
         return _error("找不到這個檔案", 404)
     ensure_demo()
     team, f = _find_file(file_id)
-    if not team or not (_can_view(team) or (_office_team(team) and
+    office_submission = (team and (not team.get("demo") or (_demo_on() and f.get("demo"))) and midterm.office() and any(
+        st.get("submitted_at") and f in st.get("files", []) for st in team["stages"].values()))
+    if not team or not (_can_view(team) or office_submission or (_office_team(team) and
             (f in team["stages"]["midterm"]["files"] or any(f in v["files"] for v in team["stages"]["midterm"].get("versions", []))))):
         return _error("找不到這個檔案", 404)
     if f.get("demo"):

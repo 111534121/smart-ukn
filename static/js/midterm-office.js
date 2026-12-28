@@ -16,7 +16,7 @@ async function officeRequest(path,body,method='POST'){
 function saveDialog(task) {
     const button=$('#save');
     button.disabled=true;
-    task().then(r=>go(6,r.message||'已儲存期中送件期限')).catch(e=>{
+    task().then(r=>go(6,r.message||'已儲存專題期限')).catch(e=>{
         if($('#trackingError'))$('#trackingError').textContent=e.message;
     }).finally(()=>{button.disabled=false});
     return false;
@@ -25,7 +25,12 @@ function editMidtermDates(){
     const cfg=midtermDates;
     const dates=[['opens','開放送件'],['due','申請截止'],['correction','補件截止']];
     const toggles=[['allow_resubmit','允許退件後補件重送'],['allow_late','允許逾期送件（含補件）'],['three_days','截止前 3 天提醒'],['one_day','截止前 1 天提醒']];
-    popup('期中審查期限設定',`
+    const extra=[['proposal','題目初審'],['recheck','初審複評'],['final','期末審查']];
+    popup('專題繳交期限設定',`
+        <strong>各階段繳交截止日</strong>
+        <small>留空沿用學期預設日，逾期仍可繳交。截止時間為台灣時間 23:59。</small>
+        ${extra.map(([key,label])=>`<label>${label}<input type="date" name="${key}" value="${esc(cfg[key]||'')}"></label>`).join('')}
+        <strong>期中審查</strong>
         <small>套用全部期中組別，截止日當天仍可送件。日期留空不設限，補件日留空沿用申請截止日。</small>
         ${dates.map(([key,label])=>`<label>${label}<input type="date" name="${key}" value="${esc(cfg[key])}"></label>`).join('')}
         ${toggles.map(([key,label])=>`<label><input style="display:inline;width:auto" type="checkbox" name="${key}" ${cfg[key]?'checked':''}> ${label}</label>`).join('')}
@@ -33,21 +38,21 @@ function editMidtermDates(){
         <p id="trackingError" role="alert" class="text-rose-700"></p>`,()=>{
         const fields=$('dialog form').elements;
         const body={revision:cfg.revision};
-        for(const [key] of dates)body[key]=fields[key].value;
+        for(const [key] of [...dates,...extra])body[key]=fields[key].value;
         for(const [key] of toggles)body[key]=fields[key].checked;
         return saveDialog(()=>officeRequest('/settings',body,'PUT'));
     },'儲存設定');
 }
-async function previewReminders(ids){
+async function previewReminders(ids,stage){
     try{
-        const {data}=await officeRequest('/reminders',{action:'preview',ids});
+        const {data}=await officeRequest('/reminders',{action:'preview',ids,stage});
         if(page!==6||modal.open)return;
         popup('確認催繳對象',`<p>共 ${data.items.length} 組，依各組進度發送站內通知。</p>
           ${data.items.map(r=>`<div class="my-3 border rounded p-3"><strong>${esc(r.name)}</strong>
           <p>收件人　${esc(r.people.join('、'))}</p><p class="mt-2 text-slate-600">${esc(r.text)}</p>
           ${r.last?`<small>上次提醒　${esc(r.last.at)}</small>`:''}</div>`).join('')}
           <p id="trackingError" role="alert" class="text-rose-700"></p>`,
-          ()=>saveDialog(()=>officeRequest('/reminders',{action:'send',ids,key:data.key})),'確認發送');
+          ()=>saveDialog(()=>officeRequest('/reminders',{action:'send',ids,stage,key:data.key})),'確認發送');
     }catch(e){$('#msg').textContent=e.message}
 }
 function progressNote(t){
@@ -72,7 +77,7 @@ async function loadMidterms(initial=false){
         const statuses=['全部','前置未完成','尚未送件','待老師簽核','待科助審查','待科主任複審','待補件','已核准','待收紙本','紙本已收件'];
         const match=(t,label)=>label==='全部'||(label==='已核准'?t.stage.status==='已通過':midtermStatus(t.stage)===label);
         const count=label=>projects.filter(t=>match(t,label)).length;
-        box.innerHTML=`<div class="row"><h2 class="ukn-title">專題期中審查</h2>
+        box.innerHTML=`<div id="groupTracking"></div><div class="row"><h2 class="ukn-title">專題期中審查</h2>
           <button class="ml-auto" onclick="go(6)">重新整理</button><button onclick="editMidtermDates()">期限設定</button></div>
           <div class="my-4 rounded bg-slate-50 p-3 text-sm text-slate-700">
              開放　${cfg.opens||'不限'}　｜　申請截止　${cfg.due||'不限'}　｜　補件截止　${cfg.allow_resubmit?(cfg.correction||cfg.due||'不限'):'未開放'}
@@ -111,6 +116,7 @@ async function loadMidterms(initial=false){
               <details class="px-3 pb-3" ${matches.length===1?'open':''}><summary class="cursor-pointer text-ukn-800">查看組員與審查明細</summary>${midtermCard(t)}</details>
             </article>`).join('')||'<p class="py-5 text-center text-slate-500">目前沒有符合的專題組別</p>';
         }
+        groupTracking(box.querySelector('#groupTracking'),result);
         filter.onchange=search.oninput=draw;
         draw();
     }catch(e){

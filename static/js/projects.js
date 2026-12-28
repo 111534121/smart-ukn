@@ -171,7 +171,8 @@
             </form>` : '';
         return `<div class="rounded border border-slate-200 p-3 space-y-2 min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-bold text-slate-900">${esc(s.name)}</span>
-                <span class="flex items-center gap-2 text-xs text-slate-500">${s.due ? (s.window?.returned?'補件截止 ':'截止 ')+esc(s.due) : '未設定截止日'} ${badge(s.status)}</span></div>
+                <span class="flex items-center gap-2 text-xs text-slate-500">${s.due ? (s.window?.returned?'補件截止 ':'截止 ')+esc(s.due) + ' 23:59' : '未設定截止日'} ${badge(s.status)}</span></div>
+            ${s.due && ['待送件','已退回'].includes(s.status) ? projectCountdown(s.due) : ''}
             ${s.window && ['待送件','已退回'].includes(s.status) ? `<p class="text-sm text-amber-800">${esc(s.window.reason || (s.window.late?'已逾期，仍可送件':''))}</p>`:''}
             ${s.status === '未開放' ? `<p class="text-xs text-slate-500">${s.key === 'recheck' ? '初審被判定「未通過」才需要複評' : '前一階段通過後開放'}。要交：${s.spec.map(f => esc(f.label)).join('、')}</p>` : ''}
             ${s.status === '未通過' ? `<p class="text-xs text-rose-800">初審未通過，請看下面老師的審查意見，到「初審複評」送件。</p>` : ''}

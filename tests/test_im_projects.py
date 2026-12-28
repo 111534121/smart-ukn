@@ -715,3 +715,37 @@ def test_midterm_no_proxy_when_imchair_can_log_in(client, login, tmp_path, monke
     assert client.get("/api/projects/midterms").json["proxy"] is False
     assert client.post(office.removesuffix("/office") + "/sign-link", json={"version": 1}).status_code == 403
     assert im_projects.get_team(tid)["stages"]["midterm"]["status"] == "待科主任複審"
+
+
+def test_group_progress_deadline_and_file(client, login):
+    from datetime import datetime, timedelta
+    from im_projects import tracking
+    tid = accepted_team(client, login)
+    path = "/api/projects/midterms"
+    login("cs")
+    cfg = client.get(path).json["settings"]
+    due = (datetime.now(tracking.TAIPEI).date()+timedelta(days=2)).isoformat()
+    assert client.put(path+"/settings", json=dict(cfg, proposal=due)).status_code == 200
+    row = client.get(path).json["data"][0]["submissions"]["proposal"]
+    assert row["can_notify"] and row["due"] == due
+    data = dict(stage="proposal", ids=[tid], action="preview")
+    preview = client.post(path+"/reminders", json=data).json["data"]
+    item = preview["items"][0]
+    assert len(item["people"]) == 2 and "剩餘" in item["text"] and due+" 23:59" in item["text"]
+    assert client.post(path+"/reminders",json=dict(data,action="send",key=preview["key"])).status_code == 200
+    stale = client.post(path+"/reminders",json=data).json["data"]["key"]
+    for account in ["student1","student2"]:
+        login(account)
+        assert any("題目初審提醒" in n["title"] for n in client.get("/api/notifications").json["data"])
+    login("student1")
+    assert submit(client,tid,"proposal").status_code == 200
+    login("cs")
+    assert client.post(path+"/reminders",json=dict(data,action="send",key=stale)).status_code == 409
+    row = client.get(path).json["data"][0]["submissions"]["proposal"]
+    assert row["submitted_at"] and not row["can_notify"]
+    url = row["files"][0]["url"]
+    assert client.get(url).status_code == 200
+    login("S112004")
+    assert client.get(url).status_code == 404
+    assert tracking.remaining("2026-12-28",datetime(2026,12,28,23,59,50,tzinfo=tracking.TAIPEI)) == "剩不到 1 分鐘"
+    assert tracking.remaining("2026-12-28",datetime(2026,12,29,tzinfo=tracking.TAIPEI)) == "已逾期"
