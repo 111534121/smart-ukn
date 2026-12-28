@@ -65,12 +65,14 @@ KEYS = {"指導老師": "signature", "科助": "staff_signature", "科主任": "
 
 def directors():
     from signing import configured
-    return configured("IM_PROJECT_DIRECTORS") or configured("APPROVAL_DIRECTORS") or {"imchair"}
+    return configured("IM_PROJECT_DIRECTORS") or configured("APPROVAL_DIRECTORS") or {"im"}
 
 
 def director():
     if session.get("role") == "資管科主任":
-        return session.get("username") == "imchair" and "imchair" in directors()
+        return session.get("username") in {"im", "imchair"} and session.get("username") in directors()
+    if session.get("username") == "im":
+        return False  # 簡稱只授權給資管科主任角色
     return session.get("role") in {"行政人員","教職員","處室承辦","內容管理人員","管理員","系統管理員"} and session.get("username") in directors()
 
 
@@ -85,12 +87,14 @@ def _can_log_in(username):
     """科主任帳號現在能不能登入：資料庫裡要有、沒停用、有設密碼 (! 開頭是「未設定密碼」記號)"""
     from admin_db import query_one
     try:
-        row = query_one("SELECT password_hash, is_active FROM users WHERE username=%s", (username,))
+        row = query_one("SELECT password_hash, is_active, role FROM users WHERE username=%s", (username,))
     except Exception:
         return True  # 查不到資料庫就照舊等主任簽，不要擅自讓科辦代簽
     if not row:
         # 資料庫沒有 imchair 時，本機可以用 instance/imchair.hash 登入 (start_midterm_demo.py)
         return username == "imchair" and os.path.isfile(os.path.join(current_app.instance_path, "imchair.hash"))
+    if username == "im" and row.get("role") != "資管科主任":
+        return False
     if row.get("is_active") is not None and int(row["is_active"]) == 0:
         return False
     stored = str(row.get("password_hash") or "")

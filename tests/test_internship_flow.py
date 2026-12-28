@@ -205,7 +205,8 @@ def test_department_internship_inbox(client, login, monkeypatch):
     import secure_docs
     monkeypatch.setattr(app, "_department_students", lambda: [
         dict(id="S112001", name="甲", room="資五忠"), dict(id="B", name="乙", room="資五孝")])
-    monkeypatch.setenv("IM_PROJECT_DIRECTORS", "imchair")
+    monkeypatch.delenv("IM_PROJECT_DIRECTORS", raising=False)
+    monkeypatch.delenv("APPROVAL_DIRECTORS", raising=False)
     path = "/api/im-office/internships"
     resume = path + "/S112001/resume"
     login("student1")
@@ -228,7 +229,7 @@ def test_department_internship_inbox(client, login, monkeypatch):
     for role in ("科助", "主任"):
         if role == "主任":
             with client.session_transaction() as sess:
-                sess.update(username="imchair", role="資管科主任")
+                sess.update(username="im", role="資管科主任")
         result = client.get(path)
         assert result.status_code == 200 and "no-store" in result.headers["Cache-Control"]
         row = next(x for x in result.json["students"] if x["id"] == "S112001")
