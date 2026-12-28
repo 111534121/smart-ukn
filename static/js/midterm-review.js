@@ -62,6 +62,13 @@ const MidtermReview=(()=>{
         try{
             const {data,director,proxy}=await api('/api/projects/midterms');
             box.hidden=false;
+            if(director && !document.getElementById('internDesk') && !document.getElementById('directorInternLink')){
+                const link=document.createElement('a');
+                link.id='directorInternLink';
+                link.href='/im-director.html#internships';
+                link.textContent='實習志願與履歷 →';
+                box.before(link);
+            }
             const pending=director?'待科主任複審':'待科助審查';
             const mine=t=>t.stage.status===pending||(proxy&&t.stage.status==='待科主任複審');
             const rows=data.filter(t=>t.submitted).sort((a,b)=>Number(mine(b))-Number(mine(a)));
