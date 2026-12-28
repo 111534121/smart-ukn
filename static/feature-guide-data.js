@@ -47868,7 +47868,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "campus/line_bot.py",
-          "line": 649,
+          "line": 651,
           "function": "webhook",
           "tables": [
             {
@@ -47935,7 +47935,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "campus/line_bot.py",
-              "line": 649,
+              "line": 651,
               "function": "webhook"
             },
             {
@@ -47950,22 +47950,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/line_bot.py",
-              "line": 638,
+              "line": 640,
               "function": "_handle_all"
             },
             {
               "file": "campus/line_bot.py",
-              "line": 619,
+              "line": 621,
               "function": "handle_event"
             },
             {
               "file": "campus/line_bot.py",
-              "line": 597,
+              "line": 599,
               "function": "build_message"
             },
             {
               "file": "campus/line_bot.py",
-              "line": 604,
+              "line": 606,
               "function": "send_reply"
             },
             {
@@ -47975,12 +47975,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/line_bot.py",
-              "line": 552,
+              "line": 554,
               "function": "answer"
             },
             {
               "file": "campus/line_bot.py",
-              "line": 540,
+              "line": 542,
               "function": "_load_user"
             },
             {
@@ -48030,7 +48030,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/line_bot.py",
-              "line": 526,
+              "line": 528,
               "function": "_too_many_fails"
             },
             {
@@ -48055,12 +48055,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "campus/line_bot.py",
-              "line": 548,
+              "line": 550,
               "function": "_disabled"
             },
             {
               "file": "campus/line_bot.py",
-              "line": 510,
+              "line": 512,
               "function": "visitor_reply"
             },
             {
