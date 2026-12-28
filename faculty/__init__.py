@@ -8,6 +8,7 @@
 
 app.py 呼叫 faculty.init_app(app, deps) 註冊；deps 提供 fetch_db_rows、db_execute、write_audit_log。
 """
+import re
 from datetime import datetime
 from types import SimpleNamespace
 
@@ -221,6 +222,61 @@ def _decorate(profile, schedule, now, offices):
     return p
 
 
+# 12/28：「只看本學期有課」— 系科 → 全校班級課表 (timetable，開學後自動換新學期) 學制科系欄的關鍵字
+DEPT_PROGRAM_WORDS = {
+    "資訊管理科": ("資管",), "護理科": ("護理",), "視光科": ("視光",), "應用外語科": ("外語",),
+    "企業管理學系": ("企管",), "數位影視動畫科": ("動畫",), "嬰幼兒保育學系": ("幼保", "嬰幼"),
+    "長期照護學系": ("長照",), "通識教育中心": ("通識", "體育"), "通識中心教研室（華語中心）": ("華語", "通識"),
+    "體育組辦公室": ("體育",),
+}
+NOT_CHAIR_TITLES = ("副主任", "主任秘書")
+
+
+def _program_words(dept):
+    """系科對到課表「學制科系」要找的字；沒列到的用系科名稱去掉科／系／中心比對"""
+    if dept in DEPT_PROGRAM_WORDS:
+        return DEPT_PROGRAM_WORDS[dept]
+    core = re.sub(r"(學系|科|系|中心)$", "", dept or "")
+    return (core,) if core else ()
+
+
+def term_teachers(dept=""):
+    """(本學期課表在這個系科有排課的老師姓名集合, 學期)；dept 空白 = 全校有排課的老師"""
+    import timetable
+    words = _program_words(dept) if dept and dept != "科別尚未登錄" else ()
+    if dept and dept != "科別尚未登錄" and not words:
+        return set(), timetable.semester()
+    names = set()
+    for r in timetable.rows():
+        if words and not any(w in r.get("program", "") for w in words):
+            continue
+        names.update(_norm_name(t) for t in r.get("teachers") or [] if t and t != "待聘")
+    return names, timetable.semester()
+
+
+def term_exempt_names(offices):
+    """沒排課也要列出的老師：科主任、科助 (職稱)、導師 (帳號有導師班)、專題指導老師 (已確認、非虛構展示組)"""
+    names = {}
+    titles = [(o.get("name"), o.get("title")) for o in offices] + [(p.get("name"), p.get("title")) for p in load_profiles()]
+    for name, title in titles:
+        title = str(title or "")
+        if "科助" in title:
+            names.setdefault(_norm_name(name), "科助")
+        elif "主任" in title and not any(w in title for w in NOT_CHAIR_TITLES):
+            names.setdefault(_norm_name(name), "主任")
+    for r in deps.fetch_db_rows("SELECT full_name FROM users WHERE advised_class IS NOT NULL AND advised_class <> ''") or []:
+        names.setdefault(_norm_name(r.get("full_name")), "導師")
+    try:
+        import im_projects
+        for team in im_projects._teams():
+            if not team.get("demo") and team.get("advisor_status") == "已確認" and team.get("advisor"):
+                names.setdefault(_norm_name(team["advisor"]), "專題指導老師")
+    except Exception:  # 專題模組讀不到時不影響老師名錄
+        pass
+    names.pop("", None)
+    return names
+
+
 def _teacher_name():
     """登入老師在專長資料中的姓名 (帳號姓名「彭賓鈺 老師」去掉稱謂)"""
     return str(session.get("full_name") or "").replace("老師", "").strip()
@@ -234,6 +290,7 @@ def search_faculty():
     field = request.args.get("field", "").strip()
     dept = request.args.get("dept", "").strip()
     projects_only = request.args.get("projects") == "1"
+    term_only = request.args.get("term") == "1"
     terms = expand_terms(q)
     schedule = load_schedule()
     now = datetime.now()
@@ -260,6 +317,8 @@ def search_faculty():
                       "dept_name": t["dept"] or t["unit"] or "科別尚未登錄", "email": t["email"], "fields": "", "expertise": "",
                       "research_summary": "", "accepts_projects": 0, "is_public": 1, "profile_missing": True})
     profiles = [_decorate(p, schedule, now, offices) for p in unique_profiles + stubs if p.get("is_public")]
+    teaching, semester = term_teachers(dept)
+    exempt = term_exempt_names(offices)
     results = []
     for p in profiles:
         if field and field not in p["fields"]:
@@ -267,6 +326,11 @@ def search_faculty():
         if dept and p["dept_name"] != dept:
             continue
         if projects_only and not p["accepts_projects"]:
+            continue
+        key = _norm_name(p["name"])
+        p["term_has_classes"] = key in teaching
+        p["term_exempt"] = exempt.get(key, "")
+        if term_only and not p["term_has_classes"] and not p["term_exempt"]:
             continue
         score, matched = score_profile(p, terms)
         if score > 0:
@@ -280,6 +344,7 @@ def search_faculty():
         "fields": [{"name": f, "count": sum(1 for p in profiles if f in p["fields"])} for f in FIELDS],
         "depts": sorted({p["dept_name"] for p in profiles}),
         "my_name": _teacher_name() if session.get("role") == "老師" else None,
+        "semester": semester,
         "data": results,
     }), 200
 

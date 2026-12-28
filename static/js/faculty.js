@@ -2,7 +2,7 @@
 // 關鍵字 (含同義詞)、領域、科別、服務單位、可指導專題篩選，並整合課表、即時狀態、辦公室位置與地圖定位；老師可編輯自己的專長。
 // 依賴 campus-shell.js (api、openModal、toast…)、campus-life.js (teacherAvatar、TEACHER_TONE、showTeacherTimetable、showOnMap、loadTeachers) 與 index.html (currentUser、escapeHtml)。
 
-const facultyState = { q: '', field: '', dept: '', unit: '', projects: false, initialized: false };
+const facultyState = { q: '', field: '', dept: '', unit: '', projects: false, termOnly: true, initialized: false };
 let facultySearchTimer = null;
 let facultyLastData = null;
 
@@ -27,9 +27,14 @@ function renderFacultyShell() {
                 </label>
                 <select id="facultyDept" aria-label="依科別篩選" class="border border-slate-300 rounded px-2 py-2 text-sm bg-white"><option value="">全部科別</option></select>
                 <select id="teacherUnitFilter" aria-label="依服務單位篩選" class="border border-slate-300 rounded px-2 py-2 text-sm bg-white"><option value="">全部服務單位</option></select>
-                <label class="flex items-center gap-1.5 text-sm text-slate-700 whitespace-nowrap px-1">
-                    <input id="facultyProjects" type="checkbox" class="accent-ukn-700"> 只看可指導專題
-                </label>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-1">
+                    <label class="flex items-center gap-1.5 text-sm text-slate-700 whitespace-nowrap">
+                        <input id="facultyProjects" type="checkbox" class="accent-ukn-700"> 只看可指導專題
+                    </label>
+                    <label class="flex items-center gap-1.5 text-sm text-slate-700 whitespace-nowrap" title="依本學期全校課表；科主任、導師、專題指導老師、科助沒排課也會列出">
+                        <input id="facultyTermOnly" type="checkbox" class="accent-ukn-700"> 只看本學期有課
+                    </label>
+                </div>
             </div>
             <div id="facultyFields" class="flex flex-wrap gap-1.5" role="group" aria-label="依領域篩選"></div>
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
@@ -54,6 +59,9 @@ function renderFacultyShell() {
     const projBox = document.getElementById('facultyProjects');
     projBox.checked = facultyState.projects;
     projBox.addEventListener('change', e => { facultyState.projects = e.target.checked; searchFaculty(); });
+    const termBox = document.getElementById('facultyTermOnly');
+    termBox.checked = facultyState.termOnly;
+    termBox.addEventListener('change', e => { facultyState.termOnly = e.target.checked; searchFaculty(); });
 }
 
 function syncTeacherDirectoryMeta() {
@@ -88,6 +96,7 @@ async function searchFaculty() {
     if (facultyState.field) params.set('field', facultyState.field);
     if (facultyState.dept) params.set('dept', facultyState.dept);
     if (facultyState.projects) params.set('projects', '1');
+    if (facultyState.termOnly) params.set('term', '1');
     const results = document.getElementById('facultyResults');
     if (!results) return;
     try {
@@ -216,6 +225,7 @@ function renderFacultyResults(data) {
                                 </div>
                             </div>
                             <div class="text-xs text-slate-500 mt-0.5">${metaLine}</div>
+                            ${t.term_has_classes === false ? `<span class="inline-block mt-1 text-[11px] rounded px-1.5 py-0.5 bg-slate-100 text-slate-600 border border-slate-200" title="${escapeHtml((data.semester ? data.semester + ' 學期' : '本學期') + (facultyState.dept ? facultyState.dept : '') + '課表上沒有這位老師的課')}">本學期無課${t.term_exempt ? ` · ${escapeHtml(t.term_exempt)}` : ''}</span>` : ''}
                         </div>
                     </div>
                     ${statusObj?.detail ? `<div class="text-xs text-slate-700 bg-slate-50 rounded px-2.5 py-1.5 border border-slate-100">${escapeHtml(statusObj.detail)}</div>` : ''}
