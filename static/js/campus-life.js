@@ -1426,12 +1426,24 @@ async function showOnMap(locationText, opts = {}) {
         const where = hit.floor === UNKNOWN_FLOOR ? '樓層待確認' : hit.floor === null ? '' : floorLabel(hit.floor);
         const note = `<div data-map-located class="rounded border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 break-words">📍 已定位：${esc(b?.name || hit.code)}${where ? ` ${esc(where)}` : ''}${hit.teacher ? ` · ${esc(hit.teacher)} 老師` : ''}${text ? `<span class="block text-xs text-emerald-800">${esc(text)}</span>` : ''}${hit.floor === UNKNOWN_FLOOR ? '<span class="block text-xs text-amber-800">這個位置的樓層還在核對，先列在「樓層待確認」。</span>' : ''}</div>`;
         document.getElementById('mapInfo')?.insertAdjacentHTML('afterbegin', note);
-        (document.querySelector('#mapBody .map-target') || document.getElementById('mapInfo'))?.scrollIntoView({ block: 'nearest' });
+        scrollToMapTop();
         return;
     }
     await findOnMap(opts.teacher || text);
     document.getElementById('mapInfo')?.insertAdjacentHTML('afterbegin',
         `<div data-map-notfound role="status" class="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 break-words">找不到這間辦公室的位置${text ? `（${esc(text)}）` : ''}，下面是用文字搜尋的結果。</div>`);
+    scrollToMapTop();
+}
+
+// 12/28：從下方老師卡片按「在地圖上看」要滑回上面的地圖 (扣掉固定在上方的選單列高度)
+function scrollToMapTop() {
+    const map = document.getElementById('mapBody');
+    if (!map) return;
+    requestAnimationFrame(() => {
+        const bar = [...document.querySelectorAll('header, nav')].find(el => ['sticky', 'fixed'].includes(getComputedStyle(el).position) && el.getBoundingClientRect().top <= 0 + 1);
+        const offset = (bar ? bar.getBoundingClientRect().bottom : 0) + 12;
+        window.scrollTo({ top: Math.max(0, map.getBoundingClientRect().top + window.scrollY - offset), behavior: 'smooth' });
+    });
 }
 
 const TEACHER_TONE = { '上課中': 'red', '可以找老師': 'green', '沒有課': 'blue', '非上班時間': 'gray' };
