@@ -486,3 +486,58 @@ def template_for_item(item):
 def stages_for(template):
     """線上申請的完整關卡：送出 → 各簽核 → 完成"""
     return [SUBMIT_STAGE, *template["signers"], DONE_STAGE]
+
+
+# 12/28：範例裡的日期與學期跟著今天走 (範例是 2026-10-21、115 學年度第 1 學期時寫的)。
+# 顯示時日期依「跟那天差幾天」平移、學期依「跟那學期差幾學期」換算，範例永遠看起來是最近的，不會出現已經過去很久的日期。
+# 正式公告的申請期限、校曆不在這裡，不會被改。
+from datetime import date as _date, timedelta as _timedelta
+
+EXAMPLE_WRITTEN_ON = _date(2026, 10, 21)  # 固定日期：範例撰寫基準日，只用來算平移天數
+EXAMPLE_WRITTEN_TERM = (115, 1)
+_EXAMPLE_DATE_RE = re.compile(r"(?<!\d)(20\d{2})-(\d{2})-(\d{2})(?!\d)")
+_EXAMPLE_TERM_RE = re.compile(r"(\d{3}) 學年度第 ([12]) 學期")
+
+
+def _term_of(day):
+    """民國學年度與學期：8 月起上學期、1 月仍屬上學期、2~7 月下學期 (跟 app.current_academic_term 同規則)"""
+    if day.month >= 8:
+        return day.year - 1911, 1
+    if day.month == 1:
+        return day.year - 1912, 1
+    return day.year - 1912, 2
+
+
+def fresh_example(text, today=None):
+    """把範例文字裡的日期、學年度學期換成以今天為準的值"""
+    if not isinstance(text, str) or not text:
+        return text
+    today = today or _date.today()
+    shift = today - EXAMPLE_WRITTEN_ON
+
+    def move_date(m):
+        try:
+            return (_date(int(m.group(1)), int(m.group(2)), int(m.group(3))) + shift).isoformat()
+        except ValueError:
+            return m.group(0)
+
+    now_year, now_sem = _term_of(today)
+    base = EXAMPLE_WRITTEN_TERM[0] * 2 + EXAMPLE_WRITTEN_TERM[1] - 1
+    now = now_year * 2 + now_sem - 1
+
+    def move_term(m):
+        idx = int(m.group(1)) * 2 + int(m.group(2)) - 1 - base + now
+        return f"{idx // 2} 學年度第 {idx % 2 + 1} 學期"
+
+    return _EXAMPLE_TERM_RE.sub(move_term, _EXAMPLE_DATE_RE.sub(move_date, text))
+
+
+def fresh_fields(fields, today=None):
+    """欄位清單的 example 換成以今天為準 (回傳新的清單，原本的定義不動)"""
+    return [{**f, "example": fresh_example(f.get("example", ""), today)} for f in fields]
+
+
+def example_date_text(today=None):
+    """紙本範例下方的填表日期：今天"""
+    today = today or _date.today()
+    return f"{today.year} 年 {today.month} 月 {today.day} 日"

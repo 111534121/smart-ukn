@@ -33,7 +33,8 @@ from flask import (Blueprint, g, has_request_context, jsonify, make_response, re
                    send_from_directory, session, url_for)
 from werkzeug.utils import safe_join, secure_filename
 
-from .forms import COMMON_FIELDS, FORMS, GENERIC_FIELDS, form_code_from_url, stages_for, template_for_item, validate_fields
+from .forms import (COMMON_FIELDS, FORMS, GENERIC_FIELDS, example_date_text, form_code_from_url, fresh_fields, stages_for,
+                    template_for_item, validate_fields)
 from .seals import SEAL_MAX_KB, SealStore, name_seal_svg, seal_text
 
 bp = Blueprint("applications", __name__, template_folder="templates")
@@ -176,7 +177,7 @@ def upload_form_template(code):
     return {"title": t["name"] + ("表" if not t["name"].endswith("表") else ""),
             "office": signers[-1]["name"],
             "intro": "填好後掃描或存成 PDF，回到系統「上傳自己的申請表」送出，各關會線上蓋章。",
-            "fields": [{**f, "example": f.get("example", "")} for f in fields],
+            "fields": fresh_fields(fields),
             "signers": signers, "attachments": attachments,
             "notes": ["簽核欄不用自己找老師蓋，線上送出後系統會依序送到每一關。"]}
 
@@ -657,7 +658,7 @@ def application_form(item_id):
     return jsonify({
         "status": "success", "item_id": item_id, "business_name": item["business_name"], "form_code": code,
         "title": tpl["title"], "office": tpl["office"], "intro": tpl["intro"], "attachments": tpl["attachments"],
-        "common_fields": COMMON_FIELDS, "fields": tpl["fields"], "stages": stages_for(tpl),
+        "common_fields": fresh_fields(COMMON_FIELDS), "fields": fresh_fields(tpl["fields"]), "stages": stages_for(tpl),
         "prefill": {k: (student or {}).get(k, "") for k in ("student_id", "full_name", "class_name")},
         "form_url": f"/forms/{code}" if code else None,
     }), 200
@@ -1978,9 +1979,10 @@ def form_page(filename):
     item = None if code not in FORMS else next(
         (c for c in deps.load_checklists() if form_code_from_url(c.get("form_download_url")) == code), None)
     tips = [f for f in COMMON_FIELDS + tpl["fields"] if f.get("tip")]
-    html = render_template("application_form.html", code=code, form=tpl, common_fields=COMMON_FIELDS, example=example,
+    html = render_template("application_form.html", code=code, form={**tpl, "fields": fresh_fields(tpl["fields"])},
+                           common_fields=fresh_fields(COMMON_FIELDS), example=example,
                            word=word, tips=tips, tip_no={f["key"]: i + 1 for i, f in enumerate(tips)},
-                           stages=stages_for(tpl), item=item, example_date="2026 年 10 月 21 日")
+                           stages=stages_for(tpl), item=item, example_date=example_date_text())
     if not word:
         return html
     filename = f"{tpl['title']}{'_填寫範例' if example else ''}.doc"
