@@ -320,7 +320,7 @@ CARD_TOPICS = [
          "teacher": [("導師班誰符合", "我可以申請哪些獎學金"), ("怎麼申請", "獎學金怎麼申請"), ("找誰問", "獎學金找誰")],
          "parent": [("孩子可以申請哪些", "我可以申請哪些獎學金"), ("什麼時候截止", "獎學金什麼時候截止"), ("找誰問", "獎學金找誰")],
          "visitor": [("有哪些獎學金", "我可以申請哪些獎學金"), ("怎麼申請", "獎學金怎麼申請"), ("找誰問", "獎學金找誰")]}},
-    {"key": "leave", "title": "請假", "triggers": ("請假", "假單", "病假", "事假", "公假", "喪假", "心理假", "生理假", "補請", "銷假"),
+    {"key": "leave", "title": "請假", "triggers": ("請假", "假單", "病假", "事假", "公假", "喪假", "心理假", "生理假", "補請", "銷假", "發燒", "感冒", "流感", "確診"),
      "office": "學務處生活輔導組", "student_only": True, "flow_ids": (2,), "tab": "/",
      "followups": {
          "student": [("可以事後補嗎", "請假可以事後補嗎"), ("要準備什麼", "請假要準備什麼"), ("我的假單到哪了", "我的請假進度"),
@@ -454,6 +454,8 @@ def _leave(qtype, ctx, q):
                                     rules.get("max_span_days"), rules.get("max_ahead_days"))
     flow = next(iter(topic_flows(t, ctx)), None)
     g = ctx.group
+    if qtype == "only_topic" and any(w in q for w in ("發燒", "感冒", "流感", "確診")):  # 只打症狀：教怎麼請假，不是查自己的假單
+        qtype = "how"
     if qtype == "prepare" or "證明" in q and qtype in ("yesno", "what", "only_topic"):  # 學生請假辦法第 3、6 條
         sick = "病假未滿 3 日附就醫證明，3 日以上或住院要附醫院診斷證明。"
         kinds = [("病假", sick), ("事假", "事假要事先請，未成年要附家長（監護人）簽章的證明文件。"), ("喪假", "喪假要附死亡證明書或訃聞。"),
@@ -1469,7 +1471,7 @@ def build_card(question, ctx, places=(), dates=(), depth=0):
     rules = [] if fuzzy else [r for _, r in found.get("rules", []) if not r.get("feature") and str(r.get("content") or "").strip()]
     types = classify(q)
     qtype = types[0] if types else "only_topic"
-    done = lambda card: _finish(card, ctx, depth, types)
+    done = lambda card: _finish(card, ctx, depth, types, q)
 
     direct = privacy_card(q, ctx) or chair_card(q, ctx) or feature_card(q, ctx)
     if direct:
@@ -1536,8 +1538,14 @@ def build_card(question, ctx, places=(), dates=(), depth=0):
     return done(card)
 
 
-def _finish(card, ctx, depth, types):
+def _finish(card, ctx, depth, types, q=""):
     card["asked"] = types[0] if types else "only_topic"
+    if depth == 0:  # 問題帶到身體不舒服、受傷、家裡有事：先關心一句，再接答案 (assistant/care.py COMFORT)
+        from .care import comfort_line
+        line = comfort_line(q)
+        if line:
+            leave = card.get("topic") == "leave" or "請假" in str(card.get("first") or "")
+            card["comfort"] = line + ("下面是請假的方式：" if leave else "下面是你問的資料：")
     card["also"] = [TYPE_LABEL[k] for k in types[1:]]
     card["lines"] = [x for x in card.get("lines") or [] if x]
     card["actions"] = [a for a in card.get("actions") or [] if a]

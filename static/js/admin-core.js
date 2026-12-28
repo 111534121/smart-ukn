@@ -2070,7 +2070,12 @@ async function loadAdminMeetings() {
             return;
         }
 
-        tbody.innerHTML = meetings.map(m => {
+        tbody.innerHTML = meetings.map(raw => {
+            // 後端欄位：id、state_label、start_time_display、end_time_display、duration_min、has_conflict、room_name
+            const m = { ...raw, meeting_id: raw.id ?? raw.meeting_id, status: raw.state_label || raw.status,
+                start_time: raw.start_time_display || raw.start_time, end_time: raw.end_time_display || raw.end_time,
+                duration: raw.duration_min ?? raw.duration, conflict_detected: raw.has_conflict ?? raw.conflict_detected,
+                room_code: raw.room_name || raw.room_code };
             const statusColors = {
                 '即將開始': 'bg-emerald-100 text-emerald-800 border-emerald-300',
                 '進行中': 'bg-blue-100 text-blue-800 border-blue-300',
@@ -2081,13 +2086,13 @@ async function loadAdminMeetings() {
 
             let conflictBadge = '';
             if (m.conflict_detected && m.conflicts && m.conflicts.length > 0) {
-                const confNames = m.conflicts.map(c => `與 ID:${c.meeting_id}「${escapeHtml(c.title)}」時段衝突`).join('；');
+                const confNames = m.conflicts.map(c => `與 ID:${c.id ?? c.meeting_id}「${escapeHtml(c.title)}」時段衝突`).join('；');
                 conflictBadge = `<div class="mt-1 inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded text-[10px] font-semibold" title="${confNames}">⚠️ 時段衝突 (${m.conflicts.length}場)</div>`;
             }
 
             const membersList = (m.members || []).map(mem => {
                 const roleBadge = mem.role ? `<span class="text-[10px] text-slate-400 font-normal">(${escapeHtml(mem.role)})</span>` : '';
-                return `<span class="inline-block bg-slate-50 border border-slate-200 text-slate-700 px-1.5 py-0.5 rounded text-[11px] mr-1 mb-1">${escapeHtml(mem.full_name || mem.username)} ${roleBadge}</span>`;
+                return `<span class="inline-block bg-slate-50 border border-slate-200 text-slate-700 px-1.5 py-0.5 rounded text-[11px] mr-1 mb-1">${escapeHtml(mem.display_name || mem.full_name || mem.username || '')} ${roleBadge}</span>`;
             }).join('');
 
             const timeStr = `${escapeHtml(m.start_time || '—')} ~ ${escapeHtml((m.end_time || '').slice(-5)) || ''}`;

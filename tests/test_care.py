@@ -119,3 +119,24 @@ def test_browser_word_list_is_the_same():
     for name, words in (("CARE_WORDS", care.CARE_WORDS), ("CARE_EXCLUDES", care.CARE_EXCLUDES)):
         block = re.search(rf"const {name} = \[(.*?)\];", js, re.S).group(1)
         assert tuple(re.findall(r"'([^']+)'", block)) == words
+
+
+# ---------- 12/28 關心的話：一般問題帶到身體不舒服、家裡有事，回答卡最上面先關心一句 ----------
+def test_comfort_line_words():
+    assert care.comfort_line("我發燒兩天沒去上課，要怎麼請假？").startswith("身體不舒服辛苦了")
+    assert care.comfort_line("家人過世要請幾天").startswith("很遺憾")
+    assert care.comfort_line("休學怎麼申請") == ""
+    assert care.comfort_line("壓力很大撐不下去") == ""  # 關懷轉介另外處理，不重複
+
+
+@pytest.mark.parametrize("user", USERS)
+def test_fever_card_cares_then_shows_leave_steps(client, login, user):
+    if user:
+        login(user)
+    card = client.post("/api/assistant/ask", json={"question": "發燒"}).get_json()["card"]
+    assert card["topic"] == "leave"
+    assert card["comfort"].startswith("身體不舒服辛苦了") and card["comfort"].endswith("下面是請假的方式：")
+    assert "請假單" in card["first"] or "請假" in card["first"]
+    assert "沒有請假紀錄" not in card["first"]
+    plain = client.post("/api/assistant/ask", json={"question": "休學怎麼申請"}).get_json()["card"]
+    assert not plain.get("comfort")

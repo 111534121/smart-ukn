@@ -1545,6 +1545,17 @@ def auth_logout():
         return redirect("/login")
     return jsonify({"status": "success", "message": "已成功登出系統"}), 200
 
+def _im_office_flags():
+    """12/27 前端先知道能不能看資管科科辦的資料，不能看就不打 API (不然教務處等其他處室的行政人員每次都 403)
+    im_staff：實習志願彙整 (/api/internship/summary)；im_midterm：專題期中審查佇列 (/api/projects/midterms)"""
+    try:
+        import im_projects
+        from im_projects import midterm
+        return {"im_staff": bool(im_projects._is_im_staff()), "im_midterm": bool(midterm.office() or midterm.director())}
+    except Exception:
+        return {"im_staff": False, "im_midterm": False}
+
+
 @app.route("/api/auth/me", methods=["GET"])
 def auth_me():
     if "username" in session:
@@ -1564,7 +1575,8 @@ def auth_me():
                 "advised_class": session.get("advised_class"),
                 "can_manage_dorm": bool(session.get("can_manage_dorm")),
                 "visitor_type": session.get("visitor_type"),
-                "visitor_name": session.get("visitor_name")
+                "visitor_name": session.get("visitor_name"),
+                **_im_office_flags(),
             },
             "remember": bool(session.permanent),  # 有沒有勾「記住我」
         }), 200

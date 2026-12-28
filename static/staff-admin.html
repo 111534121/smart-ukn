@@ -2890,7 +2890,7 @@
                 const tbody = document.getElementById('checklistTableBody');
                 tbody.innerHTML = '';
                 checklistsCache.forEach(c => {
-                    const id = c.item_id || c.id;
+                    const id = c.item_id ?? c.id;  // 0 號「自行上傳之申請表件」id 是 0，用 || 會變 undefined
                     const loc = c.office_location || '行政大樓 2 樓';
                     const tr = document.createElement('tr');
                     tr.className = 'hover:bg-slate-50 transition';
@@ -2918,7 +2918,7 @@
             document.getElementById('chkId').value = id || '';
             document.getElementById('checklistModalTitle').textContent = id ? '編輯申辦資訊與流程' : '新增申辦資訊與流程';
             if (id) {
-                const c = checklistsCache.find(x => (x.item_id || x.id) == id);
+                const c = checklistsCache.find(x => (x.item_id ?? x.id) == id);
                 if (c) {
                     document.getElementById('chkCategoryName').value = c.category_name || '';
                     document.getElementById('chkBusinessName').value = c.business_name || '';

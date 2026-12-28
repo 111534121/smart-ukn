@@ -42,14 +42,19 @@
         if (!box) return;
         box.innerHTML = '<p class="text-sm text-slate-500">載入中…</p>';
         try {
+            // 12/27 實習志願彙整只有資管科科助看得到：其他處室的行政人員不打 API (不然 403)，改顯示說明
+            const me = await fetch('/api/auth/me').then(r => r.json()).catch(() => ({}));
+            const imStaff = !!me.user?.im_staff;
             const [sum, st, projAdv, projRes] = await Promise.all([
-                call('/api/internship/summary'),
+                imStaff ? call('/api/internship/summary') : Promise.resolve(null),
                 call('/api/internship/sites'),
                 call('/api/projects/advising').catch(() => ({ data: null })),
                 call('/api/projects/results').catch(() => ({ data: null })),
             ]);
             sites = st.data.sites; source = st.data.source || null;
-            box.innerHTML = summaryHtml(sum.data) + sitesHtml() + projectsOverviewHtml(projAdv.data, projRes.data);
+            box.innerHTML = (sum ? summaryHtml(sum.data)
+                : '<div class="rounded border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600 mb-4">實習志願彙整只開放資管科科辦查看；下面可以看實習單位清單與專題進度。</div>')
+                + sitesHtml() + projectsOverviewHtml(projAdv.data, projRes.data);
         } catch (e) {
             box.innerHTML = `<p class="text-sm text-rose-700">${esc(e.message)}</p>`;
         }
