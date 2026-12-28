@@ -1,0 +1,20 @@
+.iflow{font-size:14px;line-height:1.6;margin:10px 0;overflow-wrap:anywhere}
+.if-track,.if-actions{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.if-track span{padding:6px 8px;background:#edf1f6;color:#53667f;border-radius:5px;text-align:center;flex:1 0 86px}
+.if-track .past,.if-result{background:#e3f7ef;color:#006654}
+.if-track .now,.if-actions button:first-child{background:#00367d;color:white}
+.if-result{padding:12px;font-weight:bold}
+.iflow summary{cursor:pointer;color:inherit}
+.iflow p{white-space:pre-line;margin:6px 0}
+.if-actions button{border:1px solid #b9cce4;border-radius:6px;padding:8px 12px;cursor:pointer;font-size:14px}
+dialog.if-modal[open]{color:#16375e;background:white;width:470px;max-width:94vw;max-height:92dvh;overflow:auto;border:none;border-radius:10px;padding:0;margin:auto}
+dialog.if-modal::backdrop{background:#12335577}
+dialog.if-modal[open] form{padding:22px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.if-modal h2{font-size:19px;font-weight:bold}
+.if-modal :is(select,textarea){display:block;padding:8px;width:100%;border:1px solid #b4c6de;border-radius:5px;box-sizing:border-box;background:white;color:#16375e}
+.if-modal textarea{height:78px}
+.if-modal [data-pad]{text-align:center}
+.if-modal img{margin:auto;display:block}
+.if-modal a{text-decoration:underline;color:#034992}
+.if-modal button:disabled{opacity:.5}
+.if-modal [role=alert]{color:#b12b22}

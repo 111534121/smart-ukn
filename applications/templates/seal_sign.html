@@ -41,7 +41,7 @@
     {% if valid %}
         <div id="padArea">
             <h1>{{ name }}，請在下方簽名</h1>
-            <p>{% if project %}{{ project }}。本次簽名只適用這份期中申請表。{% else %}建議將手機轉為橫向，在框裡簽名。送出後，你在網站上核准申請時就會蓋這個簽名。{% endif %}</p>
+            <p>{% if project %}{{ project }}。本次簽名只適用這份{{ "實習申請" if internship else "期中申請表" }}。{% else %}建議將手機轉為橫向，在框裡簽名。送出後，你在網站上核准申請時就會蓋這個簽名。{% endif %}</p>
             <div class="pad-wrap">
                 <canvas id="pad" aria-label="簽名區"></canvas>
                 <div class="line"></div>
@@ -148,7 +148,7 @@
             const fd = new FormData();
             fd.append('signature', blob, 'signature.png');
             try {
-                const relay=location.pathname.startsWith('/demo-midterm/');
+                const relay=location.pathname.startsWith('/demo-midterm/') || location.pathname==='/internship/sign';
                 const res = await fetch(location.pathname, { method:'POST', body:fd,
                     ...(relay?{credentials:'omit',headers:{'X-Demo-Sign':location.hash.slice(1)}}:{}) });
                 const data = await res.json().catch(() => ({}));

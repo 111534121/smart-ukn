@@ -56,6 +56,9 @@ def gateway(nonce):
         token=request.headers.get("X-Demo-Sign","")
         if not TOKEN.fullmatch(token) or team_id>2147483647:
             abort(404)
+        if team_id == 0:
+            from .placement import phone
+            return phone(token)
         team=get_team(team_id)
         if not team or team.get("fixture")!=TAG:
             abort(404)
