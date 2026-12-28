@@ -45,8 +45,9 @@ def project(team):
     return dict(name=team["name"], topic=team.get("topic"), cards=cards)
 
 
-def progress(sid):
-    result = dict(teams=[project(t) for t in _teams() if sid in _member_ids(t)], project=[], internship=[])
+def progress(sid, team_ids=None):
+    result = dict(teams=[project(t) for t in _teams() if sid in _member_ids(t)
+                         and (team_ids is None or t["id"] in team_ids)], project=[], internship=[])
     data = _intern()
     flow = _flow_public(data["choices"].get(sid))
     status = flow["status"]

@@ -1,4 +1,9 @@
-function showProgress(student) {
+function showProgress(student, tab='project') {
+  const esc = value => {
+    const el = document.createElement('span')
+    el.textContent = value
+    return el.innerHTML.replaceAll('"','&quot;')
+  }
   const dialog = document.createElement('dialog')
   dialog.className = 'student-progress'
   dialog.setAttribute('aria-labelledby','progress-title')
@@ -12,7 +17,7 @@ function showProgress(student) {
   const body = dialog.querySelector('.sp-body')
   const refresh = dialog.querySelector('[data-refresh]')
   const tabs = dialog.querySelectorAll('[data-tab]')
-  let data, active = 'project'
+  let data, active = tab
   function card(item) {
     const steps = item.steps.map((step,i) => {
       const icon = {done:'✓',current:'●',rejected:'!',withdrawn:'−'}[step.state] || i+1
@@ -57,7 +62,7 @@ function showProgress(student) {
       render()
     } catch {
       data = null
-      body.textContent = '無法讀取進度，請確認科助登入狀態後重新整理。'
+      body.textContent = '無法讀取進度，請確認登入狀態後重新整理。'
     } finally { refresh.disabled = false }
   }
   tabs.forEach(b=>b.onclick=()=>{active=b.dataset.tab;render()})
@@ -66,4 +71,52 @@ function showProgress(student) {
   dialog.onclose=()=>dialog.remove()
   dialog.showModal()
   load()
+}
+
+function loadProgressDirectory() {
+  document.querySelectorAll('[data-progress-directory]').forEach(node=>{
+    node.innerHTML = `<details class="sp-directory">
+      <summary>學生申請進度 · 專題與實習</summary>
+      <div class="sp-line"><select aria-label="班級"><option value="">全部班級</option></select>
+      <input type="search" placeholder="搜尋姓名或學號" aria-label="搜尋姓名或學號"></div>
+      <div class="sp-list" aria-live="polite"></div></details>`
+    const list = node.querySelector('.sp-list')
+    const input = node.querySelector('input')
+    const select = node.querySelector('select')
+    const details = node.querySelector('details')
+    details.ontoggle = async () => {
+      if (!details.open) return
+      list.textContent = '讀取名冊中…'
+      try {
+        const response = await fetch('/api/im-office/progress-roster',{cache:'no-store'})
+        if (!response.ok) throw Error()
+        const {students} = await response.json()
+        select.options.length = 1
+        for (const room of new Set(students.map(s=>s.room))) select.add(new Option(room, room))
+        function render() {
+          list.replaceChildren()
+          const query = input.value.trim().toLowerCase()
+          for (const student of students) {
+            if (select.value && select.value!==student.room) continue
+            if (!(student.name+student.id).toLowerCase().includes(query)) continue
+            const row = document.createElement('div')
+            row.className = 'sp-line'
+            const name = document.createElement('strong')
+            name.textContent = [student.room,student.name,student.id].join('　')
+            const button = document.createElement('button')
+            button.type = 'button'
+            button.textContent = '申請進度'
+            button.onclick = ()=>showProgress(student,node.dataset.progressDirectory)
+            row.append(name,student.relation,button)
+            list.append(row)
+          }
+          if (!list.childElementCount) list.textContent = students.length ? '查無符合的學生' : '目前沒有可查詢的學生'
+        }
+        input.oninput = select.onchange = render
+        render()
+      } catch {
+        list.textContent = '無法讀取名冊，請重新登入後再試。'
+      }
+    }
+  })
 }

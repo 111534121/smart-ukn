@@ -673,3 +673,39 @@ def test_synthetic_midterm(client,login,monkeypatch,tmp_path):
     receive = dict(action="receive",version=1,slides=3,reports=1)
     assert client.post(f"/api/projects/teams/{ids[5]}/midterm/office",json=receive).status_code == 200
     assert client.post(f"/api/projects/teams/{ids[4]}/midterm/office",json=receive).status_code == 409
+
+
+def test_progress_access_by_relationship(client, login, monkeypatch):
+    import app
+    from campus import class_events
+    monkeypatch.delenv("MIDTERM_DEMO_DIR", raising=False)
+    monkeypatch.setenv("IM_PROJECT_DIRECTORS", "imchair")
+    rows = [dict(id=sid, name=sid, room=room) for sid, room in
+            [("A", "資五忠"), ("B", "資五孝"), ("C", "資五孝")]]
+    monkeypatch.setattr(app, "_im_roster", lambda: rows)
+    rooms = ["資五忠"]
+    monkeypatch.setattr(class_events, "scope", lambda: (rooms, {"A": "資五忠"}))
+    teams = im_projects._teams()
+    for name, teacher, sid in [("one", "teacher1", "B"), ("two", "teacher2", "B"),
+                               ("three", "teacher2", "C")]:
+        teams.append(dict(id=name, name=name, advisor_username=teacher, advisor_status="已確認",
+                          members=[dict(student_id=sid)], stages=im_projects._new_stages()))
+    roster = "/api/im-office/progress-roster"
+    url = "/api/im-office/students/{}/progress"
+    login("teacher1")
+    assert [r["id"] for r in client.get(roster).json["students"]] == ["A", "B"]
+    assert client.get(url.format("A")).json["internship"]
+    guided = client.get(url.format("B")).json
+    assert guided["internship"] and [t["name"] for t in guided["teams"]] == ["one"]
+    assert client.get(url.format("C")).status_code == 404
+    rooms.clear()
+    assert client.get(url.format("A")).status_code == 404
+    teams[0]["advisor_status"] = "已婉拒"
+    assert client.get(url.format("B")).status_code == 404
+    with client.session_transaction() as sess:
+        sess.update(username="imchair", role="資管科主任")
+    assert len(client.get(roster).json["students"]) == 3
+    assert len(client.get(url.format("B")).json["teams"]) == 2
+    assert client.get(url.format("D")).status_code == 404
+    login("student1")
+    assert client.get(roster).status_code == 403
