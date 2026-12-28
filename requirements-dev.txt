@@ -6,6 +6,6 @@ pypdf>=7.4.1,<8
 # 測試覆蓋率 (python -m pytest --cov)
 pytest-cov>=7.1.0,<8
 # 檢查 GitHub Actions YAML 設定 (tests/test_automation.py)
-PyYAML>=6.0
+PyYAML>=6.0.5
 # 產生專題簡報 (python build_presentation.py)
 python-pptx>=1.0,<2
