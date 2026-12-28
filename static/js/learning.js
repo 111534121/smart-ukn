@@ -199,7 +199,21 @@ async function loadTwotech() {
     let r;
     try { r = await api('/api/learning/twotech'); } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${escapeHtml(e.message)}</div>`; return; }
     document.getElementById('twotechNote').textContent = r.disclaimer;
-    const card = c => `
+    // 12/27 每張校系卡原本都列同樣的「歷年成績／證照／競賽／專題」(6 校重複 6 次)：
+    // 每一張卡都有、內容一樣的項目抽到上方「你的準備狀況」寫一次，卡片只列這間學校特有的
+    const allCards = [...(r.skill_cards || []), ...(r.cards || [])];
+    const checkKey = k => [k.need, k.status, k.have || '', k.todo].join('|');
+    const common = allCards.length > 1
+        ? (allCards[0].checks || []).filter(k => allCards.every(c => (c.checks || []).some(x => checkKey(x) === checkKey(k))))
+        : [];
+    const commonKeys = new Set(common.map(checkKey));
+    const checkLi = k => `<li class="rounded bg-slate-50 px-2.5 py-1.5 text-xs">
+                <div class="flex justify-between gap-2"><span class="font-semibold text-slate-800">${escapeHtml(k.need)}</span><span class="shrink-0 font-bold ${TWOTECH_TONE[k.status] || ''}">${escapeHtml(k.status)}</span></div>
+                ${k.have ? `<div class="text-slate-600 break-words">你有：${escapeHtml(k.have)}</div>` : ''}
+                <div class="text-slate-700">建議：${escapeHtml(k.todo)}</div></li>`;
+    const card = c => {
+        const own = (c.checks || []).filter(k => !commonKeys.has(checkKey(k)));
+        return `
         <article class="rounded border ${c.backup ? 'border-dashed border-slate-300' : 'border-slate-200'} p-4 space-y-3 min-w-0">
             <div class="flex flex-wrap items-start justify-between gap-2">
                 <div class="min-w-0"><h3 class="font-bold text-slate-900">${escapeHtml(c.school)}</h3><div class="text-sm text-slate-700">${escapeHtml(c.dept)}</div></div>
@@ -214,13 +228,13 @@ async function loadTwotech() {
                 ${c.must_submit ? `<dt class="text-slate-500">必繳資料</dt><dd>${c.must_submit.map(escapeHtml).join('、')}</dd>` : ''}
                 <dt class="text-slate-500">報考限制</dt><dd>${escapeHtml(c.limits)}</dd>
             </dl>
-            <ul class="space-y-1.5">${c.checks.map(k => `<li class="rounded bg-slate-50 px-2.5 py-1.5 text-xs">
-                <div class="flex justify-between gap-2"><span class="font-semibold text-slate-800">${escapeHtml(k.need)}</span><span class="shrink-0 font-bold ${TWOTECH_TONE[k.status] || ''}">${escapeHtml(k.status)}</span></div>
-                ${k.have ? `<div class="text-slate-600 break-words">你有：${escapeHtml(k.have)}</div>` : ''}
-                <div class="text-slate-700">建議：${escapeHtml(k.todo)}</div></li>`).join('')}</ul>
-            ${c.english_heavy ? `<div class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5">英文加權高，提早準備二技統測英文或英檢。</div>` : ''}
+            ${own.length ? `<ul class="space-y-1.5">${own.map(checkLi).join('')}</ul>` : ''}
+            ${common.length ? `<div class="text-[11px] text-slate-500">共通準備項目見上方「你的準備狀況」。</div>` : ''}
+            ${c.english_heavy ? `<span class="inline-block text-[11px] font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded px-2 py-0.5" title="英文加權高，提早準備二技統測英文或英檢">英文加權高</span>` : ''}
             <a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs font-semibold text-ukn-700 hover:underline">看簡章 ↗</a>
         </article>`;
+    };
+    const englishHeavy = allCards.some(c => c.english_heavy);
     const tl = r.timeline.map(t => `<li class="flex items-center justify-between gap-2 text-sm ${t.past ? 'text-slate-400' : ''}">
         <span class="min-w-0">${escapeHtml(t.title)}<span class="text-xs text-slate-500">（${escapeHtml(t.approx)}）</span></span>
         <span class="shrink-0 text-xs font-semibold">${t.past ? '已過' : `還有 ${t.days_left} 天`}</span></li>`).join('');
@@ -233,7 +247,10 @@ async function loadTwotech() {
             <ul class="space-y-1.5">${tl}</ul>
             <p class="text-[11px] text-slate-500">${escapeHtml(r.timeline_note)} 時程前 2 週會出現在通知中心。</p>
         </div>
-        <div class="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded px-3 py-2">${escapeHtml(r.english_note)}</div>
+        ${common.length ? `<div class="rounded border border-slate-200 p-4 space-y-2" data-twotech-common>
+            <h3 class="font-bold text-slate-900">你的準備狀況（下面各校共通）</h3>
+            <ul class="grid grid-cols-1 lg:grid-cols-2 gap-1.5">${common.map(checkLi).join('')}</ul></div>` : ''}
+        <div class="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded px-3 py-2">${escapeHtml(r.english_note)}${englishHeavy ? ' 卡片上標「英文加權高」的校系，請提早準備二技統測英文或英檢。' : ''}</div>
         ${r.skill_cards.length ? `<h3 class="font-bold text-slate-900">二技技優甄審（不考統測）</h3>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${r.skill_cards.map(card).join('')}</div>
         <h3 class="font-bold text-slate-900">二技申請入學</h3>` : ''}

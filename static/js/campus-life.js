@@ -997,31 +997,205 @@ async function refreshMap() {
 
 function renderMap(infoHtml) {
     const b = mapData.buildings;
+    const sf = mapData.safety || null;
+    const safe = !!sf && mapSafetyOn();
     document.getElementById('mapBody').innerHTML = `
         <div class="lg:col-span-2">
-            <svg viewBox="0 0 100 72" class="w-full h-auto rounded border border-slate-200 bg-emerald-50/40" role="img" aria-label="康寧大學校園示意地圖">
-                <rect x="0" y="64" width="100" height="8" fill="#e2e8f0"/><text x="3" y="69.5" font-size="2.4" fill="#64748b">康寧路三段十五巷</text>
-                <text x="43" y="24.5" font-size="2" fill="#64748b" font-weight="700">康寧大道</text>
-                <path d="M2 42 L2 64" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="1 1"/>
-                ${b.map(x => {
-                    const on = mapHighlight === x.code;
-                    const sub = x.floors < 2 ? '戶外空間' : (x.hide_code ? `${x.floors}F` : `${x.code} 棟 · ${x.floors}F`);
-                    return `<g role="button" tabindex="0" onclick="selectBuilding('${esc(x.code)}')" onkeydown="if(event.key==='Enter')selectBuilding('${esc(x.code)}')" style="cursor:pointer">
-                        <rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" rx="1.2" fill="${on ? '#ff5511' : '#003c9d'}" fill-opacity="${on ? 0.9 : 0.14}" stroke="${on ? '#c2410c' : '#003c9d'}" stroke-width="${on ? 0.6 : 0.3}"/>
-                        <text x="${x.x + x.w / 2}" y="${x.y + x.h / 2 - 0.5}" text-anchor="middle" font-size="2.3" font-weight="700" fill="${on ? '#fff' : '#00295f'}">${esc(x.name)}</text>
-                        <text x="${x.x + x.w / 2}" y="${x.y + x.h / 2 + 2.6}" text-anchor="middle" font-size="1.9" fill="${on ? '#fff' : '#475569'}">${sub}</text>
-                        ${on ? `<text x="${x.x + x.w / 2}" y="${x.y - 1}" text-anchor="middle" font-size="4">📍</text>` : ''}
-                    </g>`;
-                }).join('')}
+            <p class="sm:hidden text-[11px] text-slate-500 mb-1" data-map-swipe>← 地圖可以左右滑動 →</p>
+            <div class="overflow-x-auto -mx-1 px-1 sm:mx-0 sm:px-0" data-map-scroll>
+            <svg viewBox="0 -3 100 75" class="w-full min-w-[640px] sm:min-w-0 h-auto rounded border border-slate-200 bg-emerald-50/40" role="img" aria-label="康寧大學校園示意地圖">
+                ${mapLayoutHtml(mapData.layout)}
+                ${safe ? mapDangerHtml(sf) : ''}
+                ${mapShapesHtml(mapData.layout)}
+                ${b.map(x => mapBuildingHtml(x, mapHighlight === x.code, safe && (sf.evac || []).includes(x.code))).join('')}
+                ${mapRoadLabelsHtml(mapData.layout)}
+                ${safe ? mapSafetyMarksHtml(sf) : ''}
+                ${sf ? mapExitsHtml(sf) : ''}
+                ${mapElevatorsHtml(mapData.layout)}
+                ${(mapData.spots || []).map(sp => { const r = Number(sp.r) || 2.6; return `<g role="button" tabindex="0" aria-label="${esc(sp.name)}" data-map-spot="${esc(sp.id)}" onclick="showMapSpot('${esc(sp.id)}')" onkeydown="if(event.key==='Enter')showMapSpot('${esc(sp.id)}')" style="cursor:pointer">
+                    <circle cx="${sp.x}" cy="${sp.y}" r="${r}" fill="#fff" stroke="#16a34a" stroke-width="0.35"/>
+                    <text x="${sp.x}" y="${sp.y + r * 0.38}" text-anchor="middle" font-size="${(r * 1.08).toFixed(2)}">${esc(sp.icon || '📍')}</text>
+                    ${sp.label === 'left'
+                        ? `<text x="${sp.x - r - 0.6}" y="${sp.y + 0.6}" text-anchor="end" font-size="1.8" font-weight="700" fill="#166534">${esc(sp.name)}</text>`
+                        : `<text x="${sp.x}" y="${sp.y + r + 2.4}" text-anchor="middle" font-size="1.8" font-weight="700" fill="#166534">${esc(sp.name)}</text>`}
+                </g>`; }).join('')}
                 <circle cx="${mapData.gate.x}" cy="${mapData.gate.y}" r="1.5" fill="#ff5511"/><text x="${mapData.gate.x + 2.5}" y="${mapData.gate.y + 0.8}" font-size="2.3" fill="#9a3412">${esc(mapData.gate.name.split('(')[0].trim())}</text>
             </svg>
-            <div class="flex items-center justify-between mt-1">
-                <p class="text-[11px] text-slate-400">校園配置示意圖（由後台動態維護），點建築物可查看教室、處室與老師資料。</p>
-                <button type="button" onclick="refreshMap()" class="text-[11px] text-ukn-700 hover:underline font-semibold">↻ 重新整理地圖</button>
             </div>
+            <div class="flex items-center justify-between gap-2 mt-1">
+                <p class="text-[11px] text-slate-400">校園配置示意圖（由後台動態維護），點建築物可查看教室、處室與老師資料。</p>
+                <button type="button" onclick="refreshMap()" class="text-[11px] text-ukn-700 hover:underline font-semibold shrink-0">↻ 重新整理地圖</button>
+            </div>
+            ${sf ? `<div class="mt-2 rounded border border-slate-200 bg-white px-3 py-2 space-y-1.5" data-map-legend>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600"><span>🛗 電梯</span><span><span class="inline-block w-2.5 h-2.5 rounded-full align-middle mr-1 bg-orange-600"></span>大門／側門／後門</span><span>🛵 外送取餐（圍欄外）</span></div>
+                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800"><input type="checkbox" ${safe ? 'checked' : ''} onchange="toggleMapSafety(this.checked)"> 顯示安全與疏散資訊</label>
+                ${safe ? `<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600"><span><span class="inline-block w-3 h-3 align-middle mr-1 bg-red-600"></span>危險區域（點紅色區域看說明）</span>
+                <span><span class="inline-block w-2.5 h-2.5 rounded-full align-middle mr-1 bg-green-600"></span>戶外緊急按鈕</span>
+                <span><span class="inline-block px-0.5 align-middle mr-1 border border-red-600 text-red-600 text-[9px] font-bold leading-none">AED</span>AED 放置處</span>
+                <span><span class="inline-block w-3 h-3 rounded-full align-middle mr-1 border border-dashed border-red-600"></span>疏散空地</span>
+                <span><span class="inline-block w-4 align-middle mr-1 border-t-2 border-dashed border-blue-700"></span>校園外圍</span>
+                ${(sf.phones || []).length ? '<span>📞 公共電話</span>' : ''}</div>
+                ${(sf.danger || []).length ? `<div class="pt-1 border-t border-slate-100" data-danger-notes>
+                    <div class="text-xs font-bold text-red-800 mb-0.5">校園有安全顧慮地點說明</div>
+                    <ol class="space-y-0.5 text-[11px] text-slate-700">${sf.danger.map(z => `<li class="flex gap-1.5"><button type="button" onclick="showMapDanger(${Number(z.id)})" class="shrink-0 rounded-full bg-red-600 text-white font-bold w-4 h-4 leading-4 text-center text-[10px]" aria-label="在地圖上看危險區域 ${Number(z.id)}">${Number(z.id)}</button><span>${esc(z.note)}</span></li>`).join('')}</ol></div>` : ''}
+                ${sf.source ? `<p class="text-[11px] text-slate-400">安全資訊依「${esc(sf.source)}」。</p>` : ''}` : ''}
+            </div>` : ''}
         </div>
         <div id="mapInfo" class="space-y-3">${infoHtml || `<div class="text-sm text-slate-500">點地圖上的建築物，或在上方搜尋教室代碼、班級、處室、老師。</div>
             <div class="text-xs text-slate-600 space-y-1"><div class="font-bold">教室代碼怎麼看？</div><div>第一個字母是大樓，第一個數字是樓層：C402 = 第一教學大樓 (C) 4 樓。</div></div>`}</div>`;
+}
+
+// ---------- 地圖外形 (依學校「校園安全及危險區域緊急疏散圖」描的，後端 campus/facilities.py MAP_LAYOUT) ----------
+// 斜的康寧路三段七十五巷、校內道路、步道、校園外圍虛線
+function mapLayoutHtml(L) {
+    if (!L) return '';
+    const line = pts => pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join(' ');
+    const [sx, sy, rot] = L.street_label || [6, 34.6, 32.7];
+    return `<polygon points="${L.street.map(p => p.join(',')).join(' ')}" fill="#e2e8f0" data-map-street/>
+        <text x="0" y="0" font-size="2.2" fill="#64748b" transform="translate(${sx} ${sy}) rotate(${rot})">${esc(mapStreetName())}</text>
+        ${L.trail ? `<path d="${line(L.trail.points)}" stroke="#e7e5e4" stroke-width="1.8" fill="none" stroke-linecap="round" data-map-trail/>` : ''}
+        ${(L.roads || []).map(r => `<path d="${line(r.points)}" stroke="#e5e7eb" stroke-width="2" fill="none" stroke-linejoin="round" data-map-road/>`).join('')}
+        <path d="${L.fence}" fill="none" stroke="#1d4ed8" stroke-width="0.35" stroke-dasharray="1.2 0.8" data-map-fence><title>校園外圍</title></path>`;
+}
+function mapRoadLabelsHtml(L) {
+    if (!L) return '';
+    const roads = (L.roads || []).filter(r => r.label && r.label_at).map(r => `<text x="${r.label_at[0]}" y="${r.label_at[1]}" text-anchor="middle" font-size="1.6" font-weight="700" fill="#64748b">${esc(r.label)}</text>`);
+    const t = L.trail;
+    if (t && t.label) {
+        const [a, c] = [t.points[0], t.points[t.points.length - 1]];
+        const ang = Math.atan2(c[1] - a[1], c[0] - a[0]) * 180 / Math.PI;
+        roads.push(`<text x="0" y="0" text-anchor="middle" font-size="1.5" fill="#78716c" transform="translate(${(a[0] + c[0]) / 2 - 0.9} ${(a[1] + c[1]) / 2}) rotate(${ang + 180})">${esc(t.label)}</text>`);
+    }
+    (L.labels || []).forEach(t => roads.push(`<text x="${t.x}" y="${t.y}" text-anchor="middle" font-size="1.6" fill="#475569" pointer-events="none">${esc(t.text)}</text>`));
+    return roads.join('');
+}
+// 大樓附屬的形狀 (第一教學大樓上面的樓梯) 與邊線：點了看所屬大樓
+function mapShapesHtml(L) {
+    if (!L) return '';
+    const lines = (L.lines || []).map(pts => `<path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join(' ')}" fill="none" stroke="#003c9d" stroke-width="0.3" stroke-linejoin="round" data-map-line/>`);
+    const shapes = (L.shapes || []).map(sh => {
+        const xs = sh.points.map(p => p[0]), ys = sh.points.map(p => p[1]);
+        const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+        const on = mapHighlight === sh.code;
+        return `<g role="button" tabindex="0" aria-label="${esc(sh.label || '')}" onclick="selectBuilding('${esc(sh.code)}')" style="cursor:pointer" data-map-shape>
+            <polygon points="${sh.points.map(p => p.join(',')).join(' ')}" fill="${on ? '#ff5511' : '#003c9d'}" fill-opacity="${on ? 0.9 : 0.14}" stroke="${on ? '#c2410c' : '#003c9d'}" stroke-width="0.3" stroke-linejoin="round"/>
+            ${sh.label ? `<text x="${cx}" y="${cy + 0.6}" text-anchor="middle" font-size="1.7" font-weight="700" fill="${on ? '#fff' : '#00295f'}">${esc(sh.label)}</text>` : ''}</g>`;
+    });
+    return lines.join('') + shapes.join('');
+}
+
+// 大樓：方框、斜的或 L 形 (poly)、疏散空地圓形 (circle)、學生運動場三角形 (tri)；窄高的名字直排 (vertical)
+function mapBuildingHtml(x, on, evac) {
+    const fill = on ? '#ff5511' : '#003c9d', op = on ? 0.9 : 0.14;
+    const stroke = on ? '#c2410c' : (evac ? '#dc2626' : '#003c9d'), sw = on ? 0.6 : 0.3;
+    const dash = evac && !on ? 'stroke-dasharray="0.9 0.6"' : '';
+    const attrs = `fill="${fill}" fill-opacity="${op}" stroke="${stroke}" stroke-width="${sw}" ${dash} stroke-linejoin="round"`;
+    let shape, cx = x.label_at ? x.label_at[0] : x.x + x.w / 2, cy = x.label_at ? x.label_at[1] : x.y + x.h / 2;
+    if (x.shape === 'circle') {
+        shape = `<ellipse cx="${cx}" cy="${cy}" rx="${x.w / 2}" ry="${x.h / 2}" ${attrs} ${evac ? 'data-map-evac' : ''}/>`;
+    } else if (x.shape === 'ring') {  // 「口」字型：外框 + 中間的天井
+        const t = Math.min(x.w, x.h) * 0.2;
+        shape = `<rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" rx="0.5" ${attrs}/>
+            <rect x="${x.x + t}" y="${x.y + t}" width="${x.w - 2 * t}" height="${x.h - 2 * t}" rx="0.3" fill="#fff" fill-opacity="${on ? 0.25 : 0.75}" stroke="${stroke}" stroke-width="0.2"/>`;
+    } else if (x.shape === 'tri') {  // 學生運動場：左下直角三角形，斜邊貼校園外圍
+        shape = `<polygon points="${x.x},${x.y} ${x.x},${x.y + x.h} ${x.x + x.w},${x.y + x.h}" ${attrs}/>`;
+        cx = x.x + x.w * 0.32; cy = x.y + x.h * 0.72;
+    } else if (Array.isArray(x.poly) && x.poly.length >= 3) {
+        shape = `<polygon points="${x.poly.map(p => p.join(',')).join(' ')}" ${attrs}/>`;
+    } else {
+        shape = `<rect x="${x.x}" y="${x.y}" width="${x.w}" height="${x.h}" rx="0.8" ${attrs}/>`;
+    }
+    let sub = evac ? '疏散空地' : x.floors < 2 ? '戶外空間' : (x.hide_code ? `${x.floors}F` : `${x.code} 棟 · ${x.floors}F`);
+    const nameFill = on ? '#fff' : '#00295f', subFill = on ? '#fff' : '#475569';
+    const shown = x.label || x.name;  // 地圖上空間小時顯示的短名 (例：克明樓 → 圖書館)；完整名稱在 title
+    const chars = [...shown];
+    let label;
+    if (x.vertical) {  // 直排：一個字一行；括號裡的 (圖書館) 另外用小字接在下面，不直排括號
+        const m = /^(.*?)[（(](.+?)[）)]\s*$/.exec(shown);
+        const main = [...(m ? m[1] : shown)], extra = m ? [...m[2]] : [];
+        const fs = Math.min(2.1, (x.h - 1.2) / (main.length + extra.length * 0.72 + (extra.length ? 0.4 : 0)), x.w - 1);
+        const fe = fs * 0.72, total = main.length * fs + (extra.length ? 0.4 * fs + extra.length * fe : 0);
+        let y = cy - total / 2;
+        const spans = main.map(ch => { y += fs; return `<tspan x="${cx}" y="${(y - fs * 0.15).toFixed(2)}" font-size="${fs.toFixed(2)}" font-weight="700" fill="${nameFill}">${esc(ch)}</tspan>`; });
+        if (extra.length) y += 0.4 * fs;
+        extra.forEach(ch => { y += fe; spans.push(`<tspan x="${cx}" y="${(y - fe * 0.15).toFixed(2)}" font-size="${fe.toFixed(2)}" fill="${subFill}">${esc(ch)}</tspan>`); });
+        label = `<text text-anchor="middle">${spans.join('')}</text>`;
+    } else {
+        const inner = x.shape === 'circle' ? x.w * 0.82 : x.shape === 'tri' ? x.w * 0.5 : x.w;
+        let nameText = shown;
+        const paren = /^(.*?)[（(](.+?)[）)]\s*$/.exec(shown);
+        if (paren && (inner - 0.8) / chars.length < 1.6) {  // 放不下「克明樓（圖書館）」：名字放「克明樓」，括號裡的接到第二行
+            nameText = paren[1];
+            sub = `${paren[2]} · ${sub}`;
+        }
+        const fs = Math.min(2.3, (inner - 0.8) / Math.max(1, [...nameText].length), x.h * 0.36);
+        const ss = Math.min(1.8, (inner - 0.8) / Math.max(1, [...sub].length * 0.75), x.h * 0.3);
+        label = `<text x="${cx}" y="${cy - 0.3}" text-anchor="middle" font-size="${fs.toFixed(2)}" font-weight="700" fill="${nameFill}">${esc(nameText)}</text>
+            <text x="${cx}" y="${cy + ss + 0.6}" text-anchor="middle" font-size="${ss.toFixed(2)}" fill="${subFill}">${sub}</text>`;
+    }
+    return `<g role="button" tabindex="0" aria-label="${esc(x.name)}" onclick="selectBuilding('${esc(x.code)}')" onkeydown="if(event.key==='Enter')selectBuilding('${esc(x.code)}')" style="cursor:pointer">
+        <title>${esc(x.name)}（${esc(sub)}）</title>${shape}${label}
+        ${on ? `<text x="${cx}" y="${x.shape === 'tri' ? cy - 3 : x.y - 0.6}" text-anchor="middle" font-size="4">📍</text>` : ''}</g>`;
+}
+
+// ---------- 安全圖層 (依學校「校園安全及危險區域緊急疏散圖」，後端 campus/facilities.py SAFETY) ----------
+const MAP_SAFETY_KEY = 'ukn-map-safety';
+function mapSafetyOn() {
+    try { return localStorage.getItem(MAP_SAFETY_KEY) !== 'off'; } catch (e) { return true; }
+}
+function toggleMapSafety(on) {
+    try { localStorage.setItem(MAP_SAFETY_KEY, on ? 'on' : 'off'); } catch (e) { /* 無痕模式 */ }
+    renderMap(document.getElementById('mapInfo')?.innerHTML);
+}
+function mapStreetName() {
+    const m = /\(([^)]+)\)/.exec(mapData?.gate?.name || '');
+    return m ? m[1] : '康寧路三段七十五巷';
+}
+function mapDangerHtml(sf) {
+    return (sf.danger || []).map(z => `<g role="button" tabindex="0" aria-label="危險區域 ${z.id}" data-map-danger="${z.id}" onclick="showMapDanger(${Number(z.id)})" onkeydown="if(event.key==='Enter')showMapDanger(${Number(z.id)})" style="cursor:pointer">
+        <polygon points="${z.points.map(p => p.join(',')).join(' ')}" fill="#dc2626" fill-opacity="0.8"/>
+        <text x="${z.label_at[0]}" y="${z.label_at[1]}" text-anchor="middle" font-size="1.7" font-weight="700" fill="#fff">${Math.max(...z.points.map(p => p[0])) - Math.min(...z.points.map(p => p[0])) < 7 ? `⚠${z.id}` : `⚠ 危險 ${z.id}`}</text></g>`).join('');
+}
+function mapSafetyMarksHtml(sf) {
+    const btn = (sf.buttons || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="0.85" fill="#16a34a" stroke="#fff" stroke-width="0.25" data-map-button><title>戶外緊急按鈕</title></circle>`).join('');
+    const aed = (sf.aed || []).map(([x, y]) => `<g data-map-aed><title>AED 放置處</title><rect x="${x - 1.9}" y="${y - 1.1}" width="3.8" height="2.2" rx="0.3" fill="#fff" stroke="#dc2626" stroke-width="0.3"/>
+        <text x="${x}" y="${y + 0.6}" text-anchor="middle" font-size="1.5" font-weight="700" fill="#dc2626">AED</text></g>`).join('');
+    const phones = (sf.phones || []).map(t => `<g data-map-phone><title>${esc(t.name)}</title><rect x="${t.x - 1.3}" y="${t.y - 1.3}" width="2.6" height="2.6" rx="0.4" fill="#fff" stroke="#475569" stroke-width="0.25"/>
+        <text x="${t.x}" y="${t.y + 0.7}" text-anchor="middle" font-size="1.8">📞</text>
+        <text x="${t.x + 2}" y="${t.y + 0.7}" font-size="1.8" font-weight="700" fill="#334155">${esc(t.name)}</text></g>`).join('');
+    return btn + aed + phones;
+}
+// 出入口 (大門以外的後門、側門)：不管有沒有勾安全資訊都顯示，圍欄的開口才看得懂
+function mapExitsHtml(sf) {
+    return (sf.exits || []).map(e => `<g data-map-exit><circle cx="${e.x}" cy="${e.y}" r="1" fill="#ea580c"/>
+        ${e.label === 'above' ? `<text x="${e.x}" y="${e.y - 1.6}" text-anchor="middle" font-size="1.8" font-weight="700" fill="#9a3412">${esc(e.name)}</text>`
+            : `<text x="${e.label === 'left' ? e.x - 1.6 : e.x + 1.6}" y="${e.y + 0.7}" ${e.label === 'left' ? 'text-anchor="end"' : ''} font-size="1.8" font-weight="700" fill="#9a3412">${esc(e.name)}</text>`}</g>`).join('');
+}
+// 電梯：一直顯示 (行動不便、搬東西的同學要找)
+function mapElevatorsHtml(L) {
+    return ((L && L.elevators) || []).map(e => { const z = Number(e.s) || 2.3; return `<g data-map-elevator><title>電梯</title>
+        <rect x="${e.x - z / 2}" y="${e.y - z / 2}" width="${z}" height="${z}" rx="0.4" fill="#fff" stroke="#7c3aed" stroke-width="0.25"/>
+        <text x="${e.x}" y="${e.y + z * 0.33}" text-anchor="middle" font-size="${(z * 0.87).toFixed(2)}">🛗</text></g>`; }).join('');
+}
+
+function showMapDanger(id) {
+    const z = (mapData?.safety?.danger || []).find(x => Number(x.id) === Number(id));
+    if (!z) return;
+    mapHighlight = null;
+    renderMap(`<div class="rounded border border-red-300 bg-red-50 p-3 space-y-1" data-danger-info>
+        <div class="font-bold text-red-800">⚠️ 小心危險：危險區域 ${Number(z.id)}</div>
+        <p class="text-sm text-slate-800">${esc(z.note)}</p>
+        <p class="text-xs text-slate-600">晚上盡量結伴、走有燈的主要道路；遇到緊急狀況可以按附近的戶外緊急按鈕 (綠點) 或打給警衛室。</p></div>`);
+}
+
+// 生活點 (外送取餐…)：點了在右邊顯示說明
+function showMapSpot(id) {
+    const sp = (mapData?.spots || []).find(x => x.id === id);
+    if (!sp) return;
+    mapHighlight = null;
+    renderMap(`<div class="rounded border border-emerald-200 bg-emerald-50 p-3 space-y-1" data-spot-info>
+        <div class="font-bold text-slate-900">${esc(sp.icon || '📍')} ${esc(sp.name)}</div>
+        <p class="text-sm text-slate-700">${esc(sp.detail || '')}</p></div>`);
 }
 
 // 處室只有位置文字 (例如「行政大樓 2 樓 教務處」)，從文字抓樓層；抓不到回傳 null

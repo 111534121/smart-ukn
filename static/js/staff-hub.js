@@ -32,6 +32,15 @@
         return data;
     }
 
+    // 公告、獎助學金只給處室行政人員維護 (後端 _require_office_staff_only)；系統管理員開這兩頁不呼叫 API，改顯示說明
+    const _OFFICE_ROLES = ['教職員', '行政人員', '內容管理人員', '處室承辦', '科助'];
+    let _mePromise = null;
+    function _isOfficeStaff() {
+        _mePromise = _mePromise || fetch('/api/auth/me').then(r => r.json()).catch(() => ({}));
+        return _mePromise.then(d => _OFFICE_ROLES.includes(d?.user?.role));
+    }
+    const _OFFICE_ONLY_NOTE = (what) => `<div class="text-xs text-slate-600 p-4 bg-slate-50 rounded border border-dashed border-slate-200">${what}由各處室行政人員維護，系統管理員不編修日常處室項目。要調整請由處室承辦登入後操作。</div>`;
+
     function _setText(id, val) {
         const el = document.getElementById(id);
         if (el) el.textContent = String(val);
@@ -863,6 +872,7 @@
         const list = document.getElementById('staffAnnouncementsList');
         if (!list) return;
         list.innerHTML = '<div class="text-xs text-slate-400 p-4 text-center">載入公告清單中...</div>';
+        if (!(await _isOfficeStaff())) { list.innerHTML = _OFFICE_ONLY_NOTE('學校公告'); return; }
         try {
             const res = await _jsonApi('/api/admin/announcements');
             _announcementsCache = res.data || [];
@@ -960,6 +970,7 @@
         const list = document.getElementById('staffScholarshipsCatalogList');
         if (!list) return;
         list.innerHTML = '<div class="text-xs text-slate-400 p-4 text-center">載入獎助學金清單中...</div>';
+        if (!(await _isOfficeStaff())) { list.innerHTML = _OFFICE_ONLY_NOTE('獎助學金項目'); return; }
         try {
             const res = await _jsonApi('/api/admin/scholarships');
             _scholarshipsCatalogCache = res.data || [];

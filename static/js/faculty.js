@@ -163,6 +163,9 @@ function renderFacultyResults(data) {
     if (summary) {
         const parts = [`共找到 ${items.length} 位老師`];
         if (data.expanded_terms && data.expanded_terms.length) parts.push(`也一併找了：${data.expanded_terms.join('、')}`);
+        // 沒填專長的老師在總結講一次，不在每張卡片重複同一句
+        const missing = items.filter(t => !t.expertise.length && t.profile_missing).length;
+        if (missing) parts.push(`其中 ${missing} 位還沒填專長資料 (卡片標「專長未填」)，可以先看課表或直接聯絡老師`);
         summary.textContent = parts.join('，');
     }
 
@@ -217,12 +220,12 @@ function renderFacultyResults(data) {
                     </div>
                     ${statusObj?.detail ? `<div class="text-xs text-slate-700 bg-slate-50 rounded px-2.5 py-1.5 border border-slate-100">${escapeHtml(statusObj.detail)}</div>` : ''}
                     ${t.expertise.length ? `<div class="flex flex-wrap gap-1">${t.expertise.map(x => `<span class="text-[11px] rounded px-1.5 py-0.5 ${matched.has(x) ? 'bg-accent-500 text-white font-semibold' : 'bg-ukn-50 text-ukn-800'}">${escapeHtml(x)}</span>`).join('')}</div>`
-                        : (t.profile_missing ? '<p class="text-[11px] text-slate-400">老師的專長資料尚未建立，可以先看課表或直接聯絡老師。</p>' : '')}
+                        : (t.profile_missing ? '<span class="inline-block text-[11px] text-slate-400 border border-dashed border-slate-300 rounded px-1.5 py-0.5">專長未填</span>' : '')}
                     ${t.research_summary ? `<p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(t.research_summary)}</p>` : ''}
                     ${courses.length ? `<p class="text-[11px] text-slate-500">📚 授課：${courses.map(escapeHtml).join('、')}</p>` : ''}
                     ${(classes.length || classrooms.length) ? `<div class="flex flex-wrap gap-1.5 text-[11px]">${classes.length ? `<span class="bg-ukn-50 text-ukn-800 border border-ukn-100 rounded px-2 py-0.5">🏫 授課班級：${classes.map(escapeHtml).join('、')}</span>` : ''}${classrooms.length ? `<span class="bg-slate-100 text-slate-700 border border-slate-200 rounded px-2 py-0.5">📍 上課教室：${classrooms.map(escapeHtml).join('、')}</span>` : ''}</div>` : ''}
                     <div class="space-y-1 text-xs text-slate-600 border-t border-slate-100 pt-2">
-                        ${officeRoom ? `<div>🚪 ${escapeHtml(buildingName)} ${escapeHtml(officeRoom)}${ext ? ` · ☎️ ${escapeHtml(ext)}` : ''}</div>` : '<div class="text-slate-400">🚪 辦公室資料尚未登錄，可以先在課堂上或寄信找老師</div>'}
+                        ${officeRoom ? `<div>🚪 ${escapeHtml(buildingName)} ${escapeHtml(officeRoom)}${ext ? ` · ☎️ ${escapeHtml(ext)}` : ''}</div>` : '<div class="text-slate-400">🚪 辦公室尚未登錄</div>'}
                         ${officeHours.length ? `<div>🕒 可以找老師的時間：${officeHours.map(o => `週${weekdayLabel(o.weekday)} ${o.start}–${o.end}`).join('、')}</div>` : ''}
                         ${email ? `<a href="mailto:${escapeHtml(email)}" class="inline-block text-ukn-700 hover:underline">✉️ ${escapeHtml(email)}</a>` : ''}
                     </div>

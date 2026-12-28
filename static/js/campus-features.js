@@ -104,6 +104,10 @@ function eventsOn(day) {
     return calData.events.filter(e => e.start_date <= day && e.end_date >= day);
 }
 
+function isLongEvent(e) {
+    return e.end_date && e.end_date !== e.start_date && (new Date(e.end_date) - new Date(e.start_date)) / 86400000 > 3;
+}
+
 function eventStatus(e) {
     const today = calData.today;
     // 會議、班級通知是「某一天的事」，不是有截止日的期間
@@ -133,11 +137,14 @@ function renderCalendar() {
         const weekend = d.getDay() === 0 || d.getDay() === 6;
         const holiday = calData.holidays[iso];
         const isOff = holiday ? holiday.is_holiday : weekend;
-        const evs = eventsOn(iso);
+        // 12/27 超過 3 天的期間 (例「申請轉系…」整個月) 不再每一格都寫一次：只在開始日、結束日、每週第一格顯示，
+        // 其他天不佔格子 (點那天的詳細仍列得到)，不然整月重複幾十次、把當天其他事項擠掉
+        const evs = eventsOn(iso).filter(e => !isLongEvent(e) || e.start_date === iso || e.end_date === iso || i % 7 === 0);
         const chips = evs.slice(0, 3).map(e => {
             const cat = CAL_KNOWN.includes(e.category) ? e.category : '活動';
+            const mark = isLongEvent(e) && e.start_date !== iso ? (e.end_date === iso ? '截止｜' : '⋯') : '';
             return `<button type="button" onclick="event.stopPropagation(); openEventDetail('${esc(e.key)}')"
-                class="cal-ev cal-cat-${cat} ${e.expired ? 'expired' : ''} block w-full text-left truncate text-[11px] leading-5 px-1 rounded-sm" title="${esc(e.title)}">${esc(e.title)}</button>`;
+                class="cal-ev cal-cat-${cat} ${e.expired ? 'expired' : ''} block w-full text-left truncate text-[11px] leading-5 px-1 rounded-sm" title="${esc(e.title)}">${mark}${esc(e.title)}</button>`;
         }).join('');
         cells.push(`
             <div role="button" tabindex="0" onclick="openDayDetail('${iso}')" onkeydown="if(event.key==='Enter')openDayDetail('${iso}')"

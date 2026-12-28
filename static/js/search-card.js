@@ -133,6 +133,7 @@ function answerCardHtml(c, feedback = true) {
             <span class="font-semibold text-slate-800">承辦單位</span> ${[c.contact.office, c.contact.location, c.contact.phone].filter(Boolean).map(escapeHtml).join('　')}</p>` : '';
     return `
         <section class="sm:rounded-lg sm:border border-ukn-300 sm:bg-white sm:p-5 space-y-3 min-w-0" data-answer-card="${escapeHtml(c.topic || '')}|${escapeHtml(c.type || '')}" aria-label="回答">
+            ${c.comfort ? `<p class="rounded-lg bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-sm sm:text-base text-emerald-900 leading-relaxed break-words" data-card-comfort>💚 ${escapeHtml(c.comfort)}</p>` : ''}
             ${cardBodyHtml(c, true)}
             ${(c.suggest || []).length ? `<div class="flex flex-wrap gap-2">${c.suggest.map(s => `<button type="button" data-q="${escapeHtml(s.q)}" onclick="askAssistant(this.dataset.q)"
                 class="rounded-full border border-ukn-300 text-ukn-800 px-3 py-1.5 text-sm hover:bg-ukn-50 break-words text-left">${escapeHtml(s.label)}</button>`).join('')}</div>` : ''}

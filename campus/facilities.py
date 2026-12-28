@@ -32,21 +32,64 @@ PERIODS = PERIOD_TIMES
 MAP_DATA_VERSION = 3  # 改了官方資料就 +1；v2→v3 只補欄位與新處室 (見 _upgrade_map_config)，後台改過的內容保留
 CAMPUS_BUILDINGS = [
 
-    {"code": "GRD", "name": "警衛室", "x": 3, "y": 28, "w": 8, "h": 10, "floors": 1, "desc": "校門口警衛室，門禁與訪客登記"},
-    {"code": "A", "name": "行政大樓", "x": 13, "y": 5, "w": 17, "h": 15, "floors": 6, "basements": 1, "desc": "1F 學務處、總務處、軍訓室；2F 教務處、先雲廳；3F 會計室、人事室、康寧廳；5F 校長室、副校長室、秘書室；6F 護理科、研發處、通識教育中心、國際暨兩岸事務處"},
-    {"code": "KNP", "name": "康寧廣場", "x": 32, "y": 6, "w": 13, "h": 16, "floors": 1, "desc": "戶外廣場，升旗台所在，校慶與社團活動常用場地"},
-    {"code": "CIH", "name": "慈暉樓", "x": 47, "y": 3, "w": 42, "h": 18, "floors": 5, "basements": 1, "desc": "企業管理科、學生宿舍、學生餐廳；B1 產學營運暨推廣教育處"},
-    {"code": "PRK", "name": "停車場", "x": 3, "y": 8, "w": 8, "h": 8, "floors": 1, "desc": "校門口旁停車場；第二教學大樓地下二樓也有停車場"},
-    {"code": "AGP", "name": "天使廣場", "x": 13, "y": 26, "w": 15, "h": 16, "floors": 1, "desc": "戶外廣場，鄰近停車場與第二教學大樓入口"},
-    {"code": "E", "name": "第二教學大樓", "x": 30, "y": 27, "w": 16, "h": 18, "floors": 5, "basements": 3, "desc": "應外科、長照系、嬰保系、數位影視動畫科；地下二樓停車場"},
-    {"code": "D", "name": "克明樓（圖書館）", "x": 48, "y": 23, "w": 18, "h": 19, "floors": 5, "desc": "1F 閱覽室、視聽中心；2F 閱覽室、自學室；3～5F 書庫及閱覽室", "hide_code": True},
-    {"code": "YSP", "name": "于斆廣場", "x": 68, "y": 25, "w": 10, "h": 10, "floors": 1, "desc": "戶外廣場，鄰近野聲館"},
-    {"code": "C", "name": "第一教學大樓", "x": 30, "y": 47, "w": 18, "h": 15, "floors": 6, "basements": 1, "desc": "教室、實驗室；2F 資圖中心；3F 資管科辦公室、視光科辦公室；5F 資管、視光、長照、護理教師研究室；6F 教室、企管科教師研究室"},
-    {"code": "SAC", "name": "野聲館", "x": 50, "y": 44, "w": 20, "h": 18, "floors": 2, "basements": 1, "desc": "體育組辦公室、舞蹈教室、體適能中心"},
-    {"code": "BBC", "name": "籃球場", "x": 72, "y": 44, "w": 20, "h": 18, "floors": 1, "desc": "戶外籃球場"},
+    {"code": "GRD", "name": "警衛室", "x": 9.6, "y": 30.6, "w": 5.2, "h": 3.8, "floors": 1, "desc": "校門口警衛室，門禁與訪客登記"},
+    {"code": "A", "name": "行政大樓", "x": 17.2, "y": 9.0, "w": 6.9, "h": 15.6, "poly": [[17.2, 10.3], [22.7, 9.0], [24.1, 23.3], [18.5, 24.6]], "vertical": True, "floors": 6, "basements": 1, "desc": "1F 學務處、總務處、軍訓室；2F 教務處、先雲廳；3F 會計室、人事室、康寧廳；5F 校長室、副校長室、秘書室；6F 護理科、研發處、通識教育中心、國際暨兩岸事務處"},
+    {"code": "KNP", "name": "康寧廣場", "x": 24.3, "y": 13.8, "w": 7.6, "h": 9.6, "shape": "circle", "floors": 1, "desc": "戶外廣場，升旗台所在，校慶與社團活動常用場地"},
+    {"code": "CIH", "name": "慈暉樓", "x": 34.3, "y": 3.2, "w": 22.3, "h": 21.7, "floors": 5, "basements": 1, "desc": "企業管理科、學生宿舍、學生餐廳；B1 產學營運暨推廣教育處"},
+    {"code": "PRK", "name": "停車場", "x": 6.7, "y": 22.1, "w": 6.2, "h": 4.4, "floors": 1, "desc": "校門口旁停車場；第二教學大樓地下二樓也有停車場"},
+    {"code": "AGP", "name": "天使廣場", "x": 15.1, "y": 28.5, "w": 8.4, "h": 9.6, "shape": "circle", "floors": 1, "desc": "戶外廣場，鄰近停車場與第二教學大樓入口"},
+    {"code": "E", "name": "第二教學大樓", "x": 23.5, "y": 28.1, "w": 12.3, "h": 17.8, "poly": [[23.5, 29.4], [34.7, 28.1], [35.8, 44.6], [24.6, 45.9]], "floors": 5, "basements": 3, "desc": "應外科、長照系、嬰保系、數位影視動畫科；地下二樓停車場"},
+    {"code": "D", "name": "克明樓（圖書館）", "x": 39.9, "y": 38.3, "w": 3.2, "h": 4.5, "vertical": True, "label": "圖書館", "label_at": [41.5, 39.75], "floors": 5, "desc": "1F 閱覽室、視聽中心；2F 閱覽室、自學室；3～5F 書庫及閱覽室", "hide_code": True},
+    {"code": "YSP", "name": "于斆廣場", "x": 62.9, "y": 25.4, "w": 7.6, "h": 8.6, "shape": "circle", "floors": 1, "desc": "戶外廣場，鄰近野聲館"},
+    {"code": "C", "name": "第一教學大樓", "x": 39.5, "y": 32.9, "w": 22, "h": 19.6, "poly": [[51.2, 32.9], [61.5, 33.8], [61.5, 52.5], [39.5, 52], [39.6, 46], [43.25, 46.2], [43, 49.1], [55.4, 49.1], [56.05, 37.7], [51.2, 37.5]], "label_at": [58.75, 43.4], "vertical": True, "floors": 6, "basements": 1, "desc": "教室、實驗室；2F 資圖中心；3F 資管科辦公室、視光科辦公室；5F 資管、視光、長照、護理教師研究室；6F 教室、企管科教師研究室"},
+    {"code": "SAC", "name": "野聲館", "x": 65.7, "y": 44.4, "w": 10.7, "h": 19.4, "floors": 2, "basements": 1, "desc": "體育組辦公室、舞蹈教室、體適能中心"},
+    {"code": "BBC", "name": "籃球場", "x": 78.0, "y": 44.1, "w": 19.6, "h": 22.1, "shape": "tri", "floors": 1, "desc": "戶外籃球場"},
 
 ]
-GATE = {"name": "大門 (康寧路三段十五巷)", "x": 2, "y": 40}
+GATE = {"name": "大門 (康寧路三段七十五巷)", "x": 2.2, "y": 28.8}  # 疏散圖：停車場與警衛室旁
+# 地圖上的生活點 (12/28)：外送取餐在第一教學大樓 (C) 與第二教學大樓 (E) 中間的通道旁。
+# 座標跟大樓同一套 (viewBox 100 × 72)，存在地圖設定的 spots；label 是名稱放在圖示的哪一邊 (left / below)
+SPOTS = [
+    {"id": "delivery", "icon": "🛵", "name": "外送取餐", "x": 37.8, "y": 59.2, "r": 1.9, "label": "left",
+     "detail": "外送員不能進校園：從第二教學大樓 (E 棟) 和第一教學大樓 (C 棟) 中間那條路走到底，在圍欄外面取餐。"},
+]
+# 12/28 照學校「校園安全及危險區域緊急疏散圖」重描大樓位置與形狀 (斜的、L 形用 poly，疏散空地用 circle，窄高的字直排 vertical)。本機已存的設定還是舊座標 (12/12 官方版或 12/28 中間版) 才換，後台改過的不動
+OLD_LAYOUTS = {"GRD": [(3, 28, 8, 10), (3, 29, 8, 6), (9.8, 26.8, 6.7, 4.2)], "A": [(13, 5, 17, 15), (11.5, 9, 10, 17)], "KNP": [(32, 6, 13, 16), (22.5, 12, 9, 9), (21.3, 13.8, 8.4, 9.6)], "CIH": [(47, 3, 42, 18), (32.5, 5, 20, 20)], "PRK": [(3, 8, 8, 8), (3, 21.5, 8, 6)], "AGP": [(13, 26, 15, 16), (12, 28, 9.5, 8)], "E": [(30, 27, 16, 18), (30, 27, 16, 15), (22, 28, 12, 17)], "D": [(48, 23, 18, 19), (39.5, 29, 19, 10), (38.6, 32.9, 5.3, 15.8), (46, 40.4, 9, 9), (39.4, 46.8, 22.1, 5.1), (46.3, 42.8, 8.4, 8.4), (46.25, 42.8, 8.4, 8.4), (39.8, 37.2, 3.1, 6)], "YSP": [(68, 25, 10, 10), (60, 27, 10, 8)], "C": [(30, 47, 18, 15), (30, 50, 18, 12), (39.5, 41, 19, 11), (39.4, 32.2, 22.1, 19.7), (39.4, 32.2, 22.1, 14.3), (39.4, 32.2, 22.1, 20.3), (39.4, 32.2, 22.1, 20.3)], "SAC": [(50, 44, 20, 18), (62, 44, 10, 18)], "BBC": [(72, 44, 20, 18), (74, 44, 20, 18), (74, 42, 22, 21)]}
+# 外圍、馬路、校內道路 (同一張疏散圖描的)：康寧路三段七十五巷是斜的，從大門往右下到側門
+MAP_LAYOUT = {
+    "street": [[0, 33.7], [59.6, 72], [43.2, 72], [0, 42.5]], "street_label": [6, 38.1, 32.7],
+    "fence": "M16.1 2.1 L0.7 26.2 M1.4 31.5 L47 61.2 M51.3 63.8 L56.5 66.7 L97.9 66.7 L78 44 L77.2 29.4 L71.3 2.1 L60.8 2.1 M56.6 2.1 L16.1 2.1",
+    "roads": [{"points": [[2.8, 29.8], [22.4, 26.8], [29.4, 26.2], [63.6, 26.5]], "label": "康寧大道", "label_at": [40.5, 27.1]},
+              {"points": [[37.1, 26.5], [37.1, 52.4]]},
+              {"points": [[63.6, 26.5], [63.6, 66.7]]},
+              {"points": [[33.2, 3.2], [33.2, 26.2]]}],
+    "trail": {"points": [[1.1, 23.3], [14, 3.7]], "label": "步道"},
+    # 第一教學大樓手繪的其他部分：上面掛的樓梯 (點了一樣看 C 棟)、左邊和上面的邊線
+    "shapes": [{"code": "C", "label": "樓梯", "points": [[44, 32.4], [50.6, 32.6], [50.5, 35.6], [43.8, 36.3]]}],
+    "lines": [[[53.4, 32.5], [39.9, 32.2], [39.2, 43.9]]],
+    # 第一教學大樓照使用者手繪 (12/28) 一模一樣：右上塊＋右側＋下排＋左下小塊是主體，左邊和上面只是邊線，中庭空的、左邊有通道開口；上面掛樓梯、左邊是圖書館小方塊
+    # 電梯 (12/28 使用者確認：行政大樓、第一教學大樓、慈暉樓、克明樓有；行政大樓 2 樓電梯旁有繳費機)
+    "elevators": [{"code": "A", "x": 21.3, "y": 22.7}, {"code": "C", "x": 59.6, "y": 35.6}, {"code": "CIH", "x": 37.2, "y": 6.2},
+                  {"code": "D", "x": 41.5, "y": 41.95, "s": 1.6}],
+}
+# 安全圖層 (同一張疏散圖)：危險區域、戶外緊急按鈕、AED、疏散空地、出入口。座標同大樓 (viewBox 100 × 72)
+SAFETY = {
+    "source": "康寧大學校園安全及危險區域緊急疏散圖",
+    "danger": [
+        {"id": 1, "points": [[17.1, 2.1], [33.8, 2.1], [33.8, 8.4], [17.6, 8.4]], "label_at": [25.5, 6.2],
+         "note": "草叢區，光線昏暗，人員出入少，易形成校園死角。"},
+        {"id": 2, "points": [[56.6, 2.1], [65.7, 2.1], [73.0, 27.0], [56.9, 22.2]], "label_at": [62, 13],
+         "note": "光線昏暗、階梯陡峭，人員出入少，形成校園死角。"},
+        {"id": 3, "points": [[73.3, 28.1], [76.9, 29.4], [76.9, 41.7], [73.6, 40.8]], "label_at": [75.2, 35.5],
+         "note": "後山為登山步道，該道路為開放空間，夜間出入人員難以掌握，亦為治安死角。"},
+    ],
+    "buttons": [[37.1, 6.8], [51.7, 7.5], [59.0, 5.6], [16.5, 13.5], [26.5, 10.8], [21.0, 25.0], [31.9, 30.7], [62.7, 24.3],
+                [63, 37.5], [41.3, 48.6], [60.4, 51.2], [41.2, 31], [33.4, 47.3], [58.5, 53.6], [55.5, 55.1], [65.7, 58.4], [75.2, 59.0]],
+    "aed": [[51.0, 22.5], [71.6, 46.6]],
+    "evac": ["KNP", "AGP", "YSP"],
+    "phones": [{"name": "公共電話", "x": 4.5, "y": 51}],  # 疏散圖上在康寧路三段七十五巷對面
+    "exits": [{"name": "後門出口", "x": 58.7, "y": 2.1, "label": "above"}, {"name": "側門出口", "x": 49.2, "y": 62.6, "label": "right"}],
+}
 
 # 教室：房間代碼與用途依試算表「校園地圖樓層」；容量與設備是示範值，開放借用與否以管理單位為準
 ROOMS = [
@@ -191,6 +234,7 @@ def _default_map_config():
     return {
         "buildings": copy.deepcopy(CAMPUS_BUILDINGS),
         "gate": copy.deepcopy(GATE),
+        "spots": copy.deepcopy(SPOTS),
         "rooms": copy.deepcopy(ROOMS),
         "offices": copy.deepcopy(OFFICES),
     }
@@ -270,6 +314,7 @@ def _map_config():
         store.save()
     for key, factory in (("buildings", lambda: copy.deepcopy(CAMPUS_BUILDINGS)),
                          ("gate", lambda: copy.deepcopy(GATE)),
+                         ("spots", lambda: copy.deepcopy(SPOTS)),
                          ("rooms", lambda: copy.deepcopy(ROOMS)),
                          ("offices", lambda: copy.deepcopy(OFFICES))):
         if key not in cfg or cfg[key] is None:
@@ -304,6 +349,23 @@ def _map_config():
             cfg["offices"].append(new)
         cfg["rev1224"] = True
         store.save()
+    if not cfg.get("rev1228n"):
+        base = {b["code"]: b for b in CAMPUS_BUILDINGS}
+        for item in cfg.get("buildings") or []:
+            code = item.get("code")
+            if code in base and tuple(item.get(k) for k in ("x", "y", "w", "h")) in OLD_LAYOUTS.get(code, []):
+                for k in ("shape", "poly", "vertical", "label_at", "label"):
+                    item.pop(k, None)
+                item.update({k: base[code][k] for k in ("x", "y", "w", "h", "shape", "poly", "vertical", "label_at", "label") if k in base[code]})
+        if cfg["gate"].get("name") == "大門 (康寧路三段十五巷)":
+            cfg["gate"]["name"] = GATE["name"]
+        if (cfg["gate"].get("x"), cfg["gate"].get("y")) in ((2, 40), (2, 22), (2.2, 27.6)):
+            cfg["gate"].update(x=GATE["x"], y=GATE["y"])
+        old = next((x for x in cfg["spots"] if x.get("id") == "delivery"), None)
+        if old and (old.get("x"), old.get("y")) in ((7.5, 46), (33, 46), (36.5, 49), (37.1, 49.6)):
+            old.update(copy.deepcopy(SPOTS[0]))
+        cfg["rev1228n"] = True
+        store.save()
     return cfg
 
 
@@ -321,6 +383,10 @@ def load_offices():
 
 def load_gate():
     return _map_config()["gate"]
+
+
+def load_spots():
+    return _map_config()["spots"]
 
 
 def _default_schedule():
@@ -409,7 +475,7 @@ def campus_map():
             "courses": sorted({s["course_name"] for s in t_sched if s.get("course_name")}),
         })
     return ok(buildings=buildings, gate=gate, rooms=rooms, offices=offices, teachers=map_teachers,
-              spaces=map_spaces(offices, rooms))
+              spaces=map_spaces(offices, rooms), spots=load_spots(), safety=SAFETY, layout=MAP_LAYOUT)
 
 
 def _core_name(text):
@@ -889,7 +955,7 @@ def admin_get_campus_map():
     denied = _deny_dorm_only_map()
     if denied:
         return denied
-    return ok(buildings=load_buildings(), rooms=load_rooms(), offices=load_offices(), gate=load_gate())
+    return ok(buildings=load_buildings(), rooms=load_rooms(), offices=load_offices(), gate=load_gate(), spots=load_spots())
 
 
 @bp.route("/api/admin/campus-map/buildings", methods=["POST"])

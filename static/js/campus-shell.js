@@ -1586,6 +1586,7 @@ async function loadVisitSlotOptions() {
 async function loadVisitorVisits() {
     const box = document.getElementById('visitorVisitList');
     if (!box) return;
+    if (!isLoggedIn()) { box.innerHTML = ''; return; }  // 12/27「我的預約」要登入才有，未登入不打 API (不然每次都 401)
     try {
         const mine = (await api('/api/campus/visits')).data;
         box.innerHTML = mine.length ? `<div class="text-xs font-bold text-slate-500">我的預約</div>` +

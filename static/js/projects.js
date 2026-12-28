@@ -57,7 +57,7 @@
                 const [adv, results, intern, advisees, summary, sites, official] = await Promise.all([api('/api/projects/advising'), api('/api/projects/results'),
                     api('/api/internship/overview').catch(() => ({ data: null })),
                     isHomeroom ? api('/api/internship/advisees').catch(() => ({ data: null })) : Promise.resolve({ data: null }),
-                    currentUser.role !== '老師' ? api('/api/internship/summary').catch(() => ({ data: null })) : Promise.resolve({ data: null }),
+                    currentUser.role !== '老師' && currentUser.im_staff ? api('/api/internship/summary').catch(() => ({ data: null })) : Promise.resolve({ data: null }),  // 12/27 只有資管科科助 (其他處室打會 403)
                     api('/api/internship/sites').catch(() => ({ data: null })),
                     api('/api/projects/official-reviews').catch(() => ({ data: null }))]);
                 state = { adv: adv.data, results: results.data, intern: intern.data, advisees: advisees.data, summary: summary.data,
@@ -256,7 +256,7 @@
                 <span class="block text-xs text-slate-700 break-words">職務：${esc(s.role)}</span>
                 <span class="flex flex-wrap items-center gap-1 mt-1">${(s.categories || []).map(c => `<span class="text-[11px] rounded bg-slate-100 text-slate-700 px-1.5 py-0.5 whitespace-nowrap">${esc(c)}</span>`).join('')}
                     <span class="text-[11px] text-slate-500">名額、地區、期間${TBA}${Number(s.first_choice_count) ? ` · ${Number(s.first_choice_count)} 人填第一志願` : ''}</span></span>
-                ${s.source ? `<span class="block text-[11px] text-slate-500 mt-0.5">來源：${sourceLink(s.source)}</span>` : ''}</summary>
+                ${s.source && s.source.url !== (state.intern?.source?.url || state.sites?.source?.url) ?`<span class="block text-[11px] text-slate-500 mt-0.5">來源：${sourceLink(s.source)}</span>` : ''}</summary>
             <dl class="mt-2 space-y-1 text-xs text-slate-700 border-t border-slate-100 pt-2">${row('單位', s.name)}${row('職務', s.role)}${filled.map(([k, v]) => row(k, v)).join('')}
                 ${empty.length ? `<p class="break-words text-slate-600">${empty.join('、')}：官網沒寫，${TBA}。</p>` : ''}
                 ${s.source ? `<div class="flex gap-2"><dt class="shrink-0 w-14 text-slate-500">資料來源</dt><dd class="min-w-0">${sourceLink(s.source)}（實習合作單位一覽表）</dd></div>` : ''}</dl></details>`;

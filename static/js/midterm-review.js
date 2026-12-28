@@ -59,6 +59,9 @@ const MidtermReview=(()=>{
     async function load(){
         const box=document.querySelector('#midtermQueue');
         if(!box)return;
+        // 12/27 不是資管科科助／科主任就不打 API (其他處室的行政人員每次都 403)，佇列維持隱藏
+        const me=await fetch('/api/auth/me').then(r=>r.json()).catch(()=>({}));
+        if(!me.user?.im_midterm){box.hidden=true;return;}
         try{
             const {data,director,proxy}=await api('/api/projects/midterms');
             box.hidden=false;
