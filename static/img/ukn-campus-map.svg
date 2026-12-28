@@ -69,17 +69,17 @@
       <title>停車場（地下室；輪廓近似）</title><path class="footprint" d="M116 385 Q147 326 182 336 Q214 342 261 368 V420 H117Z" fill="#edf4f0" stroke-dasharray="6 5"/>
       <text x="191" y="377" class="small-label">停車場</text><text x="191" y="402" class="micro-label" text-anchor="middle" style="font-weight:700;fill:#7C3AED">B1 地下室</text>
     </g>
-    <g id="plaza-kangning" class="feature open-space" data-name="康寧廣場" data-kind="outdoor" data-status="verify-name" tabindex="0" role="button" aria-label="康寧廣場，名稱待確認" aria-pressed="false">
-      <title>康寧廣場（名稱沿用既有程式，原圖字樣待確認）</title><circle class="footprint" cx="459" cy="295" r="65" stroke-dasharray="5 4"/>
-      <text x="459" y="285" class="small-label">康寧廣場</text><text x="459" y="312" class="micro-label" text-anchor="middle">待確認</text>
+    <g id="plaza-kangning" class="feature open-space" data-name="康寧廣場" data-kind="outdoor" tabindex="0" role="button" aria-label="康寧廣場" aria-pressed="false">
+      <title>康寧廣場</title><circle class="footprint" cx="459" cy="295" r="65" stroke-dasharray="5 4"/>
+      <text x="459" y="295" class="small-label">康寧廣場</text>
     </g>
-    <g id="plaza-angel" class="feature open-space" data-name="天使廣場" data-kind="outdoor" data-status="verify-name" tabindex="0" role="button" aria-label="天使廣場，名稱待確認" aria-pressed="false">
-      <title>天使廣場（名稱沿用既有程式，原圖字樣待確認）</title><circle class="footprint" cx="325" cy="508" r="64" stroke-dasharray="5 4"/>
-      <text x="325" y="500" class="small-label">天使廣場</text><text x="325" y="527" class="micro-label" text-anchor="middle">待確認</text>
+    <g id="plaza-angel" class="feature open-space" data-name="天使廣場" data-kind="outdoor" tabindex="0" role="button" aria-label="天使廣場" aria-pressed="false">
+      <title>天使廣場</title><circle class="footprint" cx="325" cy="508" r="64" stroke-dasharray="5 4"/>
+      <text x="325" y="510" class="small-label">天使廣場</text>
     </g>
-    <g id="plaza-east" class="feature open-space" data-name="于斆廣場" data-kind="outdoor" data-status="verify-name" tabindex="0" role="button" aria-label="于斆廣場，名稱待確認" aria-pressed="false">
-      <title>于斆廣場（名稱沿用既有程式，原圖字樣待確認）</title><circle class="footprint" cx="1116" cy="459" r="55" stroke-dasharray="5 4"/>
-      <text x="1116" y="452" class="small-label" style="font-size:21px">于斆廣場</text><text x="1116" y="479" class="micro-label" text-anchor="middle">待確認</text>
+    <g id="plaza-east" class="feature open-space" data-name="于斆廣場" data-kind="outdoor" tabindex="0" role="button" aria-label="于斆廣場" aria-pressed="false">
+      <title>于斆廣場</title><circle class="footprint" cx="1116" cy="459" r="55" stroke-dasharray="5 4"/>
+      <text x="1116" y="462" class="small-label" style="font-size:21px">于斆廣場</text>
     </g>
     <g id="sports-field" class="feature open-space" data-name="學生運動場" data-kind="outdoor" tabindex="0" role="button" aria-label="學生運動場" aria-pressed="false">
       <title>學生運動場（不推定球場用途）</title><path class="footprint" d="M1309 677 1638 994 H1309Z"/>
@@ -94,14 +94,13 @@
       <text x="335" y="280" class="map-label" style="font-size:25px;writing-mode:vertical-rl">行政大樓</text>
     </g>
     <g id="building-cih" class="feature building" data-name="慈暉樓" data-kind="building" tabindex="0" role="button" aria-label="慈暉樓，原圖亦標學生宿舍" aria-pressed="false">
-      <title>慈暉樓；上方標有學生宿舍，分界待確認</title>
+      <title>慈暉樓；上方標有學生宿舍</title>
       <path class="footprint" fill-rule="evenodd" d="M636 100 H726 V131 H852 V100 H949 V163 H899 V203 H949 V389 H845 V396 H724 V389 H637 V274 H617 V252 H637 V203 H686 V163 H636Z M728 206 H859 V344 H728Z"/>
       <rect x="729" y="207" width="129" height="136" fill="none" stroke="#9bb8c9" stroke-width="2.5" stroke-dasharray="5 4" pointer-events="none"/>
       <path d="M730 208 857 342 M857 208 730 342" stroke="#bdcfd7" stroke-width="2" pointer-events="none"/>
       <text x="787" y="166" class="small-label" style="font-size:24px">學生宿舍</text>
       <text x="794" y="368" class="map-label" style="font-size:27px">慈暉樓</text>
-      <text x="793" y="272" class="micro-label" text-anchor="middle">留空</text>
-      <text x="793" y="296" class="micro-label" text-anchor="middle">用途待確認</text>
+      <text x="793" y="282" class="micro-label" text-anchor="middle">留空</text>
     </g>
     <g id="building-e" class="feature building" data-name="第二教學大樓" data-kind="building" tabindex="0" role="button" aria-label="第二教學大樓" aria-pressed="false">
       <title>第二教學大樓</title>
@@ -114,8 +113,7 @@
       <rect x="884" y="579" width="74" height="117" fill="none" stroke="#9bb8c9" stroke-width="2.5" stroke-dasharray="5 4" pointer-events="none"/>
       <path d="M885 580 957 695 M957 580 885 695" stroke="#bdcfd7" stroke-width="2" pointer-events="none"/>
       <text x="862" y="755" class="map-label" style="font-size:27px">第一教學大樓</text>
-      <text x="919" y="633" class="micro-label" text-anchor="middle">留空</text>
-      <text x="919" y="657" class="micro-label" text-anchor="middle" style="font-size:16px">用途待確認</text>
+      <text x="919" y="643" class="micro-label" text-anchor="middle">留空</text>
     </g>
     <g id="building-sac" class="feature building" data-name="野聲館" data-kind="building" tabindex="0" role="button" aria-label="野聲館" aria-pressed="false">
       <title>野聲館</title>
@@ -187,6 +185,5 @@
     <text x="45" y="343" font-size="22" fill="#456275">出入口</text>
     <text x="0" y="394" font-size="19" fill="#567080">依校方疏散圖重繪</text>
     <text x="0" y="423" font-size="19" fill="#567080">非測量圖，非即時導航</text>
-    <text x="0" y="452" font-size="19" fill="#567080">不清楚處已標待確認</text>
   </g>
 </svg>
