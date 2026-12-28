@@ -367,7 +367,9 @@ def test_rich_menu_has_the_four_commands_and_correct_images():
     menus = {m["alias"]: m for m in setup_richmenu.build_menus()}
     texts = [a["action"].get("text") for a in menus["ukn-student"]["areas"]]
     assert all(command in texts for command in line_bot.COMMANDS)
-    assert "我的通知" in [a["action"].get("text") for a in menus["ukn-staff"]["areas"]]
+    assert set(menus) == {"ukn-main", "ukn-student", "ukn-visitor"}  # 12/28 起只留學生、訪客
+    assert [a["action"]["richMenuAliasId"] for a in menus["ukn-main"]["areas"]] == ["ukn-student", "ukn-visitor"]
+    assert set(setup_richmenu.RETIRED_ALIASES) == {"ukn-insider", "ukn-staff"}
     for menu in menus.values():
         with Image.open(menu["image"]) as im:
             assert im.size == (2500, 1686)
@@ -403,3 +405,10 @@ def test_smart_search_explains_binding_and_commands(client, login, q):
             assert command in answer, (q, command)
     login("teacher1")
     assert "待簽核" in text()
+
+
+def test_bind_welcome_points_students_to_student_menu_only():
+    # 12/28 起 LINE 選單只有學生專區、訪客專區
+    assert "「學生專區」" in line_bot.welcome_bound(SITE, "學生")
+    teacher = line_bot.welcome_bound(SITE, "老師")
+    assert "學生專區" not in teacher and "校內人士" not in teacher and "直接輸入" in teacher

@@ -144,6 +144,20 @@ def build(name, cells):
     print(path, size // 1024, "KB")
 
 
+def build_main():
+    """12/28 起 LINE 先以學生為主：主選單左半邊從「校內人士」換成「學生專區」(直接用 richmenu-insider.jpg 左半邊那張卡片)，
+    右半邊「訪客專區」不變。老師專區 (richmenu-staff.jpg) 先不上選單，圖留著以後要開再用。"""
+    main_path = os.path.join(ASSETS_DIR, "richmenu-main.jpg")
+    with Image.open(os.path.join(ASSETS_DIR, "richmenu-insider.jpg")) as src, Image.open(main_path) as dst:
+        base = dst.convert("RGB")
+        base.paste(src.convert("RGB").crop((0, HEADER_H, W // 2, FOOTER_TOP)), (0, HEADER_H))
+    base.save(main_path, quality=90, optimize=True)
+    if os.path.getsize(main_path) > 1024 * 1024:
+        sys.exit(f"{main_path} 超過 LINE 的 1 MB 上限")
+    print(main_path, os.path.getsize(main_path) // 1024, "KB")
+
+
 if __name__ == "__main__":
     build("student", STUDENT)
     build("staff", STAFF)
+    build_main()

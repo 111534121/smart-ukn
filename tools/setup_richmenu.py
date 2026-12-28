@@ -16,6 +16,10 @@
    這是用圖片量出來的最佳估計，正式執行前建議先用 GET /v2/bot/richmenu/list 比對
    現在線上的區域設定，避免跟實際已上線的版本有落差。
 
+2026-12-28 改版：LINE 先以學生為主，主選單改成「學生專區／訪客專區」兩塊 (左邊直接進學生專區)，
+「校內人士」「老師專區」先不上選單 (設定與圖片留著)，重建時會把 LINE 上這兩張舊選單一起刪掉。
+主選單圖由 tools/build_richmenu.py 的 build_main() 產生。
+
 2026-12-20 改版：學生、老師・行政人員專區改成兩排各 4 格，加上「我的通知」「還差幾學分」
 「我的課表」「我的申請」。這幾格是送出文字，由 campus/line_bot.py 用 reply 回覆 (不算每月額度)，
 所以要先把 LINE 的 Webhook URL 指到本站 (見 docs/LINE指令回覆_設定與示範.md)，再加 --yes 換選單，
@@ -78,6 +82,8 @@ HALF_W = 1250
 QUAD_W = 587  # 兩排各 4 格的版面 (學生、老師・行政人員專區)
 QUAD_X = [25, 646, 1267, 1888]
 BACK_BUTTON = {"x": 0, "y": 0, "width": 620, "height": HEADER_H}
+# 12/28 先拿掉的選單：重建時一併刪掉 LINE 上舊的，不會留著沒人連得到的選單
+RETIRED_ALIASES = ("ukn-insider", "ukn-staff")
 
 
 def area(x, y, width, height, action):
@@ -152,7 +158,7 @@ def build_menus():
         "chatBarText": "選單", "alias": "ukn-main",
         "image": os.path.join(ASSETS_DIR, "richmenu-main.jpg"),
         "areas": [
-            top_half(0, switch_action("ukn-insider", "校內人士")),
+            top_half(0, switch_action("ukn-student", "學生專區")),
             top_half(1, switch_action("ukn-visitor", "訪客專區")),
         ],
     }
@@ -216,7 +222,8 @@ def build_menus():
             grid_cell(1, 2, uri_action("預約參觀", visit_url)),
         ],
     }
-    return [main, insider, student, staff, visitor]
+    # 12/28 起先以學生為主：選單只上主選單、學生專區、訪客專區；校內人士、老師專區的設定留著，以後要開再加回來
+    return [main, student, visitor]
 
 
 def _request(token, method, path, body=None, data=None, content_type="application/json", base=API):
@@ -301,7 +308,7 @@ def apply_menus(token, menus):
     """刪掉同名的舊選單再重建，最後把 ukn-main 設成預設 (tools/switch_server.py 也用這個)"""
     check_images(menus)
     print("刪除舊的同名圖文選單與 alias…")
-    delete_existing(token, {m["alias"] for m in menus})
+    delete_existing(token, {m["alias"] for m in menus} | set(RETIRED_ALIASES))
 
     ids = {}
     for spec in menus:

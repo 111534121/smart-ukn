@@ -504,7 +504,9 @@ def welcome_bound(site, role):
     what = {CMD_NOTICE: "最近 5 則通知" if role in STUDENT_ROLES else "待簽核與提醒", CMD_CREDIT: "畢業進度",
             CMD_SCHEDULE: "今天和明天的課", CMD_APPLY: "進行中的申請到哪一關"}
     lines = ["✅ LINE 綁定完成", "", "按下面的按鈕，或直接輸入："] + [f"・{c}：{what[c]}" for c in commands_for(role)]
-    return "\n".join(lines + ["", "下方選單的「校內人士」也有這些按鈕。", f"其他問題用智慧搜尋：\n{site_link(site, '/#assistant')}"])
+    # 12/28 起 LINE 選單只有學生專區、訪客專區；老師、行政人員沒有選單按鈕，直接輸入指令
+    menu_hint = "下方選單的「學生專區」也有這些按鈕。" if role in STUDENT_ROLES else "直接輸入上面的字就會回覆你。"
+    return "\n".join(lines + ["", menu_hint, f"其他問題用智慧搜尋：\n{site_link(site, '/#assistant')}"])
 
 
 def visitor_reply(key, site):
