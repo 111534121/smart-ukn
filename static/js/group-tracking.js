@@ -1,4 +1,4 @@
-let groupStage=''
+let groupStage='', trackedGroup=''
 function groupTracking(root,result){
   const real=result.data, examples=result.examples||[]
   const stages={proposal:'題目初審',recheck:'初審複評',midterm:'期中審查',final:'期末審查'}
@@ -10,10 +10,11 @@ function groupTracking(root,result){
     <div class="row"><select aria-label="繳交狀態"><option>全部</option><option>已繳交</option><option>未繳交</option><option>待補件</option><option>未開放</option></select>
     <input type="search" placeholder="搜尋組名、組員、學號或題目" aria-label="搜尋專題分組">
     <button class="primary gt-send">傳送剩餘時間</button></div>
+    <div class="gt-progress"></div>
     <p class="gt-summary"></p>
     <div class="gt-scroll"><table><thead><tr><th>組別與組員</th><th>題目與指導老師</th><th>繳交狀態</th><th>表單與附件</th><th>提醒組員</th></tr></thead><tbody></tbody></table></div>`
   const find=q=>root.querySelector(q)
-  const filter=find('select'),search=find('input'),send=find('.gt-send')
+  const filter=find('select[aria-label="繳交狀態"]'),search=find('input'),send=find('.gt-send')
   const sample=!real.length&&examples.length>0
   const teams=sample?examples:real
   function draw(){
@@ -42,15 +43,60 @@ function groupTracking(root,result){
     find('tbody').innerHTML=rows.map(({t,s,state,topic})=>{
       const form=key==='midterm'&&t.stage?.form?`<a target="_blank" rel="noopener" href="/projects/${Number(t.id)}/midterm/${t.stage.versions.length+1}">開啟申請表 ↗</a>`:''
       const files=s.files.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.label)} ↗</a>`).join('')
-      return `<tr><td><strong>${esc(t.name)}</strong>${t.members.map(m=>`<small>${esc(m.name)} · ${esc(m.student_id)}</small>`).join('')}</td>
+      return `<tr data-team="${Number(t.id)}"><td><button class="gt-choose" title="查看辦理步驟">${esc(t.name)} ›</button>${t.members.map(m=>`<small>${esc(m.name)} · ${esc(m.student_id)}</small>`).join('')}</td>
         <td>${esc(topic)}<small>${esc(t.advisor)} 老師</small></td>
         <td><span data-state="${state}">${state}</span><small>${esc(s.status)}</small><small>${esc(s.submitted_at||'')}</small></td>
         <td>${form||files?form+files:'尚無表單'}</td>
         <td>${s.can_notify?`<button data-notice="${Number(t.id)}">${projectRemaining(s.due)==='已逾期'?'提醒逾期':'提醒組員'}</button>`:esc(s.reason||'—')}${s.last?.at?'<small>上次 '+esc(s.last.at)+'</small>':''}</td></tr>`
     }).join('')||'<tr><td colspan="5">目前沒有符合的組別。</td></tr>'
+    const progress=find('.gt-progress')
+    progress.hidden=!rows.length
+    function choose(id){
+      if(!rows.length)return
+      const {t,s,topic}=rows.find(r=>String(r.t.id)===id)||rows[0]
+      trackedGroup=String(t.id)
+      progress.innerHTML=`<div class="row"><strong>辦理步驟</strong>
+        <select aria-label="查看組別進度">${rows.map(r=>`<option value="${Number(r.t.id)}" ${r.t===t?'selected':''}>${esc(r.t.name)}</option>`).join('')}</select>
+        <span>${esc(topic)}</span></div>
+        ${groupSteps(t,s,key)}
+        <div class="gt-foot"><span>${t.members.map(m=>esc(m.name)).join('、')}</span>
+        <span>${esc(s.reason||'')}</span></div>`
+      const track=progress.querySelector('.gt-track')
+      const focus=track.querySelector('[aria-current]')||track.lastElementChild
+      track.scrollLeft=focus.getBoundingClientRect().left-track.getBoundingClientRect().left-(track.clientWidth-focus.clientWidth)/2
+      progress.querySelector('select').onchange=e=>choose(e.target.value)
+      for(const row of root.querySelectorAll('[data-team]')){
+        const chosen=row.dataset.team===trackedGroup
+        row.classList.toggle('gt-selected',chosen)
+        row.querySelector('button').setAttribute('aria-pressed',String(chosen))
+      }
+    }
+    choose(trackedGroup)
+    for(const row of root.querySelectorAll('[data-team]'))row.querySelector('.gt-choose').onclick=()=>{
+      choose(row.dataset.team)
+      progress.scrollIntoView({block:'nearest'})
+    }
     for(const b of root.querySelectorAll('[data-notice]'))b.onclick=()=>previewReminders([Number(b.dataset.notice)],key)
   }
   for(const b of root.querySelectorAll('[data-key]'))b.onclick=()=>{groupStage=b.dataset.key;filter.value='全部';draw()}
   filter.onchange=search.oninput=draw
   draw()
+}
+
+function groupSteps(team,stage,key){
+  const mid=key==='midterm', status=stage.status
+  const steps=[['👥','組成專題小組'],['📤','組員繳交表單'],['👩‍🏫','指導老師審查']]
+  if(mid&&(status!=='已通過'||team.stage?.office_approved))steps.push(['📝','科助初審'],['🏫','科主任複審'],['📚','紙本收件'])
+  const returned=status==='已退回', failed=status==='未通過'
+  const blocked=status==='未開放'
+  let current={'未開放':1,'待送件':1,'已退回':1,'審查中':2,'未通過':2,'待科助審查':3,'待科主任複審':4}[status]
+  if(status==='已通過')current=mid&&team.stage?.office_approved&&!team.stage.paper?5:steps.length
+  if(current==null)current=stage.submitted_at?2:1
+  const next=returned?'請補件重送':failed?'請送初審複評':blocked?(team.advisor_status&&team.advisor_status!=='已確認'?'待老師確認指導':'前置階段未完成'):stage.reason&&current===1?'暫停收件':current===1?'下一步 · 待繳交':current===5?'待繳紙本':'審查中'
+  return `<ol class="gt-track" aria-label="專題辦理步驟">${steps.map(([icon,name],i)=>{
+    const state=i<current?'done':i>current?'later':returned||failed?'back':'current'
+    const label=i<current?'已完成':i>current?'還沒到':next
+    return `<li class="${state}" ${i===current?'aria-current="step"':''}><span class="gt-icon" aria-hidden="true">${state==='done'?'✓':icon}</span>
+       <span>步驟 ${i+1}</span><strong>${name}</strong><span>${i===current&&!failed&&!returned?'⏳ ':''}${label}</span></li>`
+  }).join('')}</ol>`
 }
