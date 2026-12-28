@@ -8,8 +8,8 @@
 <header><nav><strong>康寧大學　資訊管理科</strong><span>科主任</span><a href="/logout">登出</a></nav></header>
 <link rel="stylesheet" href="/css/department-internships.css"><script src="/js/department-internships.js"></script><main><div class="di-nav"><button onclick="location.hash='midterms'">專題期中審查</button>
 <button onclick="location.hash='internships'">實習志願與履歷</button></div>
-<section id="internDesk" hidden></section><div id="projectPanel"><section id="midtermQueue">讀取期中審查案件中…</section></div></main>
-<script src="/js/midterm-form.js?v=5"></script><script src="/js/midterm-review.js?v=6"></script>
+<section id="internDesk" hidden></section><div id="projectPanel"><div data-progress-directory="project"></div><section id="midtermQueue">讀取期中審查案件中…</section></div></main>
+<script src="/js/midterm-form.js?v=5"></script><link rel="stylesheet" href="/css/student-progress.css?v=2"><script src="/js/student-progress.js?v=2"></script><script src="/js/midterm-review.js?v=6"></script>
 <script>function showDirectorPage(){
  const intern=location.hash==='#internships'
  const desk=document.getElementById('internDesk')
@@ -17,7 +17,7 @@
  document.getElementById('projectPanel').hidden=intern
  document.querySelectorAll('.di-nav button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(intern))))
  if(intern)loadDepartmentInternships(desk)
- else MidtermReview.load()
+ else{if(!showDirectorPage.progress){showDirectorPage.progress=1;loadProgressDirectory()}MidtermReview.load()}
 }
 window.addEventListener('hashchange',showDirectorPage)
 showDirectorPage();window.onpageshow=e=>{if(e.persisted)location.reload()}</script></html>

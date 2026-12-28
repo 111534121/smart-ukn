@@ -652,6 +652,22 @@ def test_synthetic_midterm(client,login,monkeypatch,tmp_path):
     assert client.get("/api/projects/midterms").json["data"][0]["stage"]["status"] == "待科助審查"
     roster=client.get("/api/im-office/roster?include=advisors").json["students"]
     assert len(roster)==7 and all("虛構" in m["name"] for m in roster)
+    from im_projects import _intern
+    _intern()["choices"]["S112001"] = dict(choices=["A"], status="導師退回", advisor_comment="請修正")
+    im_projects._store().save()
+    url = "/api/im-office/students/{}/progress"
+    result = client.get(url.format("S112001"))
+    assert result.status_code == 200 and "no-store" in result.headers["Cache-Control"]
+    assert result.json["internship"][0]["steps"][1]["state"] == "rejected"
+    assert result.json["internship"][0]["note"] == "請修正"
+    mids = [t["cards"][2] for t in result.json["teams"]]
+    assert len(mids) == 6 and any(m["steps"][2]["state"] == "rejected" and m["note"] for m in mids)
+    assert {m["status"] for m in mids} >= {"已完成", "已簽核，待收紙本"}
+    assert len(client.get(url.format("D900099")).json["teams"]) == 1
+    assert client.get(url.format("S112003")).status_code == 404
+    login("student1")
+    assert client.get(url.format("S112001")).status_code == 403
+    login("cs")
     assert seed() == ids
     assert im_projects.get_team(tid)["stages"]["midterm"]["status"] == "待科助審查"
     receive = dict(action="receive",version=1,slides=3,reports=1)
@@ -715,3 +731,39 @@ def test_midterm_no_proxy_when_imchair_can_log_in(client, login, tmp_path, monke
     assert client.get("/api/projects/midterms").json["proxy"] is False
     assert client.post(office.removesuffix("/office") + "/sign-link", json={"version": 1}).status_code == 403
     assert im_projects.get_team(tid)["stages"]["midterm"]["status"] == "待科主任複審"
+
+
+def test_progress_access_by_relationship(client, login, monkeypatch):
+    import app
+    from campus import class_events
+    monkeypatch.delenv("MIDTERM_DEMO_DIR", raising=False)
+    monkeypatch.setenv("IM_PROJECT_DIRECTORS", "imchair")
+    rows = [dict(id=sid, name=sid, room=room) for sid, room in
+            [("A", "資五忠"), ("B", "資五孝"), ("C", "資五孝")]]
+    monkeypatch.setattr(app, "_im_roster", lambda: rows)
+    rooms = ["資五忠"]
+    monkeypatch.setattr(class_events, "scope", lambda: (rooms, {"A": "資五忠"}))
+    teams = im_projects._teams()
+    for name, teacher, sid in [("one", "teacher1", "B"), ("two", "teacher2", "B"),
+                               ("three", "teacher2", "C")]:
+        teams.append(dict(id=name, name=name, advisor_username=teacher, advisor_status="已確認",
+                          members=[dict(student_id=sid)], stages=im_projects._new_stages()))
+    roster = "/api/im-office/progress-roster"
+    url = "/api/im-office/students/{}/progress"
+    login("teacher1")
+    assert [r["id"] for r in client.get(roster).json["students"]] == ["A", "B"]
+    assert client.get(url.format("A")).json["internship"]
+    guided = client.get(url.format("B")).json
+    assert guided["internship"] and [t["name"] for t in guided["teams"]] == ["one"]
+    assert client.get(url.format("C")).status_code == 404
+    rooms.clear()
+    assert client.get(url.format("A")).status_code == 404
+    teams[0]["advisor_status"] = "已婉拒"
+    assert client.get(url.format("B")).status_code == 404
+    with client.session_transaction() as sess:
+        sess.update(username="imchair", role="資管科主任")
+    assert len(client.get(roster).json["students"]) == 3
+    assert len(client.get(url.format("B")).json["teams"]) == 2
+    assert client.get(url.format("D")).status_code == 404
+    login("student1")
+    assert client.get(roster).status_code == 403

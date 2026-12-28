@@ -363,6 +363,7 @@ html[data-theme="dark"] .nav-dropdown-menu{background:#1b2536;border-left-color:
 html[data-theme="dark"] ::-webkit-scrollbar-track{background:#18212f}
 html[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#405069}
 @media(max-width:600px){#view #midtermFilter+input{min-width:100%}}
+
 </style>
 <body class="min-h-screen flex flex-col font-sans antialiased text-slate-800 selection:bg-ukn-700 selection:text-white">
         <header class="ukn-header sticky top-0 z-40">
@@ -427,6 +428,7 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#405069}
 <script>window.escapeHtml=window.escapeHtml||(v=>String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;"))</script>
 <link rel="stylesheet" href="/css/department-internships.css"><script src="/js/department-internships.js"></script>
 <script src="/js/internship-admin.js?v=20261227-b"></script>
+<link rel="stylesheet" href="/css/student-progress.css?v=2"><script src="/js/student-progress.js?v=2"></script>
 <script>
 const LINE_ICONS = {
     compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
@@ -519,7 +521,7 @@ function go(n,message=''){
    <span class="block my-1">班導師　${esc(advisorText(room))}</span>
    <small>${members(room).length?members(room).length+' 人 · 查看名冊':'尚未匯入學生名冊'}</small></button>`
  ).join('')}</div>`)
- box.oninput=()=>$('#results').innerHTML=table('學號 姓名 年級 班級',members($('#group').value).filter(s=>(s.id+s.name).toLowerCase().includes($('section input').value.trim().toLowerCase())).map(s=>[s.id,s.name,s.grade,s.room]))
+ box.oninput=()=>$('#results').innerHTML=table('學號 姓名 年級 班級 線上申請',members($('#group').value).filter(s=>(s.id+s.name).toLowerCase().includes($('section input').value.trim().toLowerCase())).map(s=>[esc(s.id),esc(s.name),s.grade,esc(s.room),btn('申請進度','showProgress(students['+students.indexOf(s)+'])')]))
  box.oninput()
  }
  if(n===2||n===5){

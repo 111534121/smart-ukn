@@ -34,6 +34,8 @@
     async function loadProjects() {
         const el = root(), elIntern = internRoot();
         if (!el && !elIntern) return;
+        if (currentUser.role === '老師') window.loadProgressDirectory?.();
+        else document.querySelectorAll('[data-progress-directory]').forEach(node=>node.replaceChildren());
         [el, elIntern].forEach(x => paint(x, '<p class="text-sm text-slate-500">載入中…</p>'));
         try {
             if (currentUser && currentUser.role === '學生') {

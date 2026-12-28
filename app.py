@@ -1106,6 +1106,77 @@ def department_internships(sid=None):
     return dashboard(_department_students(), sid)
 
 
+def _im_roster():
+    import json
+    from im_projects.seed_midterm import TAG
+    from campus.common import store
+    path = os.path.join(app.root_path, "data", "im-5a.json")
+    rows = {}
+    if not os.getenv("MIDTERM_DEMO_DIR"):
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as f:
+                rows = {str(r["id"]): r for r in json.load(f)}
+        for r in fetch_db_rows("SELECT student_id, full_name, class_name FROM students "
+                               "WHERE class_name IN ('資五忠','資管五忠','資五孝','資管五孝')") or []:
+            sid = str(r["student_id"])
+            rows.setdefault(sid, dict(id=sid, name=r["full_name"], room=r["class_name"].replace("資管五", "資五")))
+    if not rows:
+        rows = {m["student_id"]: dict(id=m["student_id"], name=m["name"])
+                for t in store.data.get("im_project_teams", []) if t.get("fixture") == TAG
+                for m in t["members"]}
+    return list(rows.values())
+
+
+def _progress_scope():
+    from campus.class_events import local_assistant, scope, room_name, ROOMS
+    from im_projects import midterm, _teams, _member_ids
+    if local_assistant() or midterm.director():
+        return [dict(r, room=r.get("room") or "資五忠", relation="全科") for r in _im_roster()], None
+    username = session.get("username")
+    if session.get("role") != "老師" or not username:
+        return None, None
+
+    # Confirmed assignments are bound to the account, never just a display name.
+    teams = [t for t in _teams() if t.get("advisor_username") == username
+             and t.get("advisor_status") == "已確認" and not t.get("demo")]
+    guided = {sid for t in teams for sid in _member_ids(t)}
+    if os.getenv("MIDTERM_DEMO_DIR"):
+        rooms = [room_name(session.get("advised_class"))] if username == "teacher1" else []
+    else:
+        rooms, _ = scope()
+    rows, restricted = [], {}
+    for row in _im_roster():
+        sid = str(row["id"])
+        room = room_name(row.get("room") or "資五忠")
+        homeroom = room in ROOMS and room in rooms
+        if not homeroom and sid not in guided:
+            continue
+        if not homeroom:
+            restricted[sid] = {t["id"] for t in teams if sid in _member_ids(t)}
+        relation = "導師班及專題指導" if homeroom and sid in guided else "導師班" if homeroom else "專題指導"
+        rows.append(dict(id=sid, name=row["name"], room=room, relation=relation))
+    return rows, restricted
+
+
+@app.get("/api/im-office/progress-roster")
+def im_progress_roster():
+    rows, _ = _progress_scope()
+    if rows is None:
+        return jsonify(error="無權查詢"), 403
+    return jsonify(students=rows), 200, {"Cache-Control": "private, no-store"}
+
+
+@app.get("/api/im-office/students/<sid>/progress")
+def im_student_progress(sid):
+    rows, restricted = _progress_scope()
+    if rows is None:
+        return jsonify(error="無權查詢"), 403
+    if not any(str(r["id"]) == sid for r in rows):
+        return jsonify(error="不在可查詢名冊"), 404
+    from im_projects.student_progress import progress
+    return jsonify(progress(sid, (restricted or {}).get(sid))), 200, {"Cache-Control": "private, no-store"}
+
+
 @app.get("/api/im-office/roster")
 def im_office_roster():
     """科助工作台的學生名冊 [{id, name, room}]：
@@ -1124,6 +1195,8 @@ def im_office_roster():
             return jsonify(students=rows, advisors={"資五忠": [], "資五孝": []}), 200, no_store
         return jsonify(rows), 200, no_store
     if request.args.get("include") == "advisors":
+        if os.getenv("MIDTERM_DEMO_DIR"):
+            return jsonify(students=rows, advisors={"資五忠": [], "資五孝": []}), 200, {"Cache-Control":"private, no-store"}
         import admin_db
         advisors = {"資五忠": [], "資五孝": []}
         try:
