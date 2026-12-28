@@ -22,11 +22,25 @@ import io
 import os
 import time
 import traceback
-from datetime import date as _date, datetime
+from datetime import date as _date, datetime, timedelta as _td
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import app as app_module
+
+
+def _day(offset):
+    """檢測用日期：今天加減天數 (不寫死日期，過了那天檢測也不會失效)"""
+    return (_date.today() + _td(days=offset)).isoformat()
+
+
+def _next_weekday(offset):
+    """今天加 offset 天後的第一個平日 (借教室要上課日)"""
+    d = _date.today() + _td(days=offset)
+    while d.weekday() >= 5:
+        d += _td(days=1)
+    return d.isoformat()
+
 import campus.reports as reports_module
 import campus.services as services_module
 
@@ -241,7 +255,7 @@ def t_deadlines_list(c):
 @check("期限雷達(R4)", "新增期限項目並清理（教職員權限）")
 def t_deadlines_create(c):
     title = f"SELFCHECK-期限-{RUN_TAG}"
-    r = c.staff.post("/api/deadlines", json={"title": title, "end_date": "2026-12-31", "category": "自動檢測"})
+    r = c.staff.post("/api/deadlines", json={"title": title, "end_date": _day(30), "category": "自動檢測"})
     data = _j(r)
     assert r.status_code == 201, data
     did = data["data"]["deadline_id"]
@@ -255,7 +269,7 @@ def t_deadlines_create(c):
 
 @check("期限雷達(R4)", "學生不能新增期限項目（權限異常）")
 def t_deadlines_create_denied(c):
-    r = c.student.post("/api/deadlines", json={"title": "學生亂塞的期限", "end_date": "2026-12-31"})
+    r = c.student.post("/api/deadlines", json={"title": "學生亂塞的期限", "end_date": _day(30)})
     assert r.status_code == 403, f"學生應被拒絕，實際 {r.status_code}"
     return "學生新增期限正確被拒 403"
 
@@ -264,7 +278,7 @@ def t_deadlines_create_denied(c):
 def t_academic_calendar_crud(c):
     name = f"SELFCHECK-校曆-{RUN_TAG}"
     r = c.admin.post("/api/academic-calendar", json={
-        "event_name": name, "start_date": "2026-12-01", "end_date": "2026-12-02", "category": "教務",
+        "event_name": name, "start_date": _day(14), "end_date": _day(15), "category": "教務",
     })
     data = _j(r)
     assert r.status_code in (200, 201), data
@@ -289,7 +303,7 @@ def t_calendar_views(c):
 @check("校曆管理", "加入我的月曆並刪除（正常+清理）")
 def t_my_events(c):
     r = c.student.post("/api/campus/my-events", json={
-        "title": f"SELFCHECK-{RUN_TAG}", "start_date": "2026-12-05", "end_date": "2026-12-05",
+        "title": f"SELFCHECK-{RUN_TAG}", "start_date": _day(7), "end_date": _day(7),
     })
     data = _j(r)
     assert r.status_code == 200, data
@@ -677,16 +691,24 @@ def t_room_booking(c):
     if not rentable:
         return "示範資料中沒有開放線上借用的教室，略過（非功能錯誤）"
     r = c.student.post("/api/campus/rooms/book", json={
-        "room_id": rentable["room_id"], "date": "2026-12-20", "period_start": 1, "period_end": 1,
+        "room_id": rentable["room_id"], "date": _next_weekday(7), "period_start": 1, "period_end": 1,
         "purpose": "SELFCHECK 自動檢測",
     })
     data = _j(r)
     if r.status_code != 200:
         return f"該時段無法借用（{data.get('message')}），略過（非功能錯誤）"
     bid = data["data"]["id"]
-    r2 = c.student.post(f"/api/campus/rooms/bookings/{bid}", json={"action": "cancel"})
-    assert r2.status_code == 200, _j(r2)
-    return "教室借用送出與自行取消正常"
+    try:
+        r2 = c.student.post(f"/api/campus/rooms/bookings/{bid}", json={"action": "cancel"})
+        assert r2.status_code == 200, _j(r2)
+        return "教室借用送出與自行取消正常"
+    finally:
+        # 檢測用的借用紀錄 (已取消) 不留在資料裡
+        from campus import facilities_store
+        with facilities_store.store.lock:
+            items = facilities_store.store.section("room_bookings", list)
+            items[:] = [b for b in items if b.get("id") != bid]
+            facilities_store.store.save()
 
 
 @check("設施與借用", "置物櫃租借狀態查詢")
