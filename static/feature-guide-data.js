@@ -42618,7 +42618,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 650,
+          "line": 651,
           "function": "application_form",
           "tables": [
             {
@@ -42640,17 +42640,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 650,
+              "line": 651,
               "function": "application_form"
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             },
             {
               "file": "applications/__init__.py",
-              "line": 636,
+              "line": 637,
               "function": "_find_item"
             },
             {
@@ -42677,13 +42677,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 667,
+          "line": 668,
           "function": "my_applications",
           "tables": [
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 253,
+              "line": 254,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -42699,32 +42699,32 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 667,
+              "line": 668,
               "function": "my_applications"
             },
             {
               "file": "applications/__init__.py",
-              "line": 588,
+              "line": 589,
               "function": "is_past_retention"
             },
             {
               "file": "applications/__init__.py",
-              "line": 576,
+              "line": 577,
               "function": "retention"
             },
             {
               "file": "applications/__init__.py",
-              "line": 569,
+              "line": 570,
               "function": "_add_months"
             },
             {
               "file": "applications/__init__.py",
-              "line": 249,
+              "line": 250,
               "function": "load_applications"
             },
             {
               "file": "applications/__init__.py",
-              "line": 231,
+              "line": 232,
               "function": "_row_to_app"
             },
             {
@@ -42739,92 +42739,92 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 499,
+              "line": 500,
               "function": "describe"
             },
             {
               "file": "applications/__init__.py",
-              "line": 289,
+              "line": 290,
               "function": "reviewer_label"
             },
             {
               "file": "applications/__init__.py",
-              "line": 419,
+              "line": 420,
               "function": "_chair_by_office"
             },
             {
               "file": "applications/__init__.py",
-              "line": 394,
+              "line": 395,
               "function": "named_signer"
             },
             {
               "file": "applications/__init__.py",
-              "line": 384,
+              "line": 385,
               "function": "_project_advisor"
             },
             {
               "file": "applications/__init__.py",
-              "line": 333,
+              "line": 334,
               "function": "_bare_name"
             },
             {
               "file": "applications/__init__.py",
-              "line": 365,
+              "line": 366,
               "function": "_dept_chair"
             },
             {
               "file": "applications/__init__.py",
-              "line": 354,
+              "line": 355,
               "function": "dept_chair_profile"
             },
             {
               "file": "applications/__init__.py",
-              "line": 343,
+              "line": 344,
               "function": "chair_rank"
             },
             {
               "file": "applications/__init__.py",
-              "line": 338,
+              "line": 339,
               "function": "_dept_key"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1094,
+              "line": 1095,
               "function": "_secure_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 562,
+              "line": 563,
               "function": "_thread_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 479,
+              "line": 480,
               "function": "can_review"
             },
             {
               "file": "applications/__init__.py",
-              "line": 408,
+              "line": 409,
               "function": "_teacher_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 444,
+              "line": 445,
               "function": "office_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 328,
+              "line": 329,
               "function": "stamps_of"
             },
             {
               "file": "applications/__init__.py",
-              "line": 620,
+              "line": 621,
               "function": "maybe_purge_expired_uploads"
             },
             {
               "file": "applications/__init__.py",
-              "line": 601,
+              "line": 602,
               "function": "purge_expired_uploads"
             }
           ],
@@ -42836,13 +42836,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "applications/__init__.py",
-          "line": 682,
+          "line": 683,
           "function": "submit_application",
           "tables": [
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 253,
+              "line": 254,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -42872,7 +42872,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 265,
+              "line": 266,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -42887,7 +42887,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 847,
+              "line": 848,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -42941,17 +42941,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 682,
+              "line": 683,
               "function": "submit_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 249,
+              "line": 250,
               "function": "load_applications"
             },
             {
               "file": "applications/__init__.py",
-              "line": 231,
+              "line": 232,
               "function": "_row_to_app"
             },
             {
@@ -42966,102 +42966,102 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 499,
+              "line": 500,
               "function": "describe"
             },
             {
               "file": "applications/__init__.py",
-              "line": 289,
+              "line": 290,
               "function": "reviewer_label"
             },
             {
               "file": "applications/__init__.py",
-              "line": 419,
+              "line": 420,
               "function": "_chair_by_office"
             },
             {
               "file": "applications/__init__.py",
-              "line": 394,
+              "line": 395,
               "function": "named_signer"
             },
             {
               "file": "applications/__init__.py",
-              "line": 384,
+              "line": 385,
               "function": "_project_advisor"
             },
             {
               "file": "applications/__init__.py",
-              "line": 333,
+              "line": 334,
               "function": "_bare_name"
             },
             {
               "file": "applications/__init__.py",
-              "line": 365,
+              "line": 366,
               "function": "_dept_chair"
             },
             {
               "file": "applications/__init__.py",
-              "line": 354,
+              "line": 355,
               "function": "dept_chair_profile"
             },
             {
               "file": "applications/__init__.py",
-              "line": 343,
+              "line": 344,
               "function": "chair_rank"
             },
             {
               "file": "applications/__init__.py",
-              "line": 338,
+              "line": 339,
               "function": "_dept_key"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1094,
+              "line": 1095,
               "function": "_secure_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 562,
+              "line": 563,
               "function": "_thread_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 479,
+              "line": 480,
               "function": "can_review"
             },
             {
               "file": "applications/__init__.py",
-              "line": 408,
+              "line": 409,
               "function": "_teacher_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 444,
+              "line": 445,
               "function": "office_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 576,
+              "line": 577,
               "function": "retention"
             },
             {
               "file": "applications/__init__.py",
-              "line": 569,
+              "line": 570,
               "function": "_add_months"
             },
             {
               "file": "applications/__init__.py",
-              "line": 328,
+              "line": 329,
               "function": "stamps_of"
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             },
             {
               "file": "applications/__init__.py",
-              "line": 636,
+              "line": 637,
               "function": "_find_item"
             },
             {
@@ -43071,32 +43071,32 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 264,
+              "line": 265,
               "function": "get_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 772,
+              "line": 773,
               "function": "_drop_draft"
             },
             {
               "file": "applications/__init__.py",
-              "line": 767,
+              "line": 768,
               "function": "_drafts"
             },
             {
               "file": "applications/__init__.py",
-              "line": 842,
+              "line": 843,
               "function": "insert_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 906,
+              "line": 907,
               "function": "_notify_submitted"
             },
             {
               "file": "applications/__init__.py",
-              "line": 866,
+              "line": 867,
               "function": "stage_targets"
             },
             {
@@ -43116,17 +43116,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 225,
+              "line": 226,
               "function": "_now"
             },
             {
               "file": "applications/__init__.py",
-              "line": 832,
+              "line": 833,
               "function": "homeroom_missing"
             },
             {
               "file": "applications/__init__.py",
-              "line": 826,
+              "line": 827,
               "function": "is_homeroom_stage"
             }
           ],
@@ -43140,23 +43140,23 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 786,
+          "line": 787,
           "function": "list_drafts",
           "tables": [],
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 786,
+              "line": 787,
               "function": "list_drafts"
             },
             {
               "file": "applications/__init__.py",
-              "line": 767,
+              "line": 768,
               "function": "_drafts"
             },
             {
               "file": "applications/__init__.py",
-              "line": 779,
+              "line": 780,
               "function": "_draft_student"
             }
           ],
@@ -43172,7 +43172,7 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "applications/__init__.py",
-          "line": 796,
+          "line": 797,
           "function": "draft",
           "tables": [
             {
@@ -43194,32 +43194,32 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 796,
+              "line": 797,
               "function": "draft"
             },
             {
               "file": "applications/__init__.py",
-              "line": 767,
+              "line": 768,
               "function": "_drafts"
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             },
             {
               "file": "applications/__init__.py",
-              "line": 772,
+              "line": 773,
               "function": "_drop_draft"
             },
             {
               "file": "applications/__init__.py",
-              "line": 225,
+              "line": 226,
               "function": "_now"
             },
             {
               "file": "applications/__init__.py",
-              "line": 636,
+              "line": 637,
               "function": "_find_item"
             },
             {
@@ -43239,7 +43239,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 779,
+              "line": 780,
               "function": "_draft_student"
             }
           ],
@@ -43253,18 +43253,18 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 921,
+          "line": 922,
           "function": "upload_options",
           "tables": [],
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 921,
+              "line": 922,
               "function": "upload_options"
             },
             {
               "file": "applications/__init__.py",
-              "line": 163,
+              "line": 164,
               "function": "upload_form_code"
             }
           ],
@@ -43276,13 +43276,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "applications/__init__.py",
-          "line": 992,
+          "line": 993,
           "function": "submit_upload",
           "tables": [
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 265,
+              "line": 266,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -43297,7 +43297,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 847,
+              "line": 848,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -43351,17 +43351,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 992,
+              "line": 993,
               "function": "submit_upload"
             },
             {
               "file": "applications/__init__.py",
-              "line": 264,
+              "line": 265,
               "function": "get_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 231,
+              "line": 232,
               "function": "_row_to_app"
             },
             {
@@ -43376,112 +43376,112 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             },
             {
               "file": "applications/__init__.py",
-              "line": 499,
+              "line": 500,
               "function": "describe"
             },
             {
               "file": "applications/__init__.py",
-              "line": 289,
+              "line": 290,
               "function": "reviewer_label"
             },
             {
               "file": "applications/__init__.py",
-              "line": 419,
+              "line": 420,
               "function": "_chair_by_office"
             },
             {
               "file": "applications/__init__.py",
-              "line": 394,
+              "line": 395,
               "function": "named_signer"
             },
             {
               "file": "applications/__init__.py",
-              "line": 384,
+              "line": 385,
               "function": "_project_advisor"
             },
             {
               "file": "applications/__init__.py",
-              "line": 333,
+              "line": 334,
               "function": "_bare_name"
             },
             {
               "file": "applications/__init__.py",
-              "line": 365,
+              "line": 366,
               "function": "_dept_chair"
             },
             {
               "file": "applications/__init__.py",
-              "line": 354,
+              "line": 355,
               "function": "dept_chair_profile"
             },
             {
               "file": "applications/__init__.py",
-              "line": 343,
+              "line": 344,
               "function": "chair_rank"
             },
             {
               "file": "applications/__init__.py",
-              "line": 338,
+              "line": 339,
               "function": "_dept_key"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1094,
+              "line": 1095,
               "function": "_secure_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 562,
+              "line": 563,
               "function": "_thread_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 479,
+              "line": 480,
               "function": "can_review"
             },
             {
               "file": "applications/__init__.py",
-              "line": 408,
+              "line": 409,
               "function": "_teacher_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 444,
+              "line": 445,
               "function": "office_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 576,
+              "line": 577,
               "function": "retention"
             },
             {
               "file": "applications/__init__.py",
-              "line": 569,
+              "line": 570,
               "function": "_add_months"
             },
             {
               "file": "applications/__init__.py",
-              "line": 328,
+              "line": 329,
               "function": "stamps_of"
             },
             {
               "file": "applications/__init__.py",
-              "line": 842,
+              "line": 843,
               "function": "insert_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 906,
+              "line": 907,
               "function": "_notify_submitted"
             },
             {
               "file": "applications/__init__.py",
-              "line": 866,
+              "line": 867,
               "function": "stage_targets"
             },
             {
@@ -43501,32 +43501,32 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 225,
+              "line": 226,
               "function": "_now"
             },
             {
               "file": "applications/__init__.py",
-              "line": 960,
+              "line": 961,
               "function": "check_upload_files"
             },
             {
               "file": "applications/__init__.py",
-              "line": 938,
+              "line": 939,
               "function": "_check_one_file"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1071,
+              "line": 1072,
               "function": "_secure_docs_from_form"
             },
             {
               "file": "applications/__init__.py",
-              "line": 832,
+              "line": 833,
               "function": "homeroom_missing"
             },
             {
               "file": "applications/__init__.py",
-              "line": 826,
+              "line": 827,
               "function": "is_homeroom_stage"
             }
           ],
@@ -43538,13 +43538,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1150,
+          "line": 1151,
           "function": "low_income_config",
           "tables": [
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 253,
+              "line": 254,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -43575,17 +43575,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1150,
+              "line": 1151,
               "function": "low_income_config"
             },
             {
               "file": "applications/__init__.py",
-              "line": 249,
+              "line": 250,
               "function": "load_applications"
             },
             {
               "file": "applications/__init__.py",
-              "line": 231,
+              "line": 232,
               "function": "_row_to_app"
             },
             {
@@ -43600,97 +43600,97 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 499,
+              "line": 500,
               "function": "describe"
             },
             {
               "file": "applications/__init__.py",
-              "line": 289,
+              "line": 290,
               "function": "reviewer_label"
             },
             {
               "file": "applications/__init__.py",
-              "line": 419,
+              "line": 420,
               "function": "_chair_by_office"
             },
             {
               "file": "applications/__init__.py",
-              "line": 394,
+              "line": 395,
               "function": "named_signer"
             },
             {
               "file": "applications/__init__.py",
-              "line": 384,
+              "line": 385,
               "function": "_project_advisor"
             },
             {
               "file": "applications/__init__.py",
-              "line": 333,
+              "line": 334,
               "function": "_bare_name"
             },
             {
               "file": "applications/__init__.py",
-              "line": 365,
+              "line": 366,
               "function": "_dept_chair"
             },
             {
               "file": "applications/__init__.py",
-              "line": 354,
+              "line": 355,
               "function": "dept_chair_profile"
             },
             {
               "file": "applications/__init__.py",
-              "line": 343,
+              "line": 344,
               "function": "chair_rank"
             },
             {
               "file": "applications/__init__.py",
-              "line": 338,
+              "line": 339,
               "function": "_dept_key"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1094,
+              "line": 1095,
               "function": "_secure_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 562,
+              "line": 563,
               "function": "_thread_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 479,
+              "line": 480,
               "function": "can_review"
             },
             {
               "file": "applications/__init__.py",
-              "line": 408,
+              "line": 409,
               "function": "_teacher_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 444,
+              "line": 445,
               "function": "office_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 576,
+              "line": 577,
               "function": "retention"
             },
             {
               "file": "applications/__init__.py",
-              "line": 569,
+              "line": 570,
               "function": "_add_months"
             },
             {
               "file": "applications/__init__.py",
-              "line": 328,
+              "line": 329,
               "function": "stamps_of"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1142,
+              "line": 1143,
               "function": "_low_income_item_id"
             },
             {
@@ -43707,13 +43707,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "applications/__init__.py",
-          "line": 1185,
+          "line": 1186,
           "function": "submit_low_income_application",
           "tables": [
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 253,
+              "line": 254,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -43728,7 +43728,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 265,
+              "line": 266,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -43743,7 +43743,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 847,
+              "line": 848,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -43812,107 +43812,107 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1185,
+              "line": 1186,
               "function": "submit_low_income_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 499,
+              "line": 500,
               "function": "describe"
             },
             {
               "file": "applications/__init__.py",
-              "line": 289,
+              "line": 290,
               "function": "reviewer_label"
             },
             {
               "file": "applications/__init__.py",
-              "line": 419,
+              "line": 420,
               "function": "_chair_by_office"
             },
             {
               "file": "applications/__init__.py",
-              "line": 394,
+              "line": 395,
               "function": "named_signer"
             },
             {
               "file": "applications/__init__.py",
-              "line": 384,
+              "line": 385,
               "function": "_project_advisor"
             },
             {
               "file": "applications/__init__.py",
-              "line": 333,
+              "line": 334,
               "function": "_bare_name"
             },
             {
               "file": "applications/__init__.py",
-              "line": 365,
+              "line": 366,
               "function": "_dept_chair"
             },
             {
               "file": "applications/__init__.py",
-              "line": 354,
+              "line": 355,
               "function": "dept_chair_profile"
             },
             {
               "file": "applications/__init__.py",
-              "line": 343,
+              "line": 344,
               "function": "chair_rank"
             },
             {
               "file": "applications/__init__.py",
-              "line": 338,
+              "line": 339,
               "function": "_dept_key"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1094,
+              "line": 1095,
               "function": "_secure_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 562,
+              "line": 563,
               "function": "_thread_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 479,
+              "line": 480,
               "function": "can_review"
             },
             {
               "file": "applications/__init__.py",
-              "line": 408,
+              "line": 409,
               "function": "_teacher_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 444,
+              "line": 445,
               "function": "office_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 576,
+              "line": 577,
               "function": "retention"
             },
             {
               "file": "applications/__init__.py",
-              "line": 569,
+              "line": 570,
               "function": "_add_months"
             },
             {
               "file": "applications/__init__.py",
-              "line": 328,
+              "line": 329,
               "function": "stamps_of"
             },
             {
               "file": "applications/__init__.py",
-              "line": 249,
+              "line": 250,
               "function": "load_applications"
             },
             {
               "file": "applications/__init__.py",
-              "line": 231,
+              "line": 232,
               "function": "_row_to_app"
             },
             {
@@ -43927,47 +43927,47 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             },
             {
               "file": "applications/__init__.py",
-              "line": 938,
+              "line": 939,
               "function": "_check_one_file"
             },
             {
               "file": "applications/__init__.py",
-              "line": 264,
+              "line": 265,
               "function": "get_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 772,
+              "line": 773,
               "function": "_drop_draft"
             },
             {
               "file": "applications/__init__.py",
-              "line": 767,
+              "line": 768,
               "function": "_drafts"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1274,
+              "line": 1275,
               "function": "_attach_secure"
             },
             {
               "file": "applications/__init__.py",
-              "line": 842,
+              "line": 843,
               "function": "insert_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 906,
+              "line": 907,
               "function": "_notify_submitted"
             },
             {
               "file": "applications/__init__.py",
-              "line": 866,
+              "line": 867,
               "function": "stage_targets"
             },
             {
@@ -43987,27 +43987,27 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 225,
+              "line": 226,
               "function": "_now"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1258,
+              "line": 1259,
               "function": "_save_secure"
             },
             {
               "file": "applications/__init__.py",
-              "line": 832,
+              "line": 833,
               "function": "homeroom_missing"
             },
             {
               "file": "applications/__init__.py",
-              "line": 826,
+              "line": 827,
               "function": "is_homeroom_stage"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1142,
+              "line": 1143,
               "function": "_low_income_item_id"
             },
             {
@@ -44026,13 +44026,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1301,
+          "line": 1302,
           "function": "student_loan_config",
           "tables": [
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 253,
+              "line": 254,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -44048,17 +44048,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1301,
+              "line": 1302,
               "function": "student_loan_config"
             },
             {
               "file": "applications/__init__.py",
-              "line": 249,
+              "line": 250,
               "function": "load_applications"
             },
             {
               "file": "applications/__init__.py",
-              "line": 231,
+              "line": 232,
               "function": "_row_to_app"
             },
             {
@@ -44073,92 +44073,92 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 499,
+              "line": 500,
               "function": "describe"
             },
             {
               "file": "applications/__init__.py",
-              "line": 289,
+              "line": 290,
               "function": "reviewer_label"
             },
             {
               "file": "applications/__init__.py",
-              "line": 419,
+              "line": 420,
               "function": "_chair_by_office"
             },
             {
               "file": "applications/__init__.py",
-              "line": 394,
+              "line": 395,
               "function": "named_signer"
             },
             {
               "file": "applications/__init__.py",
-              "line": 384,
+              "line": 385,
               "function": "_project_advisor"
             },
             {
               "file": "applications/__init__.py",
-              "line": 333,
+              "line": 334,
               "function": "_bare_name"
             },
             {
               "file": "applications/__init__.py",
-              "line": 365,
+              "line": 366,
               "function": "_dept_chair"
             },
             {
               "file": "applications/__init__.py",
-              "line": 354,
+              "line": 355,
               "function": "dept_chair_profile"
             },
             {
               "file": "applications/__init__.py",
-              "line": 343,
+              "line": 344,
               "function": "chair_rank"
             },
             {
               "file": "applications/__init__.py",
-              "line": 338,
+              "line": 339,
               "function": "_dept_key"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1094,
+              "line": 1095,
               "function": "_secure_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 562,
+              "line": 563,
               "function": "_thread_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 479,
+              "line": 480,
               "function": "can_review"
             },
             {
               "file": "applications/__init__.py",
-              "line": 408,
+              "line": 409,
               "function": "_teacher_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 444,
+              "line": 445,
               "function": "office_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 576,
+              "line": 577,
               "function": "retention"
             },
             {
               "file": "applications/__init__.py",
-              "line": 569,
+              "line": 570,
               "function": "_add_months"
             },
             {
               "file": "applications/__init__.py",
-              "line": 328,
+              "line": 329,
               "function": "stamps_of"
             }
           ],
@@ -44170,13 +44170,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "applications/__init__.py",
-          "line": 1367,
+          "line": 1368,
           "function": "submit_student_loan_application",
           "tables": [
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 253,
+              "line": 254,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -44191,7 +44191,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 265,
+              "line": 266,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -44206,7 +44206,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 847,
+              "line": 848,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -44275,107 +44275,107 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1367,
+              "line": 1368,
               "function": "submit_student_loan_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 499,
+              "line": 500,
               "function": "describe"
             },
             {
               "file": "applications/__init__.py",
-              "line": 289,
+              "line": 290,
               "function": "reviewer_label"
             },
             {
               "file": "applications/__init__.py",
-              "line": 419,
+              "line": 420,
               "function": "_chair_by_office"
             },
             {
               "file": "applications/__init__.py",
-              "line": 394,
+              "line": 395,
               "function": "named_signer"
             },
             {
               "file": "applications/__init__.py",
-              "line": 384,
+              "line": 385,
               "function": "_project_advisor"
             },
             {
               "file": "applications/__init__.py",
-              "line": 333,
+              "line": 334,
               "function": "_bare_name"
             },
             {
               "file": "applications/__init__.py",
-              "line": 365,
+              "line": 366,
               "function": "_dept_chair"
             },
             {
               "file": "applications/__init__.py",
-              "line": 354,
+              "line": 355,
               "function": "dept_chair_profile"
             },
             {
               "file": "applications/__init__.py",
-              "line": 343,
+              "line": 344,
               "function": "chair_rank"
             },
             {
               "file": "applications/__init__.py",
-              "line": 338,
+              "line": 339,
               "function": "_dept_key"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1094,
+              "line": 1095,
               "function": "_secure_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 562,
+              "line": 563,
               "function": "_thread_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 479,
+              "line": 480,
               "function": "can_review"
             },
             {
               "file": "applications/__init__.py",
-              "line": 408,
+              "line": 409,
               "function": "_teacher_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 444,
+              "line": 445,
               "function": "office_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 576,
+              "line": 577,
               "function": "retention"
             },
             {
               "file": "applications/__init__.py",
-              "line": 569,
+              "line": 570,
               "function": "_add_months"
             },
             {
               "file": "applications/__init__.py",
-              "line": 328,
+              "line": 329,
               "function": "stamps_of"
             },
             {
               "file": "applications/__init__.py",
-              "line": 249,
+              "line": 250,
               "function": "load_applications"
             },
             {
               "file": "applications/__init__.py",
-              "line": 231,
+              "line": 232,
               "function": "_row_to_app"
             },
             {
@@ -44390,37 +44390,37 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             },
             {
               "file": "applications/__init__.py",
-              "line": 938,
+              "line": 939,
               "function": "_check_one_file"
             },
             {
               "file": "applications/__init__.py",
-              "line": 264,
+              "line": 265,
               "function": "get_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1274,
+              "line": 1275,
               "function": "_attach_secure"
             },
             {
               "file": "applications/__init__.py",
-              "line": 842,
+              "line": 843,
               "function": "insert_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 906,
+              "line": 907,
               "function": "_notify_submitted"
             },
             {
               "file": "applications/__init__.py",
-              "line": 866,
+              "line": 867,
               "function": "stage_targets"
             },
             {
@@ -44440,12 +44440,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 225,
+              "line": 226,
               "function": "_now"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1293,
+              "line": 1294,
               "function": "_student_loan_item_id"
             },
             {
@@ -44455,22 +44455,22 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1258,
+              "line": 1259,
               "function": "_save_secure"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1322,
+              "line": 1323,
               "function": "_loan_fields"
             },
             {
               "file": "applications/__init__.py",
-              "line": 832,
+              "line": 833,
               "function": "homeroom_missing"
             },
             {
               "file": "applications/__init__.py",
-              "line": 826,
+              "line": 827,
               "function": "is_homeroom_stage"
             }
           ],
@@ -44482,7 +44482,7 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1419,
+          "line": 1420,
           "function": "stamped_application_pdf",
           "tables": [
             {
@@ -44526,7 +44526,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 265,
+              "line": 266,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -44542,27 +44542,27 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1419,
+              "line": 1420,
               "function": "stamped_application_pdf"
             },
             {
               "file": "applications/__init__.py",
-              "line": 328,
+              "line": 329,
               "function": "stamps_of"
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             },
             {
               "file": "applications/__init__.py",
-              "line": 306,
+              "line": 307,
               "function": "current_seal"
             },
             {
               "file": "applications/__init__.py",
-              "line": 217,
+              "line": 218,
               "function": "seal_store"
             },
             {
@@ -44582,92 +44582,92 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 593,
+              "line": 594,
               "function": "_retention_error"
             },
             {
               "file": "applications/__init__.py",
-              "line": 461,
+              "line": 462,
               "function": "can_view"
             },
             {
               "file": "applications/__init__.py",
-              "line": 333,
+              "line": 334,
               "function": "_bare_name"
             },
             {
               "file": "applications/__init__.py",
-              "line": 394,
+              "line": 395,
               "function": "named_signer"
             },
             {
               "file": "applications/__init__.py",
-              "line": 384,
+              "line": 385,
               "function": "_project_advisor"
             },
             {
               "file": "applications/__init__.py",
-              "line": 365,
+              "line": 366,
               "function": "_dept_chair"
             },
             {
               "file": "applications/__init__.py",
-              "line": 354,
+              "line": 355,
               "function": "dept_chair_profile"
             },
             {
               "file": "applications/__init__.py",
-              "line": 343,
+              "line": 344,
               "function": "chair_rank"
             },
             {
               "file": "applications/__init__.py",
-              "line": 338,
+              "line": 339,
               "function": "_dept_key"
             },
             {
               "file": "applications/__init__.py",
-              "line": 588,
+              "line": 589,
               "function": "is_past_retention"
             },
             {
               "file": "applications/__init__.py",
-              "line": 576,
+              "line": 577,
               "function": "retention"
             },
             {
               "file": "applications/__init__.py",
-              "line": 569,
+              "line": 570,
               "function": "_add_months"
             },
             {
               "file": "applications/__init__.py",
-              "line": 479,
+              "line": 480,
               "function": "can_review"
             },
             {
               "file": "applications/__init__.py",
-              "line": 419,
+              "line": 420,
               "function": "_chair_by_office"
             },
             {
               "file": "applications/__init__.py",
-              "line": 408,
+              "line": 409,
               "function": "_teacher_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 444,
+              "line": 445,
               "function": "office_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 264,
+              "line": 265,
               "function": "get_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 231,
+              "line": 232,
               "function": "_row_to_app"
             },
             {
@@ -44684,13 +44684,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1489,
+          "line": 1490,
           "function": "download_upload",
           "tables": [
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 265,
+              "line": 266,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -44706,82 +44706,82 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1489,
+              "line": 1490,
               "function": "download_upload"
             },
             {
               "file": "applications/__init__.py",
-              "line": 461,
+              "line": 462,
               "function": "can_view"
             },
             {
               "file": "applications/__init__.py",
-              "line": 333,
+              "line": 334,
               "function": "_bare_name"
             },
             {
               "file": "applications/__init__.py",
-              "line": 394,
+              "line": 395,
               "function": "named_signer"
             },
             {
               "file": "applications/__init__.py",
-              "line": 384,
+              "line": 385,
               "function": "_project_advisor"
             },
             {
               "file": "applications/__init__.py",
-              "line": 365,
+              "line": 366,
               "function": "_dept_chair"
             },
             {
               "file": "applications/__init__.py",
-              "line": 354,
+              "line": 355,
               "function": "dept_chair_profile"
             },
             {
               "file": "applications/__init__.py",
-              "line": 343,
+              "line": 344,
               "function": "chair_rank"
             },
             {
               "file": "applications/__init__.py",
-              "line": 338,
+              "line": 339,
               "function": "_dept_key"
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             },
             {
               "file": "applications/__init__.py",
-              "line": 593,
+              "line": 594,
               "function": "_retention_error"
             },
             {
               "file": "applications/__init__.py",
-              "line": 588,
+              "line": 589,
               "function": "is_past_retention"
             },
             {
               "file": "applications/__init__.py",
-              "line": 576,
+              "line": 577,
               "function": "retention"
             },
             {
               "file": "applications/__init__.py",
-              "line": 569,
+              "line": 570,
               "function": "_add_months"
             },
             {
               "file": "applications/__init__.py",
-              "line": 264,
+              "line": 265,
               "function": "get_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 231,
+              "line": 232,
               "function": "_row_to_app"
             },
             {
@@ -44803,13 +44803,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "applications/__init__.py",
-          "line": 1512,
+          "line": 1513,
           "function": "withdraw_application",
           "tables": [
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 275,
+              "line": 276,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -44862,7 +44862,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 265,
+              "line": 266,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -44878,22 +44878,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1512,
+              "line": 1513,
               "function": "withdraw_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 225,
+              "line": 226,
               "function": "_now"
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             },
             {
               "file": "applications/__init__.py",
-              "line": 271,
+              "line": 272,
               "function": "save_transition"
             },
             {
@@ -44918,12 +44918,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 264,
+              "line": 265,
               "function": "get_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 231,
+              "line": 232,
               "function": "_row_to_app"
             },
             {
@@ -44940,13 +44940,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1532,
+          "line": 1533,
           "function": "review_list",
           "tables": [
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 253,
+              "line": 254,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -44962,122 +44962,122 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1532,
+              "line": 1533,
               "function": "review_list"
             },
             {
               "file": "applications/__init__.py",
-              "line": 461,
+              "line": 462,
               "function": "can_view"
             },
             {
               "file": "applications/__init__.py",
-              "line": 333,
+              "line": 334,
               "function": "_bare_name"
             },
             {
               "file": "applications/__init__.py",
-              "line": 394,
+              "line": 395,
               "function": "named_signer"
             },
             {
               "file": "applications/__init__.py",
-              "line": 384,
+              "line": 385,
               "function": "_project_advisor"
             },
             {
               "file": "applications/__init__.py",
-              "line": 365,
+              "line": 366,
               "function": "_dept_chair"
             },
             {
               "file": "applications/__init__.py",
-              "line": 354,
+              "line": 355,
               "function": "dept_chair_profile"
             },
             {
               "file": "applications/__init__.py",
-              "line": 343,
+              "line": 344,
               "function": "chair_rank"
             },
             {
               "file": "applications/__init__.py",
-              "line": 338,
+              "line": 339,
               "function": "_dept_key"
             },
             {
               "file": "applications/__init__.py",
-              "line": 499,
+              "line": 500,
               "function": "describe"
             },
             {
               "file": "applications/__init__.py",
-              "line": 289,
+              "line": 290,
               "function": "reviewer_label"
             },
             {
               "file": "applications/__init__.py",
-              "line": 419,
+              "line": 420,
               "function": "_chair_by_office"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1094,
+              "line": 1095,
               "function": "_secure_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 562,
+              "line": 563,
               "function": "_thread_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 479,
+              "line": 480,
               "function": "can_review"
             },
             {
               "file": "applications/__init__.py",
-              "line": 408,
+              "line": 409,
               "function": "_teacher_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 444,
+              "line": 445,
               "function": "office_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 576,
+              "line": 577,
               "function": "retention"
             },
             {
               "file": "applications/__init__.py",
-              "line": 569,
+              "line": 570,
               "function": "_add_months"
             },
             {
               "file": "applications/__init__.py",
-              "line": 328,
+              "line": 329,
               "function": "stamps_of"
             },
             {
               "file": "applications/__init__.py",
-              "line": 588,
+              "line": 589,
               "function": "is_past_retention"
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             },
             {
               "file": "applications/__init__.py",
-              "line": 249,
+              "line": 250,
               "function": "load_applications"
             },
             {
               "file": "applications/__init__.py",
-              "line": 231,
+              "line": 232,
               "function": "_row_to_app"
             },
             {
@@ -45092,12 +45092,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 620,
+              "line": 621,
               "function": "maybe_purge_expired_uploads"
             },
             {
               "file": "applications/__init__.py",
-              "line": 601,
+              "line": 602,
               "function": "purge_expired_uploads"
             }
           ],
@@ -45109,13 +45109,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "applications/__init__.py",
-          "line": 1559,
+          "line": 1560,
           "function": "review_application",
           "tables": [
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 265,
+              "line": 266,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -45130,7 +45130,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 275,
+              "line": 276,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -45184,22 +45184,22 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1559,
+              "line": 1560,
               "function": "review_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 328,
+              "line": 329,
               "function": "stamps_of"
             },
             {
               "file": "applications/__init__.py",
-              "line": 264,
+              "line": 265,
               "function": "get_application"
             },
             {
               "file": "applications/__init__.py",
-              "line": 231,
+              "line": 232,
               "function": "_row_to_app"
             },
             {
@@ -45214,92 +45214,92 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 289,
+              "line": 290,
               "function": "reviewer_label"
             },
             {
               "file": "applications/__init__.py",
-              "line": 499,
+              "line": 500,
               "function": "describe"
             },
             {
               "file": "applications/__init__.py",
-              "line": 419,
+              "line": 420,
               "function": "_chair_by_office"
             },
             {
               "file": "applications/__init__.py",
-              "line": 394,
+              "line": 395,
               "function": "named_signer"
             },
             {
               "file": "applications/__init__.py",
-              "line": 384,
+              "line": 385,
               "function": "_project_advisor"
             },
             {
               "file": "applications/__init__.py",
-              "line": 333,
+              "line": 334,
               "function": "_bare_name"
             },
             {
               "file": "applications/__init__.py",
-              "line": 365,
+              "line": 366,
               "function": "_dept_chair"
             },
             {
               "file": "applications/__init__.py",
-              "line": 354,
+              "line": 355,
               "function": "dept_chair_profile"
             },
             {
               "file": "applications/__init__.py",
-              "line": 343,
+              "line": 344,
               "function": "chair_rank"
             },
             {
               "file": "applications/__init__.py",
-              "line": 338,
+              "line": 339,
               "function": "_dept_key"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1094,
+              "line": 1095,
               "function": "_secure_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 562,
+              "line": 563,
               "function": "_thread_flags"
             },
             {
               "file": "applications/__init__.py",
-              "line": 479,
+              "line": 480,
               "function": "can_review"
             },
             {
               "file": "applications/__init__.py",
-              "line": 408,
+              "line": 409,
               "function": "_teacher_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 444,
+              "line": 445,
               "function": "office_may_sign"
             },
             {
               "file": "applications/__init__.py",
-              "line": 576,
+              "line": 577,
               "function": "retention"
             },
             {
               "file": "applications/__init__.py",
-              "line": 569,
+              "line": 570,
               "function": "_add_months"
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             },
             {
@@ -45329,12 +45329,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 271,
+              "line": 272,
               "function": "save_transition"
             },
             {
               "file": "applications/__init__.py",
-              "line": 225,
+              "line": 226,
               "function": "_now"
             },
             {
@@ -45344,42 +45344,42 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 314,
+              "line": 315,
               "function": "make_stamp"
             },
             {
               "file": "applications/__init__.py",
-              "line": 296,
+              "line": 297,
               "function": "stamp_code"
             },
             {
               "file": "applications/__init__.py",
-              "line": 306,
+              "line": 307,
               "function": "current_seal"
             },
             {
               "file": "applications/__init__.py",
-              "line": 217,
+              "line": 218,
               "function": "seal_store"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1624,
+              "line": 1625,
               "function": "_notify_reviewed"
             },
             {
               "file": "applications/__init__.py",
-              "line": 866,
+              "line": 867,
               "function": "stage_targets"
             },
             {
               "file": "applications/__init__.py",
-              "line": 890,
+              "line": 891,
               "function": "_thread_info"
             },
             {
               "file": "applications/__init__.py",
-              "line": 884,
+              "line": 885,
               "function": "_office_of"
             },
             {
@@ -45401,13 +45401,13 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1730,
+          "line": 1731,
           "function": "verify_stamp",
           "tables": [
             {
               "name": "online_applications",
               "file": "applications/__init__.py",
-              "line": 1700,
+              "line": 1701,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -45423,32 +45423,32 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1730,
+              "line": 1731,
               "function": "verify_stamp"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1706,
+              "line": 1707,
               "function": "lookup_stamp"
             },
             {
               "file": "applications/__init__.py",
-              "line": 296,
+              "line": 297,
               "function": "stamp_code"
             },
             {
               "file": "applications/__init__.py",
-              "line": 328,
+              "line": 329,
               "function": "stamps_of"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1698,
+              "line": 1699,
               "function": "_apps_with_stamp_code"
             },
             {
               "file": "applications/__init__.py",
-              "line": 231,
+              "line": 232,
               "function": "_row_to_app"
             },
             {
@@ -45470,33 +45470,33 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1752,
+          "line": 1753,
           "function": "my_seal",
           "tables": [],
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1752,
+              "line": 1753,
               "function": "my_seal"
             },
             {
               "file": "applications/__init__.py",
-              "line": 306,
+              "line": 307,
               "function": "current_seal"
             },
             {
               "file": "applications/__init__.py",
-              "line": 217,
+              "line": 218,
               "function": "seal_store"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1743,
+              "line": 1744,
               "function": "_seal_auth"
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             }
           ],
@@ -45508,7 +45508,7 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "applications/__init__.py",
-          "line": 1796,
+          "line": 1797,
           "function": "upload_my_seal",
           "tables": [
             {
@@ -45552,7 +45552,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "user_seals",
               "file": "applications/__init__.py",
-              "line": 1772,
+              "line": 1773,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -45568,17 +45568,17 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1796,
+              "line": 1797,
               "function": "upload_my_seal"
             },
             {
               "file": "applications/__init__.py",
-              "line": 217,
+              "line": 218,
               "function": "seal_store"
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             },
             {
@@ -45598,7 +45598,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1766,
+              "line": 1767,
               "function": "_sync_user_seal_db"
             },
             {
@@ -45608,7 +45608,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1743,
+              "line": 1744,
               "function": "_seal_auth"
             }
           ],
@@ -45620,7 +45620,7 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "applications/__init__.py",
-          "line": 1816,
+          "line": 1817,
           "function": "reset_my_seal",
           "tables": [
             {
@@ -45664,7 +45664,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "user_seals",
               "file": "applications/__init__.py",
-              "line": 1788,
+              "line": 1789,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -45680,12 +45680,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1816,
+              "line": 1817,
               "function": "reset_my_seal"
             },
             {
               "file": "applications/__init__.py",
-              "line": 217,
+              "line": 218,
               "function": "seal_store"
             },
             {
@@ -45705,7 +45705,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1782,
+              "line": 1783,
               "function": "_deactivate_user_seal_db"
             },
             {
@@ -45715,12 +45715,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "applications/__init__.py",
-              "line": 1743,
+              "line": 1744,
               "function": "_seal_auth"
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             }
           ],
@@ -45732,28 +45732,28 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1827,
+          "line": 1828,
           "function": "my_seal_image",
           "tables": [],
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1827,
+              "line": 1828,
               "function": "my_seal_image"
             },
             {
               "file": "applications/__init__.py",
-              "line": 217,
+              "line": 218,
               "function": "seal_store"
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1743,
+              "line": 1744,
               "function": "_seal_auth"
             }
           ],
@@ -45765,28 +45765,28 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "applications/__init__.py",
-          "line": 1869,
+          "line": 1870,
           "function": "cancel_sign_link",
           "tables": [],
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1869,
+              "line": 1870,
               "function": "cancel_sign_link"
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1861,
+              "line": 1862,
               "function": "cancel_session_link"
             },
             {
               "file": "applications/__init__.py",
-              "line": 217,
+              "line": 218,
               "function": "seal_store"
             }
           ],
@@ -45798,38 +45798,38 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "applications/__init__.py",
-          "line": 1877,
+          "line": 1878,
           "function": "create_sign_link",
           "tables": [],
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1877,
+              "line": 1878,
               "function": "create_sign_link"
             },
             {
               "file": "applications/__init__.py",
-              "line": 217,
+              "line": 218,
               "function": "seal_store"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1861,
+              "line": 1862,
               "function": "cancel_session_link"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1851,
+              "line": 1852,
               "function": "_sign_url"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1743,
+              "line": 1744,
               "function": "_seal_auth"
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             }
           ],
@@ -45841,43 +45841,43 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1902,
+          "line": 1903,
           "function": "sign_link_qr",
           "tables": [],
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1902,
+              "line": 1903,
               "function": "sign_link_qr"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1851,
+              "line": 1852,
               "function": "_sign_url"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1839,
+              "line": 1840,
               "function": "_qr_svg"
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1894,
+              "line": 1895,
               "function": "_own_token"
             },
             {
               "file": "applications/__init__.py",
-              "line": 217,
+              "line": 218,
               "function": "seal_store"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1743,
+              "line": 1744,
               "function": "_seal_auth"
             }
           ],
@@ -45889,33 +45889,33 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "applications/__init__.py",
-          "line": 1915,
+          "line": 1916,
           "function": "sign_link_status",
           "tables": [],
           "files": [
             {
               "file": "applications/__init__.py",
-              "line": 1915,
+              "line": 1916,
               "function": "sign_link_status"
             },
             {
               "file": "applications/__init__.py",
-              "line": 221,
+              "line": 222,
               "function": "_error"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1894,
+              "line": 1895,
               "function": "_own_token"
             },
             {
               "file": "applications/__init__.py",
-              "line": 217,
+              "line": 218,
               "function": "seal_store"
             },
             {
               "file": "applications/__init__.py",
-              "line": 1743,
+              "line": 1744,
               "function": "_seal_auth"
             }
           ],
