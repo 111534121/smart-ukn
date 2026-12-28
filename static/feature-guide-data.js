@@ -16377,11 +16377,11 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1445
+          "line": 1457
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1450
+          "line": 1462
         },
         {
           "file": "static/js/faculty.js",
@@ -24942,31 +24942,31 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1490
+          "line": 1502
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2449
+          "line": 2461
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2456
+          "line": 2468
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2488
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 2505
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 2511
+          "line": 2500
         },
         {
           "file": "static/js/campus-life.js",
           "line": 2517
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 2523
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 2529
         },
         {
           "file": "static/js/campus-shell.js",
@@ -27947,63 +27947,63 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1556
+          "line": 1568
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1557
+          "line": 1569
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1586
+          "line": 1598
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1587
+          "line": 1599
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1685
+          "line": 1697
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1694
+          "line": 1706
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1718
+          "line": 1730
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1779
+          "line": 1791
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2356
+          "line": 2368
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2404
+          "line": 2416
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2412
+          "line": 2424
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2627
+          "line": 2639
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2688
+          "line": 2700
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2695
+          "line": 2707
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2703
+          "line": 2715
         },
         {
           "file": "static/js/campus-shell.js",
@@ -29654,23 +29654,23 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/js/campus-life.js",
-          "line": 2567
+          "line": 2579
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2595
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 2605
-        },
-        {
-          "file": "static/js/campus-life.js",
-          "line": 2611
+          "line": 2607
         },
         {
           "file": "static/js/campus-life.js",
           "line": 2617
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 2623
+        },
+        {
+          "file": "static/js/campus-life.js",
+          "line": 2629
         }
       ]
     },
@@ -33691,43 +33691,43 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1556
+          "line": 1568
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1586
+          "line": 1598
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1707
+          "line": 1719
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1723
+          "line": 1735
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1729
+          "line": 1741
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 1779
+          "line": 1791
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2344
+          "line": 2356
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2365
+          "line": 2377
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2371
+          "line": 2383
         },
         {
           "file": "static/js/campus-life.js",
-          "line": 2376
+          "line": 2388
         },
         {
           "file": "static/js/campus-shell.js",
@@ -34010,7 +34010,7 @@ window.FEATURE_GUIDE = {
       "frontend": [
         {
           "file": "static/js/campus-life.js",
-          "line": 1515
+          "line": 1527
         },
         {
           "file": "static/js/campus-shell.js",
