@@ -157,7 +157,7 @@ def process(sid):
             _reset(flow)
             if action == "revise":
                 rec["status"] = REVISE
-                label = "退回修改志願，須重送導師"
+                label = "退回修改志願，學生改完重送科助"
             elif action == "supplement":
                 flow["stage"] = SUPPLEMENT
                 flow["previous_doc"] = data["resumes"].get(sid, {}).get("doc")

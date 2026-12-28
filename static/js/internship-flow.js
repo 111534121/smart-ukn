@@ -39,7 +39,7 @@ window.InternFlow = (() => {
       ${action==='confirm'?`<p>確認後即完成分發。<br>${esc(w.allocation.name)} ｜ ${esc(w.allocation.role)}</p>`:''}
       ${assign?`<label>分發單位<select required><option value="">請選擇志願</option>${r.choices.map((c,i)=>`<option value="${esc(c.id)}" ${c.retired||c.slots!=null&&c.used>=c.slots?'disabled':''}>第 ${i+1} 志願 · ${esc(c.name)} ｜ ${esc(c.role)}（${c.retired?'已下架':c.slots==null?'名額未公告':'剩 '+(c.slots-c.used)+' 名'}）</option>`).join('')}</select></label><p>公布後會通知學生確認。</p>`:''}
       ${action==='supplement'?'<p>學生需重新上傳履歷，補件後由科助重新審核。</p>':''}
-      ${action==='revise'?'<p>這會取消本版簽核，學生修改後須重送導師。</p>':''}
+      ${action==='revise'?'<p>這會取消本版簽核，學生修改後重新送出給科助。</p>':''}
       <label>${memo?'留言或退回原因（必填）':'評語或備註（選填）'}<textarea maxlength="500" ${memo?'required':''}></textarea></label>
       <div data-pad></div><p role="alert"></p>
       <div class="if-actions"><button type="submit" ${signing?'disabled':''}>${signing?'確認簽核通過':'確認送出'}</button><button type="button">取消</button></div></form>`

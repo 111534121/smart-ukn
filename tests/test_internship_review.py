@@ -18,8 +18,8 @@ def case(client, login, monkeypatch, tmp_path):
     login("student1")
     assert client.put("/api/internship/choices",json={"choices":["IM02","IM03"]}).status_code==200
     assert client.post("/api/internship/submit").status_code==200
-    login("teacher1")
-    assert client.post("/api/internship/review/"+SID,json={"decision":"approve"}).status_code==200
+    # 12/28 (21-1228-2)：送出直接到科助，不經導師
+    assert im._intern()["choices"][SID]["status"]=="已送科助"
     login("cs")
     yield im._intern()["choices"][SID]
     im._store().data.pop("im_internship",None)
@@ -104,9 +104,9 @@ def test_revise_choices(client,login,case):
     login("student1")
     assert client.put("/api/internship/choices",json={"choices":["IM04"]}).status_code==200
     assert client.post("/api/internship/submit").status_code==200
-    assert im.placement.stage(case)=="待導師審核"
-    login("cs")
-    assert act(client,case,"approve").status_code==403
+    # 12/28 (21-1228-2)：重送也不經導師，直接回到科助審查 (新的一輪)
+    assert im.placement.stage(case)=="待科助審查"
+    assert case["status"]=="已送科助"
 
 
 def test_lan_signature_isolated(client,case,login,monkeypatch):
