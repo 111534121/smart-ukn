@@ -1055,8 +1055,9 @@ def announce_results():
         return _error("請先登入", 401)
     if _role() not in ANNOUNCE_ROLES:
         return _error("只有老師和行政人員可以公告", 403)
-    stage = (request.get_json(silent=True) or {}).get("stage")
-    if stage not in STAGE_NAME:
+    body = request.get_json(silent=True)
+    stage = body.get("stage") if isinstance(body, dict) else None
+    if not isinstance(stage, str) or stage not in STAGE_NAME:  # 送來 list/dict 不能拿去查表，直接回 400
         return _error("請選擇要公告的階段")
     ensure_demo()
     row = next(r for r in results() if r["key"] == stage)
