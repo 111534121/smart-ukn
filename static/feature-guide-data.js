@@ -15681,13 +15681,28 @@ window.FEATURE_GUIDE = {
             "GET"
           ],
           "file": "faculty/__init__.py",
-          "line": 231,
+          "line": 287,
           "function": "search_faculty",
           "tables": [
             {
+              "name": "users",
+              "file": "faculty/__init__.py",
+              "line": 267,
+              "schema": [
+                {
+                  "file": "smart_ukn.sql",
+                  "line": 3754
+                },
+                {
+                  "file": "init_db.py",
+                  "line": 66
+                }
+              ]
+            },
+            {
               "name": "faculty_profiles",
               "file": "faculty/__init__.py",
-              "line": 189,
+              "line": 190,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -15718,23 +15733,23 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "faculty/__init__.py",
-              "line": 231,
+              "line": 287,
               "function": "search_faculty"
             },
             {
               "file": "faculty/__init__.py",
-              "line": 224,
+              "line": 280,
               "function": "_teacher_name"
             },
             {
               "file": "faculty/__init__.py",
-              "line": 202,
-              "function": "_decorate"
+              "line": 198,
+              "function": "_norm_name"
             },
             {
               "file": "faculty/__init__.py",
-              "line": 197,
-              "function": "_norm_name"
+              "line": 203,
+              "function": "_decorate"
             },
             {
               "file": "campus/facilities.py",
@@ -15778,7 +15793,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "faculty/__init__.py",
-              "line": 188,
+              "line": 257,
+              "function": "term_exempt_names"
+            },
+            {
+              "file": "faculty/__init__.py",
+              "line": 189,
               "function": "load_profiles"
             },
             {
@@ -15790,6 +15810,16 @@ window.FEATURE_GUIDE = {
               "file": "app.py",
               "line": 263,
               "function": "get_db_connection"
+            },
+            {
+              "file": "faculty/__init__.py",
+              "line": 243,
+              "function": "term_teachers"
+            },
+            {
+              "file": "faculty/__init__.py",
+              "line": 235,
+              "function": "_program_words"
             },
             {
               "file": "campus/facilities.py",
@@ -15814,13 +15844,13 @@ window.FEATURE_GUIDE = {
             "PUT"
           ],
           "file": "faculty/__init__.py",
-          "line": 334,
+          "line": 399,
           "function": "my_profile",
           "tables": [
             {
               "name": "faculty_profiles",
               "file": "faculty/__init__.py",
-              "line": 189,
+              "line": 190,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -15835,7 +15865,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "faculty_profiles",
               "file": "faculty/__init__.py",
-              "line": 327,
+              "line": 392,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -15889,12 +15919,12 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "faculty/__init__.py",
-              "line": 334,
+              "line": 399,
               "function": "my_profile"
             },
             {
               "file": "faculty/__init__.py",
-              "line": 188,
+              "line": 189,
               "function": "load_profiles"
             },
             {
@@ -15909,12 +15939,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "faculty/__init__.py",
-              "line": 184,
+              "line": 185,
               "function": "_error"
             },
             {
               "file": "faculty/__init__.py",
-              "line": 325,
+              "line": 390,
               "function": "_save"
             },
             {
@@ -15934,12 +15964,12 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "faculty/__init__.py",
-              "line": 287,
+              "line": 352,
               "function": "_parse_profile"
             },
             {
               "file": "faculty/__init__.py",
-              "line": 224,
+              "line": 280,
               "function": "_teacher_name"
             }
           ],
@@ -15952,13 +15982,13 @@ window.FEATURE_GUIDE = {
             "POST"
           ],
           "file": "faculty/__init__.py",
-          "line": 363,
+          "line": 428,
           "function": "admin_faculty",
           "tables": [
             {
               "name": "faculty_profiles",
               "file": "faculty/__init__.py",
-              "line": 378,
+              "line": 443,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -16026,7 +16056,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "faculty_profiles",
               "file": "faculty/__init__.py",
-              "line": 189,
+              "line": 190,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -16042,7 +16072,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "faculty/__init__.py",
-              "line": 363,
+              "line": 428,
               "function": "admin_faculty"
             },
             {
@@ -16072,7 +16102,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "faculty/__init__.py",
-              "line": 184,
+              "line": 185,
               "function": "_error"
             },
             {
@@ -16092,17 +16122,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "faculty/__init__.py",
-              "line": 287,
+              "line": 352,
               "function": "_parse_profile"
             },
             {
               "file": "faculty/__init__.py",
-              "line": 188,
+              "line": 189,
               "function": "load_profiles"
             },
             {
               "file": "faculty/__init__.py",
-              "line": 354,
+              "line": 419,
               "function": "_require_admin"
             }
           ],
@@ -16117,13 +16147,13 @@ window.FEATURE_GUIDE = {
             "DELETE"
           ],
           "file": "faculty/__init__.py",
-          "line": 390,
+          "line": 455,
           "function": "admin_faculty_item",
           "tables": [
             {
               "name": "faculty_profiles",
               "file": "faculty/__init__.py",
-              "line": 400,
+              "line": 465,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -16176,7 +16206,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "faculty_profiles",
               "file": "faculty/__init__.py",
-              "line": 327,
+              "line": 392,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -16191,7 +16221,7 @@ window.FEATURE_GUIDE = {
             {
               "name": "faculty_profiles",
               "file": "faculty/__init__.py",
-              "line": 189,
+              "line": 190,
               "schema": [
                 {
                   "file": "smart_ukn.sql",
@@ -16207,7 +16237,7 @@ window.FEATURE_GUIDE = {
           "files": [
             {
               "file": "faculty/__init__.py",
-              "line": 390,
+              "line": 455,
               "function": "admin_faculty_item"
             },
             {
@@ -16222,7 +16252,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "faculty/__init__.py",
-              "line": 184,
+              "line": 185,
               "function": "_error"
             },
             {
@@ -16237,17 +16267,17 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "faculty/__init__.py",
-              "line": 325,
+              "line": 390,
               "function": "_save"
             },
             {
               "file": "faculty/__init__.py",
-              "line": 287,
+              "line": 352,
               "function": "_parse_profile"
             },
             {
               "file": "faculty/__init__.py",
-              "line": 188,
+              "line": 189,
               "function": "load_profiles"
             },
             {
@@ -16257,7 +16287,7 @@ window.FEATURE_GUIDE = {
             },
             {
               "file": "faculty/__init__.py",
-              "line": 354,
+              "line": 419,
               "function": "_require_admin"
             }
           ],
@@ -16355,19 +16385,19 @@ window.FEATURE_GUIDE = {
         },
         {
           "file": "static/js/faculty.js",
-          "line": 84
+          "line": 92
         },
         {
           "file": "static/js/faculty.js",
-          "line": 94
+          "line": 103
         },
         {
           "file": "static/js/faculty.js",
-          "line": 245
+          "line": 255
         },
         {
           "file": "static/js/faculty.js",
-          "line": 269
+          "line": 279
         },
         {
           "file": "static/js/staff-hub.js",
