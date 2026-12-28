@@ -1,0 +1,42 @@
+# 依 PR 標籤自動整理版本紀錄草稿；要發版本時到 Releases 按 Edit → Publish release
+name-template: "v$RESOLVED_VERSION"
+tag-template: "v$RESOLVED_VERSION"
+categories:
+  - title: "新功能"
+    semver-increment: minor
+    when:
+      label: "新功能"
+  - title: "修正"
+    semver-increment: patch
+    when:
+      label: "修正"
+  - title: "資料更新"
+    semver-increment: patch
+    when:
+      label: "資料更新"
+  - title: "文件"
+    semver-increment: patch
+    when:
+      label: "文件"
+  - title: "依賴更新"
+    semver-increment: patch
+    when:
+      label: "依賴更新"
+change-template: "- $CHANGE_TITLE（$CHANGE_REFERENCE，$CHANGE_AUTHORS）"
+no-changes-template: "- 沒有變更"
+# 沒貼標籤的 PR 依標題或檔案自動貼
+autolabeler:
+  - label: "資料更新"
+    branch: ['/^data-update-/']
+  - label: "依賴更新"
+    branch: ['/^dependabot\//']
+  - label: "修正"
+    title: ['/修正|修復|^fix/i']
+  - label: "新功能"
+    title: ['/新增|新功能|^feat/i']
+  - label: "文件"
+    files: ["docs/**", "*.md"]
+template: |
+  ## 這一版的變更
+
+  $CHANGES

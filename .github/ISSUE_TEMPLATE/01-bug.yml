@@ -1,0 +1,55 @@
+name: 問題回報
+description: 網站哪裡壞了、跟預期不一樣
+title: "【問題】"
+body:
+  - type: markdown
+    attributes:
+      value: 請不要貼真實的學號、身分證字號、成績或密碼，截圖也請先遮住。
+  - type: textarea
+    id: what
+    attributes:
+      label: 問題描述
+      placeholder: 例如：線上請假按「送出」後沒有反應
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 重現步驟
+      placeholder: |
+        1. 用學生帳號登入
+        2. 打開「線上請假」
+        3. 按「送出」
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 預期結果
+      placeholder: 應該要看到「已送出」
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 實際結果
+      placeholder: 畫面停住，沒有任何訊息
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: 用哪個身分的帳號
+      options: [學生, 家長, 老師, 行政人員, 系統管理員, 訪客（沒登入）]
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: 用什麼裝置
+      options: [手機, 電腦, 平板]
+  - type: textarea
+    id: shot
+    attributes:
+      label: 截圖
+      description: 把圖片拖進來就可以

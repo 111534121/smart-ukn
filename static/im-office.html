@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8">
+    <link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>資管科科務中心｜康寧大學資管科智慧校園服務平台</title>
+<link rel="stylesheet" href="/css/page-kit.css?v=20261224">
+<!-- 12/27 黑暗模式：跟其他頁同一個設定 (localStorage ukn-theme)，site-prefs.js 要早載入，深色才不會閃白 -->
+<link rel="stylesheet" href="/css/theme-dark.css">
+<script src="/js/site-prefs.js"></script>
+    <script src="/js/dark-guard.js" defer></script>
+<script src="/js/page-kit.js?v=20261224-merge"></script>
+    <script src="vendor/tailwindcss-3.4.17.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        // 康寧大學官網色系：深藍為主色，橘色只用於細線與圓點點綴
+                        ukn: {
+                            50: '#f2f5fa',
+                            100: '#e1e8f3',
+                            200: '#b7cfe6',
+                            300: '#8fb0d6',
+                            400: '#5b86c0',
+                            500: '#2f64ad',
+                            600: '#124aa4',
+                            700: '#003c9d',
+                            800: '#003377',
+                            900: '#00295f',
+                            950: '#001d44',
+                        },
+                        accent: {
+                            50: '#fff4ef',
+                            500: '#ff5511',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Microsoft JhengHei"', '"Noto Sans TC"', '"PingFang TC"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* ---- 康寧大學官網統一風格（與學生／老師主頁一致） ---- */
+        body {
+            background-color: #f5f6f8;
+            color: #444;
+        }
+
+        html[data-font="large"] { font-size: 18px; }
+        html[data-font="xlarge"] { font-size: 20px; }
+
+        .text-\[9px\],
+        .text-\[10px\],
+        .text-\[11px\],
+        .text-\[12px\] {
+            font-size: 0.75rem !important;
+            line-height: 1rem;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* 頁首：上方深藍工具列 + 橘色細線 (對齊 index.html) */
+        .ukn-header {
+            background: #fff;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .ukn-topbar {
+            background: #00295f;
+            color: #e1e8f3;
+            border-bottom: 3px solid #ff5511;
+        }
+
+        .ukn-topbar a,
+        .ukn-topbar button {
+            color: #fff;
+        }
+
+        /* 分組大選單 (對齊 index.html megaNav) */
+        .mega-btn {
+            color: #333;
+            padding: 12px 16px;
+            border-bottom: 3px solid transparent;
+            font-weight: 600;
+            transition: color 0.15s ease, border-color 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .mega-btn:hover,
+        .mega-btn.open {
+            color: #003377;
+            border-bottom-color: #ff5511;
+        }
+
+        .mega-btn.active {
+            color: #003377;
+            border-bottom-color: #003c9d;
+        }
+
+        .nav-dropdown-group {
+            position: relative;
+        }
+
+        .nav-dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            min-width: 300px;
+            background: #fff;
+            border-top: 2px solid #ff5511;
+            border-left: 1px solid #e2e8f0;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.14);
+            z-index: 50;
+            padding: 10px;
+        }
+
+        .nav-dropdown-group.align-right .nav-dropdown-menu {
+            left: auto;
+            right: 0;
+        }
+
+        .nav-dropdown-group:hover .nav-dropdown-menu,
+        .nav-dropdown-group.is-open .nav-dropdown-menu {
+            display: block;
+        }
+
+        .mega-link {
+            display: flex;
+            gap: .55rem;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: .55rem .75rem;
+            border-radius: 5px;
+            color: #334155;
+            font-size: 13px;
+            text-align: left;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .mega-link:hover {
+            background: #f2f5fa;
+            color: #003377;
+        }
+
+        .mega-link.active {
+            background: #e1e8f3;
+            color: #003377;
+            font-weight: 700;
+            border-left: 3px solid #ff5511;
+        }
+
+        /* 常用服務方格 (對齊 index.html service-tile) */
+        .service-tile {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: .35rem;
+            padding: .9rem .5rem .75rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            background: #fff;
+            text-align: center;
+            font-size: 12px;
+            color: #334155;
+            transition: border-color .15s, background .15s, color .15s;
+        }
+
+        .service-tile:hover {
+            border-color: #5b86c0;
+            background: #f2f5fa;
+            color: #003377;
+        }
+
+        .service-tile:focus { outline: none; }
+        .service-tile:focus-visible { outline: 2px solid #5b86c0; outline-offset: 1px; }
+
+        .service-pin {
+            position: absolute;
+            top: 1px;
+            right: 2px;
+            width: 26px;
+            height: 26px;
+            font-size: 15px;
+            color: #cbd5e1;
+        }
+
+        .service-pin:hover,
+        .service-pin.on {
+            color: #ff5511;
+        }
+
+        /* 區塊標題：橘色圓點 */
+        .ukn-title {
+            position: relative;
+            padding-left: 16px;
+            color: #003377;
+        }
+
+        .ukn-title::before {
+            content: "";
+            position: absolute;
+            left: 2px;
+            top: 50%;
+            margin-top: -3.5px;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #ff5511;
+        }
+
+        /* 頁尾：深藍底白字 */
+        .ukn-footer {
+            background: #003377;
+            color: #fff;
+        }
+
+        .ukn-footer a {
+            color: #fff;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { scrollbar-width: none; }
+
+        /* 避免表格欄位被擠壓成直式文字，統一保持橫向易讀排版 */
+        table th { white-space: nowrap; }
+        table td { white-space: nowrap; vertical-align: middle; }
+        table td.cell-wrap {
+            white-space: normal;
+            min-width: 200px;
+            max-width: 380px;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+        /* 淺灰字 (text-slate-400) 在白底對比只有 2.6:1，看不清楚；統一加深到 slate-500 (4.8:1，達 WCAG AA) */
+        body .text-slate-400 { color: #64748b; }
+        /* 手機版 (< 640px)：隱藏的面板也算進 space-y 間距，第一個看得到的面板會被多推下 24px；白卡內距縮小 */
+    @media (max-width: 639px) {
+        #adminPanelCard > [id^="panel-"] { margin-top: 0 !important; }
+        #adminPanelCard { padding: 1rem; }
+    }
+</style>
+<style>
+body{background:#f5f6f8}
+main,dialog{font-size:.9rem}
+main button,dialog button,main input,dialog input,select,textarea{border:1px solid #cbd5e1;border-radius:4px;padding:7px 12px;background:white;max-width:100%}
+main button:hover,dialog button:hover{background:#f2f5fa;color:#003377;border-color:#5b86c0}
+button.primary{background:#003377;color:white}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1,h2{font-weight:700;color:#0f172a;font-size:1.25rem}
+h2{margin-bottom:12px}
+small{color:#64748b;display:block}
+.split{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}.split{grid-template-columns:1.6fr 1fr}.card{text-align:left;border-top:1px solid #e0e8ef}b{display:block;font-size:32px;color:var(--tone)}
+section{min-width:0;overflow:auto}.task{display:flex;justify-content:space-between;width:100%;text-align:left;gap:14px;border:0;border-top:1px solid #edf1f5;border-radius:0;padding:16px 0}
+em{font-style:normal;color:#096960;background:#e3f6ef;border-radius:8px;padding:4px 9px;white-space:nowrap;font-size:14px;align-self:center}
+progress{width:100%;accent-color:#003c9d}table{width:100%;border-collapse:collapse;text-align:left;margin-top:12px}td,th{padding:13px 9px;border-bottom:1px solid #e7edf2;white-space:nowrap}th{background:#f5f8fb}td button{margin:2px;font-size:14px}dialog{width:480px;color:inherit;overflow-wrap:anywhere}dialog::backdrop{background:#112f4766}label{display:block;margin:14px 0}label>*{display:block;width:100%}textarea{height:100px}#msg{color:#08685f}
+
+#homeSearch{overflow:visible;padding:1rem}
+#adminNavSearch{padding-left:2.5rem}
+#adminNavSearchResults button,#links button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e2e8f0;padding:13px;color:#003377}
+dialog[open]{margin:auto;padding:0;max-width:calc(100vw - 32px);max-height:90dvh;border:0;border-radius:12px;box-shadow:0 18px 60px #00295f38}
+dialog[open] form{padding:22px 24px}
+#fields>h2{font-size:1.15rem;font-weight:700;color:#003377;margin:0 0 16px}
+dialog form>.row{justify-content:flex-end;margin-top:18px;border-top:1px solid #e2e8f0;padding-top:16px}
+dialog form>.row button{padding:8px 20px;border-radius:6px}
+dialog:has(.agenda) form>.row button:first-child{background:#003377;color:white;border-color:#003377}
+.agenda .date{color:#52667f;font-size:.85rem;margin:-9px 0 16px}
+.agenda li{display:grid;grid-template-columns:8.6rem 1fr;align-items:center;gap:16px;padding:16px;background:#f5f8fc;border:1px solid #e2e8f0;border-radius:8px}
+.agenda li+li{margin-top:10px}
+.agenda .time{color:#003377;font-weight:600;font-variant-numeric:tabular-nums}
+.agenda .event{border-left:2px solid #8fb0d6;padding-left:16px;color:#172e4c;font-size:1rem;font-weight:700}
+.agenda small{margin-top:3px;font-size:.85rem;font-weight:400}
+@media(max-width:480px){
+ dialog[open] form{padding:18px}
+ .agenda li{grid-template-columns:1fr;gap:6px;padding:12px 14px}
+ .agenda .event{border:0;padding:0}
+}
+dialog.drawer{margin:0 0 0 auto;width:min(86vw,380px);height:100dvh;max-height:100dvh;border-radius:0}
+.card{padding:14px;background:#f8fafc;color:#475569}
+.card b{font-size:1.65rem}
+.task{overflow-wrap:anywhere}
+.grid:last-child{margin-bottom:0}
+#msg:empty{display:none}
+@media(max-width:760px){.split{grid-template-columns:100%}section,.card{padding:14px}.task{flex-wrap:wrap}td,th{padding:10px 6px}}
+#view{padding-top:1.5rem}
+#homeSearch{position:absolute;top:100%;right:max(12px,calc((100% - 1216px)/2));width:min(560px,100vw - 24px);max-height:65dvh;overflow:auto;background:white;border:1px solid #dce4ef;box-shadow:0 10px 30px #00295f20;border-radius:6px;padding:1rem;z-index:2}
+#adminNavSearchResults:not(.hidden){margin-top:10px}
+#adminNavSearchResults button:hover{background:#f2f5fa}
+#quickLinks button{padding:12px 4px;color:#003377;font-weight:600;border-color:#dce4ef}
+#view h2.ukn-title{font-weight:700;color:#0f172a;margin-bottom:12px}
+#dashStats,#quickLinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#view{padding-top:0}
+#view>section+section{margin-top:18px}
+#view progress{height:10px;accent-color:#003c9d}
+@media(max-width:639px){#dashStats,#quickLinks{grid-template-columns:repeat(2,minmax(0,1fr))}#headerActions{gap:0}header img{max-width:calc(100vw - 176px);height:auto}#homeSearchInput{font-size:16px}}
+@media(min-width:768px) and (max-width:880px){#siteNameText,#siteNameText+span{display:none}}
+#homeSearchInput{padding:.625rem .75rem .625rem 2.5rem}
+#homeSearchForm button{background:#003377;color:white;padding:0 1.5rem;border:none}
+#homeSearchExamples button{border-radius:999px;padding:.25rem .65rem;color:#334155}
+#view section:not(#homeSearch){background:white;border:1px solid #e2e8f0;border-radius:4px;padding:1.1rem}
+#view #homeDashboard{padding:1.5rem}
+#dashStats .summary{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:#f8fafc;border:1px solid #e2e8f0;padding:.75rem;color:#475569;font-size:.75rem;line-height:1rem}
+#dashStats strong{font-size:1.5rem;line-height:2rem;color:#0f172a;font-weight:600}
+/* 12/22 實習彙整 (internship-admin.js 用 Tailwind 排版)：不套本頁的大字 b、表格留白 */
+#adminInternshipBody b{display:inline;font-size:inherit;color:inherit}#adminInternshipBody td,#adminInternshipBody th{padding:6px;white-space:normal}#adminInternshipBody table{margin-top:4px}
+/* 12/24 科助端「全部功能」卡片區塊：保留 Tailwind 圓角、底色與間距，不被本頁通用 main button 蓋掉 */
+#view section#officeAllServicesWrap{background:transparent;border:0;padding:0;overflow:visible}
+#officeAllServices button{max-width:none}
+#officeAllServices button.pill-active{background:#003377;color:#fff;border-color:#003377}
+#officeAllServices button.pin-btn{border:0;padding:0;background:transparent}
+#officeAllServices button.pin-btn.is-pinned{background:#fff4ef;color:#ff5511}
+#officeAllServices button.pin-btn:hover{background:#f1f5f9;color:#ff5511}
+#officeAllServices button.card-main{border:0;background:transparent;padding:0}
+#officeAllServices button.card-main:hover{background:transparent}
+#dashStats .summary:nth-child(3){background:#fffbeb;border-color:#fcd34d;color:#92400e}
+#dashStats .summary:nth-child(3) strong{color:inherit}
+#dashStats .summary:hover{border-color:#003377}
+@media(max-width:639px){#view{padding-top:0}#view #homeDashboard,#homeSearch{padding:1rem}#homeSearchForm button{padding:0 .9rem}}
+@media(min-width:768px) and (max-width:960px){#siteNameText{max-width:8rem}#siteNameText+span{max-width:8rem}}
+#projectStats button[aria-pressed=true]{background:#003377;color:white;border-color:#003377}
+#bulkReminder:disabled{opacity:.55;cursor:default}
+#midtermRows article{overflow-wrap:anywhere}
+/* 12/27 黑暗模式：本頁上面寫死的淺色 (按鈕、表格、彈窗、摘要卡、議程、搜尋框) 換成深色版；Tailwind class 由 theme-dark.css 處理 */
+html[data-theme="dark"] body{background:#0f1722}
+html[data-theme="dark"] main button,html[data-theme="dark"] dialog button,html[data-theme="dark"] main input,html[data-theme="dark"] dialog input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:#111a27;color:#e8edf4;border-color:#405069}
+html[data-theme="dark"] main button:hover,html[data-theme="dark"] dialog button:hover{background:#243041;color:#c6d8f0;border-color:#5b86c0}
+html[data-theme="dark"] button.primary,html[data-theme="dark"] dialog:has(.agenda) form>.row button:first-child,html[data-theme="dark"] #homeSearchForm button,html[data-theme="dark"] #projectStats button[aria-pressed=true],html[data-theme="dark"] #officeAllServices button.pill-active{background:#285aa6;color:#fff;border-color:#285aa6}
+html[data-theme="dark"] h1,html[data-theme="dark"] h2,html[data-theme="dark"] #view h2.ukn-title,html[data-theme="dark"] #dashStats strong{color:#e8edf4}
+html[data-theme="dark"] small{color:#9aa7b8}
+html[data-theme="dark"] em{color:#6ee7b7;background:rgba(16,185,129,.16)}
+html[data-theme="dark"] .card,html[data-theme="dark"] #dashStats .summary{background:#18212f;border-color:#334155;color:#b4c0cf}
+html[data-theme="dark"] #dashStats .summary:nth-child(3){background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.5);color:#fcd34d}
+html[data-theme="dark"] #dashStats .summary:hover{border-color:#5b86c0}
+html[data-theme="dark"] main button.task{background:transparent}
+html[data-theme="dark"] .task,html[data-theme="dark"] td,html[data-theme="dark"] th,html[data-theme="dark"] .card{border-color:#334155}
+html[data-theme="dark"] th{background:#1b2536;color:#dde4ee}
+html[data-theme="dark"] #view section:not(#homeSearch),html[data-theme="dark"] #homeSearch,html[data-theme="dark"] dialog,html[data-theme="dark"] dialog[open]{background:#1b2536;border-color:#334155;color:#dde4ee}
+html[data-theme="dark"] #view section#officeAllServicesWrap{background:transparent}
+html[data-theme="dark"] dialog::backdrop{background:#000a}
+html[data-theme="dark"] dialog form>.row{border-color:#334155}
+html[data-theme="dark"] #fields>h2,html[data-theme="dark"] .agenda .time,html[data-theme="dark"] #quickLinks button,html[data-theme="dark"] #adminNavSearchResults button,html[data-theme="dark"] #links button{color:#b1cbeb}
+html[data-theme="dark"] #quickLinks button,html[data-theme="dark"] #adminNavSearchResults button,html[data-theme="dark"] #links button{border-color:#334155}
+html[data-theme="dark"] #adminNavSearchResults button:hover{background:#243041}
+html[data-theme="dark"] .agenda li{background:#18212f;border-color:#334155}
+html[data-theme="dark"] .agenda .date{color:#9aa7b8}
+html[data-theme="dark"] .agenda .event{color:#e8edf4;border-color:#36598f}
+html[data-theme="dark"] #homeSearchExamples button{color:#cdd6e2}
+html[data-theme="dark"] #officeAllServices button.pin-btn.is-pinned{background:rgba(255,85,17,.16)}
+html[data-theme="dark"] #officeAllServices button.pin-btn:hover{background:#243041}
+html[data-theme="dark"] #officeAllServices button.card-main,html[data-theme="dark"] #officeAllServices button.pin-btn{background:transparent}
+html[data-theme="dark"] #msg{color:#6ee7b7}
+html[data-theme="dark"] progress{accent-color:#5b86c0}
+html[data-theme="dark"] .nav-dropdown-menu{background:#1b2536;border-left-color:#334155;border-right-color:#334155;border-bottom-color:#334155}
+html[data-theme="dark"] ::-webkit-scrollbar-track{background:#18212f}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#405069}
+@media(max-width:600px){#view #midtermFilter+input{min-width:100%}}
+</style>
+<body class="min-h-screen flex flex-col font-sans antialiased text-slate-800 selection:bg-ukn-700 selection:text-white">
+        <header class="ukn-header sticky top-0 z-40">
+        <!-- 上方工具列 (12/12 加回來，固定 6 個)：手機只顯示圖示，電腦圖示＋文字 -->
+        <nav id="topToolbar" aria-label="工具列" class="max-sm:!hidden border-b border-slate-200 bg-slate-50/80">
+            <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 flex justify-end items-center gap-0.5 sm:gap-2 text-xs text-slate-600">
+                <button type="button" id="tourReplayBtn" onclick="popup('科務導覽','搜尋科務功能，或點選摘要卡查看名單。右上角鈴鐺可查看待審項目。')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="重新觀看網站導覽" aria-label="網站導覽"><span data-line-icon="compass"></span><span class="hidden sm:inline">導覽</span></button>
+                <button type="button" id="toolbarInstallBtn" onclick="popup('加入主畫面','請開啟瀏覽器選單，選擇「加入主畫面」或「建立捷徑」。')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="加入手機主畫面" aria-label="加入手機主畫面"><span data-line-icon="phone"></span><span class="hidden sm:inline">加入主畫面</span></button>
+                <button type="button" onclick="go(0)" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="回首頁" aria-label="回主頁"><span data-line-icon="home"></span><span class="hidden sm:inline">回主頁</span></button>
+                <button type="button" onclick="window.open('index.html#faculty','_blank','noopener')" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="校園地圖" aria-label="校園地圖"><span data-line-icon="map"></span><span class="hidden sm:inline">校園地圖</span></button>
+                <button type="button" id="fontSizeBtn" onclick="cycleFontSize()" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="調整字體大小" aria-label="調整字級"><span data-line-icon="font"></span><span class="hidden sm:inline">字級：<span id="fontSizeText">標準</span></span></button>
+                <button type="button" onclick="showOfficeAllServices()" class="flex items-center gap-1 px-2 py-1 rounded hover:text-ukn-800 hover:bg-slate-100 whitespace-nowrap" title="全部功能" aria-label="全部功能"><span data-line-icon="menu"></span><span class="hidden sm:inline">全部功能</span></button>
+            </div>
+        </nav>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center gap-4 py-3">
+                <a href="#home" onclick="go(0); return false;" class="flex items-center gap-3 min-w-0">
+                    <img src="img/ukn-logo.png" alt="康寧大學 University of Kang Ning" class="h-9 sm:h-11 w-auto shrink-0">
+                    <span class="hidden md:block border-l border-slate-300 pl-3 leading-tight min-w-0">
+                        <span id="siteNameText" class="block truncate text-ukn-800 font-bold text-base">資管科科務中心</span>
+                        <span class="block truncate text-[11px] text-slate-500 mt-0.5">校園智慧官網 · UKN Campus Services</span>
+                    </span>
+                </a>
+
+                <div id="headerActions" class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+
+<button id="searchToggle" class="p-2 text-slate-600" aria-label="搜尋科務" aria-controls="homeSearch" aria-expanded="false" onclick="toggleSearch()">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+<div id="homeSearch" hidden><form id="homeSearchForm" onsubmit="event.preventDefault(); submitSearch()" class="flex gap-2" role="search">
+                    <label for="homeSearchInput" class="sr-only">智慧搜尋</label>
+                    <div class="relative flex-1 min-w-0">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true">🔍</span>
+                        <input id="homeSearchInput" type="search" maxlength="200" oninput="filterNavItems(this.value)" autocomplete="off"
+                            placeholder="搜尋學生姓名、學號、申請案件或科務功能"
+                            class="w-full border border-slate-300 rounded pl-10 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ukn-500">
+                    </div>
+                    <button class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-4 sm:px-6 text-sm whitespace-nowrap">搜尋</button>
+                </form><div id="adminNavSearchResults" aria-live="polite" class="hidden"></div></div>
+<button class="relative p-2 text-slate-600" onclick="pendingPanel()" aria-label="待辦通知"><span id="bell"></span><span id="count" class="absolute -top-1 -right-1 bg-rose-600 text-white text-xs rounded-full px-1"></span></button>
+<span class="hidden sm:flex items-center gap-2 text-xs whitespace-nowrap">資管科<span class="border border-ukn-200 text-ukn-700 rounded px-1.5">科助</span></span>
+<a href="/logout" class="hidden sm:block text-xs border border-ukn-700 text-ukn-800 px-3 py-1.5 rounded whitespace-nowrap">切換帳號</a>
+<a href="/logout" class="hidden sm:block text-xs border border-slate-300 text-slate-600 px-3 py-1.5 rounded whitespace-nowrap">登出</a>
+<button type="button" id="mobileMenuBtn" onclick="openMenu()"
+                        class="lg:hidden border border-slate-300 rounded px-2.5 py-1.5 text-slate-700 cursor-pointer" aria-label="開啟選單"
+                        aria-expanded="false">☰</button>
+                </div>
+            </div>
+
+            <!-- 桌機主選單：比照學生主頁，只放「首頁」「常用功能 ▾」「全部功能」(由 admin-core.js 產生) -->
+            <nav id="megaNav" class="hidden lg:flex text-[15px] -mb-px" aria-label="行政人員主選單"><button class="mega-btn" data-office-home onclick="go(0)">首頁</button>
+<button class="mega-btn" onclick="openMenu(true)">常用功能 ▾</button>
+<button class="mega-btn" data-office-all onclick="showOfficeAllServices()">全部功能</button></nav></div></header>
+<main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5 mb-10">
+<h1 class="ukn-title"></h1>
+<div id="msg" role="status"></div><div id="view"></div></main>
+<dialog><form><div id="fields"></div><div class="row"><button type="button" onclick="modal.close()">關閉</button><button class="primary" id="save">確認</button></div></form></dialog>
+<script src="/js/interaction.js"></script>
+<script src="/js/midterm-form.js?v=5"></script>
+<script src="/js/midterm-review.js?v=6"></script>
+<script src="/js/midterm-office.js?v=5"></script>
+<script src="/js/class-registrations.js?v=20261227-a"></script>
+<script>window.escapeHtml=window.escapeHtml||(v=>String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;"))</script>
+<script src="/js/internship-admin.js?v=20261227-b"></script>
+<script>
+const LINE_ICONS = {
+    compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+    home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+    map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+    font: '<path d="M3 19l5-14 5 14M5 14h6"/><path d="M14 19l3.5-9 3.5 9M15.2 16h4.6"/>',
+    link: '<path d="M10 14a4 4 0 005.66 0l3-3a4 4 0 00-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 00-5.66 0l-3 3a4 4 0 005.66 5.66l1-1"/>',
+    login: '<path d="M14 4h5v16h-5"/><path d="M10 8l4 4-4 4M14 12H4"/>',
+    logout: '<path d="M10 4H5v16h5"/><path d="M15 8l4 4-4 4M19 12H9"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
+    report: '<path d="M4 4h16v12H9l-5 4z"/><path d="M12 7v4M12 13.5v.01"/>',
+    grid: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+    bell: '<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>',
+    shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+};
+function lineIcon(name, cls = 'w-4 h-4') {
+    return `<svg class="${cls} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LINE_ICONS[name] || ''}</svg>`;
+}
+// 把 HTML 裡 <span data-line-icon="home"></span> 換成線條圖示
+function paintLineIcons(root = document) {
+    root.querySelectorAll('[data-line-icon]').forEach(el => { if (!el.firstChild) el.innerHTML = lineIcon(el.dataset.lineIcon); });
+}
+
+paintLineIcons();document.querySelector('#bell').innerHTML=lineIcon('bell','w-5 h-5')
+const $=s=>document.querySelector(s),modal=$('dialog'),view=$('#view')
+
+const titles=['科務首頁','學生資料管理','申請案件管理','科內公告管理','資料收繳管理','證照與競賽管理','專題管理','活動與比賽報名','實習彙整與實習單位維護']
+const students=[]
+let advisors=null
+function advisorText(room){
+ return advisors ? advisors[room]?.join('、') || '尚未設定' : '暫時無法取得'
+}
+// 12/27：班級名稱跟其他頁一致用「資管五忠／資管五孝」(後端名冊的 room 是內部代碼「資五忠」，讀進來時換成全名)
+const ROOM_LABEL=r=>({'資五忠':'資管五忠','資五孝':'資管五孝'})[r]||r
+const groups=['全科','資管五忠','資管五孝']
+const members=g=>students.filter(s=>g==='全科'||s.room===g)
+const cases=[],awards=[],notices=[],jobs=[],projects=[]
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const btn=(t,a,c='')=>`<button class="${c}" onclick="${a}">${esc(t)}</button>`
+const table=(heads,rows)=>`<table><thead><tr>${heads.split(' ').map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="8">沒有符合的資料</td></tr>'}</tbody></table>`
+const select=(id,list)=>`<select id="${id}">${list.map(x=>'<option>'+esc(x)+'</option>').join('')}</select>`
+const pending=j=>members(j.group).filter(s=>!j.done.includes(students.indexOf(s)))
+const waiting=list=>list.filter(x=>x.state.startsWith('待')).length
+let page=0
+function toggleSearch(open=$('#homeSearch').hidden){
+ $('#homeSearch').hidden=!open
+ $('#searchToggle').setAttribute('aria-expanded',String(open))
+ if(open)$('#homeSearchInput').focus()
+ else {
+   $('#homeSearchInput').value=''
+   filterNavItems('')
+ }
+}
+function go(n,message=''){
+ toggleSearch(false)
+ if(n===6 || location.hash==='#midterms'){
+   history.replaceState(null,'',location.pathname+location.search+(n===6?'#midterms':''))
+ }
+ page=n
+
+ modal.close()
+ $('#megaNav [data-office-home]')?.classList.toggle('active',n===0)
+ $('#megaNav [data-office-all]')?.classList.remove('active')
+ $('h1').hidden=!n
+ $('h1').textContent=titles[n]
+ $('#count').textContent=waiting(cases)+waiting(awards)+projects.filter(t=>t.stage.status==='待科助審查'||(t.stage.office_approved&&!t.stage.paper)).length
+ $('#count').hidden=!Number($('#count').textContent)
+ window.scrollTo(0,0)
+ $('#msg').textContent=message
+ view.innerHTML=n?'<section></section>':''
+ if(!n)return home()
+ const box=$('#view section')
+ if(n===7)return showClassRegistrations(box)
+ if(n===8){box.innerHTML='<div id="adminInternshipBody"></div>';return InternshipAdmin.load()}  // 12/22：實習志願彙整、實習單位新增／修改／刪除 (internship-admin.js)
+ if(n===1){
+ box.innerHTML='<div class="row">'+select('group',groups)+'<input aria-label="姓名或學號" placeholder="搜尋姓名或學號"></div><div id="results"></div>'
+ box.insertAdjacentHTML('afterbegin',`<h2 class="ukn-title">班級與導師</h2>
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">${groups.slice(1).map((room,i)=>
+   `<button class="text-left p-4" onclick="openRoster(${i+1})"><strong class="text-ukn-800">${room}</strong>
+   <span class="block my-1">班導師　${esc(advisorText(room))}</span>
+   <small>${members(room).length?members(room).length+' 人 · 查看名冊':'尚未匯入學生名冊'}</small></button>`
+ ).join('')}</div>`)
+ box.oninput=()=>$('#results').innerHTML=table('學號 姓名 年級 班級',members($('#group').value).filter(s=>(s.id+s.name).toLowerCase().includes($('section input').value.trim().toLowerCase())).map(s=>[s.id,s.name,s.grade,s.room]))
+ box.oninput()
+ }
+ if(n===2||n===5){
+ const list=n===2?cases:awards
+ box.innerHTML=(n===5?btn('匯出統計 CSV','downloadStats()'):'')+table('項目 學生 狀態 操作',list.map((x,i)=>[(x.type||'')+' '+x.title,students[x.i].name,x.state,btn('查看紀錄','historyOf('+i+')')+(x.state.startsWith('待')?btn(n===2?'初審通過並轉主任':'通過','review('+i+',true)','primary')+btn('退回補件','review('+i+',false)'):'')]))
+ }
+ if(n===3)box.innerHTML=btn('＋ 新增公告','createItem()','primary')+table('公告 對象 已讀 未讀 內容',notices.map((x,i)=>[esc(x.title),x.group,x.read,members(x.group).length-x.read,btn('查看','showNotice('+i+')')]))
+ if(n===4)box.innerHTML=btn('＋ 建立收繳任務','createItem()','primary')+table('項目 對象 截止 已繳 未繳 操作',jobs.map((j,i)=>[esc(j.title),j.group,j.due,j.done.length+'/'+members(j.group).length,pending(j).length,btn('查看名單','roster('+i+')')]))
+ if(n===6)loadMidterms()
+
+}
+
+let news=[],newsStatus='正在讀取官網公告…'
+async function refreshNews(){
+ try{
+  const response=await fetch('/api/im-office/news')
+  if(!response.ok)throw Error()
+  const data=await response.json()
+  news=data.items
+  newsStatus=data.stale?'官網暫時無法更新，請至原站確認。':'來源：康寧大學資訊管理科'
+ }catch{newsStatus='暫時無法更新，請至官網查看。'}
+ if($('#newsCount'))$('#newsCount').textContent=newsCount()
+ if(modal.open&&$('#newsList'))$('#newsList').innerHTML=newsList()
+}
+function newsCount(){return news.length?news.length+' 則':'查看公告'}
+// 12/27：首頁「實習彙整與單位維護」卡片原本沒有數字，補上已交志願人數與上架中的實習單位數 (/api/internship/summary)
+let internStat=null
+function internCount(){return internStat?`${internStat.students} 位`:'…'}
+function internNote(){return internStat?`已交志願 · ${internStat.sites} 個單位`:'讀取中'}
+async function refreshIntern(){
+ try{
+  const response=await fetch('/api/internship/summary')
+  if(!response.ok)throw Error()
+  const {data}=await response.json()
+  internStat={students:(data.students||[]).length,sites:(data.sites||[]).filter(s=>!s.retired).length}
+ }catch{internStat=null}
+ if($('#internCount'))$('#internCount').textContent=internStat?internCount():'查看'
+ if($('#internNote'))$('#internNote').textContent=internStat?internNote():'暫時無法讀取'
+}
+function newsList(){
+ return '<small>'+newsStatus+'</small>'+news.map(({code,title})=>`<a class="task text-ukn-800" target="_blank" rel="noopener noreferrer" href="https://im.ukn.edu.tw/p/406-1028-${encodeURIComponent(code)},r16.php?Lang=zh-tw">${esc(title)} ↗</a>`).join('')+
+ '<a class="block mt-3 text-ukn-700 underline" target="_blank" rel="noopener noreferrer" href="https://im.ukn.edu.tw/p/403-1028-16-1.php?Lang=zh-tw">前往資管科官網查看更多 ↗</a>'
+}
+function showNews(){
+ popup('最新活動訊息','<div id="newsList">'+newsList()+'</div>')
+ refreshNews()
+}
+function classProgress(room){
+ if(!members(room).length)return '<p class="mt-4">'+room+' · 尚未匯入名冊</p>'
+ const ids=members(room).map(s=>students.indexOf(s))
+ const applicable=jobs.filter(j=>j.group==='全科'||j.group===room)
+ const total=ids.length*applicable.length
+ const done=applicable.reduce((sum,j)=>sum+ids.filter(id=>j.done.includes(id)).length,0)
+ const rate=total?Math.round(done/total*100):0
+ return `<div class="mt-4"><div class="flex justify-between"><strong>${room}</strong><span>${total?done+' / '+total+' 件　'+rate+'%':'尚無收繳項目'}</span></div>
+ <progress aria-label="${room}收繳進度" value="${done}" max="${total||1}"></progress></div>`
+}
+function home(){
+ const stats=[
+ ['資管五忠學生',members('資管五忠').length,'人','go(1)'],['待審案件',waiting(cases),'件','go(2)'],
+ ['未繳資料',jobs.reduce((sum,j)=>sum+pending(j).length,0),'件','go(4)'],
+ ['待審證照與競賽',waiting(awards),'件','go(5)'],['專題期中審查',projects.length,'組','go(6)'],['實習彙整與單位維護',internCount(),'','go(8)'],
+ ['最新活動訊息',newsCount(),'','showNews()']]
+ const now=new Date(),greeting=now.getHours()<12?'早安':now.getHours()<18?'午安':'晚安'
+ const date=now.toLocaleDateString('zh-TW',{month:'numeric',day:'numeric',weekday:'long'})
+ const tasks=jobs.map((j,i)=>pending(j).length?`<button class="task" onclick="roster(${i})">${esc(j.title)}<em>${j.due} 截止 · ${pending(j).length} 人未繳</em></button>`:'')
+ const needReview=projects.filter(t=>t.stage.status==='待科助審查').length
+ const needPaper=projects.filter(t=>t.stage.office_approved&&!t.stage.paper).length
+ if(needReview||needPaper)tasks.unshift(`<button class="task" onclick="go(6)">專題期中審查<em>待審 ${needReview} 組 · 待收紙本 ${needPaper} 組</em></button>`)
+ for(const [list,n,label] of [[cases,2,'學生申請案件審核'],[awards,5,'證照與競賽成果審核']]){
+   if(waiting(list))tasks.push(`<button class="task" onclick="go(${n})">${label}<em>${waiting(list)} 件待審</em></button>`)
+ }
+ view.innerHTML=`<section id="homeDashboard">
+ <h2 class="ukn-title text-xl">${greeting}，資管科助</h2>
+ <p class="text-xs text-slate-500 mb-5">${date} · 資訊管理科</p>
+ <div id="dashStats">${stats.map(([label,count,unit,action])=>`<button class="summary" onclick="${action}"><span>${label}</span><strong ${action==='showNews()'?'id="newsCount"':action==='go(8)'?'id="internCount"':''}>${count} ${unit}</strong>${action==='go(8)'?`<small id="internNote" class="text-[11px] text-slate-500">${internNote()}</small>`:''}</button>`).join('')}</div></section>
+ <section><h2 class="ukn-title">今日待辦事項</h2>${tasks.join('')||'目前沒有待辦事項'}</section>
+ <section><h2 class="ukn-title">常用功能</h2><div id="quickLinks">${['學生名冊','案件審核','發布公告','資料收繳','證照審核','專題管理','活動與比賽報名','實習彙整與單位維護'].map((t,i)=>btn(t,i===2?'go(3);createItem()':'go('+(i+1)+')')).join('')}</div></section>
+ <section><h2 class="ukn-title">資料收繳進度</h2>${groups.slice(1).map(classProgress).join('')}</section>`
+ refreshIntern()  // 每次回首頁都重讀，學生剛交志願或剛新增單位也會更新
+}
+function popup(title,body,action,label='確認'){
+ $('#fields').innerHTML='<h2 class="ukn-title">'+esc(title)+'</h2>'+body
+ $('#save').hidden=!action
+ $('#save').textContent=label
+ $('dialog form').onsubmit=e=>{
+ e.preventDefault()
+ if(action&&action()===false)return
+ modal.close()
+ }
+ modal.showModal()
+}
+function showNotice(i){const x=notices[i];popup(x.title,'<p style="white-space:pre-wrap">'+esc(x.body)+'</p>')}
+function current(i){return (page===2?cases:awards)[i]}
+function historyOf(i){const x=current(i);popup(x.title,x.history.map(esc).join('<br>'))}
+function review(i,pass){
+ const x=current(i),state=pass?(page===2?'已轉交主任':'已通過'):'已退回補件'
+ popup(x.title,students[x.i].name+(pass?' · 確認模擬審核通過？':'<label>補件原因<textarea required></textarea></label>'),()=>{
+ const reason=pass?'':$('textarea').value.trim()
+ if(!pass&&!reason)return false
+ x.state=state
+ x.history.push(new Date().toLocaleString('zh-TW')+' '+state+' '+reason)
+ go(page,'模擬審核完成')
+ })
+}
+function roster(i){
+ const j=jobs[i],missing=pending(j)
+ popup(j.title,table('班級 姓名 狀態',members(j.group).map(s=>[s.room,s.name,missing.includes(s)?'未繳':'已繳交'])),missing.length?()=>go(4,'模擬催繳對象共 '+missing.length+' 人　'+missing.map(s=>s.name).join('、')+'（未發送）'):null,'模擬一鍵催繳')
+}
+function createItem(){
+ popup(page===3?'新增公告':'建立收繳任務',
+ '<label>名稱<input id="title" required pattern=".*\\S.*" maxlength="60"></label>'+
+ '<label>對象'+select('target',groups)+'</label>'+(page===3?'<label>公告內容<textarea required></textarea></label>':'<label>截止日期<input id="due" type="date" required></label>'),()=>{
+ const title=$('#title').value.trim(),group=$('#target')?.value
+ if(page===3){ const body=$('textarea').value.trim()
+ if(!body)return false
+ notices.unshift({title,group,body,read:0})
+ }else jobs.unshift({title,group,due:$('#due').value,done:[]})
+ go(page,'已新增至示範清單')
+ },'新增示範資料')
+}
+function downloadStats(){
+ const rows=['類別,待審核,已通過,已退回補件',...['證照','競賽'].map(t=>[t,...['待審核','已通過','已退回補件'].map(v=>awards.filter(x=>x.type===t&&x.state===v).length)].join(','))]
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}))
+ a.download='成果統計示範.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+
+const OFFICE_CATALOG = [
+ { id: 0, icon: '🏠', group: '科務總覽與學生', name: '科務首頁', desc: '查看今日待辦、待審統計與各班收繳進度總覽', kw: '首頁 儀表板 今日待辦 統計' },
+ { id: 1, icon: '🎓', group: '科務總覽與學生', name: '學生資料管理', desc: '查詢資管五忠、資管五孝班級學生名冊、學號與導師資訊', kw: '名冊 學號 姓名 班級 導師 資五忠 資五孝' },
+ { id: 2, icon: '📝', group: '審核與收繳作業', name: '申請案件管理', desc: '初審學生送出之科內申請案件、轉交主任或退回補件', kw: '審核 簽核 退回 補件 初審 案件' },
+ { id: 4, icon: '📥', group: '審核與收繳作業', name: '資料收繳管理', desc: '建立班級資料收繳任務、追蹤未繳名單並一鍵提醒催繳', kw: '催繳 未繳 名單 截止 繳交' },
+ { id: 5, icon: '🏅', group: '審核與收繳作業', name: '證照與競賽管理', desc: '審核學生上傳之證照與競賽獎狀，並可匯出成果統計 CSV', kw: '證照 獎狀 比賽 統計 CSV 成果' },
+ { id: 6, icon: '🧑‍💻', group: '專題、實習與活動', name: '專題管理', desc: '檢視專題分組、指導老師、期中審查進度與紙本收件狀態', kw: '專題 分組 指導老師 期中 審查 紙本' },
+ { id: 8, icon: '🏢', group: '專題、實習與活動', name: '實習彙整與實習單位維護', desc: '彙整全科學生實習志願序，新增、編輯或管理合作實習廠商', kw: '實習 志願 廠商 單位 履歷 媒合' },
+ { id: 7, icon: '🎉', group: '專題、實習與活動', name: '活動與比賽報名', desc: '管理科內活動、競賽報名名單與出席簽到紀錄', kw: '活動 比賽 報名 簽到 講座' },
+ { id: 3, icon: '📣', group: '公告與資訊', name: '科內公告管理', desc: '發布全科或指定班級公告，並查看各班已讀與未讀人數', kw: '公告 通知 廣播 已讀 未讀 最新消息' },
+];
+const OFFICE_GROUP_META = {
+ '科務總覽與學生': { icon: '🎓', desc: '今日待辦總覽與各班學生名冊查詢', badge: 'bg-indigo-50 text-indigo-800 border-indigo-200', iconBox: 'bg-indigo-50 border-indigo-100 text-indigo-800' },
+ '審核與收繳作業': { icon: '📝', desc: '科內申請初審、資料催繳與證照成果審核', badge: 'bg-amber-50 text-amber-800 border-amber-200', iconBox: 'bg-amber-50 border-amber-100 text-amber-800' },
+ '專題、實習與活動': { icon: '🏢', desc: '畢業專題審查、實習志願彙整與競賽報名', badge: 'bg-emerald-50 text-emerald-800 border-emerald-200', iconBox: 'bg-emerald-50 border-emerald-100 text-emerald-800' },
+ '公告與資訊': { icon: '💬', desc: '科內最新公告發布與班級閱讀進度追蹤', badge: 'bg-sky-50 text-sky-800 border-sky-200', iconBox: 'bg-sky-50 border-sky-100 text-sky-800' },
+};
+const OFFICE_PIN_KEY = 'ukn_im_office_pinned';
+let officePinnedIds = [8, 6, 7, 2];
+try {
+ const savedPins = JSON.parse(localStorage.getItem(OFFICE_PIN_KEY) || 'null');
+ if (Array.isArray(savedPins)) officePinnedIds = savedPins.filter(id => OFFICE_CATALOG.some(item => item.id === id));
+} catch {}
+let officeAllQuery = '';
+let officeAllGroup = 'all';
+
+function toggleOfficePin(id, ev) {
+ if (ev) ev.stopPropagation();
+ officePinnedIds = officePinnedIds.includes(id) ? officePinnedIds.filter(x => x !== id) : [...officePinnedIds, id];
+ try { localStorage.setItem(OFFICE_PIN_KEY, JSON.stringify(officePinnedIds)); } catch {}
+ renderOfficeAllServicesBody();
+}
+
+function filterOfficeAllServices(val) {
+ officeAllQuery = String(val || '');
+ const clearBtn = $('#officeAllClearBtn');
+ if (clearBtn) clearBtn.classList.toggle('hidden', !officeAllQuery.trim());
+ renderOfficeAllServicesBody();
+}
+
+function setOfficeAllGroup(g) {
+ officeAllGroup = g || 'all';
+ renderOfficeAllServicesBody();
+}
+
+function clearOfficeAllFilter() {
+ officeAllQuery = '';
+ officeAllGroup = 'all';
+ const inp = $('#officeAllSearch');
+ if (inp) inp.value = '';
+ $('#officeAllClearBtn')?.classList.add('hidden');
+ renderOfficeAllServicesBody();
+}
+
+function showOfficeAllServices() {
+ toggleSearch(false);
+ modal.close();
+ page = -1;
+ $('#megaNav [data-office-home]')?.classList.remove('active');
+ $('#megaNav [data-office-all]')?.classList.add('active');
+ $('h1').hidden = true;
+ $('#msg').textContent = '';
+ window.scrollTo(0, 0);
+ view.innerHTML = `<section id="officeAllServicesWrap">
+  <div id="officeAllServices" class="space-y-5">
+   <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+     <div>
+      <div class="flex flex-wrap items-center gap-2.5">
+       <h2 class="ukn-title text-xl font-bold text-slate-900 mb-0">全部功能</h2>
+       <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-ukn-50 text-ukn-800 border border-ukn-200">共 ${OFFICE_CATALOG.length} 項科務功能</span>
+      </div>
+      <p class="text-xs text-slate-600 mt-1.5">點選功能卡片即可前往；按卡片右上角 <span class="text-accent-500 font-bold">☆</span> 可加入上方「常用功能 ▾」。</p>
+     </div>
+     <button type="button" onclick="go(0)" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-ukn-700 hover:border-ukn-300 hover:bg-ukn-50 self-start sm:self-auto cursor-pointer">← 回科務首頁</button>
+    </div>
+    <div class="space-y-3 pt-1 border-t border-slate-100">
+     <div class="relative">
+      <label for="officeAllSearch" class="sr-only">快速篩選科務功能</label>
+      <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" aria-hidden="true">🔍</span>
+      <input type="search" id="officeAllSearch" value="${esc(officeAllQuery)}" oninput="filterOfficeAllServices(this.value)" autocomplete="off"
+       placeholder="快速找科務功能… 輸入名稱或關鍵字（例如：名冊、專題、實習、催繳、證照、公告）"
+       class="w-full rounded-lg border border-slate-300 bg-slate-50 focus:bg-white pl-10 pr-16 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-ukn-500">
+      <button type="button" id="officeAllClearBtn" onclick="clearOfficeAllFilter()"
+       class="${officeAllQuery.trim() ? '' : 'hidden '}absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-600 hover:text-ukn-800 px-2.5 py-1 rounded-md">清除</button>
+     </div>
+     <div id="officeAllFilterBar" class="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="科務功能分類篩選"></div>
+    </div>
+   </div>
+   <div id="officeAllPinnedBar" class="hidden"></div>
+   <div id="officeAllGrid" class="space-y-5"></div>
+  </div>
+ </section>`;
+ renderOfficeAllServicesBody();
+}
+
+function renderOfficeAllServicesBody() {
+ const grid = $('#officeAllGrid');
+ if (!grid) return;
+ const groupNames = Object.keys(OFFICE_GROUP_META);
+ const tokens = officeAllQuery.normalize('NFKC').toLowerCase().trim().split(/\s+/).filter(Boolean);
+ const matches = item => !tokens.length || tokens.every(t => (`${item.name} ${item.desc} ${item.group} ${item.kw}`).normalize('NFKC').toLowerCase().includes(t));
+ const favs = officePinnedIds.map(id => OFFICE_CATALOG.find(x => x.id === id)).filter(Boolean);
+
+ const filterBar = $('#officeAllFilterBar');
+ if (filterBar) {
+  const pill = (id, label, count, icon = '') => {
+   const active = officeAllGroup === id;
+   return `<button type="button" onclick="setOfficeAllGroup('${esc(id)}')" aria-pressed="${active}"
+    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer ${active ? 'pill-active shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-ukn-300'}">
+    ${icon ? `<span aria-hidden="true">${icon}</span>` : ''}<span>${esc(label)}</span>
+    <span class="text-[11px] px-1.5 rounded-full ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}">${count}</span>
+   </button>`;
+  };
+  filterBar.innerHTML = [
+   pill('all', '全部', OFFICE_CATALOG.length),
+   pill('favs', '常用功能', favs.length, '★'),
+   ...groupNames.map(g => pill(g, g, OFFICE_CATALOG.filter(x => x.group === g).length, OFFICE_GROUP_META[g].icon)),
+  ].join('');
+ }
+
+ const pinnedBar = $('#officeAllPinnedBar');
+ if (pinnedBar) {
+  const showBar = officeAllGroup === 'all' && !tokens.length;
+  pinnedBar.classList.toggle('hidden', !showBar);
+  if (showBar) {
+   pinnedBar.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 px-4 py-3.5 shadow-sm space-y-2.5">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+     <div class="flex items-center gap-2">
+      <span class="text-accent-500 text-base leading-none">★</span>
+      <span class="text-sm font-bold text-slate-900">我的常用功能</span>
+      <span class="text-xs text-slate-500">（已釘選 ${favs.length} 項）</span>
+     </div>
+    </div>
+    ${favs.length ? `<div class="flex flex-wrap gap-2">${favs.map(item => `
+     <button type="button" onclick="go(${item.id})" class="inline-flex items-center gap-1.5 rounded-lg border border-ukn-200 bg-ukn-50 px-3 py-1.5 text-xs font-semibold text-ukn-900 hover:bg-ukn-100 cursor-pointer">
+      <span>${item.icon}</span><span>${esc(item.name)}</span>
+     </button>`).join('')}</div>` : '<p class="text-xs text-slate-500">還沒有常用功能，點下方功能卡片右上角的 ☆ 即可加入。</p>'}
+   </div>`;
+  }
+ }
+
+ const cardHtml = (item, meta) => {
+  const on = officePinnedIds.includes(item.id);
+  return `<div class="group relative flex items-stretch rounded-xl border ${on ? 'border-ukn-200 bg-ukn-50/30' : 'border-slate-200 bg-slate-50/40'} hover:bg-ukn-50 hover:border-ukn-300 p-3.5 transition">
+   <button type="button" onclick="go(${item.id})" class="card-main flex items-start gap-3 text-left flex-1 min-w-0 pr-8 cursor-pointer">
+    <span class="w-10 h-10 rounded-lg border flex items-center justify-center text-xl shrink-0 ${meta.iconBox}" aria-hidden="true">${item.icon}</span>
+    <span class="min-w-0 flex-1">
+     <span class="block text-sm font-bold text-slate-900 group-hover:text-ukn-800 leading-snug">${esc(item.name)}</span>
+     <span class="block text-xs text-slate-600 mt-1 leading-relaxed">${esc(item.desc)}</span>
+    </span>
+   </button>
+   <button type="button" onclick="toggleOfficePin(${item.id}, event)" aria-pressed="${on}"
+    aria-label="${on ? '從常用功能移除' : '加入常用功能'}：${esc(item.name)}" title="${on ? '從常用功能移除' : '加入常用功能'}"
+    class="pin-btn ${on ? 'is-pinned' : 'text-slate-400'} absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center text-base leading-none cursor-pointer">${on ? '★' : '☆'}</button>
+  </div>`;
+ };
+
+ if (officeAllGroup === 'favs') {
+  const list = favs.filter(matches);
+  grid.innerHTML = list.length
+   ? `<div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+      <h3 class="font-bold text-base text-slate-900 border-b border-slate-100 pb-3">★ 我的常用功能</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${list.map(item => cardHtml(item, OFFICE_GROUP_META[item.group])).join('')}</div>
+     </div>`
+   : `<div class="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3">
+      <p class="text-sm font-bold text-slate-800">沒有符合的常用功能</p>
+      <button type="button" onclick="clearOfficeAllFilter()" class="pill-active rounded-lg px-4 py-2 text-xs font-semibold cursor-pointer">瀏覽全部功能</button>
+     </div>`;
+  return;
+ }
+
+ const blocks = groupNames
+  .filter(g => officeAllGroup === 'all' || officeAllGroup === g)
+  .map(g => {
+   const items = OFFICE_CATALOG.filter(x => x.group === g && matches(x));
+   if (!items.length) return '';
+   const meta = OFFICE_GROUP_META[g];
+   return `<div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+    <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+     <span class="w-9 h-9 rounded-lg border flex items-center justify-center text-lg shrink-0 ${meta.iconBox}" aria-hidden="true">${meta.icon}</span>
+     <div>
+      <div class="flex flex-wrap items-center gap-2">
+       <h3 class="font-bold text-base text-slate-900">${esc(g)}</h3>
+       <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${meta.badge}">${items.length} 項</span>
+      </div>
+      <p class="text-xs text-slate-500 mt-0.5">${esc(meta.desc)}</p>
+     </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${items.map(item => cardHtml(item, meta)).join('')}</div>
+   </div>`;
+  }).filter(Boolean);
+
+ grid.innerHTML = blocks.length ? blocks.join('') : `<div class="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3">
+  <p class="text-sm font-bold text-slate-900">找不到符合「${esc(officeAllQuery.trim())}」的科務功能</p>
+  <button type="button" onclick="clearOfficeAllFilter()" class="pill-active rounded-lg px-4 py-2 text-xs font-semibold cursor-pointer">清除篩選條件</button>
+ </div>`;
+}
+
+function openMenu(common=false){
+ const ids=common?(officePinnedIds.length?officePinnedIds:[8,6,7,2]):titles.map((_,i)=>i)
+ const itemRow=i=>{const c=OFFICE_CATALOG.find(x=>x.id===i);return `<button type="button" onclick="go(${i})"><span class="font-semibold">${c?c.icon+' ':''}${esc(titles[i])}</span>${c?`<small class="mt-0.5 text-xs text-slate-500">${esc(c.desc)}</small>`:''}</button>`}
+ popup(common?'★ 常用功能':'資管科科務中心','<div id="links">'+ids.map(itemRow).join('')+'</div>'+(common?'<button type="button" class="mt-3 w-full text-center text-xs font-semibold text-ukn-700" onclick="showOfficeAllServices()">到全部功能設定 →</button>':'<button type="button" class="mt-3 w-full text-center text-xs font-semibold text-ukn-700" onclick="showOfficeAllServices()">展開完整「全部功能」總覽 →</button>')+(common?'':`<button type="button" class="mt-3 w-full text-center text-sm font-semibold" onclick="UKNPrefs.toggleTheme();openMenu()">${document.documentElement.dataset.theme==='dark'?'☀️ 切換成淺色':'🌙 切換成深色'}</button>`)+'<a class="block my-4 text-ukn-800" href="/logout">登出系統</a>')
+ modal.classList.add('drawer')
+ $('#mobileMenuBtn').setAttribute('aria-expanded','true')
+}
+modal.addEventListener('close',()=>{
+ modal.classList.remove('drawer')
+ $('#mobileMenuBtn').setAttribute('aria-expanded','false')
+})
+function cycleFontSize(){
+ const sizes=['標準','大','特大'],i=(sizes.indexOf($('#fontSizeText').textContent)+1)%3
+ document.documentElement.style.fontSize=(16+i*2)+'px'
+ $('#fontSizeText').textContent=sizes[i]
+}
+function pendingPanel(){
+ popup('待辦通知',btn('專題期中審查與紙本收件','go(6)')+btn('待初審案件 '+waiting(cases)+' 件','go(2)')+btn('待審成果 '+waiting(awards)+' 件','go(5)'))
+}
+function submitSearch(){
+ const q=$('#homeSearchInput').value.trim()
+ if(!q){$('#homeSearchInput').focus();return}
+ filterNavItems(q)
+ const matches=document.querySelectorAll('#adminNavSearchResults button')
+ if(matches.length===1)matches[0].click()
+}
+function openRoster(groupIndex,studentIndex){
+ go(1)
+ $('#group').value=groups[groupIndex]
+ if(studentIndex!==undefined) $('#view input').value=students[studentIndex].id
+ $('#view section').oninput()
+}
+function filterNavItems(value){
+ const results=$('#adminNavSearchResults')
+ const normalize=t=>t.normalize('NFKC').toLowerCase().replace(/\s/g,'')
+ const q=normalize(value)
+ results.classList.toggle('hidden',!q)
+ results.replaceChildren()
+ if(!q)return
+ const add=(label,action,keywords='')=>{
+   if(!normalize(label+' '+keywords).includes(q))return
+   const button=document.createElement('button')
+   button.type='button'
+   button.textContent=label
+   button.onclick=()=>{toggleSearch(false);action()}
+   results.append(button)
+ }
+ add('最新活動訊息',showNews,'資管科官網公告')
+ news.forEach(item=>add(item.title,showNews))
+ const keys=['今日待辦','學生名冊學號','案件審核 申請審核 退回補件','發布公告','催繳文件 收繳資料 收繳進度','統計報表 證照審核 審核證照','專題分組 指導老師 期中審查 紙本收件 補件','競賽報名 活動報名 參賽 簽到']
+ titles.forEach((t,i)=>add(t,()=>{go(i);if(i===3&&q==='發布公告')createItem()},keys[i]))
+ groups.forEach((g,i)=>add(g+(i?' · 班導師 '+advisorText(g):'')+' · '+(members(g).length?'學生名冊（'+members(g).length+' 人）':'尚未匯入學生名冊'),()=>openRoster(i),g.replace('資五','資管五')))
+ students.forEach((s,i)=>add(s.name+' · '+s.id,()=>openRoster(0,i)))
+ for(const [n,list] of [[2,cases],[5,awards]]){
+   list.forEach((x,i)=>{
+     const s=students[x.i]
+     add(x.title+' · '+s.name+' · '+x.state,()=>{go(n);historyOf(i)},
+       s.id+(x.state.startsWith('待')?' 待審核 待審核案件':''))
+   })
+ }
+ jobs.forEach((j,i)=>{
+   add('收繳 · '+j.title,()=>roster(i))
+   pending(j).forEach(s=>add('未繳交 · '+s.name+' · '+j.title,()=>roster(i),s.id))
+ })
+ notices.forEach((x,i)=>add('公告 · '+x.title,()=>{go(3);showNotice(i)}))
+ projects.forEach(p=>{
+   add('期中審查 · '+p.name+' · '+p.topic,()=>go(6),p.advisor+' '+p.members.map(m=>m.name+' '+m.student_id).join(' '))
+ })
+ if(!results.childElementCount)results.textContent='找不到符合的資料或功能，請換個關鍵字。'
+}
+document.addEventListener('click',e=>{
+ if(!$('#homeSearch').hidden&&!e.target.closest('#homeSearch,#searchToggle'))toggleSearch(false)
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!$('#homeSearch').hidden){toggleSearch(false);$('#searchToggle').focus()}
+})
+async function loadRoster(){
+ try{
+   const response=await fetch('/api/im-office/roster?include=advisors',{cache:'no-store'})
+   if(response.status===401){location.replace('/login');return}
+   if(response.status===403){view.innerHTML='<section><p>這個帳號沒有資管科助權限，請改用科助帳號登入。</p><a class="text-ukn-800 underline" href="/logout">切換帳號</a></section>';return}  // 不要默默跳回登入頁 (12/22)
+   if(!response.ok)throw Error()
+   const {students:rows,advisors:teachers}=await response.json()
+   advisors=teachers&&Object.fromEntries(Object.entries(teachers).map(([k,v])=>[ROOM_LABEL(k),v]))
+   students.push(...rows.map(({id,name,room})=>({id,name,grade:'五年級',room:ROOM_LABEL(room||'資五忠')})))  // 12/22：班級照名冊；12/27 顯示成資管五忠／資管五孝
+   if(location.hash==='#midterms')go(6)
+   else{
+     await loadMidterms(true).catch(()=>{})
+     go(0)
+   }
+   refreshNews()
+ }catch{
+   view.innerHTML='無法讀取學生名冊，請從本機校務系統登入。'
+ }
+}
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
+window.addEventListener('hashchange',()=>{if(location.hash==='#midterms')go(6)})
+loadRoster()
+</script></html>

@@ -1,0 +1,51 @@
+__pycache__/
+*.pyc
+db_backups/
+# 看守程式、網站、ngrok 的紀錄 (有舊網址、登入紀錄)；整個資料夾都不上傳，不只 *.log
+logs/
+data/
+.pytest_cache/
+.pytest-tmp-admin-*/
+.pytest-tmp-*/
+static/forms/
+.env
+
+# check_all.py 每次產生的檢查報告 (只留在自己電腦)
+evidence/check_reports/
+
+# 個人資料與執行時產生的上傳檔 (不推上 GitHub)
+my_data.json
+daily_progress_log.csv
+static/uploads/report_*
+
+# 使用者上傳的證照/競賽檔案 (個人文件) 不進 git，只保留示範檔
+static/uploads/*
+!static/uploads/demo_*
+tools/weekly_log_draft.json
+
+# Claude Code 個人設定 (僅限本機，不跟團隊共用)
+.claude/settings.local.json
+
+# 執行時產生的 log 檔 (只留在自己電腦)
+*.log
+
+# 匯入校園資料的紀錄檔 (含新增的 id，用來復原本機資料，不用上傳)
+tools/import_logs/
+# db_migrations/data 是資料庫更新檔要用的資料，一定要上傳 (上面的 data/ 規則會誤擋)
+!db_migrations/data/
+# 12/16：課表資料、二技升學設定檔是程式要讀的設定，一定要上傳
+!learning/data/
+!timetable/data/
+
+# GitHub 自動化的通知紀錄 (tools/notify.py)
+.automation/
+
+# 測試覆蓋率、Lighthouse 報告
+.coverage*
+!.coveragerc
+coverage.json
+lighthouse-report/
+badge/
+/instance/
+/output/pdfs/
+/tmp/

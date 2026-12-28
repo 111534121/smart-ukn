@@ -1,0 +1,47 @@
+# main 推上去、「一鍵檢查」通過後，呼叫 Render Deploy Hook 部署那一版 (Render 的 Auto-Deploy 收不到這個 repo 的推送)
+# Hook 網址放 repo Secrets：RENDER_DEPLOY_HOOK_A (1210，主要)、RENDER_DEPLOY_HOOK_B (liff-demo，備援，可不設)
+# 沒設定的那台就略過；也可以手動：Actions → 部署到 Render → Run workflow (部署 main 最新版)
+name: 部署到 Render
+
+on:
+  workflow_run:
+    workflows: ["一鍵檢查"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # 只在「main 的 push」檢查通過時部署；PR、其他分支、檢查失敗都不部署
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 呼叫 Deploy Hook
+        env:
+          HOOK_A: ${{ secrets.RENDER_DEPLOY_HOOK_A }}
+          HOOK_B: ${{ secrets.RENDER_DEPLOY_HOOK_B }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          failed=0
+          for name in A B; do
+            var="HOOK_$name"; hook="${!var}"
+            if [ -z "$hook" ]; then echo "$name 台：沒有設定 RENDER_DEPLOY_HOOK_$name，略過"; continue; fi
+            case "$hook" in https://api.render.com/deploy/*) ;; *) echo "$name 台：Hook 網址格式不對 (要 https://api.render.com/deploy/ 開頭)"; failed=1; continue;; esac
+            # 只印狀態碼，不印網址 (網址等於部署密碼)
+            code=$(curl -s -o /dev/null -w "%{http_code}" -X POST --max-time 60 "$hook&ref=$SHA" || echo 000)
+            echo "$name 台：部署 ${SHA:0:7}，Render 回 $code"
+            case "$code" in 2*) ;; *) failed=1;; esac
+          done
+          exit $failed

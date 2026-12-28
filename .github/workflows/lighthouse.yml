@@ -1,0 +1,50 @@
+# PR 時用示範資料把網站開起來，量首頁、智慧搜尋、智慧選課、登入頁的四項分數，貼到 PR 留言
+# 無障礙低於 90 只標警告，不會讓 PR 失敗
+name: Lighthouse 網頁品質
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: lighthouse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm install --global lighthouse@13
+      - name: 用示範資料啟動網站
+        run: |
+          python tools/ui_test_server.py 8080 > app.log 2>&1 &   # 示範資料，不連 MySQL
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/login > /dev/null && exit 0; sleep 2; done
+          cat app.log; exit 1
+      - name: 量分數
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python tools/lighthouse_report.py --site http://127.0.0.1:8080 --out lighthouse-report
+      - name: 上傳完整報告
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-report
+          path: lighthouse-report
+          if-no-files-found: ignore

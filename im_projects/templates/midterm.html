@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ team.topic }} · 期中進度審查申請表 · 第 {{ version }} 版</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2f7;font:16px/1.8 "Microsoft JhengHei",sans-serif;color:#152941}
+main,nav{max-width:210mm;margin:auto}section,nav{padding:24px;background:white;margin:16px 0}
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px}button{background:#003377;color:white;border:0;border-radius:6px;padding:12px;cursor:pointer}
+h1{text-align:center;font-size:1.45rem}h2{color:#003377;font-size:1.2rem}td,th{border:1px solid #bccada;text-align:left;padding:10px}table{width:100%;border-collapse:collapse}
+p,td{white-space:pre-wrap;overflow-wrap:anywhere}img{max-width:145px;max-height:55px;vertical-align:middle}small{color:#475569}
+@page{size:A4;margin:20mm}
+@media print{body{background:white;color:black}nav{display:none}section{margin:0;padding:0}section+section{break-before:page}tr,h2{break-inside:avoid}h2{break-after:avoid}}
+</style>
+<main>
+<nav>{% if st.director_signature %}<a href="?pdf=1">下載完整簽核 PDF</a>{% endif %}第 {{ version }} 版 · 線上申請紀錄<button onclick="window.print()">列印／儲存 PDF</button></nav>
+<section>
+<h1>{{ form.year }} 級畢業班專題製作<br>期中進度審查申請表（{{ track }}）</h1>
+<h2>專題題目　{{ team.topic }}</h2>
+<table><tr><th>專題生學號</th><th>姓名</th></tr>
+{% for m in team.members %}<tr><td>{{ m.student_id }}</td><td>{{ m.name }}</td></tr>{% endfor %}</table>
+<p>指導老師　{{ team.advisor }} 老師</p>
+<p>中華民國 {{ form.date[:4]|int - 1911 }} 年 {{ form.date[5:7] }} 月 {{ form.date[8:] }} 日</p>
+<table><tr><th>指導老師評分與簽名</th><td>{% if st.signature %}{{ st.signature.score }} 分　<img src="?signature=1" alt="指導老師手寫簽名"><br><small>{{ st.signature.by }} · {{ st.signature.at }}</small><br>{{ st.signature.comment }}{% else %}＿＿＿＿＿＿＿＿{% endif %}</td></tr>
+{% for title,key,sig in [('科助初審','staff',st.staff_signature),('科主任複審','director',st.director_signature)] %}
+<tr><th>{{ title }}</th><td>{% if sig %}<img src="?signature={{ key }}" alt="{{ title }}"> {{ sig.by }} · {{ sig.at }}<br>{{ sig.comment }}{% else %}尚未簽名{% endif %}</td></tr>
+{% endfor %}
+<tr><th>專題審查小組評分</th><td>{% if st.committee %}{{ st.committee.score }} 分<br><small>{{ st.committee.by }} 代錄 · {{ st.committee.at }}</small>{% else %}＿＿＿＿＿＿＿＿{% endif %}</td></tr></table>
+<p>案件 #{{ team.id }} · {{ team.name }} · 第 {{ version }} 版</p>
+{% if st.paper %}<small>紙本收件　{{ st.paper.by }} · {{ st.paper.at }}</small>{% endif %}
+</section>
+{% for key,label in fields %}
+{% if key != 'references' %}<section><h2>{{ '一二三四'[loop.index0] }}、{{ label }}</h2><p>{{ form[key] }}</p></section>{% endif %}
+{% endfor %}
+<section><h2>{{ '五、每位組員在 GitHub 上的活動紀錄' if form.track=='software' else '四、工作分配' }}</h2>
+<table><tr><th>姓名</th><th>{{ 'GitHub 活動紀錄' if form.track=='software' else '工作項目' }}</th></tr>
+{% for m in team.members %}<tr><td>{{ m.name }}</td><td>{{ form['member_'+m.student_id] }}</td></tr>{% endfor %}</table>
+{% if form.track=='business' %}<h2>五、參考文獻</h2><p>{{ form.references }}</p>{% endif %}</section>
+</main></html>

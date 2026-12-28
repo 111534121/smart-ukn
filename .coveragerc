@@ -1,0 +1,23 @@
+# 測試覆蓋率的計算範圍：網站真正會執行的程式
+[run]
+branch = False
+source = .
+omit =
+    tests/*
+    # 依使用者分類的資料夾是程式的複本
+    [1-8]_*/*
+    # 一次性的匯入、建示範資料、產生檔案的腳本，不是網站功能
+    seed_*.py
+    tools/*
+    build_*.py
+    init_db.py
+    verify_*.py
+    scan_*.py
+    export_*.py
+    import_*.py
+    check_all.py
+    evidence/*
+    docs/*
+
+[report]
+ignore_errors = True

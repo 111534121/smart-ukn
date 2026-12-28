@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ tpl.title }} #{{ app.id }}（線上簽核）- 康寧大學</title>
+<style>
+    @page { size: A4; margin: 16mm 14mm; }
+    body { margin: 0; background: #e9edf3; color: #111; font-family: "Microsoft JhengHei", "Noto Sans TC", "PingFang TC", sans-serif; font-size: 11pt; }
+    .toolbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; background: #003377; color: #fff; }
+    .toolbar .name { font-weight: 700; margin-right: auto; }
+    .toolbar button { font: inherit; font-size: 13px; color: #003377; background: #fff; border: 0; border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+    .sheet { max-width: 182mm; margin: 20px auto; padding: 14mm 14mm 12mm; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+    h1 { text-align: center; font-size: 18pt; margin: 0 0 2px; letter-spacing: 2px; }
+    .sub { text-align: center; font-size: 10pt; color: #444; margin: 0 0 10px; }
+    .status { text-align: center; font-size: 10pt; margin: 0 0 12px; }
+    .status b { color: {{ '#067a46' if app.status == '已完成' else ('#c41d1d' if app.status == '已退回' else '#003377') }}; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #333; padding: 7px 8px; vertical-align: top; font-size: 10.5pt; }
+    th { width: 24%; background: #eef1f6; text-align: left; }
+    td.val { white-space: pre-wrap; word-break: break-word; }
+    .section { font-weight: 700; margin: 12px 0 4px; font-size: 10.5pt; }
+    .sign th { width: auto; text-align: center; font-size: 9.5pt; }
+    .sign td { height: 118px; text-align: center; vertical-align: middle; font-size: 9pt; color: #555; }
+    .seal { width: 84px; height: 84px; display: block; margin: 0 auto 2px; }
+    .seal-img { object-fit: contain; mix-blend-mode: multiply; }
+    .stamp-meta { font-size: 8pt; color: #c41d1d; line-height: 1.4; }
+    .files a { color: #003377; }
+    .wait { color: #003377; font-weight: 700; }
+    .note { font-size: 8.5pt; color: #333; margin-top: 2px; }
+    .verify { margin-top: 12px; font-size: 8.5pt; color: #444; border-top: 1px dashed #999; padding-top: 8px; line-height: 1.8; word-break: break-all; }
+    .qrs { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+    .qr { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: #333; font-size: 8pt; text-align: center; line-height: 1.3; }
+    .qr img { width: 26mm; height: 26mm; }
+    .foot { margin-top: 10px; font-size: 8.5pt; color: #666; display: flex; justify-content: space-between; }
+    @media (max-width: 640px) { .sheet { margin: 0; padding: 16px; box-shadow: none; } th { width: 34%; } .sign { display: block; overflow-x: auto; } }
+    @media print { body { background: #fff; } .toolbar { display: none; } .sheet { margin: 0; padding: 0; box-shadow: none; max-width: none; } }
+</style>
+</head>
+<body>
+<div class="toolbar">
+    <span class="name">康寧大學 · {{ tpl.title }} #{{ app.id }}</span>
+    <button type="button" onclick="window.print()">🖨️ 列印 / 存成 PDF</button>
+</div>
+<div class="sheet">
+    <h1>康寧大學 {{ tpl.title }}</h1>
+    <p class="sub">{% if tpl.office %}承辦單位：{{ tpl.office }}　｜　{% endif %}申請編號 #{{ app.id }}　｜　線上送出 {{ app.submitted_at }}</p>
+    <p class="status">目前狀態：<b>{{ app.status }}</b>　{{ app.summary }}</p>
+    {% if app.keep_until %}<p class="status" style="font-size:9pt;color:#555">本申請表保存至 {{ app.keep_until }}（結束後保留 3 個月），請於期限內列印或存成 PDF 留底。</p>{% endif %}
+
+    <div class="section">一、申請人資料</div>
+    <table>
+        <tr><th>學號</th><td>{{ app.student_id }}</td><th>姓名</th><td>{{ student.full_name or '' }}</td></tr>
+        <tr><th>班級</th><td>{{ student.class_name or '' }}</td><th>聯絡電話</th><td>{{ app.fields.get('phone', '') }}</td></tr>
+    </table>
+
+    <div class="section">二、申請內容</div>
+    <table>
+        {% for label, value in fields %}<tr><th>{{ label }}</th><td class="val">{{ value }}</td></tr>{% endfor %}
+    </table>
+
+    {% if app.files %}
+    <div class="section">附件：學生上傳的申請表</div>
+    <table class="files">
+        {% for f in app.files %}<tr><th>檔案 {{ loop.index }}</th><td><a href="{{ f.url }}" target="_blank" rel="noopener">{{ f.name }}</a>（{{ (f.size / 1024)|round(0)|int }} KB）</td></tr>{% endfor %}
+    </table>
+    {% endif %}
+
+    <div class="section">三、簽核欄（線上依序蓋章）</div>
+    <table class="sign">
+        <tr><th>申請人</th>{% for i, s in signers %}<th>{{ s.name }}</th>{% endfor %}</tr>
+        <tr>
+            <td>{{ student.full_name or app.student_id }}<div class="note">{{ app.submitted_at }} 線上送出</div></td>
+            {% for i, s in signers %}
+            <td>
+                {% set st = stamps.get(i) %}
+                {% if st %}
+                <!-- 老師章：審核人自己的印章 (上傳的印章圖，或系統依姓名刻的方章)，下方是關卡、日期與驗證碼前 6 碼 -->
+                {% if st.seal and st.seal.type == 'image' %}
+                <img class="seal seal-img" src="/applications/{{ app.id }}/seal/{{ i }}" alt="{{ st.by }}的印章">
+                {% else %}
+                {{ name_seal((st.seal or {}).get('text') or st.by) }}
+                {% endif %}
+                <div class="stamp-meta">{{ st.by }}<br>{{ st.at[:10] }}　{{ st.code[:6] }}</div>
+                {% if approved.get(i) and approved[i].note %}<div class="note">意見：{{ approved[i].note }}</div>{% endif %}
+                {% elif approved.get(i) %}
+                核准（{{ approved[i].by }}，{{ approved[i].at[:10] }}）<div class="note">系統加上電子章前核准，無章</div>
+                {% elif app.status == '審核中' and app.current_stage == i %}
+                <span class="wait">⏳ 待蓋章</span>
+                {% elif app.status == '已退回' and app.current_stage == i %}
+                <span style="color:#c41d1d;font-weight:700">退回</span>
+                {% else %}—{% endif %}
+            </td>
+            {% endfor %}
+        </tr>
+    </table>
+
+    {% if stamps %}
+    <div class="verify">
+        電子章驗證碼：{% for i, s in signers %}{% if stamps.get(i) %}{{ s.name }} <b>{{ stamps[i].code }}</b>（{{ stamps[i].by }}，{{ stamps[i].at }}）　{% endif %}{% endfor %}<br>
+        查驗：用手機掃描下方 QR code（不用登入），或開啟 /verify/stamp/&lt;驗證碼&gt;。驗證碼由申請內容、關卡與審核人產生，蓋章後申請內容或上傳的檔案被修改將無法通過查驗。本表由系統產生，無須另行用印。
+        <div class="qrs">
+            {% for i, s in signers %}{% if verify_qrs.get(i) %}
+            <a class="qr" href="{{ verify_qrs[i].url }}" target="_blank" rel="noopener">
+                <img src="{{ verify_qrs[i].img }}" alt="{{ s.name }}電子章查驗 QR code">
+                <span>{{ s.name }}<br>{{ stamps[i].code }}</span>
+            </a>
+            {% endif %}{% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    <div class="foot"><span>表單代碼：{{ app.form_code or '—' }}</span><span>康寧大學資管科智慧校園服務平台</span></div>
+</div>
+</body>
+</html>

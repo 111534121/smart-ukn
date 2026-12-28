@@ -1,0 +1,1686 @@
+{
+ "source": "康寧大學校規與申辦表單資料.xlsx（校園地圖樓層、大樓樓層數分頁）",
+ "buildings": {
+  "A": {
+   "floors": 6,
+   "basements": 1,
+   "use": "行政單位、會議廳、護理科／應外科教師研究室",
+   "note": "12/22 現場平面圖確認有 6F（護理科辦公室、研發處、A602～A611）；4F 沒拍到"
+  },
+  "C": {
+   "floors": 6,
+   "basements": 1,
+   "use": "教室、實驗室、資管科、視光科、長照系教師研究室",
+   "note": "12/22 現場樓層牌確認有 6F（C6010～C6120 教室）"
+  },
+  "E": {
+   "floors": 5,
+   "basements": 3,
+   "use": "教室、應外科、長照系、嬰保系、動畫科",
+   "note": "地下二樓為停車場（總務處校園環境示意圖）"
+  },
+  "CIH": {
+   "floors": 5,
+   "basements": 1,
+   "use": "企業管理科、學生宿舍、學生餐廳；B1 產學營運暨推廣教育處",
+   "note": "官方面積表列名為「宿舍」"
+  },
+  "D": {
+   "floors": 5,
+   "basements": 0,
+   "use": "1F 閱覽室、視聽中心；2F 閱覽室、自學室；3～5F 書庫及閱覽室",
+   "note": "面積表沒有單獨列出"
+  },
+  "SAC": {
+   "floors": 2,
+   "basements": 1,
+   "use": "體育組辦公室、舞蹈教室、體適能中心",
+   "note": ""
+  }
+ },
+ "rooms": [
+  {
+   "building": "A",
+   "floor": 1,
+   "code": "",
+   "name": "學務處（課外組、生輔組、衛生保健組、學輔中心）",
+   "note": "學輔中心 12/21 已確認在行政大樓 1 樓（分機 440～443）；其他單位位置依手冊"
+  },
+  {
+   "building": "A",
+   "floor": null,
+   "code": "",
+   "name": "總務處（出納組、事務組、保管組）、軍訓室",
+   "note": "手冊年份較舊，待核對"
+  },
+  {
+   "building": "A",
+   "floor": 2,
+   "code": "",
+   "name": "教務處（課務組、註冊組、綜合業務組）",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": 2,
+   "code": "",
+   "name": "先雲廳",
+   "note": "可容納177人，有視訊設備"
+  },
+  {
+   "building": "A",
+   "floor": 2,
+   "code": "",
+   "name": "自動投幣列印機（可印中文成績單）",
+   "note": "能否印一般文件待詢問"
+  },
+  {
+   "building": "A",
+   "floor": 3,
+   "code": "",
+   "name": "會計室、人事室",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": 3,
+   "code": "",
+   "name": "康寧廳、國際會議廳",
+   "note": "12/22 現場平面圖：3F 只寫康寧廳，沒有國際會議廳；康寧廳可容納96人，有視訊設備"
+  },
+  {
+   "building": "A",
+   "floor": 6,
+   "code": "A602",
+   "name": "護理科（實習教師、工讀生、會議室）",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": -1,
+   "code": "",
+   "name": "韻律教室",
+   "note": "12/22 現場平面圖：確認在 B1"
+  },
+  {
+   "building": "C",
+   "floor": 1,
+   "code": "C1010",
+   "name": "內外科實驗室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 1,
+   "code": "C1040",
+   "name": "產兒科實驗室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": null,
+   "code": "C1050",
+   "name": "嬰幼兒營養調膳教室",
+   "note": "115-1 課表沒有排這間；嬰保系網站寫調膳教室在 C1090，這間用途待核對"
+  },
+  {
+   "building": "C",
+   "floor": 1,
+   "code": "C1060",
+   "name": "幼保教學演示教室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 1,
+   "code": "C1080",
+   "name": "嬰幼兒保健教室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 1,
+   "code": "C1090",
+   "name": "幼兒營養調膳教室（嬰保系專業教室）",
+   "note": "原手冊寫 MINI-OSCE；115-1 課表在這間上嬰幼兒餐點設計、幼兒點心烘焙"
+  },
+  {
+   "building": "C",
+   "floor": 2,
+   "code": "C2040",
+   "name": "資圖中心",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 2,
+   "code": "C2080",
+   "name": "精神科會談室",
+   "note": "12/22 現場樓層牌：C2080 是教室"
+  },
+  {
+   "building": "C",
+   "floor": 3,
+   "code": "科辦",
+   "name": "資管科主任室及科辦公室",
+   "note": "12/22 使用者確認科辦在 3F；現場沒有房號，官網也只寫分機 282，房號欄寫「科辦」"
+  },
+  {
+   "building": "C",
+   "floor": 2,
+   "code": "C2110",
+   "name": "中控室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 2,
+   "code": "C2140/C2150",
+   "name": "護理科基護教室兼實習教室",
+   "note": "12/22 現場樓層牌：C2140 是南丁格爾教室"
+  },
+  {
+   "building": "C",
+   "floor": 3,
+   "code": "C3010",
+   "name": "自學中心",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 3,
+   "code": "C3030",
+   "name": "MINI-OSCE",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 3,
+   "code": "C3080",
+   "name": "電腦教室",
+   "note": "12/22 現場樓層牌：C3080 是教室；電腦教室是 C3050、C3060"
+  },
+  {
+   "building": "C",
+   "floor": 3,
+   "code": "C3100",
+   "name": "幼保教材教具製作教室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 3,
+   "code": "C3110",
+   "name": "應外科教師研究室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 3,
+   "code": "C3130",
+   "name": "托育人員考照模擬教室（嬰保系專業教室）",
+   "note": "原手冊寫視光科專業教室；115-1 課表是幼保科在用"
+  },
+  {
+   "building": "C",
+   "floor": 4,
+   "code": "C4030",
+   "name": "護理科與資管科庫房／生理解剖實驗室",
+   "note": "12/22 現場樓層牌：C4030 是教室"
+  },
+  {
+   "building": "C",
+   "floor": 4,
+   "code": "C4040",
+   "name": "電腦教室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 4,
+   "code": "C4050",
+   "name": "資管科學生專題會議室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 4,
+   "code": "C4090",
+   "name": "資管科庫房",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 5,
+   "code": "C5040",
+   "name": "磨片實驗室",
+   "note": "12/22 現場樓層牌確認（原寫一般教室）"
+  },
+  {
+   "building": "C",
+   "floor": 5,
+   "code": "C5080",
+   "name": "電腦教室",
+   "note": "12/22 現場樓層牌：C5080 是教室"
+  },
+  {
+   "building": "C",
+   "floor": 5,
+   "code": "C5090",
+   "name": "資管科教師研究室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 5,
+   "code": "C5120",
+   "name": "圖書館學生自學中心",
+   "note": "12/22 現場樓層牌：C5120 是教室"
+  },
+  {
+   "building": "E",
+   "floor": -1,
+   "code": "EB01",
+   "name": "機房、庫房",
+   "note": ""
+  },
+  {
+   "building": "E",
+   "floor": 1,
+   "code": "E100",
+   "name": "教師休息室",
+   "note": ""
+  },
+  {
+   "building": "E",
+   "floor": 1,
+   "code": "E103",
+   "name": "網咖教室",
+   "note": ""
+  },
+  {
+   "building": "E",
+   "floor": null,
+   "code": "E200",
+   "name": "應外科（舊主任辦公室）",
+   "note": "現在主任室在A605？待核對"
+  },
+  {
+   "building": "E",
+   "floor": 2,
+   "code": "E203",
+   "name": "應外舞台教室",
+   "note": ""
+  },
+  {
+   "building": "E",
+   "floor": 3,
+   "code": "E304/E305",
+   "name": "音樂教室、語言教室",
+   "note": ""
+  },
+  {
+   "building": "E",
+   "floor": 4,
+   "code": "E400",
+   "name": "嬰保系教師研究室",
+   "note": ""
+  },
+  {
+   "building": "E",
+   "floor": 4,
+   "code": "E406",
+   "name": "高齡健康運動中心",
+   "note": ""
+  },
+  {
+   "building": "CIH",
+   "floor": -1,
+   "code": "",
+   "name": "產學營運暨推廣教育處",
+   "note": "12/21 行政單位分機表確認：慈暉樓B1辦公室（朱啟辰 345、黃詩海 344）"
+  },
+  {
+   "building": "CIH",
+   "floor": null,
+   "code": "",
+   "name": "企業管理科、學生宿舍、學生餐廳",
+   "note": ""
+  },
+  {
+   "building": "D",
+   "floor": 1,
+   "code": "",
+   "name": "圖書館：閱覽室、視聽中心",
+   "note": ""
+  },
+  {
+   "building": "SAC",
+   "floor": null,
+   "code": "",
+   "name": "第一、第二舞蹈教室、體適能中心",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": 3,
+   "code": "",
+   "name": "國際企業個案研討教室",
+   "note": "可容納44人，有視訊設備"
+  },
+  {
+   "building": "D",
+   "floor": 2,
+   "code": "",
+   "name": "圖書館：閱覽室、自學室",
+   "note": ""
+  },
+  {
+   "building": "D",
+   "floor": 3,
+   "code": "",
+   "name": "圖書館：書庫及閱覽室",
+   "note": ""
+  },
+  {
+   "building": "D",
+   "floor": 4,
+   "code": "",
+   "name": "圖書館：書庫及閱覽室",
+   "note": ""
+  },
+  {
+   "building": "D",
+   "floor": 5,
+   "code": "",
+   "name": "圖書館：書庫及閱覽室",
+   "note": ""
+  },
+  {
+   "building": "E",
+   "floor": null,
+   "code": "",
+   "name": "地下二樓停車場",
+   "note": "原圖只寫「地下二樓停車場」，推斷在第二教學大樓，待核對。12/21：總務處舊網址已失效，新頁 https://ga.ukn.edu.tw/p/412-1022-1878.php 只剩照片、沒有平面圖"
+  },
+  {
+   "building": "C",
+   "floor": 3,
+   "code": "C3140",
+   "name": "托育人員考照模擬教室（嬰保系專業教室）",
+   "note": "樓層依代碼推斷（C3xxx＝3 樓）"
+  },
+  {
+   "building": "E",
+   "floor": 1,
+   "code": "E104",
+   "name": "音樂教室",
+   "note": "樓層依代碼推斷；115-1 課表上音樂、琴法、幼兒音樂教學"
+  },
+  {
+   "building": "A",
+   "floor": 1,
+   "code": "A103",
+   "name": "地板教室",
+   "note": "樓層依代碼推斷；115-1 課表上幼兒律動"
+  },
+  {
+   "building": "CIH",
+   "floor": null,
+   "code": "",
+   "name": "幼保資源中心（嬰保系）",
+   "note": "網站只寫在慈暉樓，樓層待核對"
+  },
+  {
+   "building": "CIH",
+   "floor": null,
+   "code": "",
+   "name": "嬰保系辦公室（系辦）",
+   "note": "220 是系主任分機；系辦分機依嬰保系網站「聯絡我們」；樓層待核對"
+  },
+  {
+   "building": "A",
+   "floor": 1,
+   "code": "",
+   "name": "校安中心、校安作業室",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": 1,
+   "code": "",
+   "name": "職涯發展中心",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": null,
+   "code": "",
+   "name": "推廣教育中心",
+   "note": "跟慈暉樓 B1 產學營運暨推廣教育處是否同一單位，待核對"
+  },
+  {
+   "building": "A",
+   "floor": 2,
+   "code": "",
+   "name": "校務發展辦公室",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": 2,
+   "code": "",
+   "name": "印刷室",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": 2,
+   "code": "A201/A202",
+   "name": "教室",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": 3,
+   "code": "",
+   "name": "董事會",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": 5,
+   "code": "",
+   "name": "副校長室（一）（二）",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": 5,
+   "code": "A500/A501/A502",
+   "name": "教室",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": 6,
+   "code": "",
+   "name": "研究發展處",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": 6,
+   "code": "A602/A603",
+   "name": "教師研究室",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": 6,
+   "code": "A606",
+   "name": "佩普洛會談室",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": 6,
+   "code": "A608",
+   "name": "資源教室",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": 6,
+   "code": "A609",
+   "name": "國際暨兩岸事務處",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": 6,
+   "code": "A610",
+   "name": "原住民族學生資源中心",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": -1,
+   "code": "",
+   "name": "教師研究室",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": -1,
+   "code": "",
+   "name": "虛擬攝影棚、多機攝影棚、實習片場",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 1,
+   "code": "C1120",
+   "name": "教室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 1,
+   "code": "",
+   "name": "便利商店",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 2,
+   "code": "C2050",
+   "name": "電腦教室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 2,
+   "code": "C2060",
+   "name": "電腦硬體裝修教室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 2,
+   "code": "C2090",
+   "name": "臨床技能中心",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 2,
+   "code": "",
+   "name": "OSCE 教室",
+   "note": "彩色樓層牌寫「OSCE 教室」，沒寫代碼"
+  },
+  {
+   "building": "C",
+   "floor": 3,
+   "code": "科辦",
+   "name": "資訊管理科辦公室",
+   "note": "12/22 使用者確認在 3F"
+  },
+  {
+   "building": "C",
+   "floor": 3,
+   "code": "C3050/C3060",
+   "name": "電腦教室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 3,
+   "code": "C3040/C3090",
+   "name": "教室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 4,
+   "code": "C4080",
+   "name": "機器人教室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 4,
+   "code": "C4060/C4070/C4100/C4110",
+   "name": "教室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 5,
+   "code": "C5030",
+   "name": "驗光實驗室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 5,
+   "code": "C5060",
+   "name": "隱形眼鏡實驗室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 5,
+   "code": "C5070/C5110",
+   "name": "教室",
+   "note": ""
+  },
+  {
+   "building": "C",
+   "floor": 6,
+   "code": "C6010/C6020/C6030/C6070/C6080/C6090/C6100/C6110/C6120",
+   "name": "教室",
+   "note": ""
+  },
+  {
+   "building": "A",
+   "floor": -1,
+   "code": "",
+   "name": "數位影視動畫科教研室",
+   "note": "人員：楊士央（教師） 分機 292"
+  },
+  {
+   "building": "A",
+   "floor": 1,
+   "code": "",
+   "name": "學務處",
+   "note": "人員：熊漢琳（企管科教師（兼學務處）） 分機 400/440"
+  },
+  {
+   "building": "A",
+   "floor": null,
+   "code": "A502",
+   "name": "護理科",
+   "note": "人員：林宛萱（實習組長） 分機 205/201"
+  },
+  {
+   "building": "A",
+   "floor": 6,
+   "code": "",
+   "name": "護理科辦公室",
+   "note": "人員：葉美玉（主任（兼護理健康學院院長）） 分機 200/253/760、張恩欣（約聘人員） 分機 202"
+  },
+  {
+   "building": "A",
+   "floor": 6,
+   "code": "",
+   "name": "護理科實習組",
+   "note": "人員：葉山慧（組員） 分機 203"
+  },
+  {
+   "building": "A",
+   "floor": null,
+   "code": "A612",
+   "name": "外語中心",
+   "note": "人員：陳建智（教師） 分機 565"
+  },
+  {
+   "building": "A",
+   "floor": 5,
+   "code": "",
+   "name": "校長室",
+   "note": "人員：陳清溪（校長） 分機 100"
+  },
+  {
+   "building": "A",
+   "floor": 5,
+   "code": "",
+   "name": "秘書室",
+   "note": "人員：陳乃禎（企管科教師（兼秘書室）） 分機 104"
+  },
+  {
+   "building": "C",
+   "floor": 3,
+   "code": "",
+   "name": "視光科辦公室",
+   "note": "人員：林蔚荏（主任） 分機 585、郭玟君（約聘人員） 分機 587"
+  },
+  {
+   "building": "E",
+   "floor": null,
+   "code": "E300",
+   "name": "長照系辦公室（原高齡社會健康管理科）",
+   "note": "人員：陳秀珍（主任） 分機 683"
+  },
+  {
+   "building": "E",
+   "floor": 3,
+   "code": "E300",
+   "name": "長照系辦公室",
+   "note": "人員：王思燕（組員） 分機 685"
+  },
+  {
+   "building": "E",
+   "floor": 4,
+   "code": "E403",
+   "name": "數位影視動畫科辦公室",
+   "note": "人員：藍靜義（主任） 分機 240"
+  },
+  {
+   "building": "CIH",
+   "floor": null,
+   "code": "",
+   "name": "嬰保系辦公室",
+   "note": "人員：陳慧玲（主任） 分機 220"
+  },
+  {
+   "building": "SAC",
+   "floor": null,
+   "code": "",
+   "name": "體育組辦公室",
+   "note": "人員：吳惠琴（教師） 分機 457、鄭幸洵（教師） 分機 455"
+  },
+  {
+   "building": "A",
+   "floor": 6,
+   "code": "A605",
+   "name": "通識教育中心（華語中心）",
+   "note": "人員：李威侃（主任） 分機 592、曾瑞好（組員） 分機 592"
+  }
+ ],
+ "teachers": [
+  {
+   "name": "楊士央",
+   "building": "A",
+   "floor": -1,
+   "office": "數位影視動畫科教研室",
+   "ext": "分機 292",
+   "dept": "數位影視動畫科",
+   "unit": "數位影視動畫科教研室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "熊漢琳",
+   "building": "A",
+   "floor": 1,
+   "office": "學務處",
+   "ext": "分機 400 / 440",
+   "dept": "企業管理學系",
+   "unit": "學務處",
+   "title": "企管科教師（兼學務處）",
+   "uncertain": false
+  },
+  {
+   "name": "林宛萱（實習組長）",
+   "building": "A",
+   "floor": null,
+   "office": "A502 護理科（待核對）",
+   "ext": "分機 205 / 201",
+   "dept": "護理科",
+   "unit": "護理科",
+   "title": "實習組長",
+   "uncertain": true
+  },
+  {
+   "name": "王凱立",
+   "building": "A",
+   "floor": null,
+   "office": "A503 護理科教師研究室（待核對）",
+   "ext": "分機 215",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "董俊平",
+   "building": "A",
+   "floor": null,
+   "office": "A504 護理科教師研究室（待核對）",
+   "ext": "分機 254",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "葉美玉",
+   "building": "A",
+   "floor": null,
+   "office": "A504 護理科教師研究室（待核對）",
+   "ext": "分機 253",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "李秀卿",
+   "building": "A",
+   "floor": null,
+   "office": "A505 護理科教師研究室（待核對）",
+   "ext": "分機 217",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "崔禾",
+   "building": "A",
+   "floor": null,
+   "office": "A505 護理科教師研究室（待核對）",
+   "ext": "分機 218",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "葉麗娟",
+   "building": "A",
+   "floor": null,
+   "office": "A505 護理科教師研究室（待核對）",
+   "ext": "分機 219",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "潘美芳",
+   "building": "A",
+   "floor": null,
+   "office": "A505 護理科教師研究室（待核對）",
+   "ext": "分機 251",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "馮慧卿",
+   "building": "A",
+   "floor": null,
+   "office": "A505 護理科教師研究室（待核對）",
+   "ext": "分機 256",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "林毓",
+   "building": "A",
+   "floor": null,
+   "office": "A506-1 護理科教師研究室（待核對）",
+   "ext": "分機 209",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "方又圓",
+   "building": "A",
+   "floor": null,
+   "office": "A506-1 護理科教師研究室（待核對）",
+   "ext": "分機 210",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "劉璧瑜",
+   "building": "A",
+   "floor": null,
+   "office": "A506-1 護理科教師研究室（待核對）",
+   "ext": "分機 211 / 216",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "呂莉婷",
+   "building": "A",
+   "floor": null,
+   "office": "A506-2 護理科教師研究室（待核對）",
+   "ext": "分機 206 / 300",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "嚴惠宇",
+   "building": "A",
+   "floor": null,
+   "office": "A506-2 護理科教師研究室（待核對）",
+   "ext": "分機 207",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "陳琇娟",
+   "building": "A",
+   "floor": 6,
+   "office": "A603 應用外語科教師研究室",
+   "ext": "分機 115",
+   "dept": "應用外語科",
+   "unit": "應用外語科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "林貞均",
+   "building": "A",
+   "floor": 6,
+   "office": "A603 應用外語科教師研究室",
+   "ext": "分機 115",
+   "dept": "應用外語科",
+   "unit": "應用外語科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "李惠瀅",
+   "building": "A",
+   "floor": null,
+   "office": "A605 應用外語科主任室（待核對）",
+   "ext": "分機 560 / 595",
+   "dept": "應用外語科",
+   "unit": "應用外語科主任室",
+   "title": "主任（兼外語中心主任）",
+   "uncertain": true
+  },
+  {
+   "name": "洪信惠",
+   "building": "A",
+   "floor": null,
+   "office": "A609 應用外語科教師研究室（待核對）",
+   "ext": "分機 260 / 105",
+   "dept": "應用外語科",
+   "unit": "應用外語科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "李美惠",
+   "building": "A",
+   "floor": 6,
+   "office": "A611 護理科教師研究室",
+   "ext": "分機 593",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "陳建智",
+   "building": "A",
+   "floor": null,
+   "office": "A612 外語中心（待核對）",
+   "ext": "分機 565",
+   "dept": "應用外語科",
+   "unit": "外語中心",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "陳乃禎",
+   "building": "A",
+   "floor": 5,
+   "office": "秘書室",
+   "ext": "分機 104",
+   "dept": "企業管理學系",
+   "unit": "秘書室",
+   "title": "企管科教師（兼秘書室）",
+   "uncertain": false
+  },
+  {
+   "name": "林立生",
+   "building": "A",
+   "floor": null,
+   "office": "嬰保系教師（待核對）",
+   "ext": "分機 301",
+   "dept": "嬰幼兒保育學系",
+   "unit": "嬰保系教師",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "周建羽",
+   "building": "C",
+   "floor": 3,
+   "office": "資管科辦公室（科辦）",
+   "ext": "分機 280",
+   "dept": "資訊管理科",
+   "unit": "資管科辦公室",
+   "title": "代理主任",
+   "uncertain": false
+  },
+  {
+   "name": "謝樹明",
+   "building": "C",
+   "floor": 3,
+   "office": "資管科教師研究室",
+   "ext": "分機 281 / 289",
+   "dept": "資訊管理科",
+   "unit": "資管科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "李金瑛",
+   "building": "C",
+   "floor": 3,
+   "office": "應用外語科教師研究室",
+   "ext": "分機 567",
+   "dept": "應用外語科",
+   "unit": "應用外語科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "陳韋君",
+   "building": "C",
+   "floor": 3,
+   "office": "應用外語科教師研究室",
+   "ext": "分機 699",
+   "dept": "應用外語科",
+   "unit": "應用外語科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "嚴竹華",
+   "building": "C",
+   "floor": 4,
+   "office": "資管科教師研究室",
+   "ext": "分機 286",
+   "dept": "資訊管理科",
+   "unit": "資管科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "朱錦文",
+   "building": "C",
+   "floor": 4,
+   "office": "資管科教師研究室",
+   "ext": "分機 294",
+   "dept": "資訊管理科",
+   "unit": "資管科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "顏家棟",
+   "building": "C",
+   "floor": 5,
+   "office": "資管科教師研究室",
+   "ext": "分機 281",
+   "dept": "資訊管理科",
+   "unit": "資管科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "益西曲珍",
+   "building": "C",
+   "floor": 5,
+   "office": "C501 資管科教師研究室",
+   "ext": "分機 280 / 289",
+   "dept": "資訊管理科",
+   "unit": "資管科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "楊景琦",
+   "building": "C",
+   "floor": 5,
+   "office": "C501 資管科教師研究室",
+   "ext": "分機 289",
+   "dept": "資訊管理科",
+   "unit": "資管科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "王彰勳",
+   "building": "C",
+   "floor": 5,
+   "office": "C502 視光科教師研究室",
+   "ext": "分機 553",
+   "dept": "視光科",
+   "unit": "視光科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "張維凌",
+   "building": "C",
+   "floor": 5,
+   "office": "C502 視光科教師研究室",
+   "ext": "分機 553",
+   "dept": "視光科",
+   "unit": "視光科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "李忠信",
+   "building": "C",
+   "floor": 5,
+   "office": "C502 視光科教師研究室",
+   "ext": "分機 553",
+   "dept": "視光科",
+   "unit": "視光科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "黃韻玶",
+   "building": "C",
+   "floor": 5,
+   "office": "C502 視光科教師研究室",
+   "ext": "分機 553",
+   "dept": "視光科",
+   "unit": "視光科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "蓋欣玉",
+   "building": "E",
+   "floor": 3,
+   "office": "視光科教師研究室",
+   "ext": "分機 589",
+   "dept": "視光科",
+   "unit": "視光科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "李智偉",
+   "building": "C",
+   "floor": 5,
+   "office": "C503 應用外語科教師研究室",
+   "ext": "分機 569",
+   "dept": "應用外語科",
+   "unit": "應用外語科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "黃志光",
+   "building": "C",
+   "floor": 5,
+   "office": "C503 應用外語科／外語中心教師研究室",
+   "ext": "分機 570",
+   "dept": "應用外語科",
+   "unit": "應用外語科／外語中心教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "MARTIN（黃霆陽）",
+   "building": "C",
+   "floor": 5,
+   "office": "C503 應用外語科教師研究室",
+   "ext": "分機 568",
+   "dept": "應用外語科",
+   "unit": "應用外語科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "彭賓鈺",
+   "building": "C",
+   "floor": 5,
+   "office": "C504 資管科教師研究室",
+   "ext": "分機 284",
+   "dept": "資訊管理科",
+   "unit": "資管科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "蔡清輝",
+   "building": "C",
+   "floor": 5,
+   "office": "C504 長照系教師研究室",
+   "ext": "分機 287 / 293",
+   "dept": "長期照護學系",
+   "unit": "長照系教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "邱淑媛",
+   "building": "C",
+   "floor": 5,
+   "office": "C505 長照系教師研究室",
+   "ext": "分機 690",
+   "dept": "長期照護學系",
+   "unit": "長照系教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "顏瑞美",
+   "building": "C",
+   "floor": 5,
+   "office": "C505 長照系教師研究室",
+   "ext": "分機 697",
+   "dept": "長期照護學系",
+   "unit": "長照系教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "潘素卿",
+   "building": "C",
+   "floor": 5,
+   "office": "C507 護理科教師研究室",
+   "ext": "分機 596",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "徐偉鈞",
+   "building": "C",
+   "floor": 5,
+   "office": "C507 護理科教師研究室",
+   "ext": "分機 588",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "張振華",
+   "building": "C",
+   "floor": 5,
+   "office": "C507 護理科教師研究室",
+   "ext": "分機 583",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "溫華昇",
+   "building": "C",
+   "floor": 5,
+   "office": "C507 護理科教師研究室",
+   "ext": "分機 456",
+   "dept": "護理科",
+   "unit": "護理科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "江彥穎",
+   "building": "C",
+   "floor": 5,
+   "office": "C508 視光科教師研究室",
+   "ext": "分機 581 / 412",
+   "dept": "視光科",
+   "unit": "視光科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "王詩嵐",
+   "building": "C",
+   "floor": 5,
+   "office": "C508 視光科教師研究室",
+   "ext": "分機 582",
+   "dept": "視光科",
+   "unit": "視光科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "洪鼎翔",
+   "building": "C",
+   "floor": 5,
+   "office": "C508 視光科教師研究室",
+   "ext": "分機 552",
+   "dept": "視光科",
+   "unit": "視光科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "王毓祥",
+   "building": "C",
+   "floor": 5,
+   "office": "C508 視光科教師研究室",
+   "ext": "分機 590",
+   "dept": "視光科",
+   "unit": "視光科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "林蔚荏",
+   "building": "C",
+   "floor": 3,
+   "office": "視光科辦公室",
+   "ext": "分機 585",
+   "dept": "視光科",
+   "unit": "視光科辦公室",
+   "title": "主任",
+   "uncertain": false
+  },
+  {
+   "name": "陳秀珍",
+   "building": "E",
+   "floor": null,
+   "office": "E300 長照系辦公室（待核對）",
+   "ext": "分機 683",
+   "dept": "長期照護學系",
+   "unit": "長照系辦公室（原高齡社會健康管理科）",
+   "title": "主任",
+   "uncertain": true
+  },
+  {
+   "name": "薛惠琪",
+   "building": "E",
+   "floor": 4,
+   "office": "嬰保系教師研究室",
+   "ext": "分機 584",
+   "dept": "嬰幼兒保育學系",
+   "unit": "嬰保系教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "陳姿穎",
+   "building": "E",
+   "floor": 4,
+   "office": "嬰保系教師研究室",
+   "ext": "分機 682 / 332",
+   "dept": "嬰幼兒保育學系",
+   "unit": "嬰保系教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "彭羽琪",
+   "building": "E",
+   "floor": 4,
+   "office": "嬰保系教師研究室",
+   "ext": "分機 682 / 320",
+   "dept": "嬰幼兒保育學系",
+   "unit": "嬰保系教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "許存惠",
+   "building": "E",
+   "floor": 4,
+   "office": "嬰保系教師研究室",
+   "ext": "分機 453",
+   "dept": "嬰幼兒保育學系",
+   "unit": "嬰保系教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "藍靜義",
+   "building": "E",
+   "floor": 4,
+   "office": "E403 數位影視動畫科辦公室",
+   "ext": "分機 240",
+   "dept": "數位影視動畫科",
+   "unit": "數位影視動畫科辦公室",
+   "title": "主任",
+   "uncertain": false
+  },
+  {
+   "name": "陳宜莉",
+   "building": "E",
+   "floor": 5,
+   "office": "E503 數位影視動畫科教師研究室",
+   "ext": "分機 696 / 303",
+   "dept": "數位影視動畫科",
+   "unit": "數位影視動畫科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "王英龢",
+   "building": "E",
+   "floor": 5,
+   "office": "E503 數位影視動畫科教師研究室",
+   "ext": "分機 243",
+   "dept": "數位影視動畫科",
+   "unit": "數位影視動畫科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "呂學銘",
+   "building": "E",
+   "floor": 5,
+   "office": "E503 數位影視動畫科教師研究室",
+   "ext": "分機 243",
+   "dept": "數位影視動畫科",
+   "unit": "數位影視動畫科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "陳國偉",
+   "building": "E",
+   "floor": 5,
+   "office": "E503 數位影視動畫科教師研究室",
+   "ext": "分機 243",
+   "dept": "數位影視動畫科",
+   "unit": "數位影視動畫科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "陳天順",
+   "building": "E",
+   "floor": 5,
+   "office": "E503 數位影視動畫科教師研究室",
+   "ext": "分機 246",
+   "dept": "數位影視動畫科",
+   "unit": "數位影視動畫科教師研究室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "康佳鈴",
+   "building": "CIH",
+   "floor": null,
+   "office": "嬰保系教師研究室（待核對）",
+   "ext": "分機 230",
+   "dept": "嬰幼兒保育學系",
+   "unit": "嬰保系教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "武藍蕙",
+   "building": "CIH",
+   "floor": null,
+   "office": "嬰保系教師研究室（待核對）",
+   "ext": "分機 226 / 188",
+   "dept": "嬰幼兒保育學系",
+   "unit": "嬰保系教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "張嘉芙",
+   "building": "CIH",
+   "floor": null,
+   "office": "嬰保系教師研究室（待核對）",
+   "ext": "分機 229 / 598",
+   "dept": "嬰幼兒保育學系",
+   "unit": "嬰保系教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "蘇奕翔",
+   "building": "CIH",
+   "floor": null,
+   "office": "嬰保系教師研究室（待核對）",
+   "ext": "分機 231",
+   "dept": "嬰幼兒保育學系",
+   "unit": "嬰保系教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "許世忠",
+   "building": "CIH",
+   "floor": null,
+   "office": "嬰保系教師研究室（待核對）",
+   "ext": "分機 232",
+   "dept": "嬰幼兒保育學系",
+   "unit": "嬰保系教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "陳麗珠",
+   "building": "CIH",
+   "floor": null,
+   "office": "嬰保系教師研究室（待核對）",
+   "ext": "分機 233",
+   "dept": "嬰幼兒保育學系",
+   "unit": "嬰保系教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "李湘凌",
+   "building": "CIH",
+   "floor": null,
+   "office": "嬰保系教師研究室（待核對）",
+   "ext": "分機 234",
+   "dept": "嬰幼兒保育學系",
+   "unit": "嬰保系教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "梁可憲",
+   "building": "CIH",
+   "floor": null,
+   "office": "嬰保系教師研究室（待核對）",
+   "ext": "分機 236",
+   "dept": "嬰幼兒保育學系",
+   "unit": "嬰保系教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "陳慧玲",
+   "building": "CIH",
+   "floor": null,
+   "office": "嬰保系辦公室（待核對）",
+   "ext": "分機 220",
+   "dept": "嬰幼兒保育學系",
+   "unit": "嬰保系辦公室",
+   "title": "主任",
+   "uncertain": true
+  },
+  {
+   "name": "鍾珮珊",
+   "building": "CIH",
+   "floor": null,
+   "office": "企管科（待核對）",
+   "ext": "分機 270",
+   "dept": "企業管理學系",
+   "unit": "企管科",
+   "title": "主任",
+   "uncertain": true
+  },
+  {
+   "name": "鈕方頤",
+   "building": "CIH",
+   "floor": null,
+   "office": "企管科（待核對）",
+   "ext": "分機 259",
+   "dept": "企業管理學系",
+   "unit": "企管科",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "連章宸",
+   "building": "C",
+   "floor": 6,
+   "office": "C6100 企管科教師研究室",
+   "ext": "分機 279",
+   "dept": "企業管理學系",
+   "unit": "企管科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "胡珮高",
+   "building": "C",
+   "floor": 6,
+   "office": "C6100 企管科教師研究室",
+   "ext": "分機 277",
+   "dept": "企業管理學系",
+   "unit": "企管科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "杜崇勇",
+   "building": "C",
+   "floor": 6,
+   "office": "C6100 企管科教師研究室",
+   "ext": "分機 275",
+   "dept": "企業管理學系",
+   "unit": "企管科教師研究室",
+   "title": "教師",
+   "uncertain": true
+  },
+  {
+   "name": "吳惠琴",
+   "building": "SAC",
+   "floor": null,
+   "office": "體育組辦公室",
+   "ext": "分機 457",
+   "dept": "",
+   "unit": "體育組辦公室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "鄭幸洵",
+   "building": "SAC",
+   "floor": null,
+   "office": "體育組辦公室",
+   "ext": "分機 455",
+   "dept": "",
+   "unit": "體育組辦公室",
+   "title": "教師",
+   "uncertain": false
+  },
+  {
+   "name": "李威侃",
+   "building": "A",
+   "floor": 6,
+   "office": "A605 通識教育中心（華語中心）",
+   "ext": "分機 592",
+   "dept": "",
+   "unit": "通識教育中心（華語中心）",
+   "title": "主任",
+   "uncertain": false
+  },
+  {
+   "name": "徐鵬翔",
+   "building": "A",
+   "floor": 6,
+   "office": "研究發展處（研究室位置待核對）",
+   "ext": "分機 273 / 107",
+   "dept": "企業管理學系",
+   "unit": "研究發展處",
+   "title": "副教授兼研發長",
+   "uncertain": true
+  }
+ ]
+}

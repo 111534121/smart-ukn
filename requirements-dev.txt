@@ -1,0 +1,11 @@
+-r requirements.txt
+# pytest 版本要跟 requirements.txt 一致，不然 pip 會裝不起來
+pytest>=9.2.0
+# 讀學校行事曆 PDF (每週自動更新、python -m school_calendar.sync)
+pypdf>=7.4.1,<8
+# 測試覆蓋率 (python -m pytest --cov)
+pytest-cov>=7.1.0,<8
+# 檢查 GitHub Actions YAML 設定 (tests/test_automation.py)
+PyYAML>=6.0
+# 產生專題簡報 (python build_presentation.py)
+python-pptx>=1.0,<2

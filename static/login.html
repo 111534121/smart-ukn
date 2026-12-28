@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- PWA：可加到手機主畫面 -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#003377">
+    <link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
+    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="康寧校園">
+    <title>帳號登入｜康寧大學資管科智慧校園服務平台</title>
+<meta name="description" content="用學號登入，看自己的課表、成績和申請進度。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="康寧大學資管科智慧校園服務平台">
+<meta property="og:title" content="登入｜康寧大學資管科智慧校園服務平台">
+<meta property="og:description" content="用學號登入，看自己的課表、成績和申請進度。">
+<meta property="og:url" content="__SITE_URL__/login">
+<meta property="og:image" content="__SITE_URL__/img/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="/vendor/tailwindcss-3.4.17.js"></script>
+    <!-- 黑暗模式、介面語言 (site-prefs.js 要早載入，深色才不會閃白) -->
+    <link rel="stylesheet" href="/css/theme-dark.css?v=20261220-a">
+    <script src="/js/site-prefs.js?v=20261222-a"></script>
+    <script src="/js/dark-guard.js" defer></script>
+    <script src="/js/i18n-dict.js?v=20261224-merge" defer></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        // 康寧大學官網色系：深藍為主色，橘色只用於細線與圓點點綴
+                        ukn: {
+                            50: '#f2f5fa',
+                            100: '#e1e8f3',
+                            200: '#b7cfe6',
+                            300: '#8fb0d6',
+                            400: '#5b86c0',
+                            500: '#2f64ad',
+                            600: '#124aa4',
+                            700: '#003c9d',
+                            800: '#003377',
+                            900: '#00295f',
+                            950: '#001d44',
+                        },
+                        accent: {
+                            50: '#fff4ef',
+                            500: '#ff5511',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Microsoft JhengHei"', '"Noto Sans TC"', '"PingFang TC"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* ---- 康寧大學官網風格 ---- */
+        body { color: #444; }
+        /* 頁首：深藍頂線 + 橘色細線 (比照官網) */
+        .ukn-header { background: #fff; border-top: 8px solid #003c9d; border-bottom: 1px solid #e2e8f0; }
+        .ukn-header::before { content: ""; position: absolute; left: 0; right: 0; top: 2px; height: 3px; background: #ff5511; }
+        /* 區塊標題：橘色圓點 */
+        .ukn-title { position: relative; padding-left: 16px; color: #003377; }
+        .ukn-title::before { content: ""; position: absolute; left: 2px; top: 50%; margin-top: -3.5px; width: 7px; height: 7px; border-radius: 50%; background: #ff5511; }
+        /* 頁尾：深藍底白字 */
+        .ukn-footer { background: #003377; color: #fff; }
+        .ukn-footer a { color: #fff; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { scrollbar-width: none; }
+    </style>
+<link rel="stylesheet" href="/css/page-kit.css?v=20261224">
+<script src="/js/page-kit.js?v=20261224-merge"></script>
+</head>
+<body class="bg-[#f5f6f8] min-h-screen flex flex-col justify-between font-sans antialiased selection:bg-ukn-700 selection:text-white">
+
+    <!-- 頁首 (比照康寧大學官網) -->
+    <header class="ukn-header relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
+            <a href="/" class="flex items-center gap-3 min-w-0">
+                <img src="/img/ukn-logo.png" alt="康寧大學 University of Kang Ning" class="h-9 sm:h-11 w-auto shrink-0">
+                <span class="hidden sm:block border-l border-slate-300 pl-3 leading-tight">
+                    <span class="block text-ukn-800 font-bold text-base">康寧大學資管科智慧校園服務平台</span>
+                    <span class="block text-[11px] text-slate-500 mt-0.5">單一身分登入</span>
+                </span>
+            </a>
+            <a href="/" class="ml-auto text-xs border border-slate-300 text-slate-600 hover:border-ukn-700 hover:text-ukn-800 px-3 py-1.5 rounded transition whitespace-nowrap">不登入，直接逛逛 ➔</a>
+            <!-- 深色／語言按鈕放這裡 (site-prefs.js)；手機上自己一行靠右，不蓋到 logo -->
+            <div data-ukn-prefs-slot class="w-full sm:w-auto sm:order-none flex justify-end"></div>
+        </div>
+    </header>
+
+    <!-- 主卡片登入區 -->
+    <main class="flex-grow flex items-center justify-center p-4 sm:p-6">
+        <div class="max-w-md w-full bg-white rounded border border-slate-200 p-6 sm:p-8 space-y-6">
+            
+            <div class="text-center space-y-1">
+                <h1 class="text-xl sm:text-2xl font-bold text-ukn-800">校務系統身分登入</h1>
+                <p class="text-xs text-slate-500">請輸入您的學號或老師、行政人員帳號進行身分驗證</p>
+                <p id="demoSystemNote" class="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded px-3 py-2 break-words">目前為示範系統，請使用示範帳號登入；正式上線時改接學校帳號。</p>
+            </div>
+
+            <!-- 分頁切換鈕 -->
+            <div class="flex bg-slate-100 p-1 rounded text-xs sm:text-sm font-semibold">
+                <button onclick="switchLoginTab('member')" id="tabBtn-member" class="flex-1 py-2 rounded bg-white text-ukn-900 transition">
+                    在校師生 / 家長
+                </button>
+                <button onclick="switchLoginTab('visitor')" id="tabBtn-visitor" class="flex-1 py-2 rounded text-slate-600 hover:text-slate-900 transition">
+                    訪客
+                </button>
+            </div>
+
+            <!-- 1. 在校師生與家長登入表單 -->
+            <div id="panel-member" class="space-y-4">
+                <form onsubmit="handleMemberLogin(event)" class="space-y-4 text-xs sm:text-sm">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">帳號 (學號 / 老師、行政人員代號)</label>
+                        <input type="text" id="mUsername" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="請輸入學號或教職員代號" required
+                               class="w-full px-4 py-2.5 rounded border border-slate-300 focus:outline-none focus:ring-2 focus:ring-ukn-500 bg-slate-50 focus:bg-white transition">
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block font-semibold text-slate-700">密碼</label>
+                            <span id="mPasswordRuleText" class="text-[11px] text-slate-400">僅限半形數字</span>
+                        </div>
+                        <input type="password" id="mPassword" name="password" placeholder="請輸入密碼" required
+                               inputmode="numeric" autocomplete="current-password"
+                               class="w-full px-4 py-2.5 rounded border border-slate-300 focus:outline-none focus:ring-2 focus:ring-ukn-500 bg-slate-50 focus:bg-white transition">
+                        <p id="mPasswordHint" class="text-xs text-rose-600 mt-1 hidden font-semibold flex items-center gap-1">
+                            <span>⚠️</span>
+                            <span id="mPasswordHintText"></span>
+                        </p>
+                        <button type="button" onclick="toggleForgotPassword()" aria-expanded="false" aria-controls="forgotPasswordPanel" class="text-xs text-ukn-700 hover:underline mt-1.5">忘記密碼？</button>
+                    </div>
+
+                    <!-- 忘記密碼：這裡不自動改密碼，只說明找誰、或通知網站管理員協助處理 -->
+                    <div id="forgotPasswordPanel" class="hidden rounded border border-slate-200 bg-slate-50 p-3 space-y-2">
+                        <p class="text-sm text-slate-700 break-words">示範帳號忘記密碼：在下面輸入帳號，通知網站管理員協助。</p>
+                        <input type="text" id="forgotPasswordAccount" placeholder="帳號 (學號 / 教職員代號)"
+                               class="w-full px-3 py-2 rounded border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-ukn-500">
+                        <button type="button" id="forgotPasswordSubmitBtn" onclick="submitForgotPassword()"
+                                class="w-full py-2 rounded bg-ukn-700 hover:bg-ukn-800 text-white text-xs font-bold transition">送出通知</button>
+                        <p id="forgotPasswordMsg" class="text-xs hidden"></p>
+                        <p class="text-xs text-slate-600 border-t border-slate-200 pt-2 break-words">學校系統的密碼請洽資訊暨圖書中心資訊組，分機 370、372～374，或來信 cc@ukn.edu.tw。</p>
+                        <a href="https://ils.ukn.edu.tw/p/412-1002-222-1.php" target="_blank" rel="noopener noreferrer" class="inline-block text-sm text-ukn-700 underline">系統操作說明（內有學生帳號啟用手冊）↗</a>
+                    </div>
+
+                    <label class="flex flex-wrap items-center gap-x-2 text-slate-700 cursor-pointer select-none">
+                        <input type="checkbox" id="mRemember" aria-describedby="mRememberNote" class="h-4 w-4 rounded border-slate-300">
+                        <span>記住我（30 天內不用再登入）</span>
+                        <small id="mRememberNote" class="w-full sm:w-auto pl-6 sm:pl-0 text-[11px] text-slate-500">公用電腦請勿勾選</small>
+                    </label>
+
+                    <div id="loginErrorMsg" class="hidden p-3 rounded bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+
+                    <button type="submit" id="loginBtn" class="w-full py-2.5 rounded bg-ukn-800 hover:bg-ukn-900 text-white font-bold transition flex items-center justify-center space-x-1.5">
+                        <span>登入系統</span>
+                        <span>➔</span>
+                    </button>
+                </form>
+
+                <!-- 用 Google 帳號登入 (google_login 套件)：學校信箱直接登入；個人 Gmail 要先用學號登入，到「全部功能」綁定 -->
+                <div class="mt-4 space-y-2">
+                    <div class="flex items-center gap-3 text-[11px] text-slate-400"><span class="flex-1 border-t border-slate-200"></span>或<span class="flex-1 border-t border-slate-200"></span></div>
+                    <button type="button" id="googleLoginBtn" onclick="startGoogleLogin()"
+                        class="w-full py-2.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2">
+                        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+                        <span>使用 Google 帳號登入</span>
+                    </button>
+                    <p id="googleLoginHint" class="text-[11px] text-slate-500 leading-relaxed">學生可以直接用學校信箱（學號@stu.ukn.edu.tw）登入；個人 Gmail 要先用學號登入，到「全部功能」按「綁定 Google 帳號」一次。</p>
+                </div>
+            </div>
+
+            <!-- 2. 訪客/未來學生/未來家長登記通道 -->
+            <div id="panel-visitor" class="hidden space-y-4">
+                <div class="bg-amber-50 p-3.5 rounded border border-amber-200 text-xs text-amber-950 space-y-1">
+                    <div class="font-bold flex items-center gap-1">
+                        <span>訪客快速登記與校園諮詢</span>
+                    </div>
+                    <p class="text-amber-900 leading-relaxed">提供未來新生、家長與校外貴賓查閱本校規章、科系介紹與行政申辦資訊。</p>
+                </div>
+
+
+                <!-- 訪客也可以用 Google 帳號登入 (mode=visitor)：一律只是訪客身分，跟填登記一樣看不到學生、老師的資料 -->
+                <div class="space-y-2">
+                    <button type="button" id="googleVisitorBtn" onclick="startGoogleVisitorLogin()"
+                        class="w-full py-2.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2">
+                        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+                        <span>使用 Google 帳號以訪客身分進入</span>
+                    </button>
+                    <p id="googleVisitorHint" class="text-[11px] text-slate-500 leading-relaxed">任何 Google 帳號都可以，身分一樣是訪客；就算是學校信箱，也請到「在校師生」分頁登入才看得到自己的資料。</p>
+                    <div class="flex items-center gap-3 text-[11px] text-slate-400"><span class="flex-1 border-t border-slate-200"></span>或填寫登記<span class="flex-1 border-t border-slate-200"></span></div>
+                </div>
+
+                <form onsubmit="handleVisitorRegister(event)" class="space-y-3 text-xs sm:text-sm">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">姓名 / 稱謂 *</label>
+                        <input type="text" id="vName" placeholder="例如：陳同學、林家長" required
+                               class="w-full px-3 py-2 rounded border border-slate-300 focus:outline-none focus:ring-2 focus:ring-ukn-500 bg-slate-50 focus:bg-white transition">
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">聯絡手機 *</label>
+                        <input type="tel" id="vPhone" inputmode="numeric" maxlength="10" placeholder="例如：0912345678" required
+                               oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)"
+                               class="w-full px-3 py-2 rounded border border-slate-300 focus:outline-none focus:ring-2 focus:ring-ukn-500 bg-slate-50 focus:bg-white transition">
+                        <p class="text-[11px] text-slate-400 mt-0.5">手機號碼共 10 碼，例如 0912345678</p>
+                    </div>
+
+                    <div class="relative">
+                        <label class="block font-semibold text-slate-700 mb-1">就讀 / 畢業學校 *</label>
+                        <input type="text" id="vSchool" placeholder="輸入學校名稱關鍵字，從下面清單選擇" required autocomplete="off"
+                               oninput="filterSchoolOptions()" onfocus="filterSchoolOptions()" onblur="hideSchoolOptionsLater()"
+                               class="w-full px-3 py-2 rounded border border-slate-300 focus:outline-none focus:ring-2 focus:ring-ukn-500 bg-slate-50 focus:bg-white transition">
+                        <input type="hidden" id="vSchoolValid" value="">
+                        <ul id="schoolOptionsList" hidden
+                            class="absolute z-20 left-0 right-0 mt-1 max-h-44 overflow-y-auto bg-white border border-slate-300 rounded shadow-lg text-xs sm:text-sm"></ul>
+                        <p id="vSchoolHint" class="text-[11px] text-rose-500 mt-0.5 hidden">請從清單中選擇學校，找不到的話選「其他國高中職學校」</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">來訪目的 *</label>
+                            <select id="vPurpose" class="w-full px-3 py-2 rounded border border-slate-300 focus:outline-none focus:ring-2 focus:ring-ukn-500 bg-slate-50 focus:bg-white text-xs">
+                                <option value="升學諮詢與科系探索">升學諮詢</option>
+                                <option value="五專免試入學諮詢">五專入學</option>
+                                <option value="校園環境參觀">校園參觀</option>
+                                <option value="洽公與交流活動">洽公交流</option>
+                                <option value="校友回校查詢">校友回校</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">感興趣科系</label>
+                            <select id="vTargetDept" class="w-full px-3 py-2 rounded border border-slate-300 focus:outline-none focus:ring-2 focus:ring-ukn-500 bg-slate-50 focus:bg-white text-xs">
+                                <optgroup label="護理健康學院">
+                                    <option value="長期照護學系">長期照護學系</option>
+                                    <option value="嬰幼兒保育學系">嬰幼兒保育學系</option>
+                                    <option value="護理科（五專）">護理科（五專）</option>
+                                    <option value="視光科（五專）">視光科（五專）</option>
+                                </optgroup>
+                                <optgroup label="商業資訊學院">
+                                    <option value="企業管理學系（科）">企業管理學系（科）</option>
+                                    <option value="資訊管理科（五專）" selected>資訊管理科（五專）</option>
+                                    <option value="數位影視動畫科（五專）">數位影視動畫科（五專）</option>
+                                    <option value="應用外語科（五專）">應用外語科（五專）</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="visitorErrorMsg" class="hidden p-3 rounded bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+
+                    <button type="submit" id="visitorBtn" class="w-full py-2.5 rounded bg-ukn-800 hover:bg-ukn-900 text-white font-bold transition flex items-center justify-center space-x-1.5">
+                        <span>完成登記並進入系統</span>
+                        <span>➔</span>
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="ukn-footer py-8 text-center text-xs sm:text-sm leading-7">
+        <p class="font-bold">康寧大學資管科智慧校園服務平台</p>
+        <p>地址：114 臺北市內湖區康寧路三段75巷137號 ｜ 電話：(02)2632-1181 ｜ 傳真：(02)2632-8744</p>
+    </footer>
+
+    <script>
+        let selectedVisitorType = '未來學生';
+        function safeReturnTo() {
+            // 只接受站內相對路徑 (例如活動報名點「我要報名」被導來登記時帶的 ?returnTo=/#tab-events)，避免被拿來做開放式重導向
+            const v = new URLSearchParams(location.search).get('returnTo') || '';
+            try {  // 用瀏覽器自己的規則解析：「/\\外部網站」這種寫法也會被當成外部網址，要一起擋
+                const u = new URL(v, location.origin);
+                return v.startsWith('/') && u.origin === location.origin ? u.href : '/';
+            } catch (e) { return '/'; }
+        }
+
+        // 就讀/畢業學校：打關鍵字自動篩選、點一下帶入，不能亂打一通；找不到就選「其他國高中職學校」
+        const SCHOOL_OPTIONS = [
+            '台北市立南港高中', '台北市立內湖高工', '台北市立瑞芳高工', '新北市立汐止高中', '新北市立秀峰高中',
+            '新北市立瑞芳高工', '新北市立基隆高中', '基隆市立安樂高中', '基隆市立八斗高中', '國立基隆商工',
+            '國立基隆高中', '新北市立淡水高中', '新北市立海山高中', '其他國高中職學校',
+        ];
+        function filterSchoolOptions() {
+            const input = document.getElementById('vSchool');
+            const list = document.getElementById('schoolOptionsList');
+            document.getElementById('vSchoolValid').value = SCHOOL_OPTIONS.includes(input.value) ? input.value : '';
+            document.getElementById('vSchoolHint').classList.add('hidden');
+            const keyword = input.value.trim();
+            const matched = keyword ? SCHOOL_OPTIONS.filter(s => s.includes(keyword)) : SCHOOL_OPTIONS;
+            list.innerHTML = matched.map(s =>
+                `<li class="px-3 py-2 hover:bg-ukn-50 cursor-pointer" data-school="${s}" onmousedown="pickSchoolOption(this.dataset.school)">${s}</li>`
+            ).join('') || '<li class="px-3 py-2 text-slate-400">找不到符合的學校，請選「其他國高中職學校」</li>';
+            list.hidden = false;
+        }
+        function pickSchoolOption(name) {
+            document.getElementById('vSchool').value = name;
+            document.getElementById('vSchoolValid').value = name;
+            document.getElementById('schoolOptionsList').hidden = true;
+        }
+        function hideSchoolOptionsLater() {
+            // 用 mousedown (在 blur 前觸發) 選清單項目，這裡延遲收起清單讓 pickSchoolOption 先執行到
+            setTimeout(() => { document.getElementById('schoolOptionsList').hidden = true; }, 150);
+        }
+
+        function switchLoginTab(tab) {
+            if (tab === 'member') {
+                document.getElementById('panel-member').classList.remove('hidden');
+                document.getElementById('panel-visitor').classList.add('hidden');
+                document.getElementById('tabBtn-member').className = 'flex-1 py-2 rounded bg-white text-ukn-900  transition font-bold';
+                document.getElementById('tabBtn-visitor').className = 'flex-1 py-2 rounded text-slate-600 hover:text-slate-900 transition';
+            } else {
+                document.getElementById('panel-member').classList.add('hidden');
+                document.getElementById('panel-visitor').classList.remove('hidden');
+                document.getElementById('tabBtn-member').className = 'flex-1 py-2 rounded text-slate-600 hover:text-slate-900 transition';
+                document.getElementById('tabBtn-visitor').className = 'flex-1 py-2 rounded bg-white text-ukn-900  transition font-bold';
+            }
+        }
+
+        function showPasswordHint(msg) {
+            const hint = document.getElementById('mPasswordHint');
+            const hintText = document.getElementById('mPasswordHintText');
+            if (!hint || !hintText) return;
+            hintText.textContent = msg;
+            hint.classList.remove('hidden');
+            clearTimeout(hint._timer);
+            hint._timer = setTimeout(() => {
+                hint.classList.add('hidden');
+            }, 3500);
+        }
+
+        function filterPasswordInput() {
+            const pInput = document.getElementById('mPassword');
+            const uInput = document.getElementById('mUsername');
+            const ruleText = document.getElementById('mPasswordRuleText');
+            if (!pInput) return;
+
+            const isAdmin = (uInput?.value || '').trim().toLowerCase() === 'admin';
+            if (ruleText) {
+                ruleText.textContent = isAdmin ? '管理員可輸入英數' : '僅限半形數字';
+            }
+
+            let val = pInput.value;
+            let warned = false;
+
+            // 1. 防呆：阻擋中文字、全形符號與空白字元
+            if (/[\u4e00-\u9fa5\u3000-\u303f\uff00-\uffef\s]/.test(val)) {
+                val = val.replace(/[\u4e00-\u9fa5\u3000-\u303f\uff00-\uffef\s]/g, '');
+                showPasswordHint('防呆阻擋：密碼欄位不可輸入中文字元或全形符號！');
+                warned = true;
+            }
+
+            // 2. 防呆：密碼欄位只能輸入數字（管理員除外）
+            if (!isAdmin) {
+                if (/[^0-9]/.test(val)) {
+                    val = val.replace(/[^0-9]/g, '');
+                    if (!warned) {
+                        showPasswordHint('防呆限制：密碼僅能輸入半形數字，不可輸入英文或特殊符號！');
+                    }
+                }
+            } else {
+                if (/[^a-zA-Z0-9]/.test(val)) {
+                    val = val.replace(/[^a-zA-Z0-9]/g, '');
+                    if (!warned) {
+                        showPasswordHint('管理員密碼僅能輸入半形英數字！');
+                    }
+                }
+            }
+
+            if (pInput.value !== val) {
+                pInput.value = val;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const pInput = document.getElementById('mPassword');
+            const uInput = document.getElementById('mUsername');
+            if (pInput) {
+                pInput.addEventListener('input', filterPasswordInput);
+                pInput.addEventListener('paste', () => setTimeout(filterPasswordInput, 10));
+                pInput.addEventListener('compositionend', filterPasswordInput);
+            }
+            if (uInput) {
+                uInput.addEventListener('input', () => {
+                    const isAdmin = uInput.value.trim().toLowerCase() === 'admin';
+                    const ruleText = document.getElementById('mPasswordRuleText');
+                    if (ruleText) ruleText.textContent = isAdmin ? '管理員可輸入英數' : '僅限半形數字';
+                    filterPasswordInput();
+                });
+            }
+        });
+
+        function toggleForgotPassword() {
+            const panel = document.getElementById('forgotPasswordPanel');
+            panel.classList.toggle('hidden');
+            document.querySelector('[aria-controls="forgotPasswordPanel"]').setAttribute('aria-expanded', String(!panel.classList.contains('hidden')));
+        }
+
+        async function submitForgotPassword() {
+            const account = document.getElementById('forgotPasswordAccount').value.trim();
+            const msg = document.getElementById('forgotPasswordMsg');
+            const btn = document.getElementById('forgotPasswordSubmitBtn');
+            msg.classList.add('hidden');
+            if (!account) {
+                msg.textContent = '請輸入帳號';
+                msg.className = 'text-xs text-rose-600';
+                msg.classList.remove('hidden');
+                return;
+            }
+            btn.disabled = true;
+            btn.textContent = '送出中...';
+            try {
+                const res = await fetch('/api/account/forgot-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ account })
+                });
+                const data = await res.json();
+                msg.textContent = data.message || (res.ok ? '已送出' : '送出失敗，請稍後再試');
+                msg.className = res.ok ? 'text-xs text-emerald-700 font-semibold' : 'text-xs text-rose-600';
+                msg.classList.remove('hidden');
+                if (res.ok) document.getElementById('forgotPasswordAccount').value = '';
+            } catch (err) {
+                msg.textContent = '連不上系統，請確認程式已經開啟';
+                msg.className = 'text-xs text-rose-600';
+                msg.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '送出通知';
+            }
+        }
+
+        // ---------- 用 Google 帳號登入 ----------
+        let googleLoginEnabled = false;
+        function startGoogleLogin() {
+            const errBox = document.getElementById('loginErrorMsg');
+            if (!googleLoginEnabled) {
+                errBox.textContent = '系統還沒設定 Google 登入，請先用學號登入';
+                errBox.classList.remove('hidden');
+                return;
+            }
+            const remember = document.getElementById('mRemember').checked ? '1' : '0';
+            window.location.href = `/auth/google/start?mode=login&remember=${remember}`;
+        }
+        function startGoogleVisitorLogin() {
+            if (!googleLoginEnabled) {
+                const box = document.getElementById('visitorErrorMsg');
+                box.textContent = '系統還沒設定 Google 登入，請填寫下面的訪客登記';
+                box.classList.remove('hidden');
+                return;
+            }
+            window.location.href = '/auth/google/start?mode=visitor';
+        }
+        (async () => {
+            // Google 那邊回來時帶的錯誤訊息 (例如這個 Google 帳號還沒綁定)
+            const qs = new URLSearchParams(location.search);
+            const err = qs.get('google_error');
+            const visitorTab = qs.get('tab') === 'visitor';
+            if (visitorTab) switchLoginTab('visitor');
+            if (visitorTab && !err) history.replaceState(null, '', location.pathname);
+            if (err) {
+                const errBox = document.getElementById(visitorTab ? 'visitorErrorMsg' : 'loginErrorMsg');
+                errBox.textContent = err;
+                errBox.classList.remove('hidden');
+                history.replaceState(null, '', location.pathname);
+            }
+            try {
+                googleLoginEnabled = !!(await (await fetch('/api/auth/google/status')).json()).enabled;
+            } catch (e) { googleLoginEnabled = false; }
+            if (!googleLoginEnabled) {
+                document.getElementById('googleLoginBtn').classList.add('opacity-60');
+                document.getElementById('googleLoginHint').textContent = '（系統管理員還沒設定 Google 登入，目前請用學號登入）';
+                document.getElementById('googleVisitorBtn').classList.add('opacity-60');
+                document.getElementById('googleVisitorHint').textContent = '（系統管理員還沒設定 Google 登入，請填寫下面的訪客登記）';
+            }
+        })();
+
+        // 登入成功後請瀏覽器跳出「要儲存密碼嗎？」(Chrome、Edge 支援；Safari、Firefox 靠欄位的 autocomplete 自己判斷)。
+        // 存不存由使用者在瀏覽器的視窗決定，網站本身不會保存密碼；「記住我」沒勾 (公用電腦) 就不問
+        async function offerSavePassword(id, password, name) {
+            if (!document.getElementById('mRemember').checked || !window.PasswordCredential || !navigator.credentials) return;
+            try {
+                await Promise.race([
+                    navigator.credentials.store(new PasswordCredential({ id, password, name: name || id })),
+                    new Promise(r => setTimeout(r, 4000)),  // 瀏覽器沒反應也不要卡住登入
+                ]);
+            } catch (err) { /* 使用者關掉或瀏覽器不支援：照常登入 */ }
+        }
+
+        async function handleMemberLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('mUsername').value.trim();
+            const p = document.getElementById('mPassword').value.trim();
+            const errBox = document.getElementById('loginErrorMsg');
+            const btn = document.getElementById('loginBtn');
+
+            errBox.classList.add('hidden');
+
+            // 送出前嚴格防呆阻絕
+            if (/[\u4e00-\u9fa5\u3000-\u303f\uff00-\uffef]/.test(p)) {
+                errBox.textContent = '密碼格式錯誤：密碼不可包含中文字元或全形字元！請輸入半形數字。';
+                errBox.classList.remove('hidden');
+                return;
+            }
+            if (u.toLowerCase() !== 'admin' && !/^\d+$/.test(p)) {
+                errBox.textContent = '密碼格式錯誤：密碼欄位僅能輸入半形數字！';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<span>登入驗證中...</span>`;
+
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: u, password: p, remember: document.getElementById('mRemember').checked })
+                });
+                const data = await res.json();
+
+                if (res.ok && data.status === 'success') {
+                    await offerSavePassword(u, p, data.user.full_name);
+                    window.location.href = data.user.workbench_url || '/';
+                } else {
+                    errBox.textContent = data.message || '帳號或密碼錯誤';
+                    errBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                errBox.textContent = '連不上系統，請確認程式已經開啟';
+                errBox.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>登入系統</span><span>➔</span>`;
+            }
+        }
+
+        async function handleVisitorRegister(e) {
+            e.preventDefault();
+            const errBox = document.getElementById('visitorErrorMsg');
+            const phone = document.getElementById('vPhone').value.trim();
+            if (!/^09\d{8}$/.test(phone)) {
+                errBox.textContent = '手機號碼請輸入 10 碼，格式例如 0912345678';
+                errBox.classList.remove('hidden');
+                return;
+            }
+            const school = document.getElementById('vSchool').value.trim();
+            if (!document.getElementById('vSchoolValid').value || document.getElementById('vSchoolValid').value !== school) {
+                document.getElementById('vSchoolHint').classList.remove('hidden');
+                errBox.textContent = '請從清單選擇就讀/畢業學校';
+                errBox.classList.remove('hidden');
+                return;
+            }
+            const payload = {
+                visitor_name: document.getElementById('vName').value.trim(),
+                phone,
+                school_from: school,
+                purpose: document.getElementById('vPurpose').value,
+                target_dept: document.getElementById('vTargetDept').value,
+                visitor_type: selectedVisitorType
+            };
+            const btn = document.getElementById('visitorBtn');
+
+            errBox.classList.add('hidden');
+            btn.disabled = true;
+            btn.innerHTML = `<span>登記中...</span>`;
+
+            try {
+                const res = await fetch('/api/visitor/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (res.ok && data.status === 'success') {
+                    window.location.href = safeReturnTo();
+                } else {
+                    errBox.textContent = data.message || '登記失敗，請檢查有沒有漏填';
+                    errBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                errBox.textContent = '連不上系統，請稍後再試';
+                errBox.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>完成登記並進入系統</span><span>➔</span>`;
+            }
+        }
+    </script>
+    <script>
+        // PWA：註冊 Service Worker (需 https 或 localhost 才會生效)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(err => console.warn('SW 註冊失敗', err)));
+        }
+    </script>
+    <script src="/js/anniversary.js"></script>
+    <script src="/js/admin-demo-login.js"></script>
+</body>
+</html>

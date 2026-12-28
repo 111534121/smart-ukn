@@ -1,0 +1,473 @@
+{
+ "source": "試算表「校園地圖樓層」12/22 現場照片更新",
+ "teacher_moves": [
+  {
+   "name": "林宛萱（實習組長）",
+   "old": {
+    "building": "A",
+    "floor": 5,
+    "office": "A502 護理科"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A502 護理科（待核對）"
+   }
+  },
+  {
+   "name": "王凱立",
+   "old": {
+    "building": "A",
+    "floor": 5,
+    "office": "A503 護理科教師研究室"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A503 護理科教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "董俊平",
+   "old": {
+    "building": "A",
+    "floor": 5,
+    "office": "A504 護理科教師研究室"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A504 護理科教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "葉美玉",
+   "old": {
+    "building": "A",
+    "floor": 5,
+    "office": "A504 護理科教師研究室"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A504 護理科教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "李秀卿",
+   "old": {
+    "building": "A",
+    "floor": 5,
+    "office": "A505 護理科教師研究室"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A505 護理科教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "崔禾",
+   "old": {
+    "building": "A",
+    "floor": 5,
+    "office": "A505 護理科教師研究室"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A505 護理科教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "葉麗娟",
+   "old": {
+    "building": "A",
+    "floor": 5,
+    "office": "A505 護理科教師研究室"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A505 護理科教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "潘美芳",
+   "old": {
+    "building": "A",
+    "floor": 5,
+    "office": "A505 護理科教師研究室"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A505 護理科教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "馮慧卿",
+   "old": {
+    "building": "A",
+    "floor": 5,
+    "office": "A505 護理科教師研究室"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A505 護理科教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "林毓",
+   "old": {
+    "building": "A",
+    "floor": 5,
+    "office": "A506-1 護理科教師研究室"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A506-1 護理科教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "方又圓",
+   "old": {
+    "building": "A",
+    "floor": 5,
+    "office": "A506-1 護理科教師研究室"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A506-1 護理科教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "劉璧瑜",
+   "old": {
+    "building": "A",
+    "floor": 5,
+    "office": "A506-1 護理科教師研究室"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A506-1 護理科教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "呂莉婷",
+   "old": {
+    "building": "A",
+    "floor": 5,
+    "office": "A506-2 護理科教師研究室"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A506-2 護理科教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "嚴惠宇",
+   "old": {
+    "building": "A",
+    "floor": 5,
+    "office": "A506-2 護理科教師研究室"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A506-2 護理科教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "李惠澄",
+   "old": {
+    "building": "A",
+    "floor": null,
+    "office": "應用外語科主任室（待核對）"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A605 應用外語科主任室（待核對）"
+   }
+  },
+  {
+   "name": "洪信惠",
+   "old": {
+    "building": "A",
+    "floor": 6,
+    "office": "A609 應用外語科教師研究室"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A609 應用外語科教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "陳建智",
+   "old": {
+    "building": "A",
+    "floor": 6,
+    "office": "A612 外語中心"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "A612 外語中心（待核對）"
+   }
+  },
+  {
+   "name": "陳乃禎",
+   "old": {
+    "building": "A",
+    "floor": null,
+    "office": "秘書室"
+   },
+   "new": {
+    "building": "A",
+    "floor": 5,
+    "office": "秘書室"
+   }
+  },
+  {
+   "name": "林立生",
+   "old": {
+    "building": "A",
+    "floor": null,
+    "office": "嬰保系教師"
+   },
+   "new": {
+    "building": "A",
+    "floor": null,
+    "office": "嬰保系教師（待核對）"
+   }
+  },
+  {
+   "name": "周建羽",
+   "old": {
+    "building": "C",
+    "floor": 2,
+    "office": "C2100 資管科辦公室"
+   },
+   "new": {
+    "building": "C",
+    "floor": 3,
+    "office": "資管科辦公室（科辦）"
+   }
+  },
+  {
+   "name": "林蔚荏",
+   "old": {
+    "building": "C",
+    "floor": null,
+    "office": "視光科辦公室"
+   },
+   "new": {
+    "building": "C",
+    "floor": 3,
+    "office": "視光科辦公室"
+   }
+  },
+  {
+   "name": "陳秀珍",
+   "old": {
+    "building": "E",
+    "floor": 3,
+    "office": "E300 長照系辦公室（原高齡社會健康管"
+   },
+   "new": {
+    "building": "E",
+    "floor": null,
+    "office": "E300 長照系辦公室（待核對）"
+   }
+  },
+  {
+   "name": "康佳鈴",
+   "old": {
+    "building": "CIH",
+    "floor": null,
+    "office": "嬰保系教師研究室"
+   },
+   "new": {
+    "building": "CIH",
+    "floor": null,
+    "office": "嬰保系教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "武藍蕙",
+   "old": {
+    "building": "CIH",
+    "floor": null,
+    "office": "嬰保系教師研究室"
+   },
+   "new": {
+    "building": "CIH",
+    "floor": null,
+    "office": "嬰保系教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "張嘉芙",
+   "old": {
+    "building": "CIH",
+    "floor": null,
+    "office": "嬰保系教師研究室"
+   },
+   "new": {
+    "building": "CIH",
+    "floor": null,
+    "office": "嬰保系教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "蘇奕翔",
+   "old": {
+    "building": "CIH",
+    "floor": null,
+    "office": "嬰保系教師研究室"
+   },
+   "new": {
+    "building": "CIH",
+    "floor": null,
+    "office": "嬰保系教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "許世忠",
+   "old": {
+    "building": "CIH",
+    "floor": null,
+    "office": "嬰保系教師研究室"
+   },
+   "new": {
+    "building": "CIH",
+    "floor": null,
+    "office": "嬰保系教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "陳麗珠",
+   "old": {
+    "building": "CIH",
+    "floor": null,
+    "office": "嬰保系教師研究室"
+   },
+   "new": {
+    "building": "CIH",
+    "floor": null,
+    "office": "嬰保系教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "李湘凌",
+   "old": {
+    "building": "CIH",
+    "floor": null,
+    "office": "嬰保系教師研究室"
+   },
+   "new": {
+    "building": "CIH",
+    "floor": null,
+    "office": "嬰保系教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "梁可蕙",
+   "old": {
+    "building": "CIH",
+    "floor": null,
+    "office": "嬰保系教師研究室"
+   },
+   "new": {
+    "building": "CIH",
+    "floor": null,
+    "office": "嬰保系教師研究室（待核對）"
+   }
+  },
+  {
+   "name": "鍾珮珊",
+   "old": {
+    "building": "CIH",
+    "floor": null,
+    "office": "企管科"
+   },
+   "new": {
+    "building": "CIH",
+    "floor": null,
+    "office": "企管科（待核對）"
+   }
+  },
+  {
+   "name": "鈕方頤",
+   "old": {
+    "building": "CIH",
+    "floor": null,
+    "office": "企管科"
+   },
+   "new": {
+    "building": "CIH",
+    "floor": null,
+    "office": "企管科（待核對）"
+   }
+  },
+  {
+   "name": "連章宸",
+   "old": {
+    "building": "CIH",
+    "floor": null,
+    "office": "C6100 企管科教師研究室"
+   },
+   "new": {
+    "building": "C",
+    "floor": 6,
+    "office": "C6100 企管科教師研究室"
+   }
+  },
+  {
+   "name": "胡珮高",
+   "old": {
+    "building": "CIH",
+    "floor": null,
+    "office": "C6100 企管科教師研究室"
+   },
+   "new": {
+    "building": "C",
+    "floor": 6,
+    "office": "C6100 企管科教師研究室"
+   }
+  },
+  {
+   "name": "杜崇勇",
+   "old": {
+    "building": "CIH",
+    "floor": null,
+    "office": "C6100 企管科教師研究室"
+   },
+   "new": {
+    "building": "C",
+    "floor": 6,
+    "office": "C6100 企管科教師研究室"
+   }
+  },
+  {
+   "name": "李威侃",
+   "old": {
+    "building": "A",
+    "floor": 6,
+    "office": "A605 通識中心教研室（華語中心）"
+   },
+   "new": {
+    "building": "A",
+    "floor": 6,
+    "office": "A605 通識教育中心（華語中心）"
+   }
+  }
+ ]
+}
