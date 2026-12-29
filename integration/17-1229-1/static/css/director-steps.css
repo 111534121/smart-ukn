@@ -1,0 +1,28 @@
+ol.ds{display:flex;list-style:none;margin:16px 0;padding:18px 0 12px;background:#fafcff;border:1px solid #dde6f2;border-radius:9px;isolation:isolate}
+.ds li{flex:1;text-align:center;position:relative;font-size:15px;color:#274468;line-height:1.55}
+.ds li:not(:first-child):before{content:"";background:#dfe6ef;position:absolute;top:27px;height:5px;width:100%;right:50%;z-index:-1}
+.ds li span{display:grid;place-items:center;margin:0 auto 9px;width:58px;height:58px;background:white;border:2px solid #ced7e3;border-radius:50%;font-size:26px}
+.ds b,.ds small{display:block}
+.ds small{font-size:13px;margin-top:3px}
+.ds .later{color:#69788b}.ds .later span{filter:grayscale(1);color:#aaa}
+.ds .done small,.ds .done b{color:#007465}.ds .done span{border-color:#159884;background:#eefbf6}
+.ds .now,.ds .back{color:#0b4ca5;font-weight:700}
+.ds .now span,.ds .back span{border:3px solid currentColor;box-shadow:0 0 0 6px #e1eafb}
+.ds .back{color:#ab3d24}
+.ds li.done:before,.ds li.now:before{background:#68b9ac}
+#midtermQueue article button{font:inherit;cursor:pointer}
+#internDesk .if-track{display:none}
+#internDesk .di-list{max-height:none}
+#internDesk .di-list article{padding:18px}
+dialog.student-progress:has(.ds){width:min(950px,95vw)}
+@media(max-width:640px){
+ body:has(#projectPanel) :is(main,nav,section),#internDesk .di-list article{padding:12px}
+ ol.ds{display:block;padding:10px 12px}
+ .ds li{display:grid;grid-template-columns:40px 1fr auto;align-items:center;text-align:left;font-size:14px;gap:8px;min-height:55px}
+ .ds li span{width:36px;height:36px;margin:0;font-size:17px}
+ .ds li b{display:none}
+ .ds li:not(:first-child):before{width:4px;height:55px;top:-28px;left:16px}
+}
+#view ol.ds li b{font-size:15px;line-height:1.55;margin:0;font-weight:700}
+
+#tab-internship:has(#student-internship-steps:not([hidden])) .if-track{display:none}

@@ -1,0 +1,705 @@
+diff --git a/app.py b/app.py
+index af3da6e..35e2fbc 100644
+--- a/app.py
++++ b/app.py
+@@ -1136,6 +1136,19 @@ def _progress_scope():
+     if session.get("role") != "老師" or not username:
+         return None, None
+ 
++    if request.args.get("scope") == "homeroom":
++        import admin_db
++        rooms, members = scope()
++        room = room_name(session.get("advised_class") or "")
++        if not room or room not in rooms:
++            return [], {}
++        names = {str(r["student_id"]):r["full_name"] for r in admin_db.query_db(
++            "SELECT student_id, full_name FROM students WHERE class_name IN (%s,%s)",
++            (room, session["advised_class"])) or []}
++        names.update({str(r["id"]):r["name"] for r in _im_roster() if str(r["id"]) in members and str(r["id"]) not in names})
++        return [dict(id=sid, name=names.get(sid, sid), room=room, relation="導師班")
++                for sid in sorted(members) if members[sid] == room], {}
++
+     # Confirmed assignments are bound to the account, never just a display name.
+     teams = [t for t in _teams() if t.get("advisor_username") == username
+              and t.get("advisor_status") == "已確認" and not t.get("demo")]
+diff --git a/im_projects/__init__.py b/im_projects/__init__.py
+index 4d3d62b..94ba760 100644
+--- a/im_projects/__init__.py
++++ b/im_projects/__init__.py
+@@ -1009,6 +1009,10 @@ def download_file(file_id):
+     team, f = _find_file(file_id)
+     office_submission = (team and (not team.get("demo") or (_demo_on() and f.get("demo"))) and midterm.office() and any(
+         st.get("submitted_at") and f in st.get("files", []) for st in team["stages"].values()))
++    if team and f.get("imported_draft"):
++        if not (_is_member(team) or _is_advisor(team) or midterm.office()):
++            return _error("找不到這個檔案", 404)
++        office_submission = True
+     if not team or not (_can_view(team) or office_submission or (_office_team(team) and
+             (f in team["stages"]["midterm"]["files"] or any(f in v["files"] for v in team["stages"]["midterm"].get("versions", []))))):
+         return _error("找不到這個檔案", 404)
+@@ -1574,47 +1578,9 @@ def internship_advisees():
+ 
+ @bp.route("/api/internship/review/<student_id>", methods=["POST"])
+ def internship_review(student_id):
+-    """班導同意 (→ 傳給科助彙整) 或退回 (要寫意見)"""
+     if "username" not in session:
+         return _error("請先登入", 401)
+-    if _role() != "老師":
+-        return _error("只有班導可以審實習志願", 403)
+-    stu = deps.load_student(str(student_id)) if re.fullmatch(r"[A-Za-z0-9]{3,20}", str(student_id)) else None
+-    if not stu:
+-        return _error("找不到這位學生", 404)
+-    if not _is_homeroom_of(stu):
+-        return _error("只能審自己導師班學生的志願", 403)
+-    body = request.get_json(silent=True) or {}
+-    decision = body.get("decision")
+-    if decision not in ("approve", "return"):
+-        return _error("請選同意或退回")
+-    comment = body.get("comment") or ""
+-    if not isinstance(comment, str):
+-        return _error("意見格式不對")
+-    comment = comment.strip()
+-    if len(comment) > COMMENT_LIMIT:
+-        return _error(f"意見最多 {COMMENT_LIMIT} 字")
+-    if decision == "return" and not comment:
+-        return _error("退回請寫意見，讓學生知道要改什麼")
+-    sid = stu["student_id"]
+-    s = _store()
+-    with s.lock:
+-        rec = _intern()["choices"].get(sid)
+-        if _flow_status(rec) != "待導師審核":
+-            return _error("這位學生的志願現在不是「待導師審核」", 409)
+-        rec.update({"status": "已送科助" if decision == "approve" else "導師退回", "advisor_comment": comment,
+-                    "advisor_name": _me_name() or session.get("full_name", ""), "reviewed_at": _ts()})
+-        if decision == "approve":
+-            rec["forwarded_at"] = rec["reviewed_at"]
+-        _log(rec, "導師同意，傳給科助" if decision == "approve" else "導師退回", comment)
+-        s.save()
+-    import interaction
+-    if decision == "approve":
+-        _intern_push([interaction.student_target(sid)], "導師同意你的實習志願", comment or "已傳給科助彙整", sid)
+-        _intern_push([{"role": "行政人員"}], f"{stu.get('full_name', sid)} 的實習志願已由導師同意", "請到「實習志願與履歷」的實習志願彙整查看", sid)
+-        return _ok(_flow_public(rec), "已同意，志願已傳給科助彙整")
+-    _intern_push([interaction.student_target(sid)], "導師退回你的實習志願", comment, sid)
+-    return _ok(_flow_public(rec), "已退回，學生會看到你的意見")
++    return _error("班導僅能查看實習進度，請由科助及科主任簽核", 403)
+ 
+ 
+ def _summary_rows():
+diff --git a/im_projects/student_progress.py b/im_projects/student_progress.py
+index 11512a1..8d3ada3 100644
+--- a/im_projects/student_progress.py
++++ b/im_projects/student_progress.py
+@@ -52,11 +52,13 @@ def progress(sid, team_ids=None):
+     flow = _flow_public(data["choices"].get(sid))
+     status = flow["status"]
+     resume = data["resumes"].get(sid)
++    from .placement import public
++    workflow = public(data["choices"].get(sid) or {})
+     result["internship"].extend([
+-        timeline("學生實習志願序", status or "未送件", ["線上送出", "導師審核", "送達科助"],
++        dict(workflow_stage=workflow["stage"], **timeline("學生實習志願序", status or "未送件", ["線上送出", "導師審核", "送達科助"],
+                  {"待導師審核": 1, "導師退回": 1, "已送科助": 3}.get(status, 0),
+                  flow["advisor_comment"], [flow["submitted_at"], flow["reviewed_at"]],
+-                 "rejected" if status == "導師退回" else "current"),
++                 "rejected" if status == "導師退回" else "current")),
+         timeline("學生實習履歷", "已上傳" if resume else "未上傳", ["上傳履歷", "完成"],
+                  2 if resume else 0, times=[(resume or {}).get("at")])])
+     forms = applications.load_applications([sid])
+diff --git a/static/css/student-progress.css b/static/css/student-progress.css
+index 55691f3..f8b129e 100644
+--- a/static/css/student-progress.css
++++ b/static/css/student-progress.css
+@@ -1,34 +1,188 @@
+-.sp-directory{padding:16px;background:white;border:1px solid #dae2eb;border-radius:7px;margin:12px 0;color:#133969}
+-.sp-directory summary{cursor:pointer;font-weight:bold}
+-.sp-directory input,.sp-directory select,.sp-directory button,.student-progress button{padding:7px 12px;background:white;color:#00377d;border:1px solid #cbd5e1;border-radius:5px;max-width:100%}
+-.sp-directory button,.student-progress button{cursor:pointer}
+-.sp-directory .sp-line{margin-top:10px}
+-.sp-list{max-height:320px;overflow:auto}
+-.sp-list .sp-line{border-top:1px solid #e2e8f0;padding-top:10px;font-size:.9rem}
+-dialog.student-progress[open]{margin:auto;padding:0;border:0;border-radius:12px;max-width:calc(100vw - 32px);max-height:90dvh;overflow-wrap:anywhere}
+-dialog.student-progress::backdrop{background:#112f4766}
+-.student-progress *{box-sizing:border-box}
+-dialog.student-progress[open]{width:800px;display:flex;flex-direction:column;color:#133969;background:white}
+-.sp-head{padding:18px 22px 12px;border-bottom:1px solid #dce6f4}
+-.sp-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+-.sp-line strong{margin-right:auto}
+-.sp-head strong{font-size:1.18rem}
+-.sp-head p,.sp-card p{margin:8px 0;color:#536885}
+-.sp-head button[aria-pressed=true]{background:#003377;color:white}
+-.sp-body{overflow:auto;padding:8px 20px 20px;overscroll-behavior:contain}
+-.sp-group,.sp-body summary{margin:12px 0;font-weight:600}
+-.sp-body summary{cursor:pointer;color:#164f9f;font-size:.86rem}
+-.sp-card{border:1px solid #dce6f4;background:#f7f9fc;border-radius:7px;margin:10px 0;padding:14px;text-align:left}
+-.sp-card b,.sp-card p{font-size:.84rem}
+-.sp-card ol{display:flex;overflow:auto;list-style:none;margin:16px 0 0;padding:0 0 5px}
+-.sp-card li{position:relative;flex:1 0 103px;text-align:center;color:#63748a;font-size:.82rem}
+-.sp-card li:not(:last-child):before{content:"";position:absolute;left:50%;width:100%;height:3px;background:#dce4ef;top:19px}
+-.sp-card li.done:before{background:#148578}
+-.sp-card li span{display:grid;place-items:center;position:relative;margin:3px auto 9px;border-radius:50%;width:34px;height:34px;background:white;border:2px solid #cbd5e1}
+-.sp-card .done{color:#006957}
+-.sp-card .current{color:#003c9d;font-weight:bold}
+-.sp-card .rejected,.sp-card:has(.rejected) p{color:#ad302a}
+-.sp-card li:is(.current,.done,.rejected) span{border-color:currentColor}
+-.sp-card .current span{box-shadow:0 0 0 3px #d9e7ff}
+-.sp-card small{display:block;font-size:.72rem}
+-@media(max-width:560px){.sp-body,.sp-head,.sp-card{padding:10px}.sp-card li{flex-basis:90px}}
++function showProgress(student, tab='project',query='') {
++  const esc = value => {
++    const el = document.createElement('span')
++    el.textContent = value
++    return el.innerHTML.replaceAll('"','&quot;')
++  }
++  const dialog = document.createElement('dialog')
++  dialog.className = 'student-progress'
++  dialog.setAttribute('aria-labelledby','progress-title')
++  dialog.innerHTML = `<div class="sp-head">
++    <div class="sp-line"><strong id="progress-title">線上申請進度</strong>
++      <button data-refresh>重新整理</button><button data-close aria-label="關閉">✕</button></div>
++    <p>${esc(student.room)}　${esc(student.name)} · ${esc(student.id)}</p>
++    <button data-tab="project">專題</button> <button data-tab="internship">實習</button>
++    </div><div class="sp-body" aria-live="polite"></div>`
++  document.body.append(dialog)
++  const body = dialog.querySelector('.sp-body')
++  const refresh = dialog.querySelector('[data-refresh]')
++  const tabs = dialog.querySelectorAll('[data-tab]')
++  let data, active = tab
++  function card(item) {
++    const kind = item.workflow_stage ? 'internship' : item.title==='期中進度審查申請表' ? 'project' : null
++    if(kind && window.directorSteps){
++      const status=item.workflow_stage||item.status
++      return `<div class="sp-line"><strong>${esc(item.title)}</strong><b>${esc(status)}</b></div>
++        ${directorSteps(kind,status)}${item.note?'<p>'+esc(item.note)+'</p>':''}`
++    }
++    const steps = item.steps.map((step,i) => {
++      const icon = {done:'✓',current:'●',rejected:'!',withdrawn:'−'}[step.state] || i+1
++      return `<li class="${esc(step.state)}"><span>${icon}</span>${esc(step.name)}
++        <small>${esc((step.at || '').slice(5,16))}</small></li>`
++    }).join('')
++    return `<div class="sp-card"><div class="sp-line"><strong>${esc(item.title)}</strong>
++      <b>${esc(item.status)}</b></div>${steps ? '<ol>'+steps+'</ol>' : ''}
++      ${item.note ? '<p>'+esc(item.note)+'</p>' : ''}</div>`
++  }
++  function render() {
++    tabs.forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.tab===active)))
++    if (!data) return
++    let html = ''
++    if (active==='project') {
++      html = data.teams.map(t=>{
++        const mid = t.cards.find(c=>c.title==='期中進度審查申請表')
++        return `<div class="sp-group">${esc(t.name)} · ${esc(t.topic || '題目未定')}</div>
++          ${card(mid)}<details><summary>指導申請、初審與期末審查</summary>
++          ${t.cards.filter(c=>c!==mid).map(card).join('')}</details>`
++      }).join('') || '<p>尚無專題分組紀錄</p>'
++    }
++    const items = data[active]
++    body.innerHTML = html + items.filter(c=>c.steps.length).map(card).join('') +
++      items.filter(c=>!c.steps.length).map(card).join('')
++    body.scrollTop = 0
++    body.querySelectorAll('ol:not(.ds)').forEach(row=>{
++      const focus = row.querySelector('.current,.rejected,.withdrawn') || row.lastElementChild
++      row.scrollLeft = focus.getBoundingClientRect().left - row.getBoundingClientRect().left -
++        (row.clientWidth - focus.clientWidth)/2
++    })
++  }
++  async function load() {
++    refresh.disabled = true
++    data = null
++    body.textContent = '正在讀取申請進度…'
++    render()
++    try {
++      const response = await fetch('/api/im-office/students/'+encodeURIComponent(student.id)+'/progress'+query,{cache:'no-store'})
++      if (!response.ok) throw Error()
++      data = await response.json()
++      render()
++    } catch {
++      data = null
++      body.textContent = '無法讀取進度，請確認登入狀態後重新整理。'
++    } finally { refresh.disabled = false }
++  }
++  tabs.forEach(b=>b.onclick=()=>{active=b.dataset.tab;render()})
++  refresh.onclick = load
++  dialog.querySelector('[data-close]').onclick=()=>dialog.close()
++  dialog.onclose=()=>dialog.remove()
++  dialog.showModal()
++  load()
++}
++
++async function showHomeroom(node,room) {
++  const kind=node.dataset.progressDirectory
++  node.innerHTML=`<section class="sp-class"><div class="sp-line"><strong></strong>
++    <span>僅供查看</span><select aria-label="選擇導師班學生"></select>
++    <button type="button">重新整理</button></div><div aria-live="polite"></div></section>`
++  const select=node.querySelector('select'), body=node.querySelector('[aria-live]')
++  node.querySelector('strong').textContent='我的導師班 · '+room+' ｜ '+(kind==='project'?'專題':'實習')+'進度'
++  const get=async path=>{
++    const res=await fetch('/api/im-office/'+path+'?scope=homeroom',{cache:'no-store'})
++    if(!res.ok)throw Error()
++    return res.json()
++  }
++  let seq=0
++  async function draw(){
++    const id=++seq
++    body.textContent='讀取中…'
++    try{
++      const data=await get('students/'+encodeURIComponent(select.value)+'/progress')
++      if(seq!==id)return
++      body.replaceChildren()
++      function add(label,status,note){
++        const title=document.createElement('p')
++        title.textContent=label+'　·　'+status
++        body.append(title)
++        title.insertAdjacentHTML('afterend',window.directorSteps(kind,status))
++        if(note){const p=document.createElement('p');p.textContent=note;body.append(p)}
++      }
++      if(kind==='project'){
++        for(const team of data.teams){
++          const mid=team.cards.find(c=>c.title==='期中進度審查申請表')
++          if(mid)add(team.name+' ｜ '+(team.topic||'題目未定'),mid.status,mid.note)
++        }
++        if(!body.children.length)body.textContent='尚無專題期中審查紀錄'
++      }else{
++        const flow=data.internship.find(c=>c.workflow_stage)
++        add(flow.title,flow.workflow_stage,flow.note)
++      }
++      const details=document.createElement('button')
++      details.textContent='查看完整進度'
++      details.onclick=()=>showProgress(students.find(s=>s.id===select.value),kind,'?scope=homeroom')
++      body.append(details)
++    }catch{if(id===seq)body.textContent='無法讀取學生進度，請重新整理。'}
++  }
++  let students=[]
++  try{
++    students=(await get('progress-roster')).students
++    for(const s of students)select.add(new Option(s.name+' · '+s.id,s.id))
++    if(!students.length){body.textContent='目前沒有可查詢的導師班學生';return}
++    select.onchange=node.querySelector('button').onclick=draw
++    await draw()
++  }catch{body.textContent='無法讀取導師班名冊'}
++}
++
++function loadProgressDirectory(room) {
++  document.querySelectorAll('[data-progress-directory]').forEach(node=>{
++    if(room && window.directorSteps)return showHomeroom(node,room)
++    node.innerHTML = `<details class="sp-directory">
++      <summary>學生申請進度 · 專題與實習</summary>
++      <div class="sp-line"><select aria-label="班級"><option value="">全部班級</option></select>
++      <input type="search" placeholder="搜尋姓名或學號" aria-label="搜尋姓名或學號"></div>
++      <div class="sp-list" aria-live="polite"></div></details>`
++    const list = node.querySelector('.sp-list')
++    const input = node.querySelector('input')
++    const select = node.querySelector('select')
++    const details = node.querySelector('details')
++    details.ontoggle = async () => {
++      if (!details.open) return
++      list.textContent = '讀取名冊中…'
++      try {
++        const response = await fetch('/api/im-office/progress-roster',{cache:'no-store'})
++        if (!response.ok) throw Error()
++        const {students} = await response.json()
++        select.options.length = 1
++        for (const room of new Set(students.map(s=>s.room))) select.add(new Option(room, room))
++        function render() {
++          list.replaceChildren()
++          const query = input.value.trim().toLowerCase()
++          for (const student of students) {
++            if (select.value && select.value!==student.room) continue
++            if (!(student.name+student.id).toLowerCase().includes(query)) continue
++            const row = document.createElement('div')
++            row.className = 'sp-line'
++            const name = document.createElement('strong')
++            name.textContent = [student.room,student.name,student.id].join('　')
++            const button = document.createElement('button')
++            button.type = 'button'
++            button.textContent = '申請進度'
++            button.onclick = ()=>showProgress(student,node.dataset.progressDirectory)
++            row.append(name,student.relation,button)
++            list.append(row)
++          }
++          if (!list.childElementCount) list.textContent = students.length ? '查無符合的學生' : '目前沒有可查詢的學生'
++        }
++        input.oninput = select.onchange = render
++        render()
++      } catch {
++        list.textContent = '無法讀取名冊，請重新登入後再試。'
++      }
++    }
++  })
++}
++
++.sp-class{background:white;border:1px solid #d6e2ef;border-radius:8px;padding:20px;color:#133969}
++.sp-class p{margin:16px 0 8px;font-size:15px}
++.sp-class .sp-line span{background:#e6f5f2;color:#00695c;border-radius:20px;padding:4px 12px;font-size:14px}
++.sp-class :is(button,select){font:inherit;border:1px solid #b8cce2;border-radius:6px;background:white;padding:7px 12px;cursor:pointer;max-width:100%}
++.sp-class button:hover{background:#edf5ff}
+diff --git a/static/im-director.html b/static/im-director.html
+index caea63b..351447a 100644
+--- a/static/im-director.html
++++ b/static/im-director.html
+@@ -6,10 +6,10 @@
+ <link rel="stylesheet" href="/css/approval-queue.css">
+ <style>*{box-sizing:border-box}body{margin:0;background:#f4f6fa;font:16px/1.65 "Microsoft JhengHei",sans-serif;color:#19304d}header{border-top:5px solid #003879;background:white;border-bottom:1px solid #dae2eb}nav,main{max-width:1100px;margin:auto;padding:24px}nav{display:flex;align-items:center;gap:20px;flex-wrap:wrap}nav strong{margin-right:auto;color:#00377d;font-size:20px}section{background:white;padding:26px;border:1px solid #dce4ee;border-radius:8px}h2{font-size:19px;color:#00377d}button,a{cursor:pointer;color:#00377d}button{font:inherit}article{overflow-wrap:anywhere}dialog::backdrop{background:#132e4e80}</style>
+ <header><nav><strong>康寧大學　資訊管理科</strong><span>科主任</span><a href="/logout">登出</a></nav></header>
+-<link rel="stylesheet" href="/css/department-internships.css"><link rel="stylesheet" href="/css/internship-flow.css"><script src="/js/internship-flow.js"></script><script src="/js/department-internships.js?v=2"></script><main><div class="di-nav"><button onclick="location.hash='midterms'">專題期中審查</button>
+-<button onclick="location.hash='internships'">實習志願與履歷</button></div>
++<link rel="stylesheet" href="/css/department-internships.css"><link rel="stylesheet" href="/css/internship-flow.css"><script src="/js/internship-flow.js"></script><script src="/js/department-internships.js?v=3"></script><link rel="stylesheet" href="/css/director-steps.css"><script src="/js/director-steps.js"></script><main><h2>專題與實習線上申請</h2><div class="di-nav"><button onclick="location.hash='midterms'">專題申請</button>
++<button onclick="location.hash='internships'">實習申請</button></div>
+ <section id="internDesk" hidden></section><div id="projectPanel"><div data-progress-directory="project"></div><section id="midtermQueue">讀取期中審查案件中…</section></div></main>
+-<script src="/js/midterm-form.js?v=5"></script><link rel="stylesheet" href="/css/student-progress.css?v=2"><script src="/js/student-progress.js?v=2"></script><script src="/js/midterm-review.js?v=6"></script>
++<script src="/js/midterm-form.js?v=5"></script><link rel="stylesheet" href="/css/student-progress.css?v=2"><script src="/js/student-progress.js?v=3"></script><script src="/js/midterm-review.js?v=7"></script>
+ <script>function showDirectorPage(){
+  const intern=location.hash==='#internships'
+  const desk=document.getElementById('internDesk')
+diff --git a/static/im-office.html b/static/im-office.html
+index 8953f4d..6586633 100644
+--- a/static/im-office.html
++++ b/static/im-office.html
+@@ -421,14 +421,15 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#405069}
+ <div id="msg" role="status"></div><div id="view"></div></main>
+ <dialog><form><div id="fields"></div><div class="row"><button type="button" onclick="modal.close()">關閉</button><button class="primary" id="save">確認</button></div></form></dialog>
+ <script src="/js/interaction.js"></script>
++<link rel="stylesheet" href="/css/director-steps.css?v=2"><script src="/js/director-steps.js"></script>
+ <script src="/js/midterm-form.js?v=5"></script>
+ <script src="/js/midterm-review.js?v=6"></script>
+-<link rel="stylesheet" href="/css/group-tracking.css?v=2"><script src="/js/project-countdown.js"></script><script src="/js/group-tracking.js?v=2"></script><script src="/js/midterm-office.js?v=6"></script>
++<link rel="stylesheet" href="/css/group-tracking.css?v=2"><script src="/js/project-countdown.js"></script><script src="/js/group-tracking.js?v=2"></script><script src="/js/midterm-office.js?v=7"></script>
+ <script src="/js/class-registrations.js?v=20261227-a"></script>
+ <script>window.escapeHtml=window.escapeHtml||(v=>String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;"))</script>
+-<link rel="stylesheet" href="/css/department-internships.css"><link rel="stylesheet" href="/css/internship-flow.css"><script src="/js/internship-flow.js"></script><script src="/js/department-internships.js?v=2"></script>
++<link rel="stylesheet" href="/css/department-internships.css"><link rel="stylesheet" href="/css/internship-flow.css"><script src="/js/internship-flow.js"></script><script src="/js/department-internships.js?v=3"></script>
+ <script src="/js/internship-admin.js?v=20261227-b"></script>
+-<link rel="stylesheet" href="/css/student-progress.css?v=2"><script src="/js/student-progress.js?v=2"></script>
++<link rel="stylesheet" href="/css/student-progress.css?v=2"><script src="/js/student-progress.js?v=3"></script>
+ <script>
+ const LINE_ICONS = {
+     compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+diff --git a/static/index.html b/static/index.html
+index 1db6a49..63a4da9 100644
+--- a/static/index.html
++++ b/static/index.html
+@@ -2414,7 +2414,8 @@
+                 <p class="text-sm text-slate-600">送分組名單 → 指導老師確認 → 題目初審 (未通過的組送「初審複評」) → 期中審查 → 期末審查。<span id="projDemoNote" class="text-amber-800">展示版：組別是虛構資料。</span></p>
+             </section>
+             <!-- 資管科專題表單 (im-forms-hub.js)：科網 9 張專題表單＋圖表 -->
+-            <div data-progress-directory="project"></div><div id="imFormsHub" data-group="專題" class="space-y-4 min-w-0"></div>
++            <div data-progress-directory="project"></div>
++            <div id="student-project-steps" hidden></div><div id="imFormsHub" data-group="專題" class="space-y-4 min-w-0"></div>
+             <div id="projectsBody" class="space-y-4 min-w-0"></div>
+         </div>
+ 
+@@ -2422,10 +2423,11 @@
+         <div id="tab-internship" class="tab-content hidden space-y-4">
+             <section class="bg-white rounded border border-slate-200 p-4 sm:p-6 space-y-1 min-w-0">
+                 <h2 class="ukn-title text-xl font-bold text-slate-900">資管科實習志願與履歷</h2>
+-                <p class="text-sm text-slate-600">看實習單位 → 填志願序、上傳履歷 → 導師審核 → 科助簽核 → 主任核准 → 科助分發 → 學生確認。<span class="text-slate-700">實習單位來自<a href="https://im.ukn.edu.tw/p/405-1028-2654,c82.php?Lang=zh-tw" target="_blank" rel="noopener" class="text-ukn-700 underline">資管科官網 校外實習頁</a>的實習合作單位一覽表。</span></p>
++                <p class="text-sm text-slate-600">看實習單位 → 填志願序、上傳履歷 → 科助初審 → 科主任核准 → 科助分發 → 學生確認。<span class="text-slate-700">實習單位來自<a href="https://im.ukn.edu.tw/p/405-1028-2654,c82.php?Lang=zh-tw" target="_blank" rel="noopener" class="text-ukn-700 underline">資管科官網 校外實習頁</a>的實習合作單位一覽表。</span></p>
+             </section>
+             <!-- 資管科實習表單 (im-forms-hub.js)：科網 8 張實習表單＋圖表 -->
+-            <div data-progress-directory="internship"></div><div id="imFormsHubIntern" data-group="實習" class="space-y-4 min-w-0"></div>
++            <div data-progress-directory="internship"></div>
++            <div id="student-internship-steps" hidden></div><div id="imFormsHubIntern" data-group="實習" class="space-y-4 min-w-0"></div>
+             <div id="internshipBody" class="space-y-4 min-w-0"></div>
+         </div>
+ 
+@@ -5406,8 +5408,9 @@
+     <script src="/js/interaction.js?v=20261224-priority"></script>
+     <script src="/js/insights.js?v=20261221-m"></script>
+     <script src="/js/midterm-form.js?v=5"></script>
+-    <link rel="stylesheet" href="/css/student-progress.css?v=2"><script src="/js/student-progress.js?v=2"></script>
+-    <link rel="stylesheet" href="/css/internship-flow.css"><script src="/js/internship-flow.js?v=20261228-map"></script><script src="/js/project-countdown.js"></script><script src="/js/projects.js?v=20261228-map"></script>
++    <link rel="stylesheet" href="/css/student-progress.css?v=4"><script src="/js/student-progress.js?v=4"></script>
++    <link rel="stylesheet" href="/css/director-steps.css?v=3"><script src="/js/director-steps.js"></script>
++    <link rel="stylesheet" href="/css/internship-flow.css"><script src="/js/internship-flow.js?v=20261229-steps"></script><script src="/js/project-countdown.js"></script><script src="/js/projects.js?v=20261229-room"></script>
+     <script src="/js/campus-life.js?v=20261228-map3"></script>
+     <script src="/js/im-forms-hub.js?v=20261221-split"></script>
+     <script src="/js/faculty.js?v=20261228-a"></script>
+diff --git a/static/js/department-internships.js b/static/js/department-internships.js
+index f3a7434..3b98bc2 100644
+--- a/static/js/department-internships.js
++++ b/static/js/department-internships.js
+@@ -11,13 +11,13 @@ async function loadDepartmentInternships(box) {
+       '待補件':r=>['待補履歷','待修改志願','導師退回'].includes(r.workflow.stage),
+       '待主任核准':r=>r.workflow.stage==='待科主任複審',
+       '待分發':r=>r.workflow.stage==='待分發','已分發':r=>r.workflow.stage==='待學生確認',
+-      '已完成':r=>r.workflow.stage==='已完成','待導師':r=>r.status==='待導師審核',
++      '已完成':r=>r.workflow.stage==='已完成',
+       '未送出':r=>['草稿','尚未填寫'].includes(r.status),'缺履歷':r=>!r.uploaded
+     }
+     const priority=r=>filters[reviewer==='科助'?'待科助審核':'待主任核准'](r)?0:r.forwarded?1:2
+     students.sort((a,b)=>priority(a)-priority(b))
+     box.innerHTML = `<div class="di-row"><h2>實習志願與履歷</h2><button data-refresh>重新整理</button></div>
+-      <p>導師審核 → 科助簽核 → 科主任核准 → 科助分發 → 學生確認</p>
++      <p>學生送出 → 科助初審 → 科主任核准 → 科助分發 → 學生確認</p>
+       <div class="di-row di-tabs"></div>
+       <div class="di-row"><select aria-label="篩選班級"><option value="">全部班級</option><option>資五忠</option><option>資五孝</option></select>
+       <input type="search" aria-label="搜尋學生或志願" placeholder="姓名、學號、實習單位或職務"></div>
+@@ -36,9 +36,10 @@ async function loadDepartmentInternships(box) {
+         <article><div class="di-row"><strong>${esc(r.room)}　${esc(r.name)}　${esc(r.id)}</strong>
+         <span class="${r.status==='已送科助'?'di-ok':''}">${esc(r.workflow.stage)}</span>
+         ${r.preview?`<a href="/api/im-office/internships/${encodeURIComponent(r.id)}/resume" target="_blank" rel="noopener">查看遮蔽版履歷 ↗</a>`:r.uploaded?'履歷已上傳':'履歷未上傳'}</div>
++        ${window.directorSteps?.('internship',r.workflow.stage)||''}
+         ${r.submitted_at?'<p>送出 '+esc(r.submitted_at)+'</p>':''}
+         ${r.choices.map((c,i)=>`<div>第 ${i+1} 志願　${esc(c.name)} ｜ ${esc(c.role)}</div>`).join('')}
+-        ${r.choices.length?`<p>導師 ${esc(r.advisor)} 同意　${esc(r.forwarded_at)}　${esc(r.comment)}</p>`:''}${r.forwarded?InternFlow.panel(r,reviewer):''}</article>`).join('')||'<p>目前沒有符合條件的學生。</p>'
++        ${r.advisor?`<p>導師 ${esc(r.advisor)} 同意　${esc(r.forwarded_at)}　${esc(r.comment)}</p>`:''}${r.forwarded?InternFlow.panel(r,reviewer):''}</article>`).join('')||'<p>目前沒有符合條件的學生。</p>'
+       InternFlow.bind(box,students,()=>loadDepartmentInternships(box))
+     }
+     for(const key of Object.keys(filters)){
+diff --git a/static/js/internship-flow.js b/static/js/internship-flow.js
+index 0a3e416..9f31b37 100644
+--- a/static/js/internship-flow.js
++++ b/static/js/internship-flow.js
+@@ -21,7 +21,7 @@ window.InternFlow = (() => {
+     return `<div class="iflow" data-sid="${esc(r.id)}">
+       <div class="if-track">${phases.map((name,i)=>`<span class="${i<pos||pos===6?'past':i===pos?'now':''}">${i<pos||pos===6?'✓':i+1} ${name}</span>`).join('')}</div>
+       ${s==='待補履歷'?'<p>請上傳新版履歷，再按「補件重送」，不需重走導師審核。</p>':''}
+-      ${s==='待修改志願'?'<p>請修改並儲存志願，再送給導師審核。</p>':''}
++      ${s==='待修改志願'?'<p>請修改並儲存志願，再送給科助審核。</p>':''}
+       ${a?`<p class="if-result">第 ${a.rank} 志願 · ${esc(a.name)} ｜ ${esc(a.role)} · ${esc(s)}</p>`:''}
+       ${w.events.length?`<details><summary>留言與簽核紀錄（${w.events.length}）</summary>${w.events.map(event).join('')}</details>${event(w.events.at(-1))}`:''}
+       <div class="if-actions">${tasks.map(t=>`<button type="button" data-act="${t}">${labels[t]}</button>`).join('')}</div></div>`
+diff --git a/static/js/midterm-office.js b/static/js/midterm-office.js
+index 6a4a114..0a58e76 100644
+--- a/static/js/midterm-office.js
++++ b/static/js/midterm-office.js
+@@ -112,6 +112,7 @@ async function loadMidterms(initial=false){
+               <div class="row p-3 bg-slate-50"><span class="font-bold text-ukn-800">${esc(t.name)} · ${esc(t.topic||'尚未定題')}</span>
+               <em>${esc(midtermStatus(t.stage))}</em><span>${esc(t.advisor)} 老師</span>
+               ${t.remindable?btn('提醒','previewReminders(['+Number(t.id)+'])','ml-auto'):''}</div>
++              <div class="px-3">${window.directorSteps?.('project',t.stage.status)||''}</div>
+               <div class="px-3 py-2 text-sm">${esc(progressNote(t))}　${t.last_notice.at?'上次提醒 '+esc(t.last_notice.at):''}</div>
+               <details class="px-3 pb-3" ${matches.length===1?'open':''}><summary class="cursor-pointer text-ukn-800">查看組員與審查明細</summary>${midtermCard(t)}</details>
+             </article>`).join('')||'<p class="py-5 text-center text-slate-500">目前沒有符合的專題組別</p>';
+diff --git a/static/js/midterm-review.js b/static/js/midterm-review.js
+index 640ab2b..67085fc 100644
+--- a/static/js/midterm-review.js
++++ b/static/js/midterm-review.js
+@@ -79,6 +79,7 @@ const MidtermReview=(()=>{
+                 (rows.map((t,i)=>`<article style="border-top:1px solid #d4dfeb;padding:16px 0">
+                 <strong>${esc(t.name)} · ${esc(t.topic)}</strong>　${esc(t.stage.status)}
+                 <p>${t.members.map(m=>esc(m.name)+' '+esc(m.student_id)).join('、')}</p>
++                ${window.directorSteps?.('project',t.stage.status)||''}
+                 ${MidtermForm.links(t.id,t.stage)}
+                 <p>${t.stage.files.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.label)} ↗</a>`).join('　')}</p>
+                 ${mine(t)?`<button class="aqPrimary" data-i="${i}">簽名與評語</button> <button class="aqReturn" data-i="${i}" data-reject>退回補件</button>`:''}
+diff --git a/static/js/projects.js b/static/js/projects.js
+index 147d977..2ed15da 100644
+--- a/static/js/projects.js
++++ b/static/js/projects.js
+@@ -34,7 +34,11 @@
+     async function loadProjects() {
+         const el = root(), elIntern = internRoot();
+         if (!el && !elIntern) return;
+-        if (currentUser.role === '老師') window.loadProgressDirectory?.();
++        document.querySelectorAll('#student-project-steps,#student-internship-steps').forEach(node=>{
++            node.hidden=true;
++            node.replaceChildren();
++        });
++        if (currentUser.role === '老師') window.loadProgressDirectory?.(currentUser.advised_class);
+         else document.querySelectorAll('[data-progress-directory]').forEach(node=>node.replaceChildren());
+         [el, elIntern].forEach(x => paint(x, '<p class="text-sm text-slate-500">載入中…</p>'));
+         try {
+@@ -115,8 +119,23 @@
+     }
+ 
+     // ---------- 學生 ----------
++    function studentProgress(kind, title, status, detail) {
++        const node=document.getElementById('student-'+kind+'-steps');
++        if(!node || !window.directorSteps) return;
++        node.hidden=false;
++        node.innerHTML=box(title,`<div class="flex items-center justify-between flex-wrap gap-2 text-sm">
++            <strong>${esc(detail)}　·　${esc(status)}</strong>
++            <button type="button" class="${btnGhost}" onclick="Projects.load()">重新整理</button>
++            </div>${window.directorSteps(kind,status)}`);
++    }
++
+     function renderStudent() {
+         const { mine, intern, results } = state;
++        if(mine.eligible){
++            const mid=mine.team?.stages.find(s=>s.key==='midterm');
++            if(mid) studentProgress('project','專題期中簽核進度',mid.status,mine.team.topic||mine.team.name);
++            studentProgress('internship','實習申請進度',intern.workflow.stage,'我的實習志願');
++        }
+         const parts = [];
+         const notIm = what => `<p class="rounded border border-amber-300 bg-amber-50 text-amber-900 text-sm p-3">這是資管科的${what}，只有資管科學生可以使用。</p>`;
+         if (!mine.eligible) {
+@@ -458,6 +477,25 @@
+     function renderStaff() {
+         const { adv, results, intern } = state;
+         const isAdvisor = currentUser.role === '老師';
++        const progress = document.getElementById('student-project-steps');
++        if (isAdvisor && progress && window.directorSteps) {
++            const cards = adv.teams.filter(t => t.can_review && t.advisor_status === '已確認')
++                .map(t => ({team:t, mid:t.stages.find(s => s.key==='midterm')}))
++                .filter(({mid}) => mid && mid.status!=='未開放')
++                .sort((a,b) => Number(b.mid.status==='審查中')-Number(a.mid.status==='審查中'));
++            progress.hidden = !cards.length;
++            progress.innerHTML = cards.length ? box('我指導的專題 · 期中簽核進度',
++                cards.map(({team,mid}) => `<div class="flex flex-wrap items-center justify-between gap-2">
++                    <strong>${esc(team.name)} · ${esc(team.topic || '題目未定')}</strong>
++                    <span>${mid.status==='審查中'?'待我簽核':esc(mid.status)}</span>
++                    <button type="button" data-team="${Number(team.id)}" class="${btnGhost}">${mid.status==='審查中'?'前往簽核':'查看明細'}</button>
++                </div>${window.directorSteps('project',mid.status)}`).join('')) : '';
++            progress.querySelectorAll('[data-team]').forEach(button => button.onclick=()=>{
++                state.filter='all';
++                renderStaff();
++                document.getElementById('advisor-midterm-'+button.dataset.team)?.scrollIntoView({block:'center'});
++            });
++        }
+         const teams = adv.teams.filter(t => state.filter === 'all' ? true : state.filter === 'done' ? t.current_stage === null : (isAdvisor ? needsMe(t) : t.current_stage !== null));
+         const todo = adv.teams.filter(needsMe).length;
+         const chips = FILTERS.map(([k, n]) => `<button type="button" onclick="Projects.setFilter('${k}')" class="shrink-0 text-sm rounded-full border px-3 py-1 ${state.filter === k ? 'border-ukn-700 bg-ukn-700 text-white font-bold' : 'border-slate-300 text-slate-700'}">${n}${k === 'todo' && isAdvisor && todo ? ` ${todo}` : ''}</button>`).join('');
+@@ -489,7 +527,7 @@
+                     <button type="button" onclick="Projects.review(${Number(t.id)}, '${esc(s.key)}', 'reject')" class="border border-rose-300 text-rose-700 hover:bg-rose-50 text-sm font-bold rounded px-4 py-2">退回修改</button>
+                     ${s.key === 'proposal' ? `<button type="button" onclick="Projects.review(${Number(t.id)}, 'proposal', 'fail')" class="border border-rose-500 bg-rose-50 text-rose-800 hover:bg-rose-100 text-sm font-bold rounded px-4 py-2">未通過，送複評</button>` : ''}</div>
+                     ${s.key === 'proposal' ? '<p class="text-[11px] text-slate-500">退回修改：改完重送初審；未通過：要照審查意見修正，送「初審複評」</p>' : ''}</div>` : '';
+-            return `<div class="rounded border border-slate-200 p-2.5 space-y-2 min-w-0">
++            return `<div ${s.key==='midterm'?'id="advisor-midterm-'+Number(t.id)+'"':''} class="rounded border border-slate-200 p-2.5 space-y-2 min-w-0">
+                 <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-semibold text-slate-900">${esc(s.name)}</span>
+                     <span class="flex items-center gap-2 text-xs text-slate-500">${s.submitted_at ? `送件 ${esc(s.submitted_at)}` : ''} ${badge(s.status)}</span></div>
+                 ${midtermDetails(s,t.id)}${fileLinks(s.files)}${reviewsHtml(s.reviews)}${review}</div>`;
+@@ -509,7 +547,7 @@
+                 : '<p class="text-sm text-slate-500">還沒有學生填志願或上傳履歷。</p>'}`);
+     }
+ 
+-    // ---------- 實習：班導看導師班志願 (12/28 起不用簽核，只看、收已繳交提醒；舊的「待導師審核」案件仍可同意／退回) ----------
++    // ---------- 實習：班導看導師班志願 (12/28 起不用簽核，只看、收已繳交提醒) ----------
+     function adviseesBox(d) {
+         const rows = d.students.filter(r => r.status);
+         const sent = d.students.filter(r => r.status === '已送科助').length;
+@@ -521,20 +559,8 @@
+                 <ol class="list-decimal list-inside text-xs text-slate-700 break-words">${r.choices.map(c => `<li>${esc(c.name)}${c.role ? `｜${esc(c.role)}` : ''}</li>`).join('')}</ol>
+                 <div class="text-xs">${r.resume ? SecureDocs.fileChip(r.resume, '履歷') : '<span class="text-slate-400">沒有履歷</span>'}</div>
+                 ${r.advisor_comment ? `<div class="text-xs text-slate-600 break-words">你的意見：${esc(r.advisor_comment)}</div>` : ''}
+-                ${r.status === '待導師審核' ? `<div class="space-y-2 rounded border border-amber-200 bg-amber-50/50 p-2.5">
+-                    <label class="block text-sm font-semibold text-slate-700">給學生的意見（同意可不寫，退回一定要寫，最多 500 字）
+-                        <textarea id="internComment-${esc(r.student_id)}" rows="2" maxlength="500" class="${inputCls} mt-1 font-normal"></textarea></label>
+-                    <div class="flex flex-wrap gap-2"><button type="button" onclick="Projects.reviewInternship('${esc(r.student_id)}', 'approve')" class="${btn}">同意，傳給科助</button>
+-                    <button type="button" onclick="Projects.reviewInternship('${esc(r.student_id)}', 'return')" class="border border-rose-300 text-rose-700 hover:bg-rose-50 text-sm font-bold rounded px-4 py-2">退回</button></div></div>` : ''}
+             </li>`).join('')}</ul>` : '<p class="text-sm text-slate-500">導師班還沒有學生填實習志願。</p>'}`);
+     }
+-    async function reviewInternship(sid, decision) {
+-        const comment = (document.getElementById(`internComment-${sid}`)?.value || '').trim();
+-        if (decision === 'return' && !comment) { toast('退回請寫意見，讓學生知道要改什麼', 'error'); return; }
+-        try { const res = await api(`/api/internship/review/${encodeURIComponent(sid)}`, { json: { decision, comment } }); toast(res.message); loadProjects(); if (typeof pollStaffAlerts === 'function') pollStaffAlerts(); }
+-        catch (e) { toast(e.message, 'error'); }
+-    }
+-
+     // ---------- 實習：科助彙整與實習單位管理 ----------
+     function summaryBox(d) {
+         const head = Array.from({ length: 5 }, (_, i) => `<th class="p-1.5 font-semibold whitespace-nowrap">第${i + 1}</th>`).join('');
+@@ -643,7 +669,7 @@
+     function setFilter(k) { state.filter = k; renderStaff(); }
+ 
+     window.Projects = { load: loadProjects, createTeam, changeAdvisor, submitStage, saveChoices, refreshChoices, filterSites, setInternCat, uploadResume, deleteResume, decide, review, announce, setFilter, setOffKind,
+-        submitInternship, withdrawInternship, reviewInternship, editSite, saveSite, deleteSite, saveSlots };
++        submitInternship, withdrawInternship, editSite, saveSite, deleteSite, saveSlots };
+     tabLoaders['tab-projects'] = loadProjects;
+     tabLoaders['tab-internship'] = loadProjects;
+     // 留言、退件後回來重新整理
+diff --git a/static/js/student-progress.js b/static/js/student-progress.js
+index ee80e77..fef3418 100644
+--- a/static/js/student-progress.js
++++ b/static/js/student-progress.js
+@@ -1,4 +1,4 @@
+-function showProgress(student, tab='project') {
++function showProgress(student, tab='project',query='') {
+   const esc = value => {
+     const el = document.createElement('span')
+     el.textContent = value
+@@ -19,6 +19,12 @@ function showProgress(student, tab='project') {
+   const tabs = dialog.querySelectorAll('[data-tab]')
+   let data, active = tab
+   function card(item) {
++    const kind = item.workflow_stage ? 'internship' : item.title==='期中進度審查申請表' ? 'project' : null
++    if(kind && window.directorSteps){
++      const status=item.workflow_stage||item.status
++      return `<div class="sp-line"><strong>${esc(item.title)}</strong><b>${esc(status)}</b></div>
++        ${directorSteps(kind,status)}${item.note?'<p>'+esc(item.note)+'</p>':''}`
++    }
+     const steps = item.steps.map((step,i) => {
+       const icon = {done:'✓',current:'●',rejected:'!',withdrawn:'−'}[step.state] || i+1
+       return `<li class="${esc(step.state)}"><span>${icon}</span>${esc(step.name)}
+@@ -44,7 +50,7 @@ function showProgress(student, tab='project') {
+     body.innerHTML = html + items.filter(c=>c.steps.length).map(card).join('') +
+       items.filter(c=>!c.steps.length).map(card).join('')
+     body.scrollTop = 0
+-    body.querySelectorAll('ol').forEach(row=>{
++    body.querySelectorAll('ol:not(.ds)').forEach(row=>{
+       const focus = row.querySelector('.current,.rejected,.withdrawn') || row.lastElementChild
+       row.scrollLeft = focus.getBoundingClientRect().left - row.getBoundingClientRect().left -
+         (row.clientWidth - focus.clientWidth)/2
+@@ -56,7 +62,7 @@ function showProgress(student, tab='project') {
+     body.textContent = '正在讀取申請進度…'
+     render()
+     try {
+-      const response = await fetch('/api/im-office/students/'+encodeURIComponent(student.id)+'/progress',{cache:'no-store'})
++      const response = await fetch('/api/im-office/students/'+encodeURIComponent(student.id)+'/progress'+query,{cache:'no-store'})
+       if (!response.ok) throw Error()
+       data = await response.json()
+       render()
+@@ -73,8 +79,62 @@ function showProgress(student, tab='project') {
+   load()
+ }
+ 
+-function loadProgressDirectory() {
++async function showHomeroom(node,room) {
++  const kind=node.dataset.progressDirectory
++  node.innerHTML=`<section class="sp-class"><div class="sp-line"><strong></strong>
++    <span>僅供查看</span><select aria-label="選擇導師班學生"></select>
++    <button type="button">重新整理</button></div><div aria-live="polite"></div></section>`
++  const select=node.querySelector('select'), body=node.querySelector('[aria-live]')
++  node.querySelector('strong').textContent='我的導師班 · '+room+' ｜ '+(kind==='project'?'專題':'實習')+'進度'
++  const get=async path=>{
++    const res=await fetch('/api/im-office/'+path+'?scope=homeroom',{cache:'no-store'})
++    if(!res.ok)throw Error()
++    return res.json()
++  }
++  let seq=0
++  async function draw(){
++    const id=++seq
++    body.textContent='讀取中…'
++    try{
++      const data=await get('students/'+encodeURIComponent(select.value)+'/progress')
++      if(seq!==id)return
++      body.replaceChildren()
++      function add(label,status,note){
++        const title=document.createElement('p')
++        title.textContent=label+'　·　'+status
++        body.append(title)
++        title.insertAdjacentHTML('afterend',window.directorSteps(kind,status))
++        if(note){const p=document.createElement('p');p.textContent=note;body.append(p)}
++      }
++      if(kind==='project'){
++        for(const team of data.teams){
++          const mid=team.cards.find(c=>c.title==='期中進度審查申請表')
++          if(mid)add(team.name+' ｜ '+(team.topic||'題目未定'),mid.status,mid.note)
++        }
++        if(!body.children.length)body.textContent='尚無專題期中審查紀錄'
++      }else{
++        const flow=data.internship.find(c=>c.workflow_stage)
++        add(flow.title,flow.workflow_stage,flow.note)
++      }
++      const details=document.createElement('button')
++      details.textContent='查看完整進度'
++      details.onclick=()=>showProgress(students.find(s=>s.id===select.value),kind,'?scope=homeroom')
++      body.append(details)
++    }catch{if(id===seq)body.textContent='無法讀取學生進度，請重新整理。'}
++  }
++  let students=[]
++  try{
++    students=(await get('progress-roster')).students
++    for(const s of students)select.add(new Option(s.name+' · '+s.id,s.id))
++    if(!students.length){body.textContent='目前沒有可查詢的導師班學生';return}
++    select.onchange=node.querySelector('button').onclick=draw
++    await draw()
++  }catch{body.textContent='無法讀取導師班名冊'}
++}
++
++function loadProgressDirectory(room) {
+   document.querySelectorAll('[data-progress-directory]').forEach(node=>{
++    if(room && window.directorSteps)return showHomeroom(node,room)
+     node.innerHTML = `<details class="sp-directory">
+       <summary>學生申請進度 · 專題與實習</summary>
+       <div class="sp-line"><select aria-label="班級"><option value="">全部班級</option></select>
