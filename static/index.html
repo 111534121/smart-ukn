@@ -4440,7 +4440,7 @@
                     ${gradBar(c.earned, c.credits, pct >= 100 ? 'bg-emerald-600' : 'bg-ukn-700')}
                     <span class="text-slate-600 text-right">${c.earned}/${c.credits} 學分・${escapeHtml(c.note)}</span>
                 </div>`;
-            }).join('') + `<table class="sr-only" data-download-name="各類別完成度"><thead><tr><th>類別</th><th>已取得學分</th><th>應修學分</th><th>說明</th></tr></thead>
+            }).join('') + `<table class="sr-only" style="display:block" data-download-name="各類別完成度"><thead><tr><th>類別</th><th>已取得學分</th><th>應修學分</th><th>說明</th></tr></thead>
                 <tbody>${cats.map(c => `<tr><td>${escapeHtml(c.name)}</td><td>${c.earned}</td><td>${c.credits}</td><td>${escapeHtml(c.note)}</td></tr>`).join('')}</tbody></table>`;
 
             // 選修學分明細：每門課都標學期與年級
