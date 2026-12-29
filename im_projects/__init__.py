@@ -1178,7 +1178,7 @@ def internship_choices():
         rec.setdefault("status", "草稿")
         _intern()["choices"][session["student_id"]] = rec
         s.save()
-    return _ok({"choices": raw}, f"已儲存 {len(raw)} 個志願 (還沒送出，按「送出給導師」導師才看得到)")
+    return _ok({"choices": raw}, f"已儲存 {len(raw)} 個志願 (還沒送出，按「送出」才會傳給科助)")
 
 
 @bp.route("/api/internship/resume", methods=["POST", "DELETE"])

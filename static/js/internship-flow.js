@@ -2,8 +2,9 @@ window.InternFlow = (() => {
   const esc = v => String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
   const labels = {comment:'留言',supplement:'通知補件（履歷）',revise:'退回修改志願',back:'退回科助',
     approve:'手機掃碼簽名',resubmit:'補件重送',assign:'分發並公布',confirm:'確認實習單位'}
-  const phases = ['填志願','導師審核','科助審核','主任核准','分發','學生確認','完成']
-  const index = {'待導師審核':1,'待科助審查':2,'待科主任複審':3,'待分發':4,'待學生確認':5,'已完成':6}
+  // 12/29 流程：學生送出 → 科助初審 → 科主任核准 → 科助分發 → 學生確認 (不經過導師)
+  const phases = ['學生送出','科助初審','科主任核准','科助分發','學生確認','完成']
+  const index = {'待科助審查':1,'待科主任複審':2,'待分發':3,'待學生確認':4,'已完成':5}
   function panel(r,role) {
     const w=r.workflow, s=w.stage, a=w.allocation
     const tasks=[]
@@ -17,10 +18,10 @@ window.InternFlow = (() => {
     if(role==='學生'&&s==='待補履歷')tasks.push('resubmit')
     if(role==='學生'&&s==='待學生確認')tasks.push('confirm')
     if(r.forwarded)tasks.push('comment')
-    const pos=s==='待補履歷'?2:index[s]||0
+    const pos=s==='待補履歷'?1:index[s]||0
     return `<div class="iflow" data-sid="${esc(r.id)}">
-      <div class="if-track">${phases.map((name,i)=>`<span class="${i<pos||pos===6?'past':i===pos?'now':''}">${i<pos||pos===6?'✓':i+1} ${name}</span>`).join('')}</div>
-      ${s==='待補履歷'?'<p>請上傳新版履歷，再按「補件重送」，不需重走導師審核。</p>':''}
+      <div class="if-track">${phases.map((name,i)=>`<span class="${i<pos||pos===5?'past':i===pos?'now':''}">${i<pos||pos===5?'✓':i+1} ${name}</span>`).join('')}</div>
+      ${s==='待補履歷'?'<p>請上傳新版履歷，再按「補件重送」，會直接回到科助初審。</p>':''}
       ${s==='待修改志願'?'<p>請修改並儲存志願，再送給科助審核。</p>':''}
       ${a?`<p class="if-result">第 ${a.rank} 志願 · ${esc(a.name)} ｜ ${esc(a.role)} · ${esc(s)}</p>`:''}
       ${w.events.length?`<details><summary>留言與簽核紀錄（${w.events.length}）</summary>${w.events.map(event).join('')}</details>${event(w.events.at(-1))}`:''}

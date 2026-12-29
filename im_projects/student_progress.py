@@ -55,8 +55,8 @@ def progress(sid, team_ids=None):
     from .placement import public
     workflow = public(data["choices"].get(sid) or {})
     result["internship"].extend([
-        dict(workflow_stage=workflow["stage"], **timeline("學生實習志願序", status or "未送件", ["線上送出", "導師審核", "送達科助"],
-                 {"待導師審核": 1, "導師退回": 1, "已送科助": 3}.get(status, 0),
+        dict(workflow_stage=workflow["stage"], **timeline("學生實習志願序", status or "未送件", ["學生送出", "送達科助"],  # 12/29 不經過導師，時間軸拿掉導師那一格
+                 {"導師退回": 1, "已送科助": 2}.get(status, 0),  # 舊資料的「導師退回」：第 2 格標退回 (沒送到科助)
                  flow["advisor_comment"], [flow["submitted_at"], flow["reviewed_at"]],
                  "rejected" if status == "導師退回" else "current")),
         timeline("學生實習履歷", "已上傳" if resume else "未上傳", ["上傳履歷", "完成"],
