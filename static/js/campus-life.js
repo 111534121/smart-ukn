@@ -72,7 +72,8 @@ async function loadScholarshipMatch() {
         // 12/17：依登入者的基本資料與成績篩選，先列能申請的；不符合的收起來 (看得到原因)
         // 12/24：分成確定符合／要確認／不符合；差一點的放在不符合最前面並標出來
         const no = [...(r.partial || []), ...(r.ineligible || [])];
-        body.innerHTML = section_html('✅ 確定符合', r.eligible, '目前沒有確定符合的項目') +
+        body.innerHTML = '<p class="text-[11px] text-slate-500">🔒 家庭經濟與身分資料屬個資，平台不讀取，由學生自行勾選。</p>' +
+            section_html('✅ 確定符合', r.eligible, '目前沒有確定符合的項目') +
             section_html('🟡 要確認（身分條件請自己勾選，正式資格由承辦單位審查；或系統沒有成績紀錄）', r.confirm || [], '沒有要確認的項目') +
             (no.length ? `<details class="rounded border border-slate-200 bg-slate-50 p-3"><summary class="cursor-pointer text-xs font-bold text-slate-600">不符合（${no.length}）</summary>
                 <ul class="mt-2 space-y-1.5">${no.map(x => `<li id="sch-match-${Number(x.id)}" class="text-xs text-slate-600 break-words scroll-mt-20"><b class="text-slate-800">${esc(x.name)}</b>${x.near ? '<span class="text-amber-700">（差一點）</span>' : ''}：${(x.missing || []).map(esc).join('、')}</li>`).join('')}</ul></details>` : '') +
