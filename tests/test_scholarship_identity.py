@@ -1,6 +1,7 @@
 """12/29 個資：獎學金的身分條件 (低收入戶、中低收入戶、身心障礙、原住民…) 平台一律不讀資料庫的身分別，
 學生在每一項獎學金旁自己勾選；勾了且成績也符合才算「確定符合」，可以接著線上送件。
 勾選只存在學生自己的帳號 (scholarship_self_ticks)，不寫回身分別欄位，老師、家長、承辦人都看不到勾了什麼。
+智慧搜尋的獎學金卡片跟獎助學金頁同一套分類。
 示範資料：S112001 在示範資料裡登記中低收入戶 (平台不讀)、S112002 沒登記 (scholarship_demo.py)。"""
 import io
 
@@ -38,6 +39,10 @@ def find(data, sid=CLEAN):
 def tick(client, checked=True, sid=CLEAN):
     return client.put(f"/api/scholarships/{sid}/self-tick", json={"checked": checked})
 
+
+def card(client):
+    c = client.post("/api/assistant/ask", json={"question": "獎學金"}).get_json()["card"]
+    return c, {g["key"]: g for g in c.get("groups") or []}
 
 
 @pytest.mark.parametrize("user", ["student1", "student2"])
@@ -104,3 +109,17 @@ def test_checklist_identity_is_self(client, login):
     assert c["source"] == "self" and c["auto_value"] is None and c["checked"] is False
     assert c["hint"] == "身分條件請自己勾選，正式資格由承辦單位審查" and "identity" not in c
 
+
+def test_card_matches_page(client, login):
+    """智慧搜尋卡片：符合 = 頁面確定符合；成績符合但身分沒勾 → 看身分；兩邊數字對得起來"""
+    login("student2")
+    for ticked in (False, True):
+        tick(client, ticked)
+        data = match(client)
+        c, groups = card(client)
+        count = {k: g["count"] for k, g in groups.items()}
+        assert count.get("ok", 0) == len(data["eligible"])
+        assert count.get("ok", 0) + count.get("confirm", 0) + count.get("ident", 0) == len(data["eligible"]) + len(data["confirm"])
+        in_ident = any("康寧關懷" in n for n in groups.get("ident", {}).get("names", []))
+        in_ok = any("康寧關懷" in x["full"] for x in groups.get("ok", {}).get("items", []))
+        assert (in_ok, in_ident) == ((True, False) if ticked else (False, True))

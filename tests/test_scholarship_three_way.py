@@ -96,8 +96,10 @@ def test_search_counts_match_groups_and_privacy_last(client, login, user):
     assert sum(not x.startswith("〔看身分〕") for x in card["lines"][:-1]) == nums["符合"] + nums["差一點"] + nums["待確認"]
     if nums["看身分"]:
         last = card["lines"][-1]
-        assert groups["看身分"]["note"] == last and ("隱私" in last or "學生本人看得到" in last)
+        assert groups["看身分"]["note"] == last and ("個資" in last or "學生本人看得到" in last)
     match = client.get("/api/scholarships/match").get_json()
-    assert nums["待確認"] == len([r for r in match["confirm"] if not r["identity_based"]])
-    assert nums["看身分"] == len([r for k in ("eligible", "confirm", "partial", "ineligible") for r in match[k] if r["identity_based"]]
-                                 + match.get("identity_hidden", []))
+    # 12/29：跟獎助學金頁同一套 —— 看身分 = 要確認裡身分條件還沒勾的；待確認 = 要確認裡其他的
+    ident = lambda r: any(c.get("identity") for c in r["self_checks"])  # noqa: E731
+    assert nums["符合"] == len(match["eligible"])
+    assert nums["待確認"] == len([r for r in match["confirm"] if not ident(r)])
+    assert nums["看身分"] == len([r for r in match["confirm"] if ident(r)] or match.get("identity_hidden", []))

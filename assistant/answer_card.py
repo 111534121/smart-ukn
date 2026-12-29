@@ -701,7 +701,7 @@ def _named_scholarship(qtype, ctx, q):
 
 # 12/27 精簡版：智慧搜尋「獎學金」依狀態分組，每項一行「簡稱 — 還差什麼」，點開看完整名稱和原因，每項都有「去申請」
 SCHOLARSHIP_GROUPS = (("ok", "符合", True), ("near", "差一點", True), ("confirm", "待確認", False), ("ident", "看身分", False))
-SCHOLARSHIP_PRIVACY = "看身分的項目為了保護隱私，這裡不顯示比對結果，請到「獎助學金」頁查看。"
+SCHOLARSHIP_PRIVACY = "家庭經濟與身分資料屬個資，平台不讀取；看身分的項目請到「獎助學金」頁自己勾選，正式資格由承辦單位審查。"
 
 
 SHORT_NAME_STEPS = (("資訊管理科", "資管科"), ("企業", ""), ("學生獎助學金", "獎助學金"), ("專題研究", "專題"), ("專題競賽", "專題"),
@@ -819,16 +819,17 @@ def _scholarship(qtype, ctx, q):
                 what = "身分" if n["identity"] == n["confirm"] else "身分或成績" if n["identity"] else "成績"
                 first += f"，另外 {n['confirm']} 位要先確認{what}"
             return new_card(t, qtype, first + "。",
-                            lines=["「要先確認」是系統查不到身分登記或成績紀錄，不算符合。", "這裡只列人數，不顯示是哪幾位。"],
+                            lines=["「要先確認」是身分條件要學生自己勾選，或系統查不到成績紀錄，不算符合。", "這裡只列人數，不顯示是哪幾位，也看不到學生勾了什麼。"],
                             actions=[{"label": "我的導師班", "url": "/#my-class", "kind": "link"}])
     match = ctx.get("/api/scholarships/match") if g in ("student", "parent") else None
     who = "孩子" if g == "parent" else "你"
     if isinstance(match, dict) and match.get("status") == "success":
-        # 要看身分別的獎學金：不管學生有沒有登記，一律只寫「符合○○身分才能申請」，不說比對結果 (避免從回答看出身分別)
-        plain = lambda key: [s for s in match.get(key) or [] if not s.get("identity_based")]  # noqa: E731
-        eligible, confirm, near = plain("eligible"), plain("confirm"), plain("partial")
-        idents = sorted((s for key in ("eligible", "confirm", "partial", "ineligible") for s in match.get(key) or []
-                         if s.get("identity_based")), key=lambda s: s["id"])
+        # 12/29：跟獎助學金頁同一套分類 (平台不讀身分別)：符合 = 頁面「確定符合」(含學生自己勾過身分條件的)；
+        # 成績符合但身分條件還沒勾的 → 看身分；其他要確認的 → 待確認。符合＋待確認＋看身分 = 頁面確定符合＋要確認
+        has_ident = lambda s: any(c.get("identity") for c in s.get("self_checks") or [])  # noqa: E731
+        eligible, near = list(match.get("eligible") or []), list(match.get("partial") or [])
+        confirm = [s for s in match.get("confirm") or [] if not has_ident(s)]
+        idents = sorted((s for s in match.get("confirm") or [] if has_ident(s)), key=lambda s: s["id"])
         n_ident = len(idents) or len(match.get("identity_hidden") or [])
         # 12/27：原本用「？」標示，上台被問看不懂；改成直接寫原因的文字標籤
         def detail(s):  # 12/27：寫出系統算出來的數字 (學期平均、排名以公告為準)；算不出來的照實說
@@ -841,7 +842,7 @@ def _scholarship(qtype, ctx, q):
         if not idents and n_ident:
             hidden_note.append(f"另有 {n_ident} 項要看身分別，請學生本人登入查看。")
         # 12/27：隱私說明一律放最後一行
-        privacy = ["〔看身分〕的項目為了保護隱私，這裡不顯示比對結果，請到「獎助學金」頁查看。"] if idents else []
+        privacy = [f"〔看身分〕{SCHOLARSHIP_PRIVACY}"] if idents else []
         if qtype in ("eligibility", "only_topic"):
             return _scholarship_groups(t, qtype, who, g == "parent", eligible, near, confirm, idents
                                        or match.get("identity_hidden") or [], page)
