@@ -33,18 +33,19 @@ def first(client):
 
 def test_status_of_each_student(world):
     status = lambda sid: {i: r["status"] for i, r in app_module.scholarship_match_for(sid).items() if i != 3}  # noqa: E731
-    assert status("A") == {1: "確定符合", 2: "不符合"}
-    assert status("B") == {1: "要確認", 2: "不符合"}  # 沒有成績紀錄
-    assert status("C") == {1: "不符合", 2: "要確認"}  # 沒登記身分別
-    assert status("D") == {1: "不符合", 2: "不符合"}
-    assert status("E") == {1: "不符合", 2: "確定符合"}
+    # 12/29 個資：身分別一律不讀 (KIDS 的身分別不影響結果)，身分助學金全部「要確認」，學生自己勾選才算符合
+    assert status("A") == {1: "確定符合", 2: "要確認"}
+    assert status("B") == {1: "要確認", 2: "要確認"}  # 沒有成績紀錄
+    assert status("C") == {1: "不符合", 2: "要確認"}
+    assert status("D") == {1: "不符合", 2: "要確認"}
+    assert status("E") == {1: "不符合", 2: "要確認"}
 
 
 @pytest.mark.parametrize("kids,text", [
-    ("AE", "你的導師班有 2 位學生確定符合至少一項獎學金。"),
-    ("ACDE", "你的導師班有 2 位學生確定符合至少一項獎學金，另外 1 位要先確認身分。"),
-    ("ABD", "你的導師班有 1 位學生確定符合至少一項獎學金，另外 1 位要先確認成績。"),
-    ("ABCDE", "你的導師班有 2 位學生確定符合至少一項獎學金，另外 2 位要先確認身分或成績。"),
+    ("AE", "你的導師班有 1 位學生確定符合至少一項獎學金，另外 1 位要先確認身分。"),
+    ("ACDE", "你的導師班有 1 位學生確定符合至少一項獎學金，另外 3 位要先確認身分。"),
+    ("ABD", "你的導師班有 1 位學生確定符合至少一項獎學金，另外 2 位要先確認身分。"),
+    ("ABCDE", "你的導師班有 1 位學生確定符合至少一項獎學金，另外 4 位要先確認身分。"),
 ])
 def test_teacher_count_is_live(client, world, kids, text):
     world[:] = list(kids)

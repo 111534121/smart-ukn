@@ -307,6 +307,8 @@ def apply(sch_id):
         return _error("這項獎助學金已經截止")
     if result["status"] == "不符合":
         return _error("你目前不符合這項獎助學金的申請資格：" + "、".join(result["missing"]))
+    if any(c.get("identity") for c in result.get("self_checks") or []):  # 12/29：身分條件要先在獎學金旁自己勾選
+        return _error("請先在這項獎學金旁勾選身分條件（正式資格由承辦單位審查）")
     if result.get("self_checks") and request.form.get("self_confirm") != "1":  # 系統查不到的條件要學生自己勾選確認
         return _error("請先勾選確認：" + "、".join(c["reason"] for c in result["self_checks"]))
     if any(a["scholarship_id"] == sch_id and a["status"] in (RUNNING, APPROVED) for a in load_applications(student_id)):
@@ -405,6 +407,39 @@ def _save_draft(student_id, sch_id, **changes):
             _drafts(student_id).pop(str(sch_id), None)
         store.save()
         return dict(d)
+
+
+# ---------- 12/29 個資：身分／家庭經濟條件由學生自己勾選 ----------
+# 存在 campus_store.json 的 scholarship_self_ticks：{學號: [獎學金 id, ...]}，只有學生本人讀寫；
+# 不寫回 students.identity_type，老師、家長、通知信、承辦人都看不到勾了哪些 (承辦人只看到「學生自行勾選」並核對證明文件)
+
+def self_ticked_ids(student_id):
+    from campus.common import store
+    return {int(x) for x in (store.section("scholarship_self_ticks", dict).get(student_id) or [])}
+
+
+@bp.route("/api/scholarships/<int:sch_id>/self-tick", methods=["PUT"])
+def self_tick(sch_id):
+    """{"checked": true|false}：學生自己勾選／取消「我符合這項的身分條件」"""
+    student_id, err = _draft_student()
+    if err:
+        return err
+    if not deps.match_for(student_id).get(sch_id):
+        return _error("找不到這項獎助學金", 404)
+    checked = bool((request.get_json(silent=True) or {}).get("checked"))
+    from campus.common import store
+    with store.lock:
+        ticks = store.section("scholarship_self_ticks", dict)
+        mine = set(ticks.get(student_id) or []) - {sch_id}
+        if checked:
+            mine.add(sch_id)
+        if mine:
+            ticks[student_id] = sorted(mine)
+        else:
+            ticks.pop(student_id, None)
+        store.save()
+    return jsonify({"status": "success", "message": "已勾選，正式資格由承辦單位審查" if checked else "已取消勾選",
+                    "data": {"scholarship_id": sch_id, "checked": checked}}), 200
 
 
 @bp.route("/api/scholarships/drafts", methods=["GET"])
@@ -555,13 +590,11 @@ def review_list():
     status = request.args.get("status", RUNNING)
     apps = [a for a in load_applications() if status == "all" or a["status"] == status]
     data = [public_view(a, deps.load_student(a["student_id"])) for a in apps]
-    # 身分別只給獎助學金承辦人核對 (系統管理員不看)；要看身分別的獎學金才附上
-    if session.get("role") not in ("管理員", "系統管理員") and hasattr(deps, "student_identity"):
-        needs = {s["id"] for s in deps.load_scholarships() if s.get("identity_required")}
-        for a, view in zip(apps, data):
-            if a["scholarship_id"] in needs:
-                value, is_demo = deps.student_identity(a["student_id"])
-                view["identity"] = (value or "沒有登記") + ("（示範資料）" if is_demo else "")
+    # 12/29 個資：平台不讀身分別；要看身分的獎學金只註明「學生自行勾選」，由承辦人核對證明文件
+    needs = {s["id"] for s in deps.load_scholarships() if s.get("identity_required")}
+    for a, view in zip(apps, data):
+        if a["scholarship_id"] in needs:
+            view["identity"] = "學生自行勾選身分條件，請核對證明文件"
     return jsonify({"status": "success", "data": data}), 200
 
 
