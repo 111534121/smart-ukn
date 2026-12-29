@@ -13,6 +13,14 @@ from campus.common import store
 PDF = b"%PDF-1.4\n% sync-test\n"
 
 
+
+def _resume(client):
+    """12/29 起沒上傳履歷不能送出實習志願：送出前先上傳"""
+    import io
+    from doc_samples import PDF
+    r = client.post("/api/internship/resume", data={"file": (io.BytesIO(PDF), "履歷.pdf")}, content_type="multipart/form-data")
+    assert r.status_code == 200, r.get_json()
+
 @pytest.fixture(autouse=True)
 def clean_state(monkeypatch, tmp_path):
     monkeypatch.setenv("CAMPUS_DEMO_DATA", "0")
@@ -156,6 +164,7 @@ def test_project_review_and_internship_sync_with_teacher_alerts_and_assistant_ro
     # 2. 實習志願 (12/28 起不經過導師)：學生送出 -> 導師沒有待辦、收到「已繳交」提醒 -> 科助彙整與通知同步收到
     login("student1")
     assert client.put("/api/internship/choices", json={"choices": ["IM01", "IM02"]}).status_code == 200
+    _resume(client)
     assert client.post("/api/internship/submit").status_code == 200
 
     assert all(a["key"] != "intern-S112001" for a in _alerts(client, login, "teacher1"))

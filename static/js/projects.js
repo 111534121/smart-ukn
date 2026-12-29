@@ -401,6 +401,7 @@
     }
 
     async function submitInternship() {
+        if (!state.intern?.resume) { toast('請先上傳履歷', 'error'); return; }  // 12/29 沒上傳履歷不能送出 (後端也會擋)
         if (!confirm('送出後直接傳給科助彙整 (不用導師簽核)，導師會收到你已繳交的提醒；送出後就不能自己改。確定送出？')) return;
         try { const res = await api('/api/internship/submit', { method: 'POST', json: {} }); toast(res.message); loadProjects(); }
         catch (e) { toast(e.message, 'error'); }

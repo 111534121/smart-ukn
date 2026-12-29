@@ -7,6 +7,14 @@ import interaction
 from doc_samples import PDF
 
 
+
+def _resume(client):
+    """12/29 起沒上傳履歷不能送出實習志願：送出前先上傳"""
+    import io
+    from doc_samples import PDF
+    r = client.post("/api/internship/resume", data={"file": (io.BytesIO(PDF), "履歷.pdf")}, content_type="multipart/form-data")
+    assert r.status_code == 200, r.get_json()
+
 @pytest.fixture(autouse=True)
 def clean(monkeypatch, tmp_path):
     import im_projects
@@ -45,6 +53,7 @@ def _types(client):
 def test_internship_submit_notifies_student_staff_and_homeroom_as_internship(client, login):
     login("student1")
     assert client.put("/api/internship/choices", json={"choices": ["IM01"]}).status_code == 200
+    _resume(client)
     assert client.post("/api/internship/submit").status_code == 200
     assert _types(client).get("已送出實習志願") == "internship"
     login("teacher1")

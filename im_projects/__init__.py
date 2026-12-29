@@ -1515,6 +1515,9 @@ def internship_submit():
         dup = _duplicate_message(rec["choices"])
         if dup:
             return _error(f"{dup}，請修改後儲存再送出", 409)
+        from .department_internships import _resume
+        if not _resume(_intern(), sid):  # 12/29 沒上傳履歷不能送出，免得科助還要再通知補件
+            return _error("請先上傳履歷")
         # 12/28：簽核不經過導師，送出就直接傳給科助；導師只會收到「已繳交」提醒、可以在導師班清單看內容
         placement.new_round(rec)  # 117 的科助／科主任簽核流程從新的一輪「待科助審查」開始
         now = _ts()

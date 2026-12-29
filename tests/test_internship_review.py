@@ -17,6 +17,8 @@ def case(client, login, monkeypatch, tmp_path):
     im._store().data.pop("im_internship",None)
     login("student1")
     assert client.put("/api/internship/choices",json={"choices":["IM02","IM03"]}).status_code==200
+    assert client.post("/api/internship/submit").status_code==400  # 12/29：沒上傳履歷不能送出
+    upload(client)
     assert client.post("/api/internship/submit").status_code==200
     # 12/28 (21-1228-2)：送出直接到科助，不經導師
     assert im._intern()["choices"][SID]["status"]=="已送科助"
@@ -62,7 +64,6 @@ def sign(client, rec):
 
 
 def test_review_flow(client,login,case):
-    assert act(client,case,"sign-link").status_code==400
     assert act(client,case,"supplement",comment="請補履歷").status_code==200
     login("student2")
     assert act(client,case,"comment",comment="X").status_code==403
@@ -114,9 +115,7 @@ def test_lan_signature_isolated(client,case,login,monkeypatch):
     from urllib.parse import urlsplit
     from im_projects import placement_lan, placement
     from werkzeug.serving import make_server
-    login("student1")
-    upload(client)
-    login("cs")
+    login("cs")  # 履歷在 case 送出前已經上傳
     monkeypatch.setattr(placement,"public_site_url",lambda: None)
     monkeypatch.delenv("MIDTERM_DEMO_DIR",raising=False)
     monkeypatch.setattr(placement_lan,"lan_host",lambda:"192.168.1.1")

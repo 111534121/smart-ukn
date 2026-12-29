@@ -10,6 +10,14 @@ import pytest
 import im_projects
 
 
+
+def _resume(client):
+    """12/29 起沒上傳履歷不能送出實習志願：送出前先上傳"""
+    import io
+    from doc_samples import PDF
+    r = client.post("/api/internship/resume", data={"file": (io.BytesIO(PDF), "履歷.pdf")}, content_type="multipart/form-data")
+    assert r.status_code == 200, r.get_json()
+
 @pytest.fixture(autouse=True)
 def fresh_internship(monkeypatch):
     from campus.common import store
@@ -88,6 +96,7 @@ def test_stored_duplicates_are_flagged_and_cannot_be_submitted(client, login):
     assert r.status_code == 409 and "第 1 志願和第 3 志願重複" in r.get_json()["message"]
     assert put(client, ["IM04", "IM10", "IM11"]).status_code == 200
     assert client.get("/api/internship/mine").get_json()["data"]["duplicate"] == ""
+    _resume(client)
     assert client.post("/api/internship/submit", json={}).status_code == 200
 
 

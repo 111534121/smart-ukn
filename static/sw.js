@@ -38,7 +38,7 @@ const APP_SHELL = [
     '/js/tour.js?v=20261221-split',
     '/js/interaction.js?v=20261224-priority',
     '/js/insights.js?v=20261221-m',
-    '/js/projects.js?v=20261229-filecheck',
+    '/js/projects.js?v=20261229-resume',
     '/js/im-forms-hub.js?v=20261221-split'
 ];
 

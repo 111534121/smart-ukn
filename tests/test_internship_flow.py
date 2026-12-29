@@ -3,9 +3,18 @@
 權限：班導僅能查看、只有資管科科助 (行政人員) 與管理員能看彙整／改單位；學生、家長、別處室都不行
 """
 import pytest
+from doc_samples import PDF
 
 import im_projects
 
+
+
+def _resume(client):
+    """12/29 起沒上傳履歷不能送出實習志願：送出前先上傳"""
+    import io
+    from doc_samples import PDF
+    r = client.post("/api/internship/resume", data={"file": (io.BytesIO(PDF), "履歷.pdf")}, content_type="multipart/form-data")
+    assert r.status_code == 200, r.get_json()
 
 @pytest.fixture(autouse=True)
 def fresh_internship(monkeypatch):
@@ -56,6 +65,7 @@ def test_submit_goes_straight_to_staff_and_homeroom_is_notified(client, login):
     assert save(client, ["IM03", "IM01"]).status_code == 200
     mine = client.get("/api/internship/mine").get_json()["data"]
     assert mine["status"] == "草稿"
+    _resume(client)
     r = client.post("/api/internship/submit")
     assert r.status_code == 200 and r.get_json()["data"]["status"] == "已送科助"
     assert "導師" in r.get_json()["message"]
@@ -90,6 +100,7 @@ def test_submit_goes_straight_to_staff_and_homeroom_is_notified(client, login):
 def test_legacy_pending_is_read_only_for_homeroom(client, login):
     login("student1")
     save(client, ["IM02", "IM03"])
+    _resume(client)
     client.post("/api/internship/submit")
     _make_legacy_pending()
     before = client.get("/api/internship/mine").get_json()["data"]
@@ -104,6 +115,7 @@ def test_legacy_pending_is_read_only_for_homeroom(client, login):
 def test_review_permissions(client, login):
     login("student1")
     save(client, ["IM01"])
+    _resume(client)
     client.post("/api/internship/submit")
     for user in ("student1", "student2", "parent1", "staff1", "admin"):
         login(user)
@@ -117,6 +129,7 @@ def test_review_permissions(client, login):
 def test_teacher_of_other_class_cannot_review(client, login, monkeypatch):
     login("student1")
     save(client, ["IM01"])
+    _resume(client)
     client.post("/api/internship/submit")
     login("teacher1")
     real = im_projects.deps.load_student
@@ -138,6 +151,7 @@ def test_summary_only_for_im_staff(client, login):
 def test_csv_blocks_formula_injection(client, login):
     login("student1")
     save(client, ["IM01"])
+    _resume(client)
     client.post("/api/internship/submit")
     from campus.common import store
     with store.lock:
@@ -215,13 +229,9 @@ def test_department_internship_inbox(client, login, monkeypatch):
     resume = path + "/S112001/resume"
     login("student1")
     assert save(client, ["IM02", "IM03"]).status_code == 200
+    _resume(client)
     assert client.post("/api/internship/submit").status_code == 200
     assert client.get(path).status_code == 403
-    import io
-    from doc_samples import PDF
-    upload = client.post("/api/internship/resume", data={"file": (io.BytesIO(PDF), "履歷.pdf")},
-                         content_type="multipart/form-data")
-    assert upload.status_code == 200
     doc = secure_docs.get_doc(im_projects._intern()["resumes"]["S112001"]["doc"])
     # 12/28 起送出直接到科辦，不用等導師同意
     login("teacher1")
