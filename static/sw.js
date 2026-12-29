@@ -1,7 +1,7 @@
 // Smart UKN Service Worker：讓網站可加到手機桌面，並在斷線時仍能開啟首頁外殼
 // 12/27 起 HTML 裡的 /js、/css 網址由伺服器自動加 ?v=檔案內容雜湊 (asset_version.py)，改 JS／CSS 不用再手動改版本號；
 // 改 sw.js 本身或 APP_SHELL 時再遞增 CACHE_VERSION，舊快取會在 activate 時清除
-const CACHE_VERSION = 'smart-ukn-v259';
+const CACHE_VERSION = 'smart-ukn-v260';
 const APP_SHELL = [
     '/',
     '/login',
