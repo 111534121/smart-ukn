@@ -10,9 +10,10 @@ function campusFeaturesInit() {
         'tab-home': () => { if (isStaff()) { loadStaffHome(); loadLeaveReview(); if (typeof loadAppReview === 'function') loadAppReview(); } },
         'tab-calendar': () => calendarShift(0),
         'tab-plan': loadPlan,
+        'tab-graduation': () => loadCurriculumMap(),
         'tab-certs': loadCerts,
         'tab-scholarship': () => { loadScholarshipMatch(); loadScholarships(); loadScholarshipApps(); },
-        'tab-services': () => { loadDorm(); loadAffairs(); },
+        'tab-services': () => { loadDorm(); loadDormLeaves(); loadAffairs(); },
         'tab-rent': () => {
             loadRooms();
             // 櫃子是學生用的，老師 / 行政人員只看教室借用 (櫃子繳費在後台處理)
@@ -20,7 +21,8 @@ function campusFeaturesInit() {
             else loadLockers();
         },
         'tab-events': () => loadEvents(),
-        'tab-map': () => { loadMap(); loadTeachers(); },
+        'tab-lostfound': () => loadLostFound(),
+        'tab-map': () => { loadMap(); loadTeachers(); loadOfficeHourBooking(); },
         'tab-traffic': () => { loadWeatherDetail(); loadTransport(); },
         'tab-notices': loadNotices,
         'tab-myschedule': loadMySchedule,
@@ -102,6 +104,10 @@ function eventsOn(day) {
     return calData.events.filter(e => e.start_date <= day && e.end_date >= day);
 }
 
+function isLongEvent(e) {
+    return e.end_date && e.end_date !== e.start_date && (new Date(e.end_date) - new Date(e.start_date)) / 86400000 > 3;
+}
+
 function eventStatus(e) {
     const today = calData.today;
     // 會議、班級通知是「某一天的事」，不是有截止日的期間
@@ -131,11 +137,14 @@ function renderCalendar() {
         const weekend = d.getDay() === 0 || d.getDay() === 6;
         const holiday = calData.holidays[iso];
         const isOff = holiday ? holiday.is_holiday : weekend;
-        const evs = eventsOn(iso);
+        // 12/27 超過 3 天的期間 (例「申請轉系…」整個月) 不再每一格都寫一次：只在開始日、結束日、每週第一格顯示，
+        // 其他天不佔格子 (點那天的詳細仍列得到)，不然整月重複幾十次、把當天其他事項擠掉
+        const evs = eventsOn(iso).filter(e => !isLongEvent(e) || e.start_date === iso || e.end_date === iso || i % 7 === 0);
         const chips = evs.slice(0, 3).map(e => {
             const cat = CAL_KNOWN.includes(e.category) ? e.category : '活動';
+            const mark = isLongEvent(e) && e.start_date !== iso ? (e.end_date === iso ? '截止｜' : '⋯') : '';
             return `<button type="button" onclick="event.stopPropagation(); openEventDetail('${esc(e.key)}')"
-                class="cal-ev cal-cat-${cat} ${e.expired ? 'expired' : ''} block w-full text-left truncate text-[11px] leading-5 px-1 rounded-sm" title="${esc(e.title)}">${esc(e.title)}</button>`;
+                class="cal-ev cal-cat-${cat} ${e.expired ? 'expired' : ''} block w-full text-left truncate text-[11px] leading-5 px-1 rounded-sm" title="${esc(e.title)}">${mark}${esc(e.title)}</button>`;
         }).join('');
         cells.push(`
             <div role="button" tabindex="0" onclick="openDayDetail('${iso}')" onkeydown="if(event.key==='Enter')openDayDetail('${iso}')"
@@ -297,7 +306,7 @@ async function loadPlan() {
         planClassRows = off.class_schedule || [];
         planCourses = courses.data;
         mine = mineRes;
-        planSaved = mine && mine.offering_ids ? { offering_ids: mine.offering_ids, saved_at: mine.saved_at, synced_by: mine.synced_by } : null;
+        planSaved = mine && mine.offering_ids ? { offering_ids: mine.offering_ids, saved_at: mine.saved_at, synced_by: mine.synced_by, from_recommend: mine.from_recommend } : null;
         planAdvisory = mine && mine.advisory ? mine.advisory : null;
     } catch (e) { body.innerHTML = `<div class="text-rose-700 text-sm">${esc(e.message)}</div>`; return; }
     // 使用與老師端同一份後端解析出的 effective_offering_ids（確保課表 100% 同步）
@@ -330,14 +339,14 @@ async function loadPlan() {
                                 <input type="checkbox" class="mt-1" ${planChosen.has(o.offering_id) ? 'checked' : ''} onchange="togglePlanOffering('${esc(o.offering_id)}', this.checked)">
                                 <span class="min-w-0">
                                     <span class="block text-sm font-semibold text-slate-900">${esc(o.course_name)} <span class="text-[11px] font-normal text-slate-500">${esc(o.offering_id)} · ${o.credits} 學分</span>${planIsRequired(o) ? ' <span class="text-[10px] font-bold text-ukn-700 border border-ukn-200 rounded px-1">必修・推薦</span>' : ''}</span>
-                                    <span class="block text-[11px] text-slate-500">${esc(o.slot)} · ${esc(o.classroom)} · ${esc(o.teacher)}${o.prerequisite_name ? ` · 先修：${esc(o.prerequisite_name)}` : ''}</span>
+                                    <span class="block text-[11px] text-slate-500">${esc(o.slot)} · ${esc(o.classroom)} · ${esc(o.teacher)}${o.prerequisite_name ? ` · 先修：${esc(o.prerequisite_name)}` : ''} · <button type="button" data-name="${esc(o.course_name)}" data-cid="${esc(o.course_id || '')}" onclick="openSyllabus(event, this)" class="text-ukn-700 font-semibold hover:underline">看大綱</button></span>
                                     <span data-plan-block class="block"></span>
                                     <span data-plan-flag class="block"></span>
                                 </span>
                             </label>`).join('')}
                     </div>
                 </div>`).join('')}
-            <div><div class="flex items-center justify-between gap-2 mb-1.5"><span class="text-xs font-bold text-slate-600">我的課表預覽</span>${currentUser?.role === '學生' ? `<button type="button" id="planAutoBtn" onclick="autoPlan()" class="shrink-0 text-xs font-bold rounded px-3 py-1.5 bg-ukn-800 hover:bg-ukn-900 text-white" title="系統推薦這學期可以修的課，先預覽，按「確定」才會儲存">推薦選課</button>` : ''}</div>
+            <div><div class="flex items-center justify-between gap-2 mb-1.5"><span class="text-xs font-bold text-slate-600">我的課表預覽</span><span class="flex gap-2 shrink-0">${currentUser?.role !== '家長' ? `<button type="button" id="planClearBtn" onclick="clearPlanChoices()" class="text-xs font-bold rounded px-3 py-1.5 border border-slate-300 bg-white text-slate-700 hover:border-rose-400 hover:text-rose-700 disabled:opacity-40 disabled:cursor-not-allowed" title="一鍵取消勾選的課（必修不能取消，會保留）">全部取消</button>` : ''}${currentUser?.role === '學生' ? `<button type="button" id="planAutoBtn" onclick="autoPlan()" class="text-xs font-bold rounded px-3 py-1.5 bg-ukn-800 hover:bg-ukn-900 text-white" title="系統推薦這學期可以修的課，先預覽，按「確定」才會儲存">推薦選課</button>` : ''}</span></div>
                 <div id="planRecPanel"></div>
                 <div id="planTimetable" class="overflow-x-auto"></div></div>
         </div>
@@ -443,6 +452,29 @@ function refreshPlanBlocks() {
     // 一個類別 (專業必修、專業選修…) 的課都藏起來了，標題也一起藏
     document.querySelectorAll('[data-plan-group]').forEach(g =>
         g.classList.toggle('hidden', !g.querySelector('[id^="plan-off-"]:not(.hidden)')));
+    const clearBtn = document.getElementById('planClearBtn');
+    if (clearBtn) clearBtn.disabled = !planCancellable().length;
+}
+
+// 12/24 一鍵取消選課：學生的必修 (鎖住的) 保留，其他勾選的課全部取消；訪客試排全部清空。還沒按「儲存選課」前都不會存
+function planCancellable() {
+    return [...planChosen].filter(id => {
+        const o = planOfferings.find(x => x.offering_id === id);
+        return !(o && isStudentLoggedIn() && planIsRequired(o));  // 跟 togglePlanOffering 一樣：學生的必修不能取消
+    });
+}
+
+function clearPlanChoices() {
+    const ids = planCancellable();
+    if (!ids.length) { toast('沒有可以取消的課（必修不能取消）', 'error'); return; }
+    if (!confirm(`取消 ${ids.length} 門課？${isStudentLoggedIn() ? '必修會保留。' : ''}還沒按「儲存選課」前都不會存。`)) return;
+    ids.forEach(id => planChosen.delete(id));
+    refreshPlanBlocks();
+    renderPlanAdvisoryBanner();
+    renderPlanSaveBar();
+    if (planPreview) renderPlanPreview();
+    schedulePlanCheck();
+    toast(`已取消 ${ids.length} 門課`);
 }
 
 function togglePlanOffering(id, on) {
@@ -483,7 +515,7 @@ function renderPlanSaveBar() {
     const canSave = planChosen.size > 0 && !errors.length && dirty;
     const status = !planChosen.size ? '還沒有選課'
         : errors.length ? `還有 ${errors.length} 個問題要先解決才能儲存`
-        : !dirty ? `✓ 已選填成功（${esc(planSaved.saved_at)} 儲存）`
+        : !dirty ? `✓ ${planSaved.from_recommend ? '推薦選課已儲存' : '已儲存'}（${esc(planSaved.saved_at)}）`
         : planSaved ? '有修改還沒儲存' : '還沒儲存';
     bar.innerHTML = `
         <div class="rounded border ${!dirty && planSaved ? 'border-emerald-300 bg-emerald-50' : errors.length ? 'border-rose-300 bg-rose-50' : 'border-amber-300 bg-amber-50'} px-4 py-3 flex items-center justify-between gap-3">
@@ -496,9 +528,9 @@ function renderPlanSaveBar() {
 async function savePlan() {
     let r;
     try {
-        r = await api('/api/campus/course-plan/mine', { method: 'PUT', json: { offering_ids: [...planChosen] } });
+        r = await api('/api/campus/course-plan/mine', { method: 'PUT', json: { offering_ids: [...planChosen], from_recommend: false } });
     } catch (e) { toast(e.message, 'error'); return; }
-    planSaved = { offering_ids: r.offering_ids, saved_at: r.saved_at };
+    planSaved = { offering_ids: r.offering_ids, saved_at: r.saved_at, from_recommend: r.from_recommend };
     renderPlanAdvisoryBanner();
     renderPlanSaveBar();
     toast(r.message + '，首頁課表已更新');
@@ -508,10 +540,10 @@ async function savePlan() {
     const warnHtml = (r.warnings || []).length ? `<div class="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 space-y-1" role="alert">
             <div class="font-bold">⚠ 學分數提醒（已照樣儲存）</div>${r.warnings.map(w => `<div class="text-xs break-words">${esc(w)}</div>`).join('')}
             <div class="text-[11px] text-amber-800">需要超修或低於下限，請先跟導師、課務組確認。</div></div>` : '';
-    openModal((r.warnings || []).length ? '✅ 已儲存（有學分數提醒）' : '✅ 選課已選填成功', `
+    openModal((r.warnings || []).length ? '✅ 已儲存（有學分數提醒）' : r.from_recommend ? '✅ 推薦選課已儲存' : '✅ 已儲存', `
         <div class="space-y-3 text-sm">
             ${warnHtml}
-            <p>${esc(r.message)}（${esc(r.saved_at)} 儲存）。選好的課已排進首頁課表 (標「智慧選課」，跟自習同一節時以選好的課為準)；之後回來這一頁會自動帶入，想改可以重新勾選再儲存。</p>
+            <p>${esc(r.message)}（${esc(r.saved_at)} 儲存）。選好的課已排進首頁課表 (標「智慧選課」，跟自習同一節時以選好的課為準)；之後回來這一頁會自動帶入，想改可以重新勾選再儲存。這是推薦試排，正式選課請到學校選課系統。</p>
             <ul class="divide-y divide-slate-100 border border-slate-200 rounded">${chosen.map(o => `
                 <li class="px-3 py-2 flex justify-between gap-2"><span class="font-semibold">${esc(o.course_name)} <span class="text-[11px] font-normal text-slate-500">${esc(o.offering_id)}</span></span><span class="text-xs text-slate-500">${esc(o.slot)} · ${o.credits} 學分</span></li>`).join('')}</ul>
             <div class="text-right"><button type="button" onclick="closeModal()" class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-4 py-2 text-sm">好</button></div>
@@ -536,35 +568,38 @@ async function runPlanCheck() {
     } catch (e) { toast(e.message, 'error'); return; }
     planLastCheck = r;
     renderPlanSaveBar();
-    const c = r.credits;
-    const errors = r.issues.filter(i => i.level === 'error'), warns = r.issues.filter(i => i.level === 'warn');
     r.issues.forEach(i => i.offering_ids.forEach(id => {
         const card = document.getElementById(`plan-off-${id}`);
         if (!card) return;
         if (i.level === 'error') card.classList.add('border-rose-400', 'bg-rose-50/50');
         card.querySelector('[data-plan-flag]').insertAdjacentHTML('beforeend', `<span class="block text-[11px] ${i.level === 'error' ? 'text-rose-700' : 'text-amber-700'} mt-0.5">⚠ ${esc(i.message.split('：')[0])}</span>`);
     }));
-    const pct = Math.min(100, c.projected / c.threshold * 100), circ = 2 * Math.PI * 42;
+    renderPlanResult(r);
+    renderPlanTimetable(r.timetable);
+    if (planPreview) renderPlanPreview();
+}
+
+// 右邊的檢查結果 (圓餅圖、撞修)；點圓餅圖只重畫這裡，不重新呼叫後端
+function renderPlanResult(r) {
+    const c = r.credits;
+    const errors = r.issues.filter(i => i.level === 'error'), warns = r.issues.filter(i => i.level === 'warn');
     document.getElementById('planResult').innerHTML = `
         <div class="rounded border ${errors.length ? 'border-rose-300 bg-rose-50' : 'border-emerald-300 bg-emerald-50'} px-4 py-3 flex items-center justify-between gap-2">
             <span class="font-bold ${errors.length ? 'text-rose-800' : 'text-emerald-800'}">${errors.length ? `✕ ${r.verdict}：${errors.length} 個問題` : '✓ ' + r.verdict}</span>
             <span class="text-xs text-slate-600">選了 ${r.chosen.length} 門 · ${c.selected_total} 學分</span>
         </div>
         <div class="rounded border border-slate-200 bg-white p-4 flex items-center gap-4">
-            <svg viewBox="0 0 100 100" class="w-28 h-28 shrink-0 -rotate-90" role="img" aria-label="修完後的畢業學分比例 ${c.progress_score}%">
-                <circle cx="50" cy="50" r="42" fill="none" stroke="#e2e8f0" stroke-width="10"/>
-                <circle cx="50" cy="50" r="42" fill="none" stroke="#8fb0d6" stroke-width="10" stroke-dasharray="${circ * pct / 100} ${circ}"/>
-                <circle cx="50" cy="50" r="42" fill="none" stroke="#003c9d" stroke-width="10" stroke-dasharray="${circ * Math.min(100, c.earned / c.threshold * 100) / 100} ${circ}"/>
-            </svg>
+            ${planDonutSvg(c)}
             <div class="space-y-1 text-sm">
                 <div class="text-xs text-slate-500">修完後的畢業學分比例</div>
                 <div class="text-3xl font-bold text-ukn-800 leading-none">${c.progress_score}%</div>
                 <div data-plan-pct-note class="text-[11px] text-slate-500 leading-snug break-words">以上推薦的課都修過後會達到的比例：（已修 ${c.earned} ＋ 這學期 ${c.planned}）÷ 畢業 ${c.threshold} 學分</div>
-                <div class="text-xs text-slate-600"><span class="inline-block w-2 h-2 rounded-full bg-ukn-700 mr-1"></span>已修及格 ${c.earned} 學分</div>
-                <div class="text-xs text-slate-600"><span class="inline-block w-2 h-2 rounded-full bg-ukn-300 mr-1"></span>本學期可採計 +${c.planned} 學分</div>
+                <button type="button" onclick="pickPlanDonut('earned')" aria-expanded="${planDonutPick === 'earned'}" class="block text-left text-xs rounded px-1 -mx-1 hover:bg-slate-100 ${planDonutPick === 'earned' ? 'font-bold text-ukn-800 bg-slate-100' : 'text-slate-600'}"><span class="inline-block w-2 h-2 rounded-full bg-ukn-700 mr-1"></span>已修及格 ${c.earned} 學分 <span class="text-[10px] text-slate-400">${planDonutPick === 'earned' ? '▲' : '▼'}</span></button>
+                <button type="button" onclick="pickPlanDonut('planned')" aria-expanded="${planDonutPick === 'planned'}" class="block text-left text-xs rounded px-1 -mx-1 hover:bg-slate-100 ${planDonutPick === 'planned' ? 'font-bold text-ukn-800 bg-slate-100' : 'text-slate-600'}"><span class="inline-block w-2 h-2 rounded-full bg-ukn-300 mr-1"></span>本學期可採計 +${c.planned} 學分 <span class="text-[10px] text-slate-400">${planDonutPick === 'planned' ? '▲' : '▼'}</span></button>
                 <div class="text-xs font-semibold ${c.enough ? 'text-emerald-700' : 'text-slate-800'}">${c.enough ? '✓ 修完就夠畢業學分了' : `還差 ${c.remaining} 學分${c.semesters_needed ? `，照這樣修約需 ${c.semesters_needed} 學期` : ''}`}</div>
             </div>
         </div>
+        ${planDonutDetailHtml(c)}
         <div class="rounded border border-slate-200 bg-white p-4 space-y-2">
             <div class="text-xs font-bold text-slate-600">撞修與規定檢查</div>
             ${errors.map(i => `<div class="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded px-2.5 py-1.5">✕ ${esc(i.message)}</div>`).join('')}
@@ -573,8 +608,60 @@ async function runPlanCheck() {
             ${!r.issues.length ? '<div class="text-xs text-emerald-700">沒有衝堂、重複修習或擋修問題 👍</div>' : ''}
             <div class="text-[11px] text-slate-400 pt-1">學分上下限：${esc(c.limit_basis || `每學期 ${c.min}–${c.max} 學分`)}；超過或不足只提醒，仍可儲存</div>
         </div>`;
-    renderPlanTimetable(r.timetable);
-    if (planPreview) renderPlanPreview();
+}
+
+// 12/24 圓餅圖：深色 = 已修及格；淺色 = 本學期可採計，學分少時很細不好按，所以「拉出來」：
+// 往外推一點、加粗、最少畫 8% 圈長、旁邊標 +N，外面再包一圈看不見的大點擊範圍
+function planDonutSvg(c) {
+    const R = 42, circ = 2 * Math.PI * R;
+    const earnedFrac = Math.min(1, c.earned / c.threshold);
+    const plannedFrac = Math.max(0, Math.min(1 - earnedFrac, c.planned / c.threshold));
+    const shownFrac = c.planned > 0 ? Math.min(1 - earnedFrac || 0.08, Math.max(plannedFrac, 0.08)) : 0;
+    const start = c.planned > 0 && earnedFrac + shownFrac > 1 ? 1 - shownFrac : earnedFrac;  // 快滿時往回挪，不超過一圈
+    const mid = 2 * Math.PI * (start + shownFrac / 2);  // 圖整個轉了 -90°，0 度在正上方
+    const picked = planDonutPick === 'planned';
+    const push = picked ? 7 : 5;
+    const dx = (Math.cos(mid) * push).toFixed(2), dy = (Math.sin(mid) * push).toFixed(2);
+    const lx = 50 + Math.cos(mid) * (R + push + 12), ly = 50 + Math.sin(mid) * (R + push + 12);
+    const arc = (w, stroke, extra = '') => `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${stroke}" stroke-width="${w}"
+        stroke-dasharray="${(circ * shownFrac).toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-circ * start).toFixed(2)}" ${extra}/>`;
+    const planned = shownFrac ? `
+        <g transform="translate(${dx} ${dy})" class="cursor-pointer" onclick="pickPlanDonut('planned')" data-plan-donut-planned>
+            <title>本學期可採計 +${c.planned} 學分（點一下看是哪些課）</title>
+            ${arc(picked ? 15 : 13, '#8fb0d6', 'class="hover:opacity-80"')}
+            ${arc(28, 'transparent', 'pointer-events="stroke"')}
+        </g>
+        <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" transform="rotate(90 ${lx.toFixed(1)} ${ly.toFixed(1)})" text-anchor="middle" dominant-baseline="central"
+            class="cursor-pointer select-none" style="font-size:10px;font-weight:700;fill:#1e4f8a" onclick="pickPlanDonut('planned')">+${c.planned}</text>` : '';
+    return `<svg viewBox="-16 -16 132 132" class="w-32 h-32 shrink-0 -rotate-90 overflow-visible" role="img" aria-label="修完後的畢業學分比例 ${c.progress_score}%">
+        <circle cx="50" cy="50" r="${R}" fill="none" stroke="#e2e8f0" stroke-width="10"/>
+        <circle cx="50" cy="50" r="${R}" fill="none" stroke="#003c9d" stroke-width="${planDonutPick === 'earned' ? 13 : 10}" stroke-dasharray="${(circ * earnedFrac).toFixed(2)} ${circ.toFixed(2)}"
+            class="cursor-pointer hover:opacity-80" onclick="pickPlanDonut('earned')"><title>已修及格 ${c.earned} 學分（點一下看是哪些課）</title></circle>
+        ${planned}
+    </svg>`;
+}
+
+// 12/24：圓餅圖點深色 (已修及格) 或淺色 (本學期可採計)，下面列出是哪些課；再點一次收起來
+let planDonutPick = null;
+function pickPlanDonut(kind) {
+    planDonutPick = planDonutPick === kind ? null : kind;
+    if (planLastCheck) renderPlanResult(planLastCheck);
+}
+function planDonutDetailHtml(c) {
+    if (!planDonutPick) return '';
+    const earned = planDonutPick === 'earned';
+    const list = (earned ? c.earned_courses : c.planned_courses) || [];
+    const total = earned ? c.earned : c.planned;
+    return `<div class="rounded border ${earned ? 'border-ukn-200 bg-ukn-50' : 'border-sky-200 bg-sky-50'} p-3 text-xs space-y-1.5" data-plan-donut-detail="${planDonutPick}">
+        <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-800"><span class="inline-block w-2 h-2 rounded-full ${earned ? 'bg-ukn-700' : 'bg-ukn-300'} mr-1"></span>${earned ? '已修及格' : '本學期可採計'}：${list.length} 門、${total} 學分</span>
+            <button type="button" onclick="pickPlanDonut('${planDonutPick}')" class="text-slate-500 hover:text-slate-800" aria-label="收起">✕</button>
+        </div>
+        ${list.length ? `<ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-0.5 max-h-48 overflow-y-auto">${list.map(x =>
+            `<li class="flex justify-between gap-2 border-b border-white/70 py-0.5"><span class="truncate">${esc(x.course_name)}</span><span class="shrink-0 text-slate-500">${x.credits} 學分</span></li>`).join('')}</ul>`
+            : `<div class="text-slate-500">${earned ? '沒有及格紀錄（登入學生帳號會自動帶入歷年成績）' : '還沒有選到可以採計的課（已及格的重複修習不算）'}</div>`}
+        ${earned && list.reduce((n, x) => n + Number(x.credits || 0), 0) !== total ? '<div class="text-[11px] text-slate-500">部分學分來自抵免或不在課程地圖的課，所以加總可能不同。</div>' : ''}
+    </div>`;
 }
 
 // 12/22：班級課表的三種時段 (後端 campus/courses_ext.py 的 slot_kind)
@@ -611,14 +698,22 @@ function buildPlanTimetableHtml(items, recommendedSet = null, classRows = []) {
         const clashed = onFixed && first ? `<span class="block text-[9px]">撞到 ${esc(base.course_name)}</span>` : '';
         return `<td class="border border-slate-100 h-8 px-1 text-[10px] leading-tight ${tone}">${isRec && first ? '<span class="block text-[9px] font-bold text-amber-700">推薦</span>' : ''}${replaced}${hits.map(h => esc(h.course_name)).join(' / ')}${clashed}</td>`;
     };
+    // 12/24 顏色說明：用縮小的課表格子當範例 (跟上面表格長得一樣)，每項寫「是什麼、能不能排」
+    const sample = (tone, text) => `<span class="shrink-0 inline-flex flex-col items-center justify-center w-14 h-8 rounded-sm text-[10px] leading-tight ${tone}">${text}</span>`;
+    const item = (swatch, title, note) => `<li class="flex items-center gap-2 min-w-0">${swatch}<span class="min-w-0"><span class="block font-semibold text-slate-800">${title}</span><span class="block text-slate-500">${note}</span></span></li>`;
     const legend = rows.length ? `
-        <div class="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-[11px] text-slate-600" data-plan-legend>
-            <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-ukn-700"></span>選的課</span>
-            ${rec.size ? '<span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-amber-100 ring-1 ring-amber-400"></span>推薦</span>' : ''}
-            <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm border-2 border-dashed border-slate-300"></span>自習等・可排課（排進去後劃掉，表示被取代）</span>
-            <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-slate-300"></span>校部週會、社團活動・固定</span>
-            <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-slate-100 border border-slate-200"></span>已有課程・固定</span>
-            <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm border border-slate-200"></span>空堂</span>
+        <div class="mt-3 rounded border border-slate-200 bg-slate-50 p-3 text-[11px]" data-plan-legend>
+            <div class="font-bold text-slate-700 mb-2">課表顏色說明</div>
+            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+                ${item(sample('bg-ukn-700 text-white font-semibold', '課名'), '你選的課', '有勾選、會排進課表')}
+                ${rec.size ? item(sample('bg-amber-100 text-amber-900 font-semibold ring-1 ring-inset ring-amber-400', '<span class="text-[9px] font-bold text-amber-700">推薦</span>課名'), '系統推薦的課', '還沒儲存，按「確定」才算數') : ''}
+                ${item(sample('bg-rose-100 text-rose-800 font-bold', '衝堂'), '衝堂', '兩門課同一時間，要取消一門')}
+                ${item(sample('bg-white text-slate-500 border-2 border-dashed border-slate-300', '自習'), '可以排課的時段', '自習等空檔，排課進去會取代它')}
+                ${item(sample('bg-ukn-700 text-white font-semibold', '<span class="text-[9px] font-normal opacity-70 line-through">自習</span>課名'), '已取代自習', '劃掉的字＝原本的自習被這門課取代')}
+                ${item(sample('bg-slate-300 text-slate-800', '週會'), '全校固定活動', '校部週會、社團活動，不能排課')}
+                ${item(sample('bg-slate-100 text-slate-500', '課名'), '班上原本的課', '固定的課，不能排課')}
+                ${item(sample('bg-white border border-slate-200', ''), '空堂', '沒有安排任何課')}
+            </ul>
         </div>` : '';
     return `
         <table class="w-full min-w-[520px] table-fixed text-center border-collapse text-xs">
@@ -689,7 +784,7 @@ async function autoPlan() {
         r = await api('/api/campus/course-plan/recommend', { json: { offering_ids: [...planChosen] } });
     } catch (e) { toast(e.message, 'error'); if (btn) btn.disabled = false; return; }
     if (btn) btn.disabled = false;
-    planPreview = { prev: planPreview ? planPreview.prev : new Set(planChosen), recommended: new Set(r.recommended), reason: r.reason, cap: r.cap };
+    planPreview = { prev: planPreview ? planPreview.prev : new Set(planChosen), recommended: new Set(r.recommended), reason: r.reason, cap: r.cap, retake: new Set(r.retake || []) };
     planChosen = new Set(r.offering_ids);
     if (!r.recommended.length) toast(r.reason || '沒有可以再推薦的選修', 'error');
     refreshPlanBlocks();
@@ -721,12 +816,16 @@ function renderPlanPreview() {
     box.innerHTML = `
         <div class="rounded border border-amber-300 bg-amber-50 p-3 mb-2 space-y-2 text-xs">
             <div class="font-bold text-amber-900 text-sm">推薦 ${recs.length} 門、共 ${credits} 學分${remaining != null ? `，選完還差畢業 ${remaining} 學分` : ''}</div>
+            ${(() => {  // 12/24 重修優先：排進去的重修課 (含本來就排好的必修) 列出來
+                const rt = planOfferings.filter(o => planPreview.retake?.has(o.offering_id) && planChosen.has(o.offering_id));
+                return rt.length ? `<div class="text-rose-800"><span class="text-[10px] font-bold text-rose-700 bg-rose-100 rounded px-1 mr-1">重修</span>已排入：${rt.map(o => `${esc(o.course_name)}（${esc(o.slot)}）`).join('、')}</div>` : '';
+            })()}
             ${planPreview.reason ? `<div class="text-amber-800">${esc(planPreview.reason)}</div>` : ''}
             <ul class="space-y-1.5">${recs.map(o => {
                 const alts = planSwapChoices(o.offering_id);
                 return `<li class="flex flex-wrap items-center gap-2 bg-white border border-amber-200 rounded px-2 py-1.5">
-                    <span class="min-w-0 flex-1"><span class="font-semibold text-slate-900">${esc(o.course_name)}</span> <span class="text-slate-500">${esc(o.slot)} · ${o.credits} 學分</span></span>
-                    ${alts.length ? `<select aria-label="換成同時段的課" onchange="swapPlanRec('${esc(o.offering_id)}', this.value)" class="max-w-full border border-slate-300 rounded px-1.5 py-1 bg-white"><option value="">換課…</option>${alts.map(a => `<option value="${esc(a.offering_id)}">${esc(a.course_name)}（${a.credits} 學分）</option>`).join('')}</select>` : ''}
+                    <span class="min-w-0 break-words ${alts.length ? 'w-full sm:w-auto sm:flex-1' : 'flex-1'}">${planPreview.retake?.has(o.offering_id) ? '<span class="text-[10px] font-bold text-rose-700 bg-rose-100 rounded px-1 mr-1">重修</span>' : ''}<span class="font-semibold text-slate-900">${esc(o.course_name)}</span> <span class="text-slate-500">${esc(o.slot)} · ${o.credits} 學分</span></span>
+                    ${alts.length ? `<select aria-label="換成同時段的課" onchange="swapPlanRec('${esc(o.offering_id)}', this.value)" class="min-w-0 flex-1 sm:flex-none sm:max-w-[16rem] max-w-full border border-slate-300 rounded px-1.5 py-1 bg-white"><option value="">換課…</option>${alts.map(a => `<option value="${esc(a.offering_id)}">${esc(a.course_name)}（${a.credits} 學分）</option>`).join('')}</select>` : ''}
                     <button type="button" onclick="dropPlanRec('${esc(o.offering_id)}')" aria-label="取消推薦 ${esc(o.course_name)}" class="shrink-0 w-7 h-7 rounded border border-slate-300 text-slate-600 hover:border-rose-400 hover:text-rose-700">✕</button>
                 </li>`;
             }).join('') || '<li class="text-slate-600">推薦的課都取消了。</li>'}</ul>
@@ -765,9 +864,9 @@ async function confirmPlanPreview() {
     if (!planChosen.size) { toast('請至少選擇一門課', 'error'); return; }
     let r;
     try {
-        r = await api('/api/campus/course-plan/mine', { method: 'PUT', json: { offering_ids: [...planChosen] } });
+        r = await api('/api/campus/course-plan/mine', { method: 'PUT', json: { offering_ids: [...planChosen], from_recommend: true } });
     } catch (e) { toast(e.message, 'error'); return; }  // 衝堂、擋修、學分上下限沒過：留在預覽讓使用者調整
-    planSaved = { offering_ids: r.offering_ids, saved_at: r.saved_at };
+    planSaved = { offering_ids: r.offering_ids, saved_at: r.saved_at, from_recommend: r.from_recommend };
     planPreview = null;
     renderPlanPreview(); renderPlanSaveBar(); runPlanCheck();
     toast(r.message + '，首頁課表已更新');
@@ -799,14 +898,8 @@ function cancelPlanPreview() {
 }
 
 // 還沒按確定就離開：切換分頁與關閉網頁都提醒
-// 閒置自動登出：還沒儲存的選課先記下課名，重新登入後列出來 (不替學生按確定)
-if (typeof PageKit !== 'undefined') PageKit.onIdleSave(() => {
-    if (!planPreview && !(currentTabId === 'tab-plan' && planOfferings.length && planIsDirty())) return null;
-    const names = planOfferings.filter(o => planChosen.has(o.offering_id)).map(o => o.course_name);
-    return names.length ? `智慧選課還沒儲存的課：${names.join('、')}` : null;
-});
 if (typeof registerTabLeaveGuard === 'function') registerTabLeaveGuard('tab-plan', () => planPreview ? '推薦的課還沒儲存，確定要離開嗎？' : null);
-window.addEventListener('beforeunload', e => { if (planPreview && !window.idleLeaving) { e.preventDefault(); e.returnValue = '推薦的課還沒儲存'; } });
+window.addEventListener('beforeunload', e => { if (planPreview) { e.preventDefault(); e.returnValue = '推薦的課還沒儲存'; } });
 
 // =====================================================================
 // 證照、競賽與作品集
@@ -869,13 +962,38 @@ async function loadCertExemptionReminder() {
     const box = document.getElementById('certExemptionReminder');
     if (!box) return;
     try {
-        const items = (await api('/api/campus/certs/exemption-reminder')).data;
-        if (!items.length) { box.innerHTML = ''; return; }
-        box.innerHTML = `<div class="rounded border border-ukn-200 bg-ukn-50 p-4 text-sm space-y-1.5">
+        const res = await api('/api/campus/certs/exemption-reminder');
+        const items = res.data || [], ready = res.ready || [];
+        if (!items.length && !ready.length) { box.innerHTML = ''; return; }
+        box.innerHTML = `${ready.length ? `<div class="rounded border border-emerald-200 bg-emerald-50 p-4 text-sm space-y-2 mb-3">
+            <div class="font-bold text-emerald-900">✅ 你已經有可以抵免學分的證照，可以線上申請抵免：</div>
+            ${ready.map(certExemptionReadyRow).join('')}
+            <div class="text-[11px] text-emerald-800">送出後依序由導師、科主任、教務處註冊組簽核，進度在「線上申請」看得到。</div>
+        </div>` : ''}
+        ${items.length ? `<div class="rounded border border-ukn-200 bg-ukn-50 p-4 text-sm space-y-1.5">
             <div class="font-bold text-ukn-900">📣 這些證照現在就有管道可以考，考到還能申請學分抵免：</div>
             ${items.map(r => `<div class="text-xs text-ukn-800">・<strong>${esc(r.label)}</strong> → 可抵免「${esc(r.exempts_course)}」共 ${r.credits} 學分（${esc(r.note)}申請請洽 ${esc(r.office)}）</div>`).join('')}
-        </div>`;
+        </div>` : ''}`;
     } catch (e) { /* 非必要功能，失敗就不顯示 */ }
+}
+
+// 證照學分抵免：已持有可抵免證照的一列 —— 還沒申請顯示「申請抵免」(開既有線上申辦表單並帶入資料)，申請過顯示進度
+function certExemptionReadyRow(r) {
+    const app = r.application;
+    const action = app
+        ? `<button type="button" onclick="switchTab('tab-checklist')" class="text-xs rounded border border-emerald-300 bg-white px-2 py-1 text-emerald-800 hover:border-emerald-500">申請${esc(app.status)}・看進度</button>`
+        : (r.apply_item_id != null
+            ? `<button type="button" data-cert-exempt="${esc(JSON.stringify({ id: r.apply_item_id, prefill: r.prefill }))}" onclick="applyCertExemption(this)" class="text-xs font-bold rounded bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5">申請抵免</button>`
+            : `<span class="text-xs text-slate-500">請洽 ${esc(r.office)}</span>`);
+    return `<div class="flex flex-wrap items-center justify-between gap-2 rounded bg-white border border-emerald-100 px-3 py-2">
+        <div class="text-xs text-slate-700 min-w-0"><strong>${esc(r.cert_name)}</strong> → 抵免「${esc(r.exempts_course)}」共 ${r.credits} 學分</div>
+        ${action}
+    </div>`;
+}
+
+function applyCertExemption(btn) {
+    const d = JSON.parse(btn.dataset.certExempt);
+    openApplyModal(d.id, null, d.prefill);
 }
 
 // 獎懲與幹部 (T18)：學生、家長 GET /api/campus/records/mine；班導在學生個人總覽看
@@ -1038,14 +1156,14 @@ async function renderCertBoard(items) {
     board.innerHTML = certBoardItems.map(it => {
         const tilt = ((it.tiltSeed * 37) % 7) - 3;  // 每張固定歪一點點，看起來像手貼的
         if (it.sch) {
-            const status = it.expired ? '已截止' : it.days_left === 0 ? '今天截止' : `剩 ${it.days_left} 天截止`;
+            const status = it.expired ? '已截止' : it.days_left == null ? '長期受理' : it.days_left === 0 ? '今天截止' : `剩 ${it.days_left} 天截止`;
             return `
         <button type="button" class="cert-note cert-note-獎學金" data-id="${esc(it.key)}" style="--tilt:${tilt}deg; transform: rotate(${tilt}deg)"
             aria-label="收藏的獎學金：${esc(it.name)}，${esc(status)}。點一下看要準備什麼，拖曳可移動，也可用方向鍵移動">
             <span class="pin" aria-hidden="true">📌</span>
             <span class="block text-[10px] font-bold text-slate-600">💰 收藏的獎學金</span>
             <span class="block text-sm font-bold text-slate-900 leading-snug line-clamp-2">${esc(it.name)}</span>
-            <span class="block mt-1 text-[10px] font-bold ${it.expired ? 'text-slate-500' : it.days_left <= 7 ? 'text-rose-700' : 'text-amber-800'}">${esc(status)}</span>
+            <span class="block mt-1 text-[10px] font-bold ${it.expired ? 'text-slate-500' : it.days_left != null && it.days_left <= 7 ? 'text-rose-700' : 'text-amber-800'}">${esc(status)}</span>
             <span class="block text-[10px] text-slate-600">要準備 ${(it.prepare || []).length} 項文件</span>
         </button>`;
         }
@@ -1177,13 +1295,13 @@ function openCertNote(key) {
 
 // 收藏的獎學金便利貼：要準備的文件、資格條件、截止日；可以取消收藏或到獎助學金檢核看完整內容
 function openScholarshipNote(s) {
-    const deadline = s.expired ? `${s.deadline}（已截止）` : `${s.deadline}（${s.days_left === 0 ? '今天截止' : `剩 ${s.days_left} 天`}）`;
+    const deadline = !s.deadline ? '長期受理（沒有截止日）' : s.expired ? `${s.deadline}（已截止）` : `${s.deadline}（${s.days_left === 0 ? '今天截止' : `剩 ${s.days_left} 天`}）`;
     openModal(`💰 ${s.name}`, `
         <div class="space-y-4 text-sm">
             <div class="space-y-1">
                 <div class="flex gap-3"><span class="w-16 shrink-0 text-slate-500">承辦</span><span>${esc(s.office)}</span></div>
                 <div class="flex gap-3"><span class="w-16 shrink-0 text-slate-500">金額</span><span>${esc(s.amount)}</span></div>
-                <div class="flex gap-3"><span class="w-16 shrink-0 text-slate-500">截止</span><span class="${!s.expired && s.days_left <= 7 ? 'text-rose-700 font-bold' : ''}">${esc(deadline)}</span></div>
+                <div class="flex gap-3"><span class="w-16 shrink-0 text-slate-500">截止</span><span class="${!s.expired && s.days_left != null && s.days_left <= 7 ? 'text-rose-700 font-bold' : ''}">${esc(deadline)}</span></div>
             </div>
             <div class="rounded border border-amber-200 bg-amber-50 p-3">
                 <div class="font-bold text-amber-900 mb-1">📋 要準備的文件</div>
@@ -1268,6 +1386,9 @@ async function loadCertStats() {
 
 async function loadMySchedule() {
     const body = document.getElementById('myScheduleBody');
+    // 12/27：學生、家長打開「我的課表」看的是自己 (子女) 班級的上課課表，跟首頁「本週課表」同一份資料
+    if (['學生', '家長'].includes(currentUser?.role)) return loadStudentMySchedule(body);
+    if (currentUser?.role !== '老師') { body.innerHTML = '<div class="text-sm text-slate-500">「我的課表」給學生、家長看自己的上課課表，老師看授課課表；請先用學生或老師帳號登入。</div>'; return; }
     try {
         const r = await api('/api/campus/teachers');
         const myName = currentUser.full_name.replace(/\s*老師$/, '');
@@ -1308,6 +1429,22 @@ async function loadMySchedule() {
                 <tbody>${rows}</tbody></table></div>
             ${nightClassesHtml(night)}`;
     } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`; }
+}
+
+async function loadStudentMySchedule(body) {
+    const who = currentUser.role === '家長' ? '孩子' : '你';
+    try {
+        const res = await api('/api/student/week-schedule');
+        const rows = res.data || [];
+        if (!rows.length) {
+            body.innerHTML = `<div class="text-sm text-slate-600">這學期還沒有${who}班級的課表資料，課表公布後會自動顯示；有疑問請洽班導或教務處課務組。</div>`;
+            return;
+        }
+        const courses = [...new Set(rows.map(r => r.course_name).filter(Boolean))];
+        const hours = rows.reduce((n, r) => n + r.period_end - r.period_start + 1, 0);
+        body.innerHTML = `<p class="text-xs text-slate-600 mb-3">${escapeHtml(currentUser.class_name || '')}${currentUser.class_name ? ' · ' : ''}本週 ${hours} 節 · ${courses.length} 門課${rows.some(r => r.planned) ? '（含智慧選課存好的課）' : ''}</p><div id="myScheduleWeek"></div>`;
+        renderWeekScheduleInto(document.getElementById('myScheduleWeek'), res, 'myScheduleMobile');
+    } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${esc(e.message || '課表暫時無法載入，請稍後再試')}</div>`; }
 }
 
 // =====================================================================
@@ -1595,7 +1732,7 @@ async function deleteCounseling(id) {
 // T16 我的導師班 (總覽)：GET /api/teacher/class-overview
 // =====================================================================
 
-const STUDY_TONE = { '很嚴重': 'bg-rose-600 text-white', '要注意': 'bg-amber-500 text-white', '有科目沒過': 'bg-sky-100 text-sky-800',
+const STUDY_TONE = { '需優先關心': 'bg-rose-600 text-white', '要注意': 'bg-amber-500 text-white', '有科目沒過': 'bg-sky-100 text-sky-800',
     '正常': 'bg-emerald-100 text-emerald-800', '沒有開放查看': 'bg-slate-100 text-slate-500' };
 let classOverviewData = null;
 let overviewFilter = '';
@@ -1608,6 +1745,7 @@ async function loadClassOverview(className) {
         if (currentUser.role === '老師') showClassRegistrations(registrations);
         else registrations.replaceChildren();
     }
+    loadClassPlanStatus(className);
     const body = document.getElementById('classOverviewBody');
     body.innerHTML = '<div class="text-sm text-slate-500">讀取中…</div>';
     try {
@@ -1796,7 +1934,7 @@ async function openStudentCard(studentId) {
     const leaveHtml = lv.data.length ? lv.data.map(r => `<div class="${box} text-sm">
             <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold rounded px-2 py-0.5 ${LEAVE_TONE[r.status] || ''}">${esc(r.status)}</span>
                 <span class="font-semibold">${esc(r.leave_type)}</span><span class="text-slate-600">${mmdd(r.start_date)}${r.end_date && r.end_date !== r.start_date ? `～${mmdd(r.end_date)}` : ''}${r.periods ? ` 第 ${esc(r.periods)} 節` : ''}</span></div>
-            <div class="text-slate-700 mt-1">${esc(r.reason)}</div>${r.review_note ? `<div class="text-xs text-slate-500 mt-0.5">審核備註：${esc(r.review_note)}</div>` : ''}</div>`).join('')
+            <div class="text-slate-700 mt-1">${esc(r.reason)}</div>${r.is_backfill ? `<div class="text-xs text-amber-800 mt-0.5">事後補請${r.backfill_reason ? `：${esc(r.backfill_reason)}` : ''}</div>` : ''}${r.review_note ? `<div class="text-xs text-slate-500 mt-0.5">審核備註：${esc(r.review_note)}</div>` : ''}</div>`).join('')
         : empty('沒有請假紀錄');
 
     const certHtml = ce.data.length ? ce.data.map(i => `<div class="${box} text-sm flex flex-wrap items-center gap-2">
@@ -1812,7 +1950,8 @@ async function openStudentCard(studentId) {
             <div class="text-slate-700 whitespace-pre-line">${esc(r.content)}</div></div>`).join('')
         : '<div class="text-sm text-amber-800">這學期還沒談過</div>';
 
-    const coursePlanHtml = cp ? (() => {
+    const coursePlanHtml = cp && cp.limited ? `<div class="text-sm">${planStatusBadge(cp.status)} <span class="text-xs text-slate-500 ml-1">選了哪些課只有班導看得到</span></div>`
+        : cp ? (() => {
         const pl = cp.plan, ev = pl.evaluation, cr = ev.credits;
         const syncBadge = pl.is_saved
             ? `<span class="text-xs font-bold rounded px-2 py-0.5 bg-emerald-100 text-emerald-800">已儲存選課${pl.synced_by ? `（${esc(pl.synced_by)}同步）` : ''} · ${esc(pl.saved_at)}</span>`
@@ -1849,7 +1988,7 @@ async function openStudentCard(studentId) {
     document.getElementById('uiModalBody').innerHTML = `<div class="space-y-5">
         ${basic}
         ${chips}
-        ${section('🧮 選課與重修狀況（同步學生端）', coursePlanHtml, `<button type="button" onclick="openStudentCourseAdvisor('${esc(st.student_id)}')" class="text-xs font-bold rounded px-3 py-1.5 bg-ukn-800 hover:bg-ukn-900 text-white">✏️ 推薦選課與給建議</button>`)}
+        ${cp && cp.limited ? section('🧮 推薦選課進度', coursePlanHtml) : section('🧮 選課與重修狀況（同步學生端）', coursePlanHtml, `<button type="button" onclick="openStudentCourseAdvisor('${esc(st.student_id)}')" class="text-xs font-bold rounded px-3 py-1.5 bg-ukn-800 hover:bg-ukn-900 text-white">✏️ 推薦選課與給建議</button>`)}
         <div class="grid lg:grid-cols-2 gap-5">
             ${section('🕒 出缺勤', attendHtml)}
             ${section('📚 學業預警', studyHtml)}
@@ -2008,7 +2147,7 @@ function advisorRecHtml() {
     const gp = r.graduation_progress || {};
     return `<div class="rounded border border-amber-300 bg-amber-50 p-3 space-y-1.5 text-xs">
         <div class="font-bold text-amber-900 text-sm">推薦選課結果（${esc(r.plan_term || '')}）：${esc(r.summary)}</div>
-        ${names.length ? `<div class="flex flex-wrap gap-1">${names.map(o => `<span class="rounded bg-white border border-amber-200 px-1.5 py-0.5">${esc(o.course_name)}（${esc(o.slot)}）</span>`).join('')}</div>` : ''}
+        ${names.length ? `<div class="flex flex-wrap gap-1">${names.map(o => `<span class="rounded bg-white border border-amber-200 px-1.5 py-0.5">${(r.retake || []).includes(o.offering_id) ? '<span class="text-[10px] font-bold text-rose-700">重修</span> ' : ''}${esc(o.course_name)}（${esc(o.slot)}）</span>`).join('')}</div>` : ''}
         ${r.reason ? `<div class="text-amber-800">${esc(r.reason)}</div>` : ''}
         ${gp.percent != null ? `<div class="text-slate-700"><strong>${gp.percent}%</strong>：以上推薦的課都修過後會達到的比例（已修 ${gp.earned} ＋ 這學期 ${gp.projected - gp.earned}）÷ 畢業 ${gp.threshold} 學分</div>` : ''}
         <div class="text-slate-500">只是結果預覽，學生那邊不會變；要給學生請按下面「送出選課建議」。</div>
@@ -2057,6 +2196,7 @@ const ALERT_TILES = [
     { type: '關懷', icon: '📝', label: '追蹤到期', goto: 'tab-counseling' },
     { type: '回條', icon: '📩', label: '待收回條', goto: 'tab-notices' },
     { type: '預警', icon: '⚠️', label: '學業預警', goto: 'tab-myclass' },
+    { type: '暑修未通過', icon: '📘', label: '暑修未通過', goto: 'tab-myclass' },
     { type: '教室借用', icon: '🔑', label: '待審教室借用', goto: '/admin' },
     { type: '宿舍', icon: '🏢', label: '待審宿舍申請', goto: 'tab-services' },
 ];
@@ -2116,6 +2256,7 @@ async function loadStaffHome() {
 
     if (isTeacher && lineDemo?.ready) parts.push(`<section class="bg-white rounded border border-ukn-200 p-4 flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold text-ukn-900">LINE 專題測試</h2><p class="text-xs text-slate-600">只發送一則假資料訊息到預設的測試帳號。</p></div><button id="lineDemoSend" type="button" onclick="sendLineDemo()" class="bg-ukn-800 text-white rounded px-4 py-2 text-sm disabled:opacity-50">傳送測試通知 →</button></section>`);
 
+    if (isTeacher) parts.push(`<section class="bg-white rounded border border-ukn-200 p-4 flex flex-wrap items-center justify-between gap-3"><div class="min-w-0"><h2 class="font-semibold text-ukn-900">🛠 校園報修</h2><p class="text-xs text-slate-600">教室投影機、冷氣、電燈或公共設備壞了，選大樓樓層教室送出，總務處事務組受理；進度在「我的報修」看得到。</p></div><a href="/admin-workbench?kind=${encodeURIComponent('設備報修申請（事務組）')}" class="inline-block bg-ukn-800 text-white rounded px-4 py-2 text-sm whitespace-nowrap">我要報修 →</a></section>`);
     if (!isTeacher) parts.push(`<section class="bg-white rounded border border-ukn-200 p-5 space-y-3"><h2 class="text-lg font-bold">${dormStaff ? '住宿行政案件' : '行政人員工作台'}</h2><p class="text-sm text-slate-600">${dormStaff ? '查看住宿異動、設備報修與補件案件。' : '查看所屬處室案件、分派承辦人、要求補件與完成結案。'}</p><a href="/admin-workbench" class="inline-block bg-ukn-800 text-white rounded px-4 py-2">${dormStaff ? '查看住宿案件' : '開啟行政案件工作台'} →</a></section>`);
     // 1. 今天的課
     if (isTeacher && teachers) {
@@ -2160,7 +2301,7 @@ async function loadStaffHome() {
         ${staffTodoItems.length ? `<ul class="divide-y divide-slate-100 border rounded" aria-label="待處理事項">${staffTodoItems.slice(0, isTeacher ? 5 : undefined).map((item, index) => {
             const status = staffTodoStatus(item, today);
             return `<li class="p-3 flex flex-wrap items-center justify-between gap-3"><div class="min-w-0 flex-1"><p class="text-xs font-semibold ${status.tone}">${esc(item.type)} · ${status.label}</p><p class="font-semibold text-slate-900">${esc(item.title)}</p>${item.detail ? `<p class="text-sm text-slate-600">${esc(item.detail)}</p>` : ''}</div><button type="button" onclick="openStaffTodo(${index})" class="text-sm font-semibold text-ukn-800 border border-ukn-200 rounded px-3 py-2 hover:bg-ukn-50">前往處理 →</button></li>`;
-        }).join('')}</ul>${isTeacher && staffTodoItems.length > 5 ? `<details class="border rounded px-3 py-2"><summary class="cursor-pointer font-semibold text-ukn-800">查看其餘 ${staffTodoItems.length - 5} 件待辦</summary><ul class="divide-y divide-slate-100" aria-label="其餘待處理事項">${staffTodoItems.slice(5).map((item, offset) => {
+        }).join('')}</ul>${isTeacher && staffTodoItems.length > 5 ? `<details class="group border rounded px-3 py-2"><summary class="cursor-pointer font-semibold text-ukn-800"><span class="group-open:hidden">顯示全部 ${staffTodoItems.length} 件 ▾</span><span class="hidden group-open:inline">收起 ▴</span></summary><ul class="divide-y divide-slate-100" aria-label="其餘待處理事項">${staffTodoItems.slice(5).map((item, offset) => {
             const status = staffTodoStatus(item, today);
             return `<li class="py-3 flex flex-wrap items-center justify-between gap-3"><div class="min-w-0 flex-1"><p class="text-xs font-semibold ${status.tone}">${esc(item.type)} · ${status.label}</p><p class="font-semibold text-slate-900">${esc(item.title)}</p>${item.detail ? `<p class="text-sm text-slate-600">${esc(item.detail)}</p>` : ''}</div><button type="button" onclick="openStaffTodo(${offset + 5})" class="text-sm font-semibold text-ukn-800 border border-ukn-200 rounded px-3 py-2 hover:bg-ukn-50">前往處理 →</button></li>`;
         }).join('')}</ul></details>` : ''}` : ''}
@@ -2209,4 +2350,82 @@ function staffReceiptsHtml(receipts) {
     return `<section class="bg-white border rounded p-5 space-y-3"><h2 class="font-bold text-lg">通知回條 · 尚有 ${pending.length} 則未收齊</h2>
         ${pending.length ? pending.slice(0, 6).map(n => `<div class="border rounded p-3"><b>${esc(n.title)}</b><p class="text-sm mt-1">已讀 ${n.read_count} / ${n.total} · 已回覆 ${n.reply_count} / ${n.total}${n.due_date ? ' · 期限 ' + esc(n.due_date) : ''}</p></div>`).join('') : '<p class="text-sm text-slate-500">目前沒有待收回條。</p>'}
         <button type="button" onclick="switchTab('tab-notices')" class="text-ukn-700 text-sm">查看回覆與提醒學生 ➔</button></section>`;
+}
+// ---------- 課程大綱與課程地圖 (campus/curriculum.py；資料來源：資管科官網 111 學年度入學五專修業科目表) ----------
+async function openSyllabus(ev, el) {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    const name = el.dataset.name, cid = el.dataset.cid || '', mid = el.dataset.mid || '';
+    try {
+        const d = (await api(`/api/courses/syllabus?name=${encodeURIComponent(name)}&course_id=${encodeURIComponent(cid)}&map_id=${encodeURIComponent(mid)}`)).data;
+        const row = (k, v) => `<div class="grid grid-cols-[6.5rem_1fr] gap-2 py-1.5 border-b border-slate-100"><dt class="text-slate-500">${k}</dt><dd class="text-slate-900 break-words ${v === '待補' ? 'text-amber-700' : ''}">${esc(v ?? '待補')}</dd></div>`;
+        openModal(`課程大綱：${d.name}`, `
+            <dl class="text-sm">
+                ${d.en ? row('英文名稱', d.en) : ''}
+                ${row('學分', d.credits ?? '待補')}
+                ${row('類別', [d.category, d.kind, d.module].filter(Boolean).join('・'))}
+                ${row('建議修課', d.semesters)}
+                ${d.note ? row('備註', d.note) : ''}
+                ${row('課程目標', d.objectives)}${row('每週進度', d.weekly_plan)}${row('評分方式', d.grading)}${row('教科書', d.textbook)}
+            </dl>
+            <p class="text-xs text-slate-500 mt-3">${d.found ? `學分與學期依「${esc(d.source_name)}」。` : '這門課不在資管科 111 學年度入學的修業科目表裡，資料待補。'}學校目前沒有公開各科大綱，「待補」的欄位請看任課老師第一週發的教學計畫。</p>
+            <div class="flex flex-wrap gap-3 text-xs mt-2"><a href="${esc(d.source_url)}" target="_blank" rel="noopener" class="text-ukn-700 font-semibold hover:underline">官網修業科目表 (PDF) ↗</a>
+                <a href="${esc(d.open_courses_url)}" target="_blank" rel="noopener" class="text-ukn-700 font-semibold hover:underline">當學期開設課程 ↗</a></div>`);
+    } catch (e) { toast(e.message, 'error'); }
+}
+
+let curriculumFilter = 'all';
+async function loadCurriculumMap() {
+    const body = document.getElementById('curriculumMapBody');
+    if (!body) return;
+    try {
+        const r = await api('/api/courses/curriculum-map');
+        const keep = c => curriculumFilter === 'all' || (curriculumFilter === 'required' ? c.required : curriculumFilter === 'elective' ? !c.required : c.module === curriculumFilter);
+        const list = r.data.filter(keep);
+        const chip = (c, sem) => `<button type="button" data-name="${esc(c.name.replace(/ \((專業|選修)\)$/, ''))}" data-mid="${esc(c.id)}" onclick="openSyllabus(event, this)" class="text-left w-full rounded border px-2.5 py-1.5 text-xs ${c.status === 'passed' ? 'border-emerald-200 bg-emerald-50' : c.status === 'failed' ? 'border-rose-300 bg-rose-50' : c.required ? 'border-slate-200 bg-white' : 'border-dashed border-slate-300 bg-slate-50'} hover:border-ukn-400">
+                <span class="font-semibold text-slate-900 break-words">${c.status === 'passed' ? '✓ ' : c.status === 'failed' ? '✗ ' : ''}${esc(c.name)}</span>
+                <span class="block text-[11px] text-slate-500">${sem && c.credits !== c.semesters[sem] ? `${c.semesters[sem]} 學分 (全課程 ${c.credits})` : `${c.credits} 學分`}・${c.required ? '必修' : '選修'}${c.module ? '・' + esc(c.module) : ''}${c.note ? '・' + esc(c.note) : ''}</span></button>`;
+        const years = [1, 2, 3, 4, 5].map(y => {
+            const cols = ['上', '下'].map(h => {
+                const sem = `${y}${h}`, items = list.filter(c => sem in c.semesters);
+                const cr = items.reduce((a, c) => a + (c.semesters[sem] || 0), 0);
+                return `<div class="space-y-1.5"><div class="text-xs font-bold text-slate-600">${h}學期 <span class="font-normal text-slate-500">${items.length} 門・${cr} 學分</span></div>
+                    ${items.length ? items.map(c => chip(c, sem)).join('') : '<div class="text-xs text-slate-400">—</div>'}</div>`;
+            }).join('');
+            return `<details class="rounded border border-slate-200 p-3" ${y === 1 ? 'open' : ''}><summary class="cursor-pointer font-bold text-slate-900 text-sm">${y} 年級</summary>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">${cols}</div></details>`;
+        }).join('');
+        const micro = list.filter(c => !Object.keys(c.semesters).length);
+        const btn = (k, label) => `<button type="button" onclick="curriculumFilter='${k}'; loadCurriculumMap()" class="px-3 py-1 rounded border text-xs ${curriculumFilter === k ? 'bg-ukn-800 border-ukn-800 text-white font-bold' : 'bg-white border-slate-300 text-slate-700'}">${label}</button>`;
+        body.innerHTML = `
+            <div class="flex flex-wrap gap-1.5">${btn('all', '全部')}${btn('required', '必修')}${btn('elective', '選修')}${btn('商務網站經營模組', '商務網站經營模組')}${btn('資訊軟體開發模組', '資訊軟體開發模組')}${btn('校外實習', '校外實習')}</div>
+            <div class="text-xs text-slate-600">${r.personalized ? `已比對你的成績：<span class="text-emerald-700 font-semibold">✓ 已通過</span>・<span class="text-rose-700 font-semibold">✗ 未通過</span>・沒標記是還沒修 (分學期的課通過其中一段就會標通過，實際學分以畢業門檻為準)。` : '學生登入會標出已通過、未通過的課。'} 點課名看大綱。總畢業 ${r.totals.total} 學分 (必修 ${r.totals.required}、選修 ${r.totals.elective})。</div>
+            <div class="space-y-2">${years}</div>
+            ${micro.length ? `<div><div class="text-xs font-bold text-slate-600 mb-1.5">不限學期</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${micro.map(c => chip(c)).join('')}</div></div>` : ''}
+            <details class="text-xs text-slate-600"><summary class="cursor-pointer font-semibold">教務規定</summary><ul class="list-disc pl-5 mt-1 space-y-0.5">${r.rules.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
+            <p class="text-[11px] text-slate-500">資料來源：<a href="${esc(r.source.url)}" target="_blank" rel="noopener" class="text-ukn-700 hover:underline">${esc(r.source.name)}</a>；其他入學年度請看 <a href="${esc(r.source.page)}" target="_blank" rel="noopener" class="text-ukn-700 hover:underline">資管科官網修業科目表</a>。</p>`;
+    } catch (e) { body.innerHTML = `<div class="text-sm text-rose-700">${esc(e.message)}</div>`; }
+}
+// ---------- 推薦選課進度 (12/24)：班導看得到自己學生選了什麼 (可展開收起)；行政人員、管理員只看完成推薦選課了沒 ----------
+const PLAN_STATUS_TONE = { done: 'green', pressed: 'amber', manual: 'blue', none: 'gray' };
+function planStatusBadge(st) { return st ? statusBadge(st.label, PLAN_STATUS_TONE[st.code] || 'gray') : ''; }
+
+async function loadClassPlanStatus(className) {
+    const box = document.getElementById('classPlanStatus');
+    if (!box) return;
+    try {
+        const r = await api('/api/campus/course-plan/class-status' + (className ? `?class_name=${encodeURIComponent(className)}` : ''));
+        const row = s => r.show_courses
+            ? `<details class="rounded border border-slate-200 px-3 py-2">
+                <summary class="cursor-pointer flex flex-wrap items-center justify-between gap-2 text-sm"><span class="font-semibold text-slate-900">${esc(s.full_name)} <span class="text-[11px] font-normal text-slate-500">${esc(s.student_id)}</span></span>${planStatusBadge(s.status)}</summary>
+                <div class="mt-2 text-xs space-y-1">${s.courses.length ? `${s.courses.map(c => `<div class="flex justify-between gap-2"><span class="break-words">${esc(c.course_name)}</span><span class="text-slate-500 shrink-0">${esc(c.slot)} · ${c.credits} 學分</span></div>`).join('')}
+                    <div class="text-right font-semibold text-slate-700">共 ${s.courses.length} 門 ${s.credits} 學分${s.status.saved_at ? `・${esc(s.status.saved_at)} 儲存` : ''}</div>` : '<div class="text-slate-500">還沒有儲存的課</div>'}</div></details>`
+            : `<div class="rounded border border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-sm"><span class="font-semibold text-slate-900">${esc(s.full_name)} <span class="text-[11px] font-normal text-slate-500">${esc(s.student_id)}</span></span>${planStatusBadge(s.status)}</div>`;
+        box.classList.remove('hidden');
+        box.innerHTML = `<details open><summary class="cursor-pointer ukn-title text-lg font-bold text-slate-900">推薦選課進度 <span class="text-xs font-normal text-slate-500">${esc(r.class_name)}</span></summary>
+            <div class="mt-3 space-y-3">
+                <div class="flex flex-wrap gap-2 text-xs">${['done', 'pressed', 'manual', 'none'].map(k => statusBadge(`${r.labels[k]} ${r.counts[k]} 人`, PLAN_STATUS_TONE[k])).join('')}</div>
+                <p class="text-xs text-slate-500">${r.show_courses ? '點學生姓名可以展開看他儲存的課，再點一次收起。' : '這裡只顯示每位學生完成推薦選課了沒；選了哪些課只有班導看得到。'}這是推薦試排，正式選課以學校選課系統為準。</p>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">${r.data.length ? r.data.map(row).join('') : '<div class="text-sm text-slate-500">這個班沒有學生資料。</div>'}</div>
+            </div></details>`;
+    } catch (e) { box.classList.add('hidden'); }
 }
