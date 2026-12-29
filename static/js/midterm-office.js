@@ -112,6 +112,7 @@ async function loadMidterms(initial=false){
               <div class="row p-3 bg-slate-50"><span class="font-bold text-ukn-800">${esc(t.name)} · ${esc(t.topic||'尚未定題')}</span>
               <em>${esc(midtermStatus(t.stage))}</em><span>${esc(t.advisor)} 老師</span>
               ${t.remindable?btn('提醒','previewReminders(['+Number(t.id)+'])','ml-auto'):''}</div>
+              <div class="px-3">${window.directorSteps?.('project',t.stage.status)||''}</div>
               <div class="px-3 py-2 text-sm">${esc(progressNote(t))}　${t.last_notice.at?'上次提醒 '+esc(t.last_notice.at):''}</div>
               <details class="px-3 pb-3" ${matches.length===1?'open':''}><summary class="cursor-pointer text-ukn-800">查看組員與審查明細</summary>${midtermCard(t)}</details>
             </article>`).join('')||'<p class="py-5 text-center text-slate-500">目前沒有符合的專題組別</p>';

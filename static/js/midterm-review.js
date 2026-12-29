@@ -79,6 +79,7 @@ const MidtermReview=(()=>{
                 (rows.map((t,i)=>`<article style="border-top:1px solid #d4dfeb;padding:16px 0">
                 <strong>${esc(t.name)} · ${esc(t.topic)}</strong>　${esc(t.stage.status)}
                 <p>${t.members.map(m=>esc(m.name)+' '+esc(m.student_id)).join('、')}</p>
+                ${window.directorSteps?.('project',t.stage.status)||''}
                 ${MidtermForm.links(t.id,t.stage)}
                 <p>${t.stage.files.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.label)} ↗</a>`).join('　')}</p>
                 ${mine(t)?`<button class="aqPrimary" data-i="${i}">簽名與評語</button> <button class="aqReturn" data-i="${i}" data-reject>退回補件</button>`:''}

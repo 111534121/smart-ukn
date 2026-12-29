@@ -91,11 +91,15 @@ def build(app, stamps, deps):
 
 
 def preview(pdf, number):
-    import pypdfium2 as pdfium
-    from contextlib import closing
-    with _render_lock, closing(pdfium.PdfDocument(pdf)) as doc:
-        page = doc[number-1]
-        bitmap = page.render(scale=1600/max(page.get_size()))
-        out = io.BytesIO()
-        bitmap.to_pil().save(out, "PNG")
-        return out.getvalue()
+    import subprocess
+    import sys
+    from pathlib import Path
+    worker = Path(__file__).resolve().parents[1] / "secure_docs" / "pdf_worker.py"
+    try:
+        result = subprocess.run([sys.executable, str(worker), "preview", str(number)],
+                                input=pdf, capture_output=True, timeout=60, check=False)
+    except subprocess.TimeoutExpired:
+        raise ValueError("PDF 預覽逾時，請稍後再試") from None
+    if result.returncode or not result.stdout.startswith(b"\x89PNG"):
+        raise ValueError("PDF 預覽失敗，請重新匯出後再試")
+    return result.stdout

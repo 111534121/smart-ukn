@@ -1136,6 +1136,19 @@ def _progress_scope():
     if session.get("role") != "老師" or not username:
         return None, None
 
+    if request.args.get("scope") == "homeroom":
+        import admin_db
+        rooms, members = scope()
+        room = room_name(session.get("advised_class") or "")
+        if not room or room not in rooms:
+            return [], {}
+        names = {str(r["student_id"]):r["full_name"] for r in admin_db.query_db(
+            "SELECT student_id, full_name FROM students WHERE class_name IN (%s,%s)",
+            (room, session["advised_class"])) or []}
+        names.update({str(r["id"]):r["name"] for r in _im_roster() if str(r["id"]) in members and str(r["id"]) not in names})
+        return [dict(id=sid, name=names.get(sid, sid), room=room, relation="導師班")
+                for sid in sorted(members) if members[sid] == room], {}
+
     # Confirmed assignments are bound to the account, never just a display name.
     teams = [t for t in _teams() if t.get("advisor_username") == username
              and t.get("advisor_status") == "已確認" and not t.get("demo")]

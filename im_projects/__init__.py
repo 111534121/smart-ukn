@@ -1009,6 +1009,10 @@ def download_file(file_id):
     team, f = _find_file(file_id)
     office_submission = (team and (not team.get("demo") or (_demo_on() and f.get("demo"))) and midterm.office() and any(
         st.get("submitted_at") and f in st.get("files", []) for st in team["stages"].values()))
+    if team and f.get("imported_draft"):
+        if not (_is_member(team) or _is_advisor(team) or midterm.office()):
+            return _error("找不到這個檔案", 404)
+        office_submission = True
     if not team or not (_can_view(team) or office_submission or (_office_team(team) and
             (f in team["stages"]["midterm"]["files"] or any(f in v["files"] for v in team["stages"]["midterm"].get("versions", []))))):
         return _error("找不到這個檔案", 404)
@@ -1574,47 +1578,9 @@ def internship_advisees():
 
 @bp.route("/api/internship/review/<student_id>", methods=["POST"])
 def internship_review(student_id):
-    """班導同意 (→ 傳給科助彙整) 或退回 (要寫意見)"""
     if "username" not in session:
         return _error("請先登入", 401)
-    if _role() != "老師":
-        return _error("只有班導可以審實習志願", 403)
-    stu = deps.load_student(str(student_id)) if re.fullmatch(r"[A-Za-z0-9]{3,20}", str(student_id)) else None
-    if not stu:
-        return _error("找不到這位學生", 404)
-    if not _is_homeroom_of(stu):
-        return _error("只能審自己導師班學生的志願", 403)
-    body = request.get_json(silent=True) or {}
-    decision = body.get("decision")
-    if decision not in ("approve", "return"):
-        return _error("請選同意或退回")
-    comment = body.get("comment") or ""
-    if not isinstance(comment, str):
-        return _error("意見格式不對")
-    comment = comment.strip()
-    if len(comment) > COMMENT_LIMIT:
-        return _error(f"意見最多 {COMMENT_LIMIT} 字")
-    if decision == "return" and not comment:
-        return _error("退回請寫意見，讓學生知道要改什麼")
-    sid = stu["student_id"]
-    s = _store()
-    with s.lock:
-        rec = _intern()["choices"].get(sid)
-        if _flow_status(rec) != "待導師審核":
-            return _error("這位學生的志願現在不是「待導師審核」", 409)
-        rec.update({"status": "已送科助" if decision == "approve" else "導師退回", "advisor_comment": comment,
-                    "advisor_name": _me_name() or session.get("full_name", ""), "reviewed_at": _ts()})
-        if decision == "approve":
-            rec["forwarded_at"] = rec["reviewed_at"]
-        _log(rec, "導師同意，傳給科助" if decision == "approve" else "導師退回", comment)
-        s.save()
-    import interaction
-    if decision == "approve":
-        _intern_push([interaction.student_target(sid)], "導師同意你的實習志願", comment or "已傳給科助彙整", sid)
-        _intern_push([{"role": "行政人員"}], f"{stu.get('full_name', sid)} 的實習志願已由導師同意", "請到「實習志願與履歷」的實習志願彙整查看", sid)
-        return _ok(_flow_public(rec), "已同意，志願已傳給科助彙整")
-    _intern_push([interaction.student_target(sid)], "導師退回你的實習志願", comment, sid)
-    return _ok(_flow_public(rec), "已退回，學生會看到你的意見")
+    return _error("班導僅能查看實習進度，請由科助及科主任簽核", 403)
 
 
 def _summary_rows():

@@ -492,7 +492,7 @@ DELETE,/api/internship/sites/<site_id>,/api/internship/sites/S99,,實習：刪�
 POST,/api/internship/submit,/api/internship/submit,{},實習：志願送出給導師,401,403,OK,403,403,403,403,只有資管科學生本人
 POST,/api/internship/withdraw,/api/internship/withdraw,{},實習：撤回送出的志願,401,403,OK,403,403,403,403,只有學生本人，導師還沒看之前
 GET,/api/internship/advisees,/api/internship/advisees,,實習：班導看導師班志願,401,403,403,403,OK,403,403,只有班導，只看自己導師班
-POST,/api/internship/review/<student_id>,/api/internship/review/S112001,{},實習：班導同意／退回志願,401,403,403,403,OK,403,403,只有該生的班導；退回要寫意見
+POST,/api/internship/review/<student_id>,/api/internship/review/S112001,{},實習：班導同意／退回志願 (12/29 起停用，班導只能看),401,403,403,403,403,403,403,已停用：一律 403，簽核改由科助、科主任
 GET,/api/internship/summary,/api/internship/summary,,實習：科助彙整,401,403,403,403,403,OK,OK,只有資管科科助與管理員；只列導師已同意的
 GET,/api/internship/summary.csv,/api/internship/summary.csv,,實習：下載彙整表,401,403,403,403,403,OK,OK,只有資管科科助與管理員；防 Excel 公式注入
 GET,/api/applications/student-loan/config,/api/applications/student-loan/config,,就學貸款線上申請：表單設定與我的申請,OK,OK,OK,OK,OK,OK,OK,表單說明公開；申請紀錄只回學生本人／綁定家長自己的

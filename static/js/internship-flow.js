@@ -21,7 +21,7 @@ window.InternFlow = (() => {
     return `<div class="iflow" data-sid="${esc(r.id)}">
       <div class="if-track">${phases.map((name,i)=>`<span class="${i<pos||pos===6?'past':i===pos?'now':''}">${i<pos||pos===6?'✓':i+1} ${name}</span>`).join('')}</div>
       ${s==='待補履歷'?'<p>請上傳新版履歷，再按「補件重送」，不需重走導師審核。</p>':''}
-      ${s==='待修改志願'?'<p>請修改並儲存志願，再送給導師審核。</p>':''}
+      ${s==='待修改志願'?'<p>請修改並儲存志願，再送給科助審核。</p>':''}
       ${a?`<p class="if-result">第 ${a.rank} 志願 · ${esc(a.name)} ｜ ${esc(a.role)} · ${esc(s)}</p>`:''}
       ${w.events.length?`<details><summary>留言與簽核紀錄（${w.events.length}）</summary>${w.events.map(event).join('')}</details>${event(w.events.at(-1))}`:''}
       <div class="if-actions">${tasks.map(t=>`<button type="button" data-act="${t}">${labels[t]}</button>`).join('')}</div></div>`
