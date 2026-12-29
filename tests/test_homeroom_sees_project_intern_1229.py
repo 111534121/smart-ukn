@@ -98,6 +98,9 @@ def test_internship_choices(client, login):
     for user in ("student1", "S112004"):
         login(user)
         assert client.put("/api/internship/choices", json={"choices": ["IM03", "IM01"]}).status_code == 200
+        # 12/29 起沒上傳履歷不能送出：先上傳
+        assert client.post("/api/internship/resume", data={"file": (io.BytesIO(PDF), "履歷.pdf")},
+                           content_type="multipart/form-data").status_code == 200
         assert client.post("/api/internship/submit").status_code == 200
         client.post("/api/auth/logout")
 
