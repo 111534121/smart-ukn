@@ -49,19 +49,16 @@ def test_match_lists_only_what_student_can_apply_with_channel(client, login):
             assert len(r["apply"]["steps"]) >= 3
 
 
-def test_filter_follows_student_data(client, login, profiles):
-    """同一位學生：身分別變了，能申請的清單就跟著變 (康寧關懷助學金限低收／中低收；12/27 清寒助學金改照學校條件，不看身分別)"""
+def test_filter_ignores_identity_field(client, login, profiles):
+    """12/29 個資：資料庫的身分別怎麼改都不影響比對 (康寧關懷助學金限低收／中低收)，一律由學生自己勾選"""
     login("student1")
-    profiles["S112001"]["identity_type"] = ""
-    before = {r["id"]: r for r in client.get("/api/scholarships/match?date=2026-10-01").get_json()["confirm"]}
-    profiles["S112001"]["identity_type"] = "低收入戶"
-    profiles["S112001"]["conduct_score"] = 90
-    after = {r["id"]: r for r in client.get("/api/scholarships/match?date=2026-10-01").get_json()["eligible"]}
-    # 12/24：沒登記身分別 → 系統查不到，請自己勾選 (列在要確認，送件要勾選確認)；登記了 → 系統判斷符合
-    assert 11 in before and before[11]["self_checks"] and after[11]["self_checks"] == []
-    profiles["S112001"]["identity_type"] = "原住民"  # 登記了但不是低收／中低收 → 系統判斷不符合
-    no = {r["id"] for r in client.get("/api/scholarships/match?date=2026-10-01").get_json()["ineligible"]}
-    assert 11 in no
+    seen = []
+    for value in ("", "低收入戶", "原住民"):
+        profiles["S112001"]["identity_type"] = value
+        confirm = {r["id"]: r for r in client.get("/api/scholarships/match?date=2026-10-01").get_json()["confirm"]}
+        assert 11 in confirm and any(c.get("identity") for c in confirm[11]["self_checks"])
+        seen.append(confirm[11]["self_checks"])
+    assert seen[0] == seen[1] == seen[2]
 
 
 def test_other_students_data_not_visible(client, login):

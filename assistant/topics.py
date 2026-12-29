@@ -126,7 +126,7 @@ def _tuition_pay(rules, contacts):
 
 def _scholarship(rules, contacts):
     return [
-        {"name": "本站：依成績自動比對", "desc": "系統依成績、操行與身分別判斷你符合哪些獎助學金",
+        {"name": "本站：依成績自動比對", "desc": "系統依成績與操行判斷你符合哪些獎助學金；身分條件平台不讀取，由你自己勾選",
          "items": [site("獎助學金檢核", "看符合資格的項目、收藏、線上申請", "/#scholarship")]},
         {"name": "清寒與弱勢助學金", "desc": "依家庭經濟狀況補助，部分要搭配生活學習時數",
          "items": kb_items(rules, r"清寒|弱勢|助學金|午餐補助", exclude_re=r"簽到|減免", limit=6)},

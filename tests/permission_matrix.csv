@@ -437,6 +437,7 @@ DELETE,/api/applications/drafts/<int:item_id>,/api/applications/drafts/1,,刪除
 GET,/api/scholarships/drafts,/api/scholarships/drafts,,我的獎助學金申請暫存,OK,OK,OK,OK,OK,OK,OK,非學生回空清單
 PUT,/api/scholarships/<int:sch_id>/draft,/api/scholarships/10/draft,{},自動暫存獎助學金申請備註,401,403,OK,403,403,403,403,僅學生本人
 DELETE,/api/scholarships/<int:sch_id>/draft,/api/scholarships/10/draft,,清除獎助學金申請暫存,401,403,OK,403,403,403,403,僅學生本人
+PUT,/api/scholarships/<int:sch_id>/self-tick,/api/scholarships/10/self-tick,{},學生自己勾選獎學金身分條件,401,403,OK,403,403,403,403,僅學生本人；勾選不寫回身分別
 POST,/api/scholarships/<int:sch_id>/draft/files,/api/scholarships/10/draft/files,{},暫存獎助學金證明文件,401,403,OK,403,403,403,403,僅學生本人
 GET,/api/scholarships/<int:sch_id>/draft/files/<int:index>,/api/scholarships/10/draft/files/0,,下載暫存的證明文件,401,403,OK,403,403,403,403,僅學生本人
 DELETE,/api/scholarships/<int:sch_id>/draft/files/<int:index>,/api/scholarships/10/draft/files/0,,移除暫存的證明文件,401,403,OK,403,403,403,403,僅學生本人
@@ -492,7 +493,7 @@ DELETE,/api/internship/sites/<site_id>,/api/internship/sites/S99,,實習：刪�
 POST,/api/internship/submit,/api/internship/submit,{},實習：志願送出給導師,401,403,OK,403,403,403,403,只有資管科學生本人
 POST,/api/internship/withdraw,/api/internship/withdraw,{},實習：撤回送出的志願,401,403,OK,403,403,403,403,只有學生本人，導師還沒看之前
 GET,/api/internship/advisees,/api/internship/advisees,,實習：班導看導師班志願,401,403,403,403,OK,403,403,只有班導，只看自己導師班
-POST,/api/internship/review/<student_id>,/api/internship/review/S112001,{},實習：班導同意／退回志願 (12/29 起停用，班導只能看),401,403,403,403,403,403,403,已停用：一律 403，簽核改由科助、科主任
+POST,/api/internship/review/<student_id>,/api/internship/review/S112001,{},實習：班導審核 (12/29 起停用，班導僅能查看),401,403,403,403,403,403,403,12/29 起班導只能看實習進度，由科助及科主任簽核
 GET,/api/internship/summary,/api/internship/summary,,實習：科助彙整,401,403,403,403,403,OK,OK,只有資管科科助與管理員；只列導師已同意的
 GET,/api/internship/summary.csv,/api/internship/summary.csv,,實習：下載彙整表,401,403,403,403,403,OK,OK,只有資管科科助與管理員；防 Excel 公式注入
 GET,/api/applications/student-loan/config,/api/applications/student-loan/config,,就學貸款線上申請：表單設定與我的申請,OK,OK,OK,OK,OK,OK,OK,表單說明公開；申請紀錄只回學生本人／綁定家長自己的

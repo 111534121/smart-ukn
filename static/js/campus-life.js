@@ -50,8 +50,9 @@ async function loadScholarshipMatch() {
                 </div>
                 <div class="text-xs text-slate-500">${esc(s.provider || '')} ${s.amount ? '· ' + esc(s.amount) : ''}</div>
                 ${s.missing && s.missing.length ? `<div class="text-xs text-slate-600">${s.missing.map(esc).join('、')}</div>` : ''}
-                ${(s.checks || []).length && s.status !== '不符合' ? `<div class="text-[11px] text-emerald-800">系統已判斷：${s.checks.map(c => `${esc(c.item)}${c.demo ? '（示範資料）' : ''} ${c.passed ? '✓' : '✗'}`).join('・')}</div>` : ''}
-                ${(s.self_checks || []).length ? `<div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded px-2 py-1">要先確認：${s.self_checks.map(c => esc(c.reason) + (c.url ? ` <a href="${esc(c.url)}" target="_blank" rel="noopener" class="underline text-blue-700">學校公告</a>` : '')).join('、')}${(s.notes || []).length ? '' : [...new Set(s.self_checks.map(c => c.ref).filter(Boolean))].map(t => `<div class="text-slate-600">參考：${esc(t)}</div>`).join('')}</div>` : ''}
+                ${schSysChecks(s).length && s.status !== '不符合' ? `<div class="text-[11px] text-emerald-800">系統已判斷：${schSysChecks(s).map(c => `${esc(c.item)} ${c.passed ? '✓' : '✗'}`).join('・')}</div>` : ''}
+                ${r.can_apply && s.status !== '不符合' ? schSelfTickHtml(s) : ''}
+                ${schOtherChecks(s, r.can_apply).length ? `<div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded px-2 py-1">要先確認：${schOtherChecks(s, r.can_apply).map(c => esc(c.reason) + (c.url ? ` <a href="${esc(c.url)}" target="_blank" rel="noopener" class="underline text-blue-700">學校公告</a>` : '')).join('、')}${(s.notes || []).length ? '' : [...new Set(schOtherChecks(s, r.can_apply).map(c => c.ref).filter(Boolean))].map(t => `<div class="text-slate-600">參考：${esc(t)}</div>`).join('')}</div>` : ''}
                 ${(s.notes || []).length ? `<div class="text-[11px] text-slate-600">${s.notes.map(esc).join('；')}</div>` : ''}
                 ${schApplyChannel(s, r.can_apply)}
                 ${s.status !== '不符合' ? `<div class="flex flex-wrap gap-x-3 text-xs">
@@ -71,8 +72,9 @@ async function loadScholarshipMatch() {
         // 12/17：依登入者的基本資料與成績篩選，先列能申請的；不符合的收起來 (看得到原因)
         // 12/24：分成確定符合／要確認／不符合；差一點的放在不符合最前面並標出來
         const no = [...(r.partial || []), ...(r.ineligible || [])];
-        body.innerHTML = section_html('✅ 確定符合', r.eligible, '目前沒有確定符合的項目') +
-            section_html('🟡 要確認（身分別沒登記或系統沒有成績紀錄）', r.confirm || [], '沒有要確認的項目') +
+        body.innerHTML = '<p class="text-[11px] text-slate-500">🔒 家庭經濟與身分資料屬個資，平台不讀取，由學生自行勾選。</p>' +
+            section_html('✅ 確定符合', r.eligible, '目前沒有確定符合的項目') +
+            section_html('🟡 要確認（身分條件請自己勾選，正式資格由承辦單位審查；或系統沒有成績紀錄）', r.confirm || [], '沒有要確認的項目') +
             (no.length ? `<details class="rounded border border-slate-200 bg-slate-50 p-3"><summary class="cursor-pointer text-xs font-bold text-slate-600">不符合（${no.length}）</summary>
                 <ul class="mt-2 space-y-1.5">${no.map(x => `<li id="sch-match-${Number(x.id)}" class="text-xs text-slate-600 break-words scroll-mt-20"><b class="text-slate-800">${esc(x.name)}</b>${x.near ? '<span class="text-amber-700">（差一點）</span>' : ''}：${(x.missing || []).map(esc).join('、')}</li>`).join('')}</ul></details>` : '') +
             ((r.identity_hidden || []).length ? `<div id="sch-identity-hidden" class="text-xs text-slate-500 rounded border border-slate-200 px-3 py-2 scroll-mt-20">另有 ${r.identity_hidden.length} 項要看身分別（${r.identity_hidden.map(x => esc(x.name)).join('、')}），身分別只有學生本人看得到，請學生本人登入查看。</div>` : '');
@@ -81,6 +83,30 @@ async function loadScholarshipMatch() {
     } catch (e) {
         section.classList.add('hidden');
         console.error(e);
+    }
+}
+
+// 12/29 個資：身分／家庭經濟條件平台不讀，學生在每一項旁自己勾選；勾選只存學生自己的帳號 (老師、家長看不到)
+const schSysChecks = s => (s.checks || []).filter(c => !c.self);
+const schOtherChecks = (s, canTick) => (s.self_checks || []).filter(c => !(canTick && c.identity && (s.tick_items || []).length));
+function schSelfTickHtml(s) {
+    const items = s.tick_items || [];
+    if (!items.length) return '';
+    return `<label class="flex items-start gap-2 text-xs rounded border px-2 py-1.5 cursor-pointer ${s.self_ticked ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'}">
+        <input type="checkbox" class="mt-0.5 h-4 w-4 shrink-0" ${s.self_ticked ? 'checked' : ''} onchange="toggleScholarshipSelfTick(${Number(s.id)}, this)">
+        <span class="min-w-0 break-words">${s.self_ticked ? '你已勾選' : '我符合'}：${items.map(esc).join('、')}<span class="block text-[11px] ${s.self_ticked ? 'text-emerald-700' : 'text-amber-700'}">身分條件請自己勾選，正式資格由承辦單位審查（勾選只有你自己看得到）</span></span>
+    </label>`;
+}
+async function toggleScholarshipSelfTick(id, box) {
+    box.disabled = true;
+    try {
+        toast((await api(`/api/scholarships/${id}/self-tick`, { method: 'PUT', json: { checked: box.checked } })).message);
+        await loadScholarshipMatch();
+        focusScholarshipItem(id);
+    } catch (e) {
+        box.checked = !box.checked;
+        box.disabled = false;
+        toast(e.message || '勾選沒有存到，請再試一次', 'error');
     }
 }
 
@@ -157,8 +183,9 @@ function schApplyForm(s) {
                 <div class="text-[11px] text-slate-500">PDF、JPG、PNG，每個檔案 ${SCH_MAX_MB} MB 以內，最多 ${SCH_MAX_FILES} 個；上傳後自動遮蔽個資</div>
                 ${SecureDocs.demoLinks()}
                 <input name="note" maxlength="300" placeholder="備註（選填）" value="${esc(d ? d.note : '')}" oninput="queueScholarshipDraftNote(this, ${id})" class="w-full border border-slate-300 rounded px-2 py-1.5">
-                ${(s.self_checks || []).length ? `<label class="flex items-start gap-2 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded px-2 py-1.5"><input type="checkbox" name="self_confirm" value="1" required class="mt-0.5">
-                    <span>我確認：${s.self_checks.map(c => esc(c.reason.replace(/：[^：]*自己勾選$/, ''))).join('、')}（系統查不到，請自己勾選，並上傳證明文件）</span></label>` : ''}
+                ${schOtherChecks(s, true).length ? `<label class="flex items-start gap-2 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded px-2 py-1.5"><input type="checkbox" name="self_confirm" value="1" required class="mt-0.5">
+                    <span>我確認：${schOtherChecks(s, true).map(c => esc(c.reason.replace(/：[^：]*自己勾選$/, ''))).join('、')}（系統查不到，請自己勾選，並上傳證明文件）</span></label>` : ''}
+                ${(s.tick_items || []).length && !s.self_ticked ? '<div class="text-[11px] text-amber-800">送出前請先在上方勾選身分條件</div>' : ''}
                 <div data-sch-draft-status class="text-[11px] text-emerald-700">${schDraftStatus(id)}</div>
                 <div class="flex flex-wrap gap-2">
                     <button class="bg-ukn-800 hover:bg-ukn-900 text-white font-bold rounded px-3 py-1.5">送出申請</button>
@@ -269,7 +296,7 @@ function schAppCard(a, staff) {
             <div class="flex flex-wrap items-start justify-between gap-2">
                 <div>
                     <div class="font-bold text-sm text-slate-900">${esc(a.scholarship_name)}</div>
-                    ${staff && a.identity ? `<div class="text-[11px] text-slate-600">身分別（僅承辦人核對）：${esc(a.identity)}</div>` : ''}
+                    ${staff && a.identity ? `<div class="text-[11px] text-slate-600">身分條件：${esc(a.identity)}</div>` : ''}
                     <div class="text-[11px] text-slate-500">${staff ? `${esc(a.student_id)} ${esc(a.student_name)} ${esc(a.class_name)} · ` : ''}送出 ${esc(a.submitted_at.slice(0, 16))}</div>
                 </div>
                 ${statusBadge(a.status, SCH_STATUS_TONE[a.status] || 'gray')}

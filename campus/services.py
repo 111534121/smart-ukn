@@ -919,10 +919,7 @@ def scholarship_items(student_id=None, with_favs=False):
     auto = auto_answers(student_id) if student_id else None
     favs = set(favorite_scholarships(student_id)) if student_id and with_favs else set()
     checks = scholarship_checks(student_id) if student_id and with_favs else {}
-    # 12/24：身分別只有學生本人比對 (家長、其他人看不到)；有登記且符合 → 系統判斷符合，沒登記 → 系統查不到，請自己勾選
-    idents = set()
-    if student_id and with_favs and hasattr(deps, "student_identity"):
-        idents = {x.strip() for x in str(deps.student_identity(student_id) or "").split(",") if x.strip()}
+    # 12/29 個資：身分條件一律不讀資料庫的身分別，由學生自己勾選 (勾選只存學生自己的帳號，不寫回身分別欄位)
     today = date.today()
     items = []
     for s in SCHOLARSHIPS:
@@ -930,13 +927,13 @@ def scholarship_items(student_id=None, with_favs=False):
         saved = _saved_checks(s, checks.get(s["id"]))
         for i, c in enumerate(s["criteria"]):
             if c.get("identity"):
-                val = bool(idents & set(c["identity"])) if idents else None  # 跟資格比對 (evaluate_scholarship) 同一套
+                val, hint = None, "身分條件請自己勾選，正式資格由承辦單位審查"
             else:
-                val = auto.get(c["auto"]) if auto and c.get("auto") else None
+                val, hint = (auto.get(c["auto"]) if auto and c.get("auto") else None), "系統查不到，請自己勾選"
             system = val is not None
             crit.append({k: v for k, v in c.items() if k != "identity"}
                         | {"auto_value": val, "source": "system" if system else "self",
-                           "hint": "" if system else "系統查不到，請自己勾選",
+                           "hint": "" if system else hint,
                            "checked": bool(val) if system else bool(saved.get(c["id"]))})
         days_left = (date.fromisoformat(s["deadline"]) - today).days if s.get("deadline") else None  # None = 長期受理
         expired = days_left is not None and days_left < 0

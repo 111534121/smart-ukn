@@ -4315,9 +4315,9 @@ def load_scholarships():
              "year_all_pass": int(r.get("year_all_pass") or 0)} for r in rows]
 
 def load_scholarship_profile(student_id, today):
-    """比對用的學生資料：年級、科系、GPA、操行、身分別"""
+    """比對用的學生資料：年級、科系、GPA、操行 (12/29 個資：身分別一律不讀，身分條件由學生自己勾選)"""
     rows = fetch_db_rows("""
-        SELECT student_id, full_name, dept_id, admission_year, grade_level, gpa, conduct_score, identity_type
+        SELECT student_id, full_name, dept_id, admission_year, grade_level, gpa, conduct_score
         FROM students WHERE student_id = %s
     """, (student_id,))
     if rows:
@@ -4327,33 +4327,18 @@ def load_scholarship_profile(student_id, today):
         if not student:
             return None
         profile = {k: student.get(k) for k in ("student_id", "full_name", "dept_id", "admission_year")}
-        profile.update(DEMO_SCHOLARSHIP_PROFILES.get(student_id, {}))
+        profile.update({k: v for k, v in DEMO_SCHOLARSHIP_PROFILES.get(student_id, {}).items() if k != "identity_type"})
     # 年級另外存放 (休學、延修會讓年級與入學年不一致)；沒填時才由入學學年度推算
     if profile.get("grade_level") is None and profile.get("admission_year"):
         profile["grade_level"] = current_academic_term(today)["academic_year"] - profile["admission_year"] + 1
     profile["gpa"] = _num(profile.get("gpa"))
     profile["conduct_score"] = _num(profile.get("conduct_score"))
-    if not profile.get("identity_type"):  # 沒登記真實身分別才用示範資料
-        profile["identity_type"] = demo_identity(student_id) or None
-        profile["identity_demo"] = bool(profile["identity_type"])
     profile["term_stats"] = scholarship_term_stats(student_id, today)
     return profile
 
-def demo_identity(student_id):
-    """示範用身分別 (db_migrations/0035 的 demo_identity_overrides，12/29 報告後用 tools/remove_demo_identity.py 移除)"""
-    rows = fetch_db_rows("SELECT identity_type FROM demo_identity_overrides WHERE student_id = %s", (student_id,))
-    return (rows[0].get("identity_type") or "") if rows else ""
-
-
-def student_identity(student_id, with_flag=False):
-    """學生登記的身分別 (低收入戶、中低收入戶、身心障礙、原住民…，逗號分隔)；沒登記回傳空字串。
-    students.identity_type 是真實資料；沒登記才看示範用身分別 (with_flag=True 時回傳 (身分別, 是否示範))。
-    只給獎助學金比對用：學生本人與獎助學金承辦人看得到，不放進 LINE、通知、智慧搜尋"""
-    rows = fetch_db_rows("SELECT identity_type FROM students WHERE student_id = %s", (student_id,))
-    real = (rows[0].get("identity_type") or "") if rows else (DEMO_SCHOLARSHIP_PROFILES.get(student_id) or {}).get("identity_type") or ""
-    value, is_demo = (real, False) if real else (demo_identity(student_id), True)
-    is_demo = is_demo and bool(value)
-    return (value, is_demo) if with_flag else value
+# 12/29 個資：低收入戶、中低收入戶、身心障礙、原住民、特殊境遇家庭等身分別 (students.identity_type、
+# demo_identity_overrides) 平台一律不讀；身分條件由學生在每一項獎學金旁自己勾選 (scholarship_apply.self_ticked_ids)，
+# 勾選只存在學生自己的資料裡，不寫回身分別欄位，老師、家長、通知信都不使用
 
 REGULAR_TERM = re.compile(r"^\d+-[12]$")  # 學年-1 上學期、-2 下學期；-3 以後是暑修／重補修期間，不算「前一學期」
 
@@ -4472,12 +4457,15 @@ def _fmt(value):
     return int(value) if float(value).is_integer() else value
 
 # 【功能：獎助學金資格比對】每個條件 (年級、科系、身分、學業平均、修習學分、記過、操行、前學期不及格) 逐項比對；全過 = 確定符合，有查不到的 = 要確認，有沒過的 = 不符合
-def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_personal):
+def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_personal, self_ticked=False):
     """逐項比對條件；redact_personal=True (家長) 時個人條件不回傳具體數值。
-    12/24：身分別有登記的由系統判斷；沒登記 (或家長查看)、沒有成績紀錄的放進 self_checks「系統查不到，請自己勾選」，
-    結果算「要確認」不算符合，送件時學生要勾選確認 (scholarship_apply 會檢查)"""
+    12/29 個資：身分條件 (低收入戶、身心障礙、原住民…) 與家庭經濟類自評項目，系統一律不讀資料庫，
+    學生在這項獎學金旁自己勾選 (self_ticked=True，只有學生本人的比對才會傳) 才算符合；沒勾之前放進 self_checks，
+    結果算「要確認」。沒有成績紀錄等系統查不到的條件也放 self_checks，送件時學生要勾選確認 (scholarship_apply 會檢查)"""
     checks = []
     self_checks = []
+    ticked = bool(self_ticked) and not redact_personal
+    tick_items = []  # 學生可以自己勾的身分／家庭經濟條件 (畫面上列在勾選框旁)
 
     def add(item, passed, reason, hard, personal, near=False):
         checks.append({
@@ -4504,16 +4492,16 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
 
     identities = _split_list(sch.get("identity_required"))
     if identities:
-        mine = _split_list(profile.get("identity_type"))
         need = f"符合{'、'.join(identities)}身分才能申請"
-        if redact_personal:  # 身分別只有學生本人與獎助學金承辦人看得到
-            self_checks.append({"item": "身分別", "reason": f"{need}（身分別只有學生本人看得到）"})
-        elif not mine:
-            self_checks.append({"item": "身分別", "reason": f"{need}：系統查不到，請自己勾選"})
+        tick_items.append(f"符合{'、'.join(identities)}身分")
+        if redact_personal:  # 身分條件只有學生本人看得到
+            self_checks.append({"item": "身分別", "identity": True, "reason": f"{need}（身分別只有學生本人看得到）"})
+        elif ticked:
+            add("身分條件", True, None, True, True)
+            checks[-1]["self"] = True
         else:
-            add("身分別", bool(set(identities) & set(mine)), need, True, True)
-            if profile.get("identity_demo"):  # 示範用身分別 (0035)：畫面標「示範資料」
-                checks[-1]["demo"] = True
+            self_checks.append({"item": "身分別", "identity": True, "short": need,
+                                "reason": f"{need}：身分條件請自己勾選，正式資格由承辦單位審查"})
 
     stats = profile.get("term_stats") or {}
     term = stats.get("term")
@@ -4592,8 +4580,15 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
     # 系統沒有資料的條件 (家庭年所得等)：請學生自己勾選；屬隱私的比照身分別，家長看不到
     private_items = bool(sch.get("self_check_private"))
     for text in [x.strip() for x in str(sch.get("self_check_items") or "").split("｜") if x.strip()]:
-        self_checks.append({"item": text, "short": text, "private": private_items,
+        if private_items:  # 12/29：家庭經濟類 (年所得等) 跟身分條件一起由學生勾選
+            tick_items.append(text)
+            if ticked:
+                add(text, True, None, False, True)
+                checks[-1]["self"] = True
+                continue
+        self_checks.append({"item": text, "short": text, "private": private_items, "identity": private_items,
                             "reason": f"{text}（只有學生本人看得到）" if private_items and redact_personal
+                            else f"{text}：家庭經濟條件請自己勾選，正式資格由承辦單位審查" if private_items
                             else f"{text}：系統沒有這項資料，請自己勾選"})
 
     if sch.get("min_conduct") is not None:
@@ -4646,9 +4641,12 @@ def evaluate_scholarship(sch, profile, fail_info, dept_names, today, redact_pers
         "apply": scholarship_apply_info(sch, scholarship_apply.required_docs(sch)),
         "status": status,
         "near": near_miss,
-        "checks": [{**{k: c[k] for k in ("item", "passed", "reason")}, **({"demo": True} if c.get("demo") else {}),
+        "checks": [{**{k: c[k] for k in ("item", "passed", "reason")}, **({"self": True} if c.get("self") else {}),
                     **({"short": c["short"]} if c.get("short") and not c["passed"] and not redact_personal else {})} for c in checks],
         "self_checks": self_checks,
+        # 12/29：學生自己勾的身分／家庭經濟條件 (家長看不到勾選框，也看不到有沒有勾)
+        "tick_items": [] if redact_personal else tick_items,
+        "self_ticked": ticked and bool(tick_items),
         "notes": notes,
         # 要看身分別的獎學金：智慧搜尋、通知中心不列出 (避免從名單看出身分別)
         "identity_based": bool(identities) or (private_items and bool(sch.get("self_check_items"))),
@@ -4713,7 +4711,8 @@ def match_scholarships():
     fail_info = latest_semester_fails(student_id)
     dept_names = department_names()
     scholarships = preferences.scope_filter(load_scholarships(), lambda s: _split_list(s.get("departments")))
-    results = [evaluate_scholarship(s, profile, fail_info, dept_names, today, is_parent) for s in scholarships]
+    ticks = scholarship_apply.self_ticked_ids(student_id) if session.get("role") == "學生" else set()  # 只有學生本人的勾選
+    results = [evaluate_scholarship(s, profile, fail_info, dept_names, today, is_parent, s["id"] in ticks) for s in scholarships]
     results.sort(key=lambda r: r["deadline"] or "9999-12-31")  # 長期受理排最後
 
     open_items = [r for r in results if r["days_left"] is None or r["days_left"] >= 0]
@@ -6471,7 +6470,6 @@ campus.init_app(app, SimpleNamespace(
     load_course_map=load_course_map,
     load_student_credits=load_student_credits,
     summarize_credits=summarize_credits,
-    student_identity=lambda sid: student_identity(sid),
     load_scholarships=lambda: load_scholarships(),
     scholarship_term_stats=lambda sid: scholarship_term_stats(sid),
     get_dashboard_source=get_dashboard_source,
@@ -6600,7 +6598,7 @@ def scholarship_class_count():
             continue
         waiting = [r for r in rows if r["status"] == "要確認"]
         n["confirm"] += bool(waiting)
-        n["identity"] += any(c["item"] == "身分別" for r in waiting for c in r["self_checks"])
+        n["identity"] += any(c.get("identity") for r in waiting for c in r["self_checks"])
     return n
 
 
@@ -6746,23 +6744,25 @@ retake.init_app(app, SimpleNamespace(
 # 獎助學金線上申請 (scholarship_apply 套件)：上傳證明文件 → 承辦單位審核 → 核准蓋電子章
 import scholarship_apply
 
-def scholarship_match_for(student_id):
-    """{獎學金 id: 比對結果}；送件時後端重新比對一次，不信任前端傳來的資格"""
+def scholarship_match_for(student_id, with_ticks=False):
+    """{獎學金 id: 比對結果}；送件時後端重新比對一次，不信任前端傳來的資格。
+    with_ticks=True 只給學生本人 (送件、勾選)；老師人數統計不看學生的勾選"""
     today = datetime.now().date()
     profile = load_scholarship_profile(student_id, today)
     if not profile:
         return {}
     fail_info, dept_names = latest_semester_fails(student_id), department_names()
-    return {s["id"]: evaluate_scholarship(s, profile, fail_info, dept_names, today, False) for s in load_scholarships()}
+    ticks = scholarship_apply.self_ticked_ids(student_id) if with_ticks else set()
+    return {s["id"]: evaluate_scholarship(s, profile, fail_info, dept_names, today, False, s["id"] in ticks)
+            for s in load_scholarships()}
 
 scholarship_apply.init_app(app, SimpleNamespace(
     fetch_db_rows=fetch_db_rows,
     db_execute=db_execute,
     write_audit_log=write_audit_log,
-    match_for=scholarship_match_for,
+    match_for=lambda sid: scholarship_match_for(sid, with_ticks=True),  # 學生本人送件／勾選
     load_scholarships=load_scholarships,
     load_student=_load_student_info,
-    student_identity=lambda sid: student_identity(sid, with_flag=True),
     notify_student=lambda sid, subject: _notify_scholarship_result(sid, subject),
     upload_dir=os.getenv("SCHOLARSHIP_UPLOAD_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "scholarship_uploads")),
 ))

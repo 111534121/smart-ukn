@@ -33,18 +33,19 @@ def first(client):
 
 def test_status_of_each_student(world):
     status = lambda sid: {i: r["status"] for i, r in app_module.scholarship_match_for(sid).items() if i != 3}  # noqa: E731
-    assert status("A") == {1: "確定符合", 2: "不符合"}
-    assert status("B") == {1: "要確認", 2: "不符合"}  # 沒有成績紀錄
-    assert status("C") == {1: "不符合", 2: "要確認"}  # 沒登記身分別
-    assert status("D") == {1: "不符合", 2: "不符合"}
-    assert status("E") == {1: "不符合", 2: "確定符合"}
+    # 12/29 個資：身分別一律不讀 (KIDS 的身分別不影響結果)，身分助學金全部「要確認」，學生自己勾選才算符合
+    assert status("A") == {1: "確定符合", 2: "要確認"}
+    assert status("B") == {1: "要確認", 2: "要確認"}  # 沒有成績紀錄
+    assert status("C") == {1: "不符合", 2: "要確認"}
+    assert status("D") == {1: "不符合", 2: "要確認"}
+    assert status("E") == {1: "不符合", 2: "要確認"}
 
 
 @pytest.mark.parametrize("kids,text", [
-    ("AE", "你的導師班有 2 位學生確定符合至少一項獎學金。"),
-    ("ACDE", "你的導師班有 2 位學生確定符合至少一項獎學金，另外 1 位要先確認身分。"),
-    ("ABD", "你的導師班有 1 位學生確定符合至少一項獎學金，另外 1 位要先確認成績。"),
-    ("ABCDE", "你的導師班有 2 位學生確定符合至少一項獎學金，另外 2 位要先確認身分或成績。"),
+    ("AE", "你的導師班有 1 位學生確定符合至少一項獎學金，另外 1 位要先確認身分。"),
+    ("ACDE", "你的導師班有 1 位學生確定符合至少一項獎學金，另外 3 位要先確認身分。"),
+    ("ABD", "你的導師班有 1 位學生確定符合至少一項獎學金，另外 2 位要先確認身分。"),
+    ("ABCDE", "你的導師班有 1 位學生確定符合至少一項獎學金，另外 4 位要先確認身分。"),
 ])
 def test_teacher_count_is_live(client, world, kids, text):
     world[:] = list(kids)
@@ -95,8 +96,10 @@ def test_search_counts_match_groups_and_privacy_last(client, login, user):
     assert sum(not x.startswith("〔看身分〕") for x in card["lines"][:-1]) == nums["符合"] + nums["差一點"] + nums["待確認"]
     if nums["看身分"]:
         last = card["lines"][-1]
-        assert groups["看身分"]["note"] == last and ("隱私" in last or "學生本人看得到" in last)
+        assert groups["看身分"]["note"] == last and ("個資" in last or "學生本人看得到" in last)
     match = client.get("/api/scholarships/match").get_json()
-    assert nums["待確認"] == len([r for r in match["confirm"] if not r["identity_based"]])
-    assert nums["看身分"] == len([r for k in ("eligible", "confirm", "partial", "ineligible") for r in match[k] if r["identity_based"]]
-                                 + match.get("identity_hidden", []))
+    # 12/29：跟獎助學金頁同一套 —— 看身分 = 要確認裡身分條件還沒勾的；待確認 = 要確認裡其他的
+    ident = lambda r: any(c.get("identity") for c in r["self_checks"])  # noqa: E731
+    assert nums["符合"] == len(match["eligible"])
+    assert nums["待確認"] == len([r for r in match["confirm"] if not ident(r)])
+    assert nums["看身分"] == len([r for r in match["confirm"] if ident(r)] or match.get("identity_hidden", []))
