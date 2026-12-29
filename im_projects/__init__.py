@@ -735,6 +735,9 @@ def submit_stage(team_id, stage):
         if msg:
             return _error(msg)
     if stage == "midterm":
+        # 12/29 期中一次送簡報＋書面報告兩個檔，每個 20 MB 內；整站上限是「一次合計 20 MB」，這裡放寬成檔案數 × 20 MB (+1 MB 表單欄位)，
+        # 每個檔是否超過 20 MB 由下面的 check_file 擋 (要在第一次讀 request.form 之前設定才有效)
+        request.max_content_length = (len(FILE_SPECS[stage]) * FILE_MAX_MB + 1) * 1024 * 1024
         try:
             submitted_form = midterm.parse_form(team, request.form)
         except ValueError as e:

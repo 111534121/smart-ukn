@@ -189,7 +189,7 @@
                 ${['proposal', 'recheck'].includes(s.key) ? `<label class="block text-sm font-semibold text-slate-700">${s.key === 'recheck' ? '修正後的' : ''}專題題目（4～60 字）<input name="topic" maxlength="60" required value="${esc(s.topic || team.topic)}" class="${inputCls} mt-1"></label>` : ''}
                 ${s.key==='midterm'?MidtermForm.form(team,s):''}
                 ${s.spec.map(f => `<label class="block text-sm font-semibold text-slate-700 min-w-0">${esc(f.label)} <span class="font-normal text-xs text-slate-500">(${f.ext.map(e => e.toUpperCase()).join('、')}，20 MB 內)</span>
-                    <input type="file" name="${esc(f.slot)}" required accept="${f.ext.map(e => '.' + e).join(',')}" class="mt-1 block w-full text-sm min-w-0"></label>`).join('')}
+                    <input type="file" name="${esc(f.slot)}" required accept="${f.ext.map(e => '.' + e).join(',')}" data-ext="${esc(f.ext.join(','))}" onchange="Projects.checkFile(this)" class="mt-1 block w-full text-sm min-w-0"></label>`).join('')}
                 <button class="${btn} w-full sm:w-auto">${s.status === '已退回' ? '修改後重新送審' : '送出' + esc(s.name)}</button>
             </form>` : '';
         return `<div class="rounded border border-slate-200 p-3 space-y-2 min-w-0">
@@ -420,12 +420,25 @@
         ev.preventDefault();
         await send(ev.target, () => api(`/api/projects/teams/${Number(id)}/advisor`, { method: 'PUT', json: { advisor: ev.target.advisor.value } }));
     }
+    // 12/29 選檔當下就檢查格式和大小 (accept 只是選檔視窗的預設篩選，切「所有檔案」還是選得到)；不符就提示並清掉，必填欄位空著送不出去
+    function checkFile(input) {
+        const file = input.files[0];
+        if (!file) return true;
+        const exts = (input.dataset.ext || '').split(',').filter(Boolean);
+        const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
+        const msg = exts.length && !exts.includes(ext) ? `「${file.name}」格式不對，只收 ${exts.map(e => e.toUpperCase()).join('、')}`
+            : file.size > 20 * 1024 * 1024 ? `「${file.name}」超過 20 MB，請壓縮後再上傳`
+            : !file.size ? `「${file.name}」是空的檔案` : '';
+        if (!msg) return true;
+        toast(msg, 'error');
+        input.value = '';
+        return false;
+    }
     async function submitStage(ev, id, stage) {
         ev.preventDefault();
         const f = ev.target;
         for (const input of f.querySelectorAll('input[type=file]')) {
-            const file = input.files[0];
-            if (file && file.size > 20 * 1024 * 1024) { toast(`「${file.name}」超過 20 MB`, 'error'); return; }
+            if (!checkFile(input)) return;
         }
         await send(f, () => api(`/api/projects/teams/${Number(id)}/stages/${encodeURIComponent(stage)}/submit`, { method: 'POST', body: new FormData(f) }));
     }
@@ -668,7 +681,7 @@
     }
     function setFilter(k) { state.filter = k; renderStaff(); }
 
-    window.Projects = { load: loadProjects, createTeam, changeAdvisor, submitStage, saveChoices, refreshChoices, filterSites, setInternCat, uploadResume, deleteResume, decide, review, announce, setFilter, setOffKind,
+    window.Projects = { load: loadProjects, createTeam, changeAdvisor, submitStage, checkFile, saveChoices, refreshChoices, filterSites, setInternCat, uploadResume, deleteResume, decide, review, announce, setFilter, setOffKind,
         submitInternship, withdrawInternship, editSite, saveSite, deleteSite, saveSlots };
     tabLoaders['tab-projects'] = loadProjects;
     tabLoaders['tab-internship'] = loadProjects;
