@@ -2414,7 +2414,8 @@
                 <p class="text-sm text-slate-600">送分組名單 → 指導老師確認 → 題目初審 (未通過的組送「初審複評」) → 期中審查 → 期末審查。<span id="projDemoNote" class="text-amber-800">展示版：組別是虛構資料。</span></p>
             </section>
             <!-- 資管科專題表單 (im-forms-hub.js)：科網 9 張專題表單＋圖表 -->
-            <div data-progress-directory="project"></div><div id="imFormsHub" data-group="專題" class="space-y-4 min-w-0"></div>
+            <div data-progress-directory="project"></div>
+            <div id="student-project-steps" hidden></div><div id="imFormsHub" data-group="專題" class="space-y-4 min-w-0"></div>
             <div id="projectsBody" class="space-y-4 min-w-0"></div>
         </div>
 
@@ -2422,10 +2423,11 @@
         <div id="tab-internship" class="tab-content hidden space-y-4">
             <section class="bg-white rounded border border-slate-200 p-4 sm:p-6 space-y-1 min-w-0">
                 <h2 class="ukn-title text-xl font-bold text-slate-900">資管科實習志願與履歷</h2>
-                <p class="text-sm text-slate-600">看實習單位 → 填志願序、上傳履歷 → 導師審核 → 科助簽核 → 主任核准 → 科助分發 → 學生確認。<span class="text-slate-700">實習單位來自<a href="https://im.ukn.edu.tw/p/405-1028-2654,c82.php?Lang=zh-tw" target="_blank" rel="noopener" class="text-ukn-700 underline">資管科官網 校外實習頁</a>的實習合作單位一覽表。</span></p>
+                <p class="text-sm text-slate-600">看實習單位 → 填志願序、上傳履歷 → 科助初審 → 科主任核准 → 科助分發 → 學生確認。<span class="text-slate-700">實習單位來自<a href="https://im.ukn.edu.tw/p/405-1028-2654,c82.php?Lang=zh-tw" target="_blank" rel="noopener" class="text-ukn-700 underline">資管科官網 校外實習頁</a>的實習合作單位一覽表。</span></p>
             </section>
             <!-- 資管科實習表單 (im-forms-hub.js)：科網 8 張實習表單＋圖表 -->
-            <div data-progress-directory="internship"></div><div id="imFormsHubIntern" data-group="實習" class="space-y-4 min-w-0"></div>
+            <div data-progress-directory="internship"></div>
+            <div id="student-internship-steps" hidden></div><div id="imFormsHubIntern" data-group="實習" class="space-y-4 min-w-0"></div>
             <div id="internshipBody" class="space-y-4 min-w-0"></div>
         </div>
 
@@ -5406,8 +5408,9 @@
     <script src="/js/interaction.js?v=20261224-priority"></script>
     <script src="/js/insights.js?v=20261221-m"></script>
     <script src="/js/midterm-form.js?v=5"></script>
-    <link rel="stylesheet" href="/css/student-progress.css?v=2"><script src="/js/student-progress.js?v=2"></script>
-    <link rel="stylesheet" href="/css/internship-flow.css"><script src="/js/internship-flow.js?v=20261228-map"></script><script src="/js/project-countdown.js"></script><script src="/js/projects.js?v=20261228-map"></script>
+    <link rel="stylesheet" href="/css/student-progress.css?v=4"><script src="/js/student-progress.js?v=4"></script>
+    <link rel="stylesheet" href="/css/director-steps.css?v=3"><script src="/js/director-steps.js"></script>
+    <link rel="stylesheet" href="/css/internship-flow.css"><script src="/js/internship-flow.js?v=20261229-steps"></script><script src="/js/project-countdown.js"></script><script src="/js/projects.js?v=20261229-room"></script>
     <script src="/js/campus-life.js?v=20261229-note"></script>
     <script src="/js/im-forms-hub.js?v=20261221-split"></script>
     <script src="/js/faculty.js?v=20261228-a"></script>

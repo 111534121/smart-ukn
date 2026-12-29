@@ -110,7 +110,6 @@ def decorate(page, document, fingerprint, url, qr):
 def protect(raw, document, capability):
     from applications.pdf_stamp import _render_lock
     from contextlib import closing
-    import pypdfium2 as pdfium
     import qrcode
     from pypdf import PdfReader, PdfWriter
     from pypdf.constants import UserAccessPermissions as P
@@ -129,12 +128,19 @@ def protect(raw, document, capability):
         code.add_data(url)
         qr = code.make_image().convert("RGB")
     writer = PdfWriter()
-    with _render_lock, closing(pdfium.PdfDocument(raw)) as doc:
-        for index in range(len(doc)):
-            with closing(doc[index]) as page:
-                scale = min(1800/page.get_width(),2600/page.get_height())
-                with closing(page.render(scale=scale)) as bitmap:
-                    image = bitmap.to_pil().convert("RGB")
+    import subprocess
+    import sys
+    import base64
+    from pathlib import Path
+    worker = Path(__file__).resolve().parent / "secure_docs" / "pdf_worker.py"
+    try:
+        rendered = subprocess.run([sys.executable,str(worker),"protect"],input=raw,
+                                  capture_output=True,timeout=60,check=True)
+        rows = json.loads(rendered.stdout)
+    except (subprocess.SubprocessError, ValueError, OSError):
+        raise ValueError("PDF 保護轉換失敗，請重新匯出後再試") from None
+    for encoded, scale in rows:
+            image = Image.open(io.BytesIO(base64.b64decode(encoded))).convert("RGB")
             if capability:
                 image = decorate(image,document,fingerprint,url,qr)
             stream = io.BytesIO()

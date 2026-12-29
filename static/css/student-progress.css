@@ -32,3 +32,8 @@ dialog.student-progress[open]{width:800px;display:flex;flex-direction:column;col
 .sp-card .current span{box-shadow:0 0 0 3px #d9e7ff}
 .sp-card small{display:block;font-size:.72rem}
 @media(max-width:560px){.sp-body,.sp-head,.sp-card{padding:10px}.sp-card li{flex-basis:90px}}
+.sp-class{background:white;border:1px solid #d6e2ef;border-radius:8px;padding:20px;color:#133969}
+.sp-class p{margin:16px 0 8px;font-size:15px}
+.sp-class .sp-line span{background:#e6f5f2;color:#00695c;border-radius:20px;padding:4px 12px;font-size:14px}
+.sp-class :is(button,select){font:inherit;border:1px solid #b8cce2;border-radius:6px;background:white;padding:7px 12px;cursor:pointer;max-width:100%}
+.sp-class button:hover{background:#edf5ff}

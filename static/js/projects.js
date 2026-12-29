@@ -34,7 +34,11 @@
     async function loadProjects() {
         const el = root(), elIntern = internRoot();
         if (!el && !elIntern) return;
-        if (currentUser.role === '老師') window.loadProgressDirectory?.();
+        document.querySelectorAll('#student-project-steps,#student-internship-steps').forEach(node=>{
+            node.hidden=true;
+            node.replaceChildren();
+        });
+        if (currentUser.role === '老師') window.loadProgressDirectory?.(currentUser.advised_class);
         else document.querySelectorAll('[data-progress-directory]').forEach(node=>node.replaceChildren());
         [el, elIntern].forEach(x => paint(x, '<p class="text-sm text-slate-500">載入中…</p>'));
         try {
@@ -115,8 +119,23 @@
     }
 
     // ---------- 學生 ----------
+    function studentProgress(kind, title, status, detail) {
+        const node=document.getElementById('student-'+kind+'-steps');
+        if(!node || !window.directorSteps) return;
+        node.hidden=false;
+        node.innerHTML=box(title,`<div class="flex items-center justify-between flex-wrap gap-2 text-sm">
+            <strong>${esc(detail)}　·　${esc(status)}</strong>
+            <button type="button" class="${btnGhost}" onclick="Projects.load()">重新整理</button>
+            </div>${window.directorSteps(kind,status)}`);
+    }
+
     function renderStudent() {
         const { mine, intern, results } = state;
+        if(mine.eligible){
+            const mid=mine.team?.stages.find(s=>s.key==='midterm');
+            if(mid) studentProgress('project','專題期中簽核進度',mid.status,mine.team.topic||mine.team.name);
+            studentProgress('internship','實習申請進度',intern.workflow.stage,'我的實習志願');
+        }
         const parts = [];
         const notIm = what => `<p class="rounded border border-amber-300 bg-amber-50 text-amber-900 text-sm p-3">這是資管科的${what}，只有資管科學生可以使用。</p>`;
         if (!mine.eligible) {
@@ -458,6 +477,25 @@
     function renderStaff() {
         const { adv, results, intern } = state;
         const isAdvisor = currentUser.role === '老師';
+        const progress = document.getElementById('student-project-steps');
+        if (isAdvisor && progress && window.directorSteps) {
+            const cards = adv.teams.filter(t => t.can_review && t.advisor_status === '已確認')
+                .map(t => ({team:t, mid:t.stages.find(s => s.key==='midterm')}))
+                .filter(({mid}) => mid && mid.status!=='未開放')
+                .sort((a,b) => Number(b.mid.status==='審查中')-Number(a.mid.status==='審查中'));
+            progress.hidden = !cards.length;
+            progress.innerHTML = cards.length ? box('我指導的專題 · 期中簽核進度',
+                cards.map(({team,mid}) => `<div class="flex flex-wrap items-center justify-between gap-2">
+                    <strong>${esc(team.name)} · ${esc(team.topic || '題目未定')}</strong>
+                    <span>${mid.status==='審查中'?'待我簽核':esc(mid.status)}</span>
+                    <button type="button" data-team="${Number(team.id)}" class="${btnGhost}">${mid.status==='審查中'?'前往簽核':'查看明細'}</button>
+                </div>${window.directorSteps('project',mid.status)}`).join('')) : '';
+            progress.querySelectorAll('[data-team]').forEach(button => button.onclick=()=>{
+                state.filter='all';
+                renderStaff();
+                document.getElementById('advisor-midterm-'+button.dataset.team)?.scrollIntoView({block:'center'});
+            });
+        }
         const teams = adv.teams.filter(t => state.filter === 'all' ? true : state.filter === 'done' ? t.current_stage === null : (isAdvisor ? needsMe(t) : t.current_stage !== null));
         const todo = adv.teams.filter(needsMe).length;
         const chips = FILTERS.map(([k, n]) => `<button type="button" onclick="Projects.setFilter('${k}')" class="shrink-0 text-sm rounded-full border px-3 py-1 ${state.filter === k ? 'border-ukn-700 bg-ukn-700 text-white font-bold' : 'border-slate-300 text-slate-700'}">${n}${k === 'todo' && isAdvisor && todo ? ` ${todo}` : ''}</button>`).join('');
@@ -489,7 +527,7 @@
                     <button type="button" onclick="Projects.review(${Number(t.id)}, '${esc(s.key)}', 'reject')" class="border border-rose-300 text-rose-700 hover:bg-rose-50 text-sm font-bold rounded px-4 py-2">退回修改</button>
                     ${s.key === 'proposal' ? `<button type="button" onclick="Projects.review(${Number(t.id)}, 'proposal', 'fail')" class="border border-rose-500 bg-rose-50 text-rose-800 hover:bg-rose-100 text-sm font-bold rounded px-4 py-2">未通過，送複評</button>` : ''}</div>
                     ${s.key === 'proposal' ? '<p class="text-[11px] text-slate-500">退回修改：改完重送初審；未通過：要照審查意見修正，送「初審複評」</p>' : ''}</div>` : '';
-            return `<div class="rounded border border-slate-200 p-2.5 space-y-2 min-w-0">
+            return `<div ${s.key==='midterm'?'id="advisor-midterm-'+Number(t.id)+'"':''} class="rounded border border-slate-200 p-2.5 space-y-2 min-w-0">
                 <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-semibold text-slate-900">${esc(s.name)}</span>
                     <span class="flex items-center gap-2 text-xs text-slate-500">${s.submitted_at ? `送件 ${esc(s.submitted_at)}` : ''} ${badge(s.status)}</span></div>
                 ${midtermDetails(s,t.id)}${fileLinks(s.files)}${reviewsHtml(s.reviews)}${review}</div>`;
@@ -509,7 +547,7 @@
                 : '<p class="text-sm text-slate-500">還沒有學生填志願或上傳履歷。</p>'}`);
     }
 
-    // ---------- 實習：班導看導師班志願 (12/28 起不用簽核，只看、收已繳交提醒；舊的「待導師審核」案件仍可同意／退回) ----------
+    // ---------- 實習：班導看導師班志願 (12/28 起不用簽核，只看、收已繳交提醒) ----------
     function adviseesBox(d) {
         const rows = d.students.filter(r => r.status);
         const sent = d.students.filter(r => r.status === '已送科助').length;
@@ -521,20 +559,8 @@
                 <ol class="list-decimal list-inside text-xs text-slate-700 break-words">${r.choices.map(c => `<li>${esc(c.name)}${c.role ? `｜${esc(c.role)}` : ''}</li>`).join('')}</ol>
                 <div class="text-xs">${r.resume ? SecureDocs.fileChip(r.resume, '履歷') : '<span class="text-slate-400">沒有履歷</span>'}</div>
                 ${r.advisor_comment ? `<div class="text-xs text-slate-600 break-words">你的意見：${esc(r.advisor_comment)}</div>` : ''}
-                ${r.status === '待導師審核' ? `<div class="space-y-2 rounded border border-amber-200 bg-amber-50/50 p-2.5">
-                    <label class="block text-sm font-semibold text-slate-700">給學生的意見（同意可不寫，退回一定要寫，最多 500 字）
-                        <textarea id="internComment-${esc(r.student_id)}" rows="2" maxlength="500" class="${inputCls} mt-1 font-normal"></textarea></label>
-                    <div class="flex flex-wrap gap-2"><button type="button" onclick="Projects.reviewInternship('${esc(r.student_id)}', 'approve')" class="${btn}">同意，傳給科助</button>
-                    <button type="button" onclick="Projects.reviewInternship('${esc(r.student_id)}', 'return')" class="border border-rose-300 text-rose-700 hover:bg-rose-50 text-sm font-bold rounded px-4 py-2">退回</button></div></div>` : ''}
             </li>`).join('')}</ul>` : '<p class="text-sm text-slate-500">導師班還沒有學生填實習志願。</p>'}`);
     }
-    async function reviewInternship(sid, decision) {
-        const comment = (document.getElementById(`internComment-${sid}`)?.value || '').trim();
-        if (decision === 'return' && !comment) { toast('退回請寫意見，讓學生知道要改什麼', 'error'); return; }
-        try { const res = await api(`/api/internship/review/${encodeURIComponent(sid)}`, { json: { decision, comment } }); toast(res.message); loadProjects(); if (typeof pollStaffAlerts === 'function') pollStaffAlerts(); }
-        catch (e) { toast(e.message, 'error'); }
-    }
-
     // ---------- 實習：科助彙整與實習單位管理 ----------
     function summaryBox(d) {
         const head = Array.from({ length: 5 }, (_, i) => `<th class="p-1.5 font-semibold whitespace-nowrap">第${i + 1}</th>`).join('');
@@ -643,7 +669,7 @@
     function setFilter(k) { state.filter = k; renderStaff(); }
 
     window.Projects = { load: loadProjects, createTeam, changeAdvisor, submitStage, saveChoices, refreshChoices, filterSites, setInternCat, uploadResume, deleteResume, decide, review, announce, setFilter, setOffKind,
-        submitInternship, withdrawInternship, reviewInternship, editSite, saveSite, deleteSite, saveSlots };
+        submitInternship, withdrawInternship, editSite, saveSite, deleteSite, saveSlots };
     tabLoaders['tab-projects'] = loadProjects;
     tabLoaders['tab-internship'] = loadProjects;
     // 留言、退件後回來重新整理

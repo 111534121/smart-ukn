@@ -1,4 +1,4 @@
-function showProgress(student, tab='project') {
+function showProgress(student, tab='project',query='') {
   const esc = value => {
     const el = document.createElement('span')
     el.textContent = value
@@ -19,6 +19,12 @@ function showProgress(student, tab='project') {
   const tabs = dialog.querySelectorAll('[data-tab]')
   let data, active = tab
   function card(item) {
+    const kind = item.workflow_stage ? 'internship' : item.title==='期中進度審查申請表' ? 'project' : null
+    if(kind && window.directorSteps){
+      const status=item.workflow_stage||item.status
+      return `<div class="sp-line"><strong>${esc(item.title)}</strong><b>${esc(status)}</b></div>
+        ${directorSteps(kind,status)}${item.note?'<p>'+esc(item.note)+'</p>':''}`
+    }
     const steps = item.steps.map((step,i) => {
       const icon = {done:'✓',current:'●',rejected:'!',withdrawn:'−'}[step.state] || i+1
       return `<li class="${esc(step.state)}"><span>${icon}</span>${esc(step.name)}
@@ -44,7 +50,7 @@ function showProgress(student, tab='project') {
     body.innerHTML = html + items.filter(c=>c.steps.length).map(card).join('') +
       items.filter(c=>!c.steps.length).map(card).join('')
     body.scrollTop = 0
-    body.querySelectorAll('ol').forEach(row=>{
+    body.querySelectorAll('ol:not(.ds)').forEach(row=>{
       const focus = row.querySelector('.current,.rejected,.withdrawn') || row.lastElementChild
       row.scrollLeft = focus.getBoundingClientRect().left - row.getBoundingClientRect().left -
         (row.clientWidth - focus.clientWidth)/2
@@ -56,7 +62,7 @@ function showProgress(student, tab='project') {
     body.textContent = '正在讀取申請進度…'
     render()
     try {
-      const response = await fetch('/api/im-office/students/'+encodeURIComponent(student.id)+'/progress',{cache:'no-store'})
+      const response = await fetch('/api/im-office/students/'+encodeURIComponent(student.id)+'/progress'+query,{cache:'no-store'})
       if (!response.ok) throw Error()
       data = await response.json()
       render()
@@ -73,8 +79,62 @@ function showProgress(student, tab='project') {
   load()
 }
 
-function loadProgressDirectory() {
+async function showHomeroom(node,room) {
+  const kind=node.dataset.progressDirectory
+  node.innerHTML=`<section class="sp-class"><div class="sp-line"><strong></strong>
+    <span>僅供查看</span><select aria-label="選擇導師班學生"></select>
+    <button type="button">重新整理</button></div><div aria-live="polite"></div></section>`
+  const select=node.querySelector('select'), body=node.querySelector('[aria-live]')
+  node.querySelector('strong').textContent='我的導師班 · '+room+' ｜ '+(kind==='project'?'專題':'實習')+'進度'
+  const get=async path=>{
+    const res=await fetch('/api/im-office/'+path+'?scope=homeroom',{cache:'no-store'})
+    if(!res.ok)throw Error()
+    return res.json()
+  }
+  let seq=0
+  async function draw(){
+    const id=++seq
+    body.textContent='讀取中…'
+    try{
+      const data=await get('students/'+encodeURIComponent(select.value)+'/progress')
+      if(seq!==id)return
+      body.replaceChildren()
+      function add(label,status,note){
+        const title=document.createElement('p')
+        title.textContent=label+'　·　'+status
+        body.append(title)
+        title.insertAdjacentHTML('afterend',window.directorSteps(kind,status))
+        if(note){const p=document.createElement('p');p.textContent=note;body.append(p)}
+      }
+      if(kind==='project'){
+        for(const team of data.teams){
+          const mid=team.cards.find(c=>c.title==='期中進度審查申請表')
+          if(mid)add(team.name+' ｜ '+(team.topic||'題目未定'),mid.status,mid.note)
+        }
+        if(!body.children.length)body.textContent='尚無專題期中審查紀錄'
+      }else{
+        const flow=data.internship.find(c=>c.workflow_stage)
+        add(flow.title,flow.workflow_stage,flow.note)
+      }
+      const details=document.createElement('button')
+      details.textContent='查看完整進度'
+      details.onclick=()=>showProgress(students.find(s=>s.id===select.value),kind,'?scope=homeroom')
+      body.append(details)
+    }catch{if(id===seq)body.textContent='無法讀取學生進度，請重新整理。'}
+  }
+  let students=[]
+  try{
+    students=(await get('progress-roster')).students
+    for(const s of students)select.add(new Option(s.name+' · '+s.id,s.id))
+    if(!students.length){body.textContent='目前沒有可查詢的導師班學生';return}
+    select.onchange=node.querySelector('button').onclick=draw
+    await draw()
+  }catch{body.textContent='無法讀取導師班名冊'}
+}
+
+function loadProgressDirectory(room) {
   document.querySelectorAll('[data-progress-directory]').forEach(node=>{
+    if(room && window.directorSteps)return showHomeroom(node,room)
     node.innerHTML = `<details class="sp-directory">
       <summary>學生申請進度 · 專題與實習</summary>
       <div class="sp-line"><select aria-label="班級"><option value="">全部班級</option></select>

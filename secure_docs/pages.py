@@ -112,6 +112,31 @@ def _pdf_text_lines(page, height):
 
 
 def load_pages(data, ext, with_text=True):
+    """隔離 PDF 原生轉換，避免 DLL 異常終止網站程序。"""
+    if ext.lower() != "pdf":
+        return _load_pages_local(data, ext, with_text)
+    import base64
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+    try:
+        result = subprocess.run(
+            [sys.executable, str(Path(__file__).with_name("pdf_worker.py")), "1" if with_text else "0"],
+            input=data, capture_output=True, timeout=60, check=False,
+        )
+        if result.returncode:
+            raise DocError("PDF 轉換失敗，請重新匯出後再上傳")
+        payload = json.loads(result.stdout)
+        images = [Image.open(io.BytesIO(base64.b64decode(value))).convert("RGB") for value in payload["images"]]
+        return images, payload["texts"], payload["mode"]
+    except subprocess.TimeoutExpired:
+        raise DocError("PDF 轉換逾時，請縮小檔案後再上傳") from None
+    except (ValueError, KeyError, OSError):
+        raise DocError("PDF 轉換失敗，請重新匯出後再上傳") from None
+
+
+def _load_pages_local(data, ext, with_text=True):
     """回傳 (頁面圖片清單, 每頁的文字行清單, ocr_mode)。ocr_mode：tesseract / pdf-text / none"""
     ext = ext.lower()
     ocr = ocr_status() if with_text else {"available": False, "lang": ""}

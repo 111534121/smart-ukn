@@ -1,6 +1,6 @@
 """12/17 老師意見：實習流程做完整
 實習單位基本資料 (科助增刪改) → 學生填志願「送出」→ 直接傳給科助彙整 (12/28 起不經過導師；導師收到已繳交提醒、可看內容)
-權限：只有本班班導能審、只有資管科科助 (行政人員) 與管理員能看彙整／改單位；學生、家長、別處室都不行
+權限：班導僅能查看、只有資管科科助 (行政人員) 與管理員能看彙整／改單位；學生、家長、別處室都不行
 """
 import pytest
 
@@ -43,7 +43,7 @@ def test_sites_are_official_list_without_made_up_fields(client, login):
 
 
 def _make_legacy_pending(sid="S112001"):
-    """12/28 前送出、還停在「待導師審核」的舊案件 (導師仍可同意／退回)"""
+    """12/28 前送出、還停在「待導師審核」的舊案件 (導師仍只能查看)"""
     from campus.common import store
     with store.lock:
         store.data["im_internship"]["choices"][sid]["status"] = "待導師審核"
@@ -79,7 +79,7 @@ def test_submit_goes_straight_to_staff_and_homeroom_is_notified(client, login):
     me = next(x for x in adv["students"] if x["student_id"] == "S112001")
     assert me["status"] == "已送科助" and [c["id"] for c in me["choices"]] == ["IM03", "IM01"]
     assert adv["pending"] == 0 and adv["submitted"] == 1 and adv["total"] == len(adv["students"])
-    assert client.post("/api/internship/review/S112001", json={"decision": "approve"}).status_code == 409
+    assert client.post("/api/internship/review/S112001", json={"decision": "approve"}).status_code == 403
     notifs = client.get("/api/notifications").get_json()["data"]
     assert any("已繳交實習志願" in n["title"] for n in notifs)
     alerts = client.get("/api/staff/alerts").get_json()
@@ -87,25 +87,18 @@ def test_submit_goes_straight_to_staff_and_homeroom_is_notified(client, login):
     assert not any(str(a.get("key")) == "intern-S112001" for a in (alerts if isinstance(alerts, list) else []))
 
 
-def test_legacy_pending_can_still_be_returned_and_approved(client, login):
-    """12/28 前就停在「待導師審核」的舊案件：導師仍可退回 (要寫意見) 或同意"""
+def test_legacy_pending_is_read_only_for_homeroom(client, login):
     login("student1")
     save(client, ["IM02", "IM03"])
     client.post("/api/internship/submit")
     _make_legacy_pending()
+    before = client.get("/api/internship/mine").get_json()["data"]
     login("teacher1")
-    assert client.get("/api/internship/advisees").get_json()["data"]["pending"] == 1
-    assert client.post("/api/internship/review/S112001", json={"decision": "return"}).status_code == 400
-    assert client.post("/api/internship/review/S112001", json={"decision": "maybe"}).status_code == 400
-    assert client.post("/api/internship/review/S112001", json={"decision": "return", "comment": "x" * 501}).status_code == 400
-    assert client.post("/api/internship/review/S112001", json={"decision": "return", "comment": "第一志願請改成跟你專題相關的單位"}).status_code == 200
+    for decision in ("approve", "return"):
+        assert client.post("/api/internship/review/S112001", json={"decision": decision, "comment": "測試意見"}).status_code == 403
     login("student1")
-    mine = client.get("/api/internship/mine").get_json()["data"]
-    assert mine["status"] == "導師退回" and "專題" in mine["advisor_comment"]
-    assert save(client, ["IM01", "IM02"]).status_code == 200
-    r = client.post("/api/internship/submit")   # 重送：一樣直接到科助
-    assert r.status_code == 200 and r.get_json()["data"]["status"] == "已送科助"
-    assert r.get_json()["data"]["advisor_comment"] == ""
+    after = client.get("/api/internship/mine").get_json()["data"]
+    assert after == before, "唯讀導師不得改動舊案件"
 
 
 def test_review_permissions(client, login):
@@ -117,8 +110,8 @@ def test_review_permissions(client, login):
         assert client.post("/api/internship/review/S112001", json={"decision": "approve"}).status_code == 403, user
         assert client.get("/api/internship/advisees").status_code == 403, user
     login("teacher1")
-    assert client.post("/api/internship/review/NOPE999", json={"decision": "approve"}).status_code == 404
-    assert client.post("/api/internship/review/<script>", json={"decision": "approve"}).status_code == 404
+    assert client.post("/api/internship/review/NOPE999", json={"decision": "approve"}).status_code == 403
+    assert client.post("/api/internship/review/<script>", json={"decision": "approve"}).status_code == 403
 
 
 def test_teacher_of_other_class_cannot_review(client, login, monkeypatch):
@@ -146,9 +139,9 @@ def test_csv_blocks_formula_injection(client, login):
     login("student1")
     save(client, ["IM01"])
     client.post("/api/internship/submit")
-    _make_legacy_pending()
-    login("teacher1")
-    client.post("/api/internship/review/S112001", json={"decision": "approve", "comment": "=HYPERLINK(\"x\")"})
+    from campus.common import store
+    with store.lock:
+        store.data["im_internship"]["choices"]["S112001"]["advisor_comment"] = '=HYPERLINK("x")'
     login("staff1")
     text = client.get("/api/internship/summary.csv").get_data(as_text=True)
     assert "'=HYPERLINK" in text
