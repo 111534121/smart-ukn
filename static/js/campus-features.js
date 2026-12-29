@@ -308,6 +308,7 @@ async function loadPlan() {
         mine = mineRes;
         planSaved = mine && mine.offering_ids ? { offering_ids: mine.offering_ids, saved_at: mine.saved_at, synced_by: mine.synced_by, from_recommend: mine.from_recommend } : null;
         planAdvisory = mine && mine.advisory ? mine.advisory : null;
+        planDeferredRequired = new Set((mine && mine.deferred_required) || []);
     } catch (e) { body.innerHTML = `<div class="text-rose-700 text-sm">${esc(e.message)}</div>`; return; }
     // 使用與老師端同一份後端解析出的 effective_offering_ids（確保課表 100% 同步）
     const initIds = mine && Array.isArray(mine.effective_offering_ids)
@@ -339,7 +340,7 @@ async function loadPlan() {
                                 <input type="checkbox" class="mt-1" ${planChosen.has(o.offering_id) ? 'checked' : ''} onchange="togglePlanOffering('${esc(o.offering_id)}', this.checked)">
                                 <span class="min-w-0">
                                     <span class="block text-sm font-semibold text-slate-900">${esc(o.course_name)} <span class="text-[11px] font-normal text-slate-500">${esc(o.offering_id)} · ${o.credits} 學分</span>${planIsRequired(o) ? ' <span class="text-[10px] font-bold text-ukn-700 border border-ukn-200 rounded px-1">必修・推薦</span>' : ''}</span>
-                                    <span class="block text-[11px] text-slate-500">${esc(o.slot)} · ${esc(o.classroom)} · ${esc(o.teacher)}${o.prerequisite_name ? ` · 先修：${esc(o.prerequisite_name)}` : ''} · <button type="button" data-name="${esc(o.course_name)}" data-cid="${esc(o.course_id || '')}" onclick="openSyllabus(event, this)" class="text-ukn-700 font-semibold hover:underline">看大綱</button></span>
+                                    ${o.moved_from ? `<span class="block text-[11px] font-bold text-amber-800">🕑 科助已調整上課時間（原 ${esc(o.moved_from)}）</span>` : ''}<span class="block text-[11px] text-slate-500">${esc(o.slot)} · ${esc(o.classroom)} · ${esc(o.teacher)}${o.prerequisite_name ? ` · 先修：${esc(o.prerequisite_name)}` : ''} · <button type="button" data-name="${esc(o.course_name)}" data-cid="${esc(o.course_id || '')}" onclick="openSyllabus(event, this)" class="text-ukn-700 font-semibold hover:underline">看大綱</button></span>
                                     <span data-plan-block class="block"></span>
                                     <span data-plan-flag class="block"></span>
                                 </span>
@@ -355,7 +356,45 @@ async function loadPlan() {
     refreshPlanBlocks();
     renderPlanAdvisoryBanner();
     renderPlanSaveBar();
+    loadPlanTermCredits();
     if (planChosen.size) runPlanCheck();
+}
+
+// 12/29 每學期學分進度：上／下學期分開，對照正常進度 (220 ÷ 10 學期 = 每學期 22 學分)
+async function loadPlanTermCredits() {
+    const box = document.getElementById('planTermCredits');
+    if (!box) return;
+    if (!isStudentLoggedIn()) { box.innerHTML = ''; return; }
+    let d;
+    try { d = await api('/api/campus/course-plan/term-credits'); } catch (e) { box.innerHTML = ''; return; }
+    const tone = { '超前': 'text-emerald-700', '正常': 'text-ukn-800', '落後': 'text-rose-700 font-bold' };
+    const rows = d.rows.map(r => {
+        const now = r.state === 'current', plan = r.term === d.plan_term;
+        const got = r.state === 'done' ? `${r.earned}${r.summer ? `<span class="text-[10px] text-slate-500">（含暑修 ${r.summer}）</span>` : ''}`
+            : now ? '<span class="text-slate-500">修課中</span>'
+            : r.planned ? `<span class="text-ukn-700">已排 ${r.planned}</span>` : '—';
+        const status = r.state === 'done'
+            ? `<span class="${tone[r.status]}">${r.status}${r.diff ? `（${r.diff > 0 ? '+' : ''}${r.diff}）` : ''}</span>`
+            : `<span class="text-slate-600">建議修 <b>${r.suggested}</b> 學分</span>`;
+        return `<tr class="${now || plan ? 'bg-ukn-50' : ''} border-t border-slate-100">
+            <td class="py-1.5 pr-2 whitespace-nowrap">${esc(r.label)}<div class="text-[10px] text-slate-400">${esc(r.term)}${now ? ' · 本學期' : plan ? ' · 選課中' : ''}</div></td>
+            <td class="py-1.5 pr-2 text-center">${got}</td>
+            <td class="py-1.5 pr-2 text-center text-slate-500">${r.min}～${r.max}</td>
+            <td class="py-1.5 pr-2 text-center">${r.cumulative ?? '—'} <span class="text-slate-400">/ ${r.normal_cumulative}</span></td>
+            <td class="py-1.5 text-center">${status}</td></tr>`;
+    }).join('');
+    const next = d.rows.filter(r => r.state !== 'done');
+    box.innerHTML = `<details open class="rounded border border-slate-200 bg-white p-4">
+        <summary class="cursor-pointer font-bold text-slate-800">📅 每學期學分進度（上／下學期）　<span class="text-xs font-normal text-slate-500">已修 ${d.earned_total} / ${d.threshold} 學分，還差 ${d.remaining}</span></summary>
+        <div class="mt-3 grid sm:grid-cols-3 gap-2 text-xs">
+            <div class="rounded bg-slate-50 border border-slate-200 p-2.5"><div class="text-slate-500">正常進度</div><b class="text-lg text-ukn-800">每學期 ${d.normal_per_semester} 學分</b><div class="text-[11px] text-slate-500">${esc(d.note)}</div></div>
+            ${next.slice(0, 2).map(r => `<div class="rounded bg-ukn-50 border border-ukn-100 p-2.5"><div class="text-slate-500">${esc(r.label)}（${esc(r.term)}）</div><b class="text-lg text-ukn-800">建議修 ${r.suggested} 學分</b><div class="text-[11px] text-slate-500">學校規定 ${r.min}～${r.max} 學分${r.planned ? `，目前已排 ${r.planned}` : ''}</div></div>`).join('')}
+        </div>
+        <div class="overflow-x-auto mt-3"><table class="w-full text-xs"><thead><tr class="text-slate-500 text-left">
+            <th class="pb-1">學期</th><th class="pb-1 text-center">修到的學分</th><th class="pb-1 text-center">學校上下限</th><th class="pb-1 text-center">累計 / 正常累計</th><th class="pb-1 text-center">進度</th></tr></thead>
+            <tbody>${rows}</tbody></table></div>
+        <p class="text-[11px] text-slate-400 mt-2">累計比正常進度多或少 4 學分以內都算正常；建議學分＝還差的學分平均分到剩下的學期，不低於下限、不超過上限。</p>
+    </details>`;
 }
 
 function renderPlanAdvisoryBanner() {
@@ -437,7 +476,7 @@ function refreshPlanBlocks() {
         const passed = reason === PLAN_PASSED;
         card.classList.toggle('hidden', passed && !chosen);
         const blocked = !!reason && !chosen;
-        const lockedRequired = chosen && !reason && planIsRequired(o) && isStudentLoggedIn();  // 學生的必修不能取消，只能換班；訪客試排可以取消
+        const lockedRequired = chosen && !reason && planIsRequired(o) && isStudentLoggedIn() && !planInRequiredConflict(o.offering_id);  // 學生的必修不能取消，只能換班；訪客試排可以取消
         input.checked = chosen;
         input.disabled = blocked || lockedRequired;
         card.classList.toggle('border-rose-400', !!reason);
@@ -477,9 +516,16 @@ function clearPlanChoices() {
     toast(`已取消 ${ids.length} 門課`);
 }
 
+// 12/29 必修撞必修：學生選「這學期先不排」的必修 (課號)，儲存時一起送，下次打開不會又自動排回去
+let planDeferredRequired = new Set();
+function planInRequiredConflict(id) {
+    return (planLastCheck?.issues || []).some(i => i.type === 'required_conflict' && i.offering_ids.includes(id));
+}
 function togglePlanOffering(id, on) {
     const o = planOfferings.find(x => x.offering_id === id);
-    if (!on && o && planIsRequired(o) && isStudentLoggedIn()) { refreshPlanBlocks(); toast('必修課不能取消', 'error'); return; }
+    if (!on && o && planIsRequired(o) && isStudentLoggedIn() && !planInRequiredConflict(id)) { refreshPlanBlocks(); toast('必修課不能取消', 'error'); return; }
+    if (!on && o && planIsRequired(o)) planDeferredRequired.add(o.course_id);
+    if (on && o) planDeferredRequired.delete(o.course_id);
     if (on && o && planBlockReason(o)) { refreshPlanBlocks(); toast(planBlockReason(o), 'error'); return; }
     if (on && o && planIsRequired(o)) {  // 必修換班：取消同一門課的另一班
         planOfferings.filter(x => x.course_id === o.course_id && x.offering_id !== id).forEach(x => planChosen.delete(x.offering_id));
@@ -528,7 +574,7 @@ function renderPlanSaveBar() {
 async function savePlan() {
     let r;
     try {
-        r = await api('/api/campus/course-plan/mine', { method: 'PUT', json: { offering_ids: [...planChosen], from_recommend: false } });
+        r = await api('/api/campus/course-plan/mine', { method: 'PUT', json: { offering_ids: [...planChosen], from_recommend: false, deferred_required: [...planDeferredRequired] } });
     } catch (e) { toast(e.message, 'error'); return; }
     planSaved = { offering_ids: r.offering_ids, saved_at: r.saved_at, from_recommend: r.from_recommend };
     renderPlanAdvisoryBanner();
@@ -567,6 +613,7 @@ async function runPlanCheck() {
         r = await api('/api/campus/course-plan/check', { json: { offering_ids: [...planChosen], passed_course_ids: [...planManualPassed] } });
     } catch (e) { toast(e.message, 'error'); return; }
     planLastCheck = r;
+    refreshPlanBlocks();  // 12/29：必修撞必修的課要解鎖 (可以取消)，所以拿到檢查結果後再畫一次
     renderPlanSaveBar();
     r.issues.forEach(i => i.offering_ids.forEach(id => {
         const card = document.getElementById(`plan-off-${id}`);
@@ -602,12 +649,36 @@ function renderPlanResult(r) {
         ${planDonutDetailHtml(c)}
         <div class="rounded border border-slate-200 bg-white p-4 space-y-2">
             <div class="text-xs font-bold text-slate-600">撞修與規定檢查</div>
-            ${errors.map(i => `<div class="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded px-2.5 py-1.5">✕ ${esc(i.message)}</div>`).join('')}
+            ${errors.map(i => i.type === 'required_conflict' ? planRequiredConflictHtml(i) : `<div class="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded px-2.5 py-1.5">✕ ${esc(i.message)}</div>`).join('')}
             ${warns.map(i => `<div class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5">! ${esc(i.message)}</div>`).join('')}
             ${r.retake.map(o => `<div class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded px-2.5 py-1.5">✓ 有安排重修：${esc(o.course_name)}</div>`).join('')}
             ${!r.issues.length ? '<div class="text-xs text-emerald-700">沒有衝堂、重複修習或擋修問題 👍</div>' : ''}
             <div class="text-[11px] text-slate-400 pt-1">學分上下限：${esc(c.limit_basis || `每學期 ${c.min}–${c.max} 學分`)}；超過或不足只提醒，仍可儲存</div>
         </div>`;
+}
+
+// 12/29 必修撞必修：列出解法，換班／先不排可以直接按
+function planRequiredConflictHtml(i) {
+    const btns = (i.solutions || []).map((s, n) => s.action === 'advice'
+        ? `<div class="text-[11px] text-slate-700 bg-white border border-slate-200 rounded px-2 py-1.5">📝 <b>${esc(s.label)}</b><div class="text-slate-500">${esc(s.note || '')}</div></div>`
+        : `<button type="button" onclick='planApplyConflictFix(${JSON.stringify(s).replace(/'/g, "&#39;")})' class="w-full text-left text-[11px] font-bold rounded border ${s.action === 'switch' ? 'border-emerald-400 bg-emerald-50 text-emerald-900 hover:bg-emerald-100' : 'border-amber-400 bg-amber-50 text-amber-950 hover:bg-amber-100'} px-2 py-1.5">${s.action === 'switch' ? '🔁' : '⏸'} ${esc(s.label)}${s.note ? `<div class="font-normal text-slate-600">${esc(s.note)}</div>` : ''}</button>`).join('');
+    return `<div class="rounded border-2 border-rose-400 bg-rose-50 p-2.5 space-y-1.5">
+        <div class="text-xs font-bold text-rose-800">⚠ ${esc(i.message)}</div>
+        <div class="text-[11px] text-rose-900">兩門都是必修，系統不能幫你擅自拿掉一門。請選一個解法：</div>
+        ${btns}</div>`;
+}
+function planApplyConflictFix(s) {
+    if (s.action === 'switch') {
+        planChosen.delete(s.from);
+        togglePlanOffering(s.to, true);
+        toast('已換班，記得按「儲存選課」');
+    } else if (s.action === 'defer') {
+        if (!confirm(s.label + '？\n' + (s.note || ''))) return;
+        planChosen.delete(s.drop);
+        planDeferredRequired.add(s.course_id);
+        refreshPlanBlocks(); renderPlanSaveBar(); schedulePlanCheck();
+        toast('這學期先不排，記得按「儲存選課」');
+    }
 }
 
 // 12/24 圓餅圖：深色 = 已修及格；淺色 = 本學期可採計，學分少時很細不好按，所以「拉出來」：
@@ -864,7 +935,7 @@ async function confirmPlanPreview() {
     if (!planChosen.size) { toast('請至少選擇一門課', 'error'); return; }
     let r;
     try {
-        r = await api('/api/campus/course-plan/mine', { method: 'PUT', json: { offering_ids: [...planChosen], from_recommend: true } });
+        r = await api('/api/campus/course-plan/mine', { method: 'PUT', json: { offering_ids: [...planChosen], from_recommend: true, deferred_required: [...planDeferredRequired] } });
     } catch (e) { toast(e.message, 'error'); return; }  // 衝堂、擋修、學分上下限沒過：留在預覽讓使用者調整
     planSaved = { offering_ids: r.offering_ids, saved_at: r.saved_at, from_recommend: r.from_recommend };
     planPreview = null;

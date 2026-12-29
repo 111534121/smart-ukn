@@ -330,11 +330,12 @@ def public_team(team, viewer=""):
         st = team["stages"][key]
         stages.append({"key": key, "name": name, "status": st["status"], "topic": st.get("topic", ""),
                        "submitted_at": st.get("submitted_at", ""), "passed_at": st.get("passed_at", ""),
-                       "due": tracking.window(st)["due"] if key == "midterm" else stage_due(key).isoformat(),
+                       "due": tracking.stage_window(team, key)["due"],
+                       "due_source": tracking.stage_window(team, key)["source"],
                        "window": tracking.window(st) if key == "midterm" else None,
                        "files": [_file_public(f) for f in st["files"]], "reviews": st["reviews"] if key == "midterm" else st["reviews"][-10:],
-                       "form": st.get("form"), "committee": st.get("committee"),
-                       "signoffs": midterm.progress(st) if key=="midterm" else [], "signed": bool(st.get("signature")), "score": (st.get("signature") or {}).get("score"),
+                       "form": st.get("form"),
+                       "signoffs": midterm.progress(st) if key=="midterm" else [], "signed": bool(st.get("signature")),
                        "paper": st.get("paper"), "office_approved": st.get("office_approved", False),
                        "versions": [{"at": v["at"], "has_form": bool(v.get("form")), "files": [_file_public(f) for f in v["files"]]}
                                     for v in st.get("versions", [])],
@@ -771,6 +772,7 @@ def submit_stage(team_id, stage):
                                   "action": "補件重送" if st["submitted_at"] else "學生送件",
                                   "comment": "待指導老師審查"})
         st["status"], st["submitted_at"] = "審查中", _ts()
+        st.pop("resubmit_due", None)
         if topic:
             st["topic"] = team["topic"] = topic
         _save()
@@ -843,6 +845,7 @@ def review_stage(team_id, stage):
             team["stages"]["recheck"]["status"] = "待送件"
         else:
             st["status"] = "已退回"
+            st["resubmit_due"] = tracking.resubmit_due()  # 12/29：系統自動給 7 天補件
             tag = interaction.classify_reason(comment, data.get("tag"))
         st["reviews"].append({"at": _ts(), "by": session.get("full_name", ""),
                               "action": {"approve": "指導老師通過" if stage=="midterm" else "通過", "reject": "退回", "fail": FAILED}[action],
@@ -856,7 +859,8 @@ def review_stage(team_id, stage):
         return _ok(public_team(team, "advisor"), "已判定初審未通過，組員會收到通知送複評")
     if action == "reject":
         interaction.record_rejection("project", team["id"], info, comment, tag)
-        _push(_members_targets(team), "application", f"專題{STAGE_NAME[stage]}被退回：{team['name']}", f"原因：{comment}", team)
+        _push(_members_targets(team), "application", f"專題{STAGE_NAME[stage]}被退回：{team['name']}",
+              f"原因：{comment}；請在 {tracking.stage_window(team, stage)['due']} 前補件重送", team)
         return _ok(public_team(team, "advisor"), "已退回，原因已寫進留言串並通知組員")
     if comment:
         interaction.add_comment("project", team["id"], f"{STAGE_NAME[stage]}評語：{comment}", "reviewer", info, system=True)
@@ -897,7 +901,9 @@ def office_midterms():
                           "stage": stage, **tracking.summary(team), "submitted": bool(stage["submitted_at"])})
     response, status = jsonify(status="success",data=items,examples=examples,director=midterm.director(),proxy=midterm.proxy_chair(),
                                settings=tracking.settings(), stage_dates={k: stage_due(k).isoformat()
-                               for k in tracking.OTHER_DATES}), 200
+                               for k in tracking.OTHER_DATES},
+                               auto_dates={k: tracking.auto_due(k) for k in ("proposal", "recheck", "midterm", "final")},
+                               resubmit_days=tracking.RESUBMIT_DAYS), 200
     response.headers["Cache-Control"] = "private, no-store"
     return response, status
 
@@ -911,7 +917,7 @@ def office_decision(team_id):
     data = request.get_json(silent=True) or {}
     action = data.get("action")
     note = data.get("comment", "")
-    if action not in ("approve", "reject", "receive", "committee") or not isinstance(note, str):
+    if action not in ("approve", "reject", "receive") or not isinstance(note, str):
         return _error("請選擇審查動作並檢查備註")
     note = note.strip()
     if len(note) > COMMENT_MAX or (action == "reject" and not note):
@@ -921,18 +927,9 @@ def office_decision(team_id):
         if data.get("version") != len(st.get("versions", [])) + 1:
             return _error("附件版本已變更，請重新整理", 409)
         at, by = _ts(), session.get("full_name") or session["username"]
-        if action in ("committee","receive") and (not midterm.office() or midterm.director()):
+        if action == "receive" and (not midterm.office() or midterm.director()):
             return _error("限科助登記",403)
-        if action == "committee":
-            if not st.get("office_approved") or st.get("committee"):
-                return _error("尚未核准或已登錄評分", 409)
-            try:
-                points = midterm.score(data.get("score"))
-            except ValueError as e:
-                return _error(str(e))
-            st["committee"] = dict(score=points, by=by, at=at)
-            label = "審查小組評分已登錄"
-        elif action == "receive":
+        if action == "receive":
             if st["status"] != "已通過" or not st.get("office_approved") or st.get("paper"):
                 return _error("尚未核准或已登記收件", 409)
             if data.get("slides") != 3 or data.get("reports") != 1:
@@ -945,6 +942,7 @@ def office_decision(team_id):
             proxy = st["status"] == "待科主任複審" and not midterm.director()
             label = midterm.ROLES[st["status"]] + ("（科辦代簽）" if proxy else "") + "退回補件"
             st["status"] = "已退回"
+            st["resubmit_due"] = tracking.resubmit_due()  # 12/29：系統自動給 7 天補件
         else:
             chair_stage = st["status"] == "待科主任複審"
             proxy = chair_stage and not midterm.director()

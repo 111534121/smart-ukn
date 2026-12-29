@@ -40,17 +40,6 @@ def parse_form(team, data):
     return result
 
 
-def score(value):
-    import decimal
-    try:
-        n = decimal.Decimal(str(value))
-        if n.is_finite() and 0 <= n <= 100 and n.as_tuple().exponent >= -2:
-            return float(n)
-    except decimal.InvalidOperation:
-        pass
-    raise ValueError("請填寫 0 到 100 分，最多兩位小數")
-
-
 def _signatures():
     return SealStore(os.path.join(_upload_dir(), "midterm-signatures"))
 
@@ -141,16 +130,13 @@ def sign_link(team_id):
             return _error("目前非您的簽核關卡",403)
         st = team["stages"]["midterm"]
         advisor = st["status"] == "審查中"
-        try:
-            points = score(data.get("score")) if advisor else None
-        except ValueError as e:
-            return _error(str(e))
         version = len(st.get("versions",[]))+1
         if data.get("version")!=version or not st.get("form"):
             return _error("請確認送件版本及申請表是否完整",409)
         os.makedirs(_signatures().folder,exist_ok=True)
         token, _ = _signatures().new_sign_token(session["username"], team["advisor"] if advisor else session.get("full_name") or session["username"], time.time(), minutes=5)
-        st.update(pending_stage=st["status"], pending_hash=_hash(token), pending_score=points)
+        st.update(pending_stage=st["status"], pending_hash=_hash(token))
+        st.pop("pending_score", None)  # 12/29：期中審查不打分數，只簽核
         st.pop("pending_image",None)
         _save()
     path=f"/projects/sign/{team_id}/{token}"
@@ -159,7 +145,7 @@ def sign_link(team_id):
         tunnel = current_app.config.get("MIDTERM_TUNNEL")
         base = tunnel() if tunnel else None
         link = f"{base}/demo-midterm/{team_id}#{token}" if base else None
-    return _ok({"token":token,"path":path,"qr":_qr_svg(link).decode() if link else None,"score":points})
+    return _ok({"token":token,"path":path,"qr":_qr_svg(link).decode() if link else None})
 
 
 @bp.route("/projects/sign/<int:team_id>/<token>",methods=["GET","POST"])
@@ -173,8 +159,6 @@ def sign_page(team_id,token):
             return _error("連結已失效，請由簽核人重新產生",410)
         if request.method=="GET":
             context=f"{team['name']} · {team['topic']} · 第 {len(st.get('versions',[]))+1} 版 · {ROLES[st['status']]}"
-            if st["pending_score"] is not None:
-                context += f" · {st['pending_score']} 分"
             return render_template("seal_sign.html",valid=True,name=info["name"],project=context,token=token),200,{"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}
         return receive_signature(st,store,token)
 
@@ -214,11 +198,9 @@ def confirm_signature(st, data):
     info=_signatures().token_info(token)
     if not info or not info["used"] or info["expires"]<=time.time() or info["username"]!=session["username"] or not st.get("pending_image"):
         raise ValueError("尚未簽名或連結已逾時，請重新簽名")
-    if st["status"]=="審查中" and score(data.get("score"))!=st["pending_score"]:
-        raise ValueError("評分變更後請重新簽名")
     key = KEYS[ROLES[st["status"]]]
     proxy = st["status"] == "待科主任複審" and not director()
-    st[key]=dict(account=session["username"], comment=str(data.get("comment") or "").strip(), score=st.pop("pending_score"),
+    st[key]=dict(account=session["username"], comment=str(data.get("comment") or "").strip(),
                  by=info["name"] + ("（科辦代簽）" if proxy else ""),at=_ts(),image=st.pop("pending_image"))
     if proxy:
         st[key]["proxy"] = True

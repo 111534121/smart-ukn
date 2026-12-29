@@ -194,7 +194,7 @@
             </form>` : '';
         return `<div class="rounded border border-slate-200 p-3 space-y-2 min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-bold text-slate-900">${esc(s.name)}</span>
-                <span class="flex items-center gap-2 text-xs text-slate-500">${s.due ? (s.window?.returned?'補件截止 ':'截止 ')+esc(s.due) + ' 23:59' : '未設定截止日'} ${badge(s.status)}</span></div>
+                <span class="flex items-center gap-2 text-xs text-slate-500">${s.due ? (s.status==='已退回'?'補件截止 ':'截止 ')+esc(s.due) + ' 23:59' + (s.due_source?'（'+esc(s.due_source)+'）':'') : '未設定截止日'} ${badge(s.status)}</span></div>
             ${s.due && ['待送件','已退回'].includes(s.status) ? projectCountdown(s.due) : ''}
             ${s.window && ['待送件','已退回'].includes(s.status) ? `<p class="text-sm text-amber-800">${esc(s.window.reason || (s.window.late?'已逾期，仍可送件':''))}</p>`:''}
             ${s.status === '未開放' ? `<p class="text-xs text-slate-500">${s.key === 'recheck' ? '初審被判定「未通過」才需要複評' : '前一階段通過後開放'}。要交：${s.spec.map(f => esc(f.label)).join('、')}</p>` : ''}
@@ -654,8 +654,7 @@
         }
         if (stage==='midterm' && action==='approve' && document.getElementById('signBox'+id)) {
             body.signature_token=document.getElementById('signBox'+id).dataset.token;
-            body.score=document.getElementById('score'+id).value;
-            if(!body.signature_token)return toast('請先填分數並完成手寫簽名','error');
+            if(!body.signature_token)return toast('請先完成手寫簽名','error');
         }
         if (stage === 'midterm') body.version = state.adv.teams.find(t=>t.id===Number(id)).stages.find(s=>s.key===stage).versions.length+1;
         try { const res = await api(`/api/projects/teams/${Number(id)}/stages/${encodeURIComponent(stage)}/review`, { json: body }); toast(res.message); loadProjects(); if (typeof pollStaffAlerts === 'function') pollStaffAlerts(); }

@@ -144,10 +144,23 @@ def off_term_reason(half):
 PLAN_DEPT_ID = "CS"
 
 
+# 12/29：科助現場調整開課時間 (展示「必修撞必修」怎麼處理)：存在 campus_store.json 的 course_offering_overrides
+# {開課代碼: {"weekday", "period_start", "period_end", "by", "at"}}；按「恢復原時間」就刪掉
+SLOT_KEYS = ("weekday", "period_start", "period_end")
+
+
+def _overrides():
+    return store.data.get("course_offering_overrides") or {}
+
+
 def offerings_with_course():
     courses = {c["course_id"]: c for c in deps.load_course_map()}
     result = []
+    moved = _overrides()
     for o in COURSE_OFFERINGS:
+        if o["offering_id"] in moved:
+            m = moved[o["offering_id"]]
+            o = {**o, **{k: int(m[k]) for k in SLOT_KEYS}, "moved_from": slot_text(o), "moved_by": m.get("by", ""), "moved_at": m.get("at", "")}
         c = courses.get(o["course_id"])
         if not c or (c.get("dept_id") or PLAN_DEPT_ID) != PLAN_DEPT_ID:
             continue
@@ -340,16 +353,16 @@ def resolve_student_plan_ids(student_id, offerings=None, passed=None, fixed=None
             o = by_id.get(oid)
             if o and o["course_id"] not in passed and not any(c["offering_id"] == oid for c in chosen):
                 chosen.append(o)
+    deferred = set((saved or {}).get("deferred_required") or [])  # 必修撞必修時學生選擇「這學期先不排」的課
+    sections = {}
     for o in offerings:
-        if not _is_required(o):
+        if _is_required(o) and o["course_id"] not in passed and not block_reason(o, passed, fixed):
+            sections.setdefault(o["course_id"], []).append(o)
+    for cid, secs in sections.items():
+        if cid in deferred or any(c["course_id"] == cid for c in chosen):
             continue
-        if o["course_id"] in passed or block_reason(o, passed, fixed):
-            continue
-        if any(c["course_id"] == o["course_id"] for c in chosen):
-            continue
-        if any(_overlap(o, c) for c in chosen):
-            continue
-        chosen.append(o)
+        # 12/29：挑不衝堂的班；每一班都跟已排的課衝堂也照樣排進去，畫面才會出現「必修撞必修」讓學生處理
+        chosen.append(next((o for o in secs if not any(_overlap(o, c) for c in chosen)), secs[0]))
     return [o["offering_id"] for o in chosen], saved
 
 
@@ -385,6 +398,7 @@ def my_plan():
         saved_at=(saved or {}).get("saved_at"),
         synced_by=(saved or {}).get("synced_by"),
         from_recommend=bool((saved or {}).get("from_recommend")),
+        deferred_required=(saved or {}).get("deferred_required") or [],
         effective_offering_ids=effective_ids,
         advisory=advisory,
         in_sync=in_sync,
@@ -410,6 +424,18 @@ def save_my_plan():
     sid = current_user()["student_id"]
     from_recommend = bool((request.get_json(silent=True) or {}).get("from_recommend"))
     saved = {"offering_ids": [o["offering_id"] for o in result["chosen"]], "saved_at": now_str()[:16], "saved_ts": now_str(), "from_recommend": from_recommend}
+    # 12/29 必修撞必修：學生選「這學期先不排」的必修 (沒排進去、而且每一班都跟已選的課衝堂) 記下來，下次打開不要又自動排回去
+    raw_def = (request.get_json(silent=True) or {}).get("deferred_required")
+    if isinstance(raw_def, list):
+        fx, chosen = fixed_classes(), result["chosen"]
+        ok_def = []
+        for cid in {str(x)[:20] for x in raw_def[:10]}:
+            secs = [o for o in offerings_with_course() if o["course_id"] == cid and _is_required(o)]
+            if secs and not any(c["course_id"] == cid for c in chosen) and all(
+                    any(_overlap(o, c) for c in chosen) or fixed_clash(o, fx) for o in secs):
+                ok_def.append(cid)
+        if ok_def:
+            saved["deferred_required"] = sorted(ok_def)
     with store.lock:
         store.section("course_plans", dict)[sid] = saved
         store.save()
@@ -527,6 +553,167 @@ def check_plan():
     return ok(from_record=from_record, **result)
 
 
+def required_conflict_solutions(a, b, chosen, by_id, passed, fixed=()):
+    """必修撞必修的解法 (由好到壞)：
+    1. 換班：其中一門有別的班，跟其他已選的課都不衝堂 → 按一下就換
+    2. 每一班都衝堂 → 這學期先修其中一門，另一門先不排 (之後跨班、暑修或下學年重補修)
+    3. 一定要同時修 → 向課務組申請衝堂修課 (要兩位授課老師同意)"""
+    out = []
+    for keep, move in ((a, b), (b, a)):
+        others = [c for c in chosen if c["offering_id"] != move["offering_id"]]
+        for o in by_id.values():
+            if o["course_id"] == move["course_id"] and o["offering_id"] != move["offering_id"] and not o.get("off_term") \
+                    and not fixed_clash(o, fixed) and not any(_overlap(o, c) for c in others):
+                out.append({"action": "switch", "from": move["offering_id"], "to": o["offering_id"],
+                            "label": f"把「{move['course_name']}」換到 {o['offering_id']}（{o['slot']}）"})
+    if not out:
+        for keep, drop in ((a, b), (b, a)):
+            out.append({"action": "defer", "drop": drop["offering_id"], "course_id": drop["course_id"],
+                        "label": f"這學期先修「{keep['course_name']}」，「{drop['course_name']}」先不排",
+                        "note": f"「{drop['course_name']}」之後可以跨班修、暑修或下學年重補修，請先跟導師確認"})
+    out.append({"action": "advice", "label": "兩門都要這學期修：向課務組申請衝堂修課",
+                "note": "要兩位授課老師同意、衝堂時數不能超過規定，核准後由課務組加選"})
+    return out
+
+
+# ---------- 12/29 每學期學分進度：上／下學期分開看，對照「正常進度」(畢業 220 學分 ÷ 10 學期 = 每學期 22 學分) ----------
+NORMAL_PER_SEMESTER_NOTE = "五專畢業 220 學分 ÷ 10 學期，平均每學期 22 學分算正常進度"
+BEHIND_TOLERANCE = 4  # 累計比正常進度少 4 學分以內還算正常
+
+
+def current_term(today=None):
+    """今天是哪一學期 (民國學年-學期)：8 月～隔年 1 月是上學期，2～7 月是下學期"""
+    from datetime import date
+    d = today or date.today()
+    year = d.year - 1911
+    if d.month >= 8:
+        return f"{year}-1"
+    return f"{year - 1}-{2 if d.month >= 2 else 1}"
+
+
+def term_credit_rows(student_id, today=None):
+    rows = deps.fetch_db_rows("SELECT admission_year, grade_level, class_name FROM students WHERE student_id = %s", (student_id,))
+    stu = rows[0] if rows else next((x for x in deps.students if x["student_id"] == student_id), None)
+    if not stu or not stu.get("admission_year"):
+        return None
+    ay, program = int(stu["admission_year"]), program_of(stu.get("class_name"))
+    threshold = deps.graduation_threshold
+    normal = round(threshold / SEMESTERS_TOTAL)
+    credits_of = {c["course_id"]: c["credits"] for c in deps.load_course_map()}
+    earned, summer = {}, {}
+    for r in deps.load_student_credits(student_id):
+        if not r.get("is_passed"):
+            continue
+        term = str(r.get("semester") or "")
+        y, _, n = term.partition("-")
+        if n in ("1", "2"):
+            earned[term] = earned.get(term, 0) + credits_of.get(r["course_id"], 0)
+        elif y.isdigit():  # 113-3、113-4…：暑修，算進那一學年的下學期之後
+            summer[f"{y}-2"] = summer.get(f"{y}-2", 0) + credits_of.get(r["course_id"], 0)
+    now = current_term(today)
+    saved = store.section("course_plans", dict).get(student_id) or {}
+    by_id = {o["offering_id"]: o for o in offerings_with_course()}
+    planned = sum(by_id[i]["credits"] for i in saved.get("offering_ids") or [] if i in by_id)
+    out, cum = [], 0
+    for k in range(1, SEMESTERS_TOTAL + 1):
+        grade, half = (k + 1) // 2, 1 if k % 2 else 2
+        term = f"{ay + grade - 1}-{half}"
+        lo, hi = credit_limits(grade, program)
+        row = {"term": term, "label": f"{grade} 年級{HALF_TEXT[half]}學期", "half": HALF_TEXT[half], "grade": grade,
+               "min": lo, "max": hi, "normal": normal, "normal_cumulative": normal * k}
+        if term < now:
+            got = earned.get(term, 0) + summer.get(term, 0)
+            cum += got
+            diff = cum - normal * k
+            row.update(state="done", earned=got, summer=summer.get(term, 0), cumulative=cum, diff=diff,
+                       status="超前" if diff > BEHIND_TOLERANCE else "正常" if diff >= -BEHIND_TOLERANCE else "落後")
+        elif term == now:
+            row.update(state="current", note="修課中，學期結束後才算學分")
+        else:
+            row.update(state="future")
+            if term == PLAN_TERM and planned:
+                row["planned"] = planned
+        out.append(row)
+    future = [r for r in out if r["state"] != "done"]
+    remaining = max(0, threshold - cum)
+    for r in future:  # 剩下的學分平均分到還沒修完的學期 (含修課中)，不能低於下限、不能超過上限
+        r["suggested"] = min(r["max"], max(r["min"], -(-remaining // len(future)))) if future else 0
+    return {"rows": out, "earned_total": cum, "threshold": threshold, "remaining": remaining, "normal_per_semester": normal,
+            "note": NORMAL_PER_SEMESTER_NOTE, "current_term": now, "plan_term": PLAN_TERM, "program": program}
+
+
+@bp.route("/api/campus/course-plan/term-credits", methods=["GET"])
+@require("學生", "家長")
+def my_term_credits():
+    data = term_credit_rows(current_user()["student_id"])
+    if not data:
+        return error("找不到入學年度，無法排每學期進度", 404)
+    return ok(**data)
+
+
+SLOT_EDIT_ROLES = ("科助", "行政人員", "教職員", "處室承辦", "管理員", "系統管理員")
+
+
+def _slot_editor():
+    """可以改開課時間的人：科助、行政人員、管理員；本機的科助示範帳號 (local_assistant) 也可以。回傳 None 表示可以，否則回錯誤"""
+    from .class_events import local_assistant
+    u = current_user()
+    if not u:
+        return error("請先登入系統", 401)
+    if u["role"] in SLOT_EDIT_ROLES or local_assistant():
+        return None
+    return error("限科助、行政人員調整開課時間", 403)
+
+
+@bp.route("/api/campus/course-plan/offerings/manage", methods=["GET"])
+def manage_offerings():
+    """科助看全部開課時段 (含被改過的原時間)"""
+    denied = _slot_editor()
+    if denied:
+        return denied
+    return ok(data=sorted(offerings_with_course(), key=lambda o: (not _is_required(o), o["course_id"], o["offering_id"])),
+              plan_term=PLAN_TERM)
+
+
+@bp.route("/api/campus/course-plan/offerings/<offering_id>/slot", methods=["PUT", "DELETE"])
+def edit_offering_slot(offering_id):
+    """12/29：科助現場改開課時間 (PUT) 或恢復原時間 (DELETE)；選了這門課的學生會收到通知"""
+    denied = _slot_editor()
+    if denied:
+        return denied
+    base = next((o for o in COURSE_OFFERINGS if o["offering_id"] == offering_id), None)
+    if not base:
+        return error("找不到這個開課代碼", 404)
+    if request.method == "PUT":
+        data = request.get_json(silent=True) or {}
+        try:
+            slot = {k: int(data.get(k)) for k in SLOT_KEYS}
+        except (TypeError, ValueError):
+            return error("請選擇星期與節次")
+        if not 1 <= slot["weekday"] <= 6 or not 1 <= slot["period_start"] <= slot["period_end"] <= 14:
+            return error("星期要是一到六，節次 1～14 且開始節不能晚於結束節")
+    u = current_user()
+    with store.lock:
+        moved = store.data.setdefault("course_offering_overrides", {})
+        if request.method == "DELETE":
+            moved.pop(offering_id, None)
+        else:
+            moved[offering_id] = {**slot, "by": u.get("full_name") or u.get("username"), "at": now_str()[:16]}
+        store.save()
+    o = next(x for x in offerings_with_course() if x["offering_id"] == offering_id) if any(
+        x["offering_id"] == offering_id for x in offerings_with_course()) else {**base, "slot": slot_text(base), "course_name": offering_id}
+    text = f"{o['course_name']}（{offering_id}）上課時間" + ("恢復為" if request.method == "DELETE" else "改為") + f" {o['slot']}"
+    affected = [sid for sid, p in store.section("course_plans", dict).items() if offering_id in (p.get("offering_ids") or [])]
+    try:
+        import interaction
+        if affected:
+            interaction.push([interaction.student_target(sid) for sid in affected], "announcement", "開課時間異動",
+                             text + "，請到選課頁確認有沒有衝堂", {"tab": "tab-plan"}, f"course-slot:{offering_id}")
+    except Exception:
+        pass
+    return ok(message=text + (f"，已通知 {len(affected)} 位選了這門課的學生" if affected else ""), offering=o)
+
+
 def evaluate_plan(chosen_ids, passed, failed, limits=None, fixed=()):
     """回傳 (檢查結果, None) 或 (None, 錯誤訊息)；check 與儲存共用。limits = (下限, 上限)，依年級；
     fixed = 本學期已排定的課 (fixed_classes())，撞堂算錯誤"""
@@ -542,10 +729,15 @@ def evaluate_plan(chosen_ids, passed, failed, limits=None, fixed=()):
     chosen = [by_id[i] for i in dict.fromkeys(chosen_ids)]
 
     issues = []
-    # 1. 上課時間衝突 (同一天節次重疊)
+    # 1. 上課時間衝突 (同一天節次重疊)；兩門都是必修 → 必修撞必修，附上解法 (換班、這學期先不排其中一門)
     for i, a in enumerate(chosen):
         for b in chosen[i + 1:]:
             if a["weekday"] == b["weekday"] and a["period_start"] <= b["period_end"] and b["period_start"] <= a["period_end"]:
+                if _is_required(a) and _is_required(b):
+                    issues.append({"type": "required_conflict", "level": "error", "offering_ids": [a["offering_id"], b["offering_id"]],
+                                   "message": f"必修撞必修（衝堂）：{a['course_name']}（{a['slot']}）與 {b['course_name']}（{b['slot']}）時間重疊",
+                                   "solutions": required_conflict_solutions(a, b, chosen, by_id, passed, fixed)})
+                    continue
                 issues.append({"type": "time_conflict", "level": "error", "offering_ids": [a["offering_id"], b["offering_id"]],
                                "message": f"衝堂：{a['course_name']}（{a['slot']}）與 {b['course_name']}（{b['slot']}）時間重疊"})
     # 1b. 跟本學期已經排定的課撞堂 (自習／班週會／教師諮詢／證照輔導那格不算，可以排課；校部週會、社團活動、正式課程要擋)
@@ -643,7 +835,7 @@ def evaluate_plan(chosen_ids, passed, failed, limits=None, fixed=()):
         verdict=grade,
         timetable=[{"offering_id": o["offering_id"], "course_name": o["course_name"], "weekday": o["weekday"],
                     "period_start": o["period_start"], "period_end": o["period_end"], "classroom": o["classroom"],
-                    "conflict": any(o["offering_id"] in i["offering_ids"] and i["type"] == "time_conflict" for i in issues)}
+                    "conflict": any(o["offering_id"] in i["offering_ids"] and i["type"] in ("time_conflict", "required_conflict") for i in issues)}
                    for o in chosen],
     ), None
 

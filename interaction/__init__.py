@@ -203,10 +203,11 @@ def _mark_read(key, ids):
 # ---------- 截止提醒 (前 3 天、前 1 天) ----------
 
 def demo_deadlines(today):
-    """展示用期限：日期跟著今天算，任何一天打開都有「剩 3 天」「明天截止」可以看"""
+    """展示用期限：日期跟著今天算，任何一天打開都有「剩 3 天」「明天截止」可以看。
+    12/29：每個學生都會收到，所以只能放人人適用的事；不要放低收、身障等身分別 (平台不讀身分，沒有的人會被誤會)"""
     return [
-        {"title": "（展示）低收入戶學雜費減免送件", "end_date": (today + timedelta(days=3)).isoformat(), "office": "學務處課外活動組",
-         "link": {"tab": "tab-lowincome"}},
+        {"title": "（展示）下學期選課預選", "end_date": (today + timedelta(days=3)).isoformat(), "office": "教務處註冊組",
+         "link": {"tab": "tab-plan"}},
         {"title": "（展示）操行成績優良獎學金送件", "end_date": (today + timedelta(days=1)).isoformat(), "office": "學務處課外活動組",
          "link": {"tab": "tab-scholarship"}},
     ]

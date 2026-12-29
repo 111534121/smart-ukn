@@ -61,7 +61,7 @@ def review(client, team_id, stage, action, comment=""):
         prefix=f"/api/projects/teams/{team_id}/midterm"
         path=f"/api/projects/teams/{team_id}/stages/midterm/review"
         assert client.post(path,json=payload).status_code==400
-        signed=client.post(prefix+"/sign-link",json=dict(score=85,version=version)).json["data"]
+        signed=client.post(prefix+"/sign-link",json=dict(version=version)).json["data"]
         assert client.get(signed["path"]).status_code==200
         buf=io.BytesIO()
         img=Image.new("RGB",(150,60),"white")
@@ -70,9 +70,7 @@ def review(client, team_id, stage, action, comment=""):
         buf.seek(0)
         assert client.post(signed["path"],data={"signature":(buf,"test.png")}).status_code==200
         assert client.post(signed["path"]).status_code==410
-        payload.update(score=86,version=version,signature_token=signed["token"])
-        assert client.post(path,json=payload).status_code==400
-        payload["score"]=85
+        payload.update(version=version,signature_token=signed["token"])
     return client.post(f"/api/projects/teams/{team_id}/stages/{stage}/review", json=payload)
 
 
@@ -456,7 +454,7 @@ def test_midterm_three_roles(client, login, tmp_path, monkeypatch):
     office = f"/api/projects/teams/{tid}/midterm/office"
     thread = f"/api/threads/project/{tid}"
     def decide(action, version=1, comment=""):
-        return client.post(office, json=dict(action=action, version=version, comment=comment,slides=3,reports=1,score=88))
+        return client.post(office, json=dict(action=action, version=version, comment=comment,slides=3,reports=1))
     login("student1")
     assert submit(client, tid, "proposal").status_code == 200
     login("teacher1")
@@ -501,8 +499,7 @@ def test_midterm_three_roles(client, login, tmp_path, monkeypatch):
     sign_office(client,office,"科主任",3)
     assert decide("receive",3).status_code==403
     login("cs")
-    assert decide("committee", 3).status_code == 200
-    assert decide("committee", 3).status_code == 409
+    assert decide("committee", 3).status_code == 400  # 12/29：審查小組評分已拿掉
     assert client.post(office,json=dict(action="receive",version=3)).status_code==400
     assert decide("receive", 3, "一份").status_code == 200
     assert decide("receive", 3).status_code == 409
@@ -515,7 +512,8 @@ def test_midterm_three_roles(client, login, tmp_path, monkeypatch):
     pages=PdfReader(io.BytesIO(result.data)).pages
     content="".join(page.extract_text() for page in pages)
     assert "科助通過" in content and "科主任通過" in content
-    assert mid["signed"] and mid["score"]==85 and mid["committee"]["score"]==88
+    assert mid["signed"] and "score" not in mid and "committee" not in mid  # 12/29：期中審查不打分數
+    assert "評分" not in content
     assert client.get(f"/projects/{tid}/midterm/3").status_code==200
     assert client.get(f"/projects/{tid}/midterm/2?signature=1").mimetype=="image/png"
     assert client.get(f"/projects/{tid}/midterm/1?signature=1").status_code==404
@@ -542,12 +540,11 @@ def test_business_application_and_signature_scope(client, login):
     path = f"/projects/{tid}/midterm/1"
     html = client.get(path).get_data(as_text=True)
     assert "商務網站經營" in html and "參考文獻" in html and "資料字典" not in html
-    assert client.post(prefix+"/midterm/sign-link",json=dict(score=88,version=1)).status_code==403
+    assert client.post(prefix+"/midterm/sign-link",json=dict(version=1)).status_code==403
     login("cs")
-    assert client.post(prefix+"/midterm/sign-link",json=dict(score=88,version=1)).status_code==403
+    assert client.post(prefix+"/midterm/sign-link",json=dict(version=1)).status_code==403
     login("teacher1")
-    assert client.post(prefix+"/midterm/sign-link",json=dict(score=101,version=1)).status_code==400
-    assert client.post(prefix+"/midterm/sign-link",json=dict(score=88,version=2)).status_code==409
+    assert client.post(prefix+"/midterm/sign-link",json=dict(version=2)).status_code==409
     login("S112004")
     assert client.get(path).status_code==403
 
@@ -801,3 +798,23 @@ def test_group_progress_deadline_and_file(client, login):
     assert client.get(url).status_code == 404
     assert tracking.remaining("2026-12-28",datetime(2026,12,28,23,59,50,tzinfo=tracking.TAIPEI)) == "剩不到 1 分鐘"
     assert tracking.remaining("2026-12-28",datetime(2026,12,29,tzinfo=tracking.TAIPEI)) == "已逾期"
+
+
+def test_reject_auto_assigns_7_day_resubmit_deadline(client, login):
+    """12/29：老師退回時系統自動給 7 天補件 (不用科助手動設日期)；通知寫補件截止日；重送後清掉"""
+    from datetime import date, timedelta
+    tid = accepted_team(client, login)
+    login("student1")
+    assert submit(client, tid, "proposal").status_code == 200
+    login("teacher1")
+    assert review(client, tid, "proposal", "reject", "題目太大，請縮小範圍").status_code == 200
+    due = (date.today() + timedelta(days=7)).isoformat()
+    login("student1")
+    st = client.get("/api/projects/mine").json["data"]["team"]["stages"][0]
+    assert st["status"] == "已退回" and st["due"] == due and "退回後 7 天" in st["due_source"]
+    titles = [n["body"] for n in client.get("/api/notifications").json["data"] if "被退回" in n["title"]]
+    assert any(due in b for b in titles)
+    assert submit(client, tid, "proposal").status_code == 200
+    st = client.get("/api/projects/mine").json["data"]["team"]["stages"][0]
+    assert st["status"] == "審查中" and "退回後" not in st["due_source"]
+    assert "resubmit_due" not in im_projects.get_team(tid)["stages"]["proposal"]

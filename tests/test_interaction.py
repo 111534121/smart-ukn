@@ -123,6 +123,13 @@ def test_deadline_reminders_3_days_and_1_day(monkeypatch):
     assert len([i for i in interaction.deadline_items(later) if "（展示）" in i["title"]]) == 2
 
 
+def test_demo_deadlines_have_no_identity_topics():
+    """展示期限每個學生都收得到 (LINE「我的通知」也會出現)：不能寫低收、身障等身分別，沒有那個身分的人會被誤會"""
+    from campus.line_bot import _PRIVATE_RE
+    for r in interaction.demo_deadlines(date(2026, 12, 29)):
+        assert not _PRIVATE_RE.search(r["title"]), r["title"]
+
+
 # ---------- 留言串：權限、XSS、長度 ----------
 
 def test_only_owner_and_reviewer_can_read_or_post(client, login):

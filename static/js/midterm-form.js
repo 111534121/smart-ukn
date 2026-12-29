@@ -56,27 +56,23 @@ const MidtermForm = (() => {
             const state=signed?'已簽核':s.status==='已退回'?'待補件':s.office_approved?'舊版流程':i===(s.signoffs?.length||0)?'待審查':'尚未送達';
             return `<div style="flex:1 1 155px;background:#f5f8fc;padding:12px;border:1px solid #dce5ef;border-radius:6px;overflow-wrap:anywhere"><strong>${role} · ${state}</strong>${signed?`<div>${escape(signed.by)}　${escape(signed.at)}</div><p>${escape(signed.comment||'未填評語')}</p>`:''}</div>`;
         }).join('')}</div><div>
-        ${s.signed?'指導老師已簽名 · '+Number(s.score)+' 分':'待指導老師簽名'}
-        ${s.committee?' · 審查小組 '+Number(s.committee.score)+' 分':''}</div>`;
+        ${s.signed?'指導老師已簽名':'待指導老師簽名'}</div>`;
     }
     function panel(id,version){
         return `<div class="p-3 bg-white border rounded space-y-2" id="signBox${id}">
-          <label class="text-sm">指導老師評分（0–100）<input id="score${id}" type="number" class="${input}" min="0" max="100" step="0.01" required></label>
           <button type="button" class="border rounded p-2 text-sm text-ukn-800" onclick="MidtermForm.start(${id},${version})">手寫簽名／手機掃碼</button>
           <div data-pad class="text-sm" role="status">請先閱讀申請表。簽名後再按「簽核通過」。</div></div>`;
     }
     async function start(id,version){
         const box=document.querySelector('#signBox'+id),pad=box.querySelector('[data-pad]');
-        const score=box.querySelector('input');
-        if(!score.reportValidity())return;
         box.dataset.token='';
         try{
-            const {data}=await api('/api/projects/teams/'+id+'/midterm/sign-link',{json:{score:score.value,version}});
+            const {data}=await api('/api/projects/teams/'+id+'/midterm/sign-link',{json:{version}});
             const token=data.token;
             box.dataset.pending=token;
             pad.innerHTML=`<a class="underline text-ukn-800" target="_blank" rel="noopener" href="${escape(data.path)}">在此裝置開啟簽名板 ↗</a>
                 ${data.qr?`<img class="my-2 w-40 h-40" alt="本次手寫簽名 QR Code" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(data.qr)}">`:'<p>手機通道未連線，請使用此裝置簽名。</p>'}
-                <small>第 ${version} 版 · ${data.score} 分 · 5 分鐘內有效。請勿轉傳。手機無法連線時請用上方連結。</small>`;
+                <small>第 ${version} 版 · 5 分鐘內有效。請勿轉傳。手機無法連線時請用上方連結。</small>`;
             const timer=setInterval(async()=>{
                 if(!box.isConnected||box.dataset.pending!==token)return clearInterval(timer);
                 try{
@@ -84,7 +80,7 @@ const MidtermForm = (() => {
                     if(!r.data||box.dataset.pending!==token)return;
                     clearInterval(timer);
                     box.dataset.token=token;
-                    pad.textContent='已收到簽名 · '+data.score+' 分，請按「簽核通過」送出。';
+                    pad.textContent='已收到簽名，請按「簽核通過」送出。';
                 }catch(e){clearInterval(timer);pad.textContent=e.message}
             },1800);
         }catch(e){pad.textContent=e.message}

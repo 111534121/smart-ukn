@@ -18,20 +18,61 @@ def settings():
     return {**DEFAULT, **_store().data.get("im_midterm_dates", {})}
 
 
+RESUBMIT_DAYS = 7  # 12/29：老師／科助退回後，系統自動給 7 天補件
+
+
+def resubmit_due(today=None):
+    """退回當下自動指派的補件截止日 (退回日＋7 天)"""
+    return ((today or datetime.now(TAIPEI).date()) + timedelta(days=RESUBMIT_DAYS)).isoformat()
+
+
+def auto_due(key, today=None):
+    """科助沒設定時，系統依學期週次自動算的截止日 (各階段開學後第幾週)"""
+    from . import STAGE_WEEK, _semester_start
+    return (_semester_start(today or datetime.now(TAIPEI).date()) + timedelta(weeks=STAGE_WEEK[key])).isoformat()
+
+
 def window(stage, today=None):
+    """期中審查的送件期間。12/29：期限改成系統自動 ——
+    退回：科助設的補件截止日 → 退回時系統自動給的 7 天 → 申請截止日；
+    沒有退回：科助設的申請截止日 → 系統依學期週次自動算。
+    系統自動的期限逾期仍可送 (標逾期)；科助自己設的期限照「允許逾期送件」開關"""
     cfg = settings()
     today = (today or datetime.now(TAIPEI).date()).isoformat()
     returned = stage["status"] == "已退回"
-    due = (cfg["correction"] if returned else "") or cfg["due"]
+    if returned and cfg["correction"]:
+        due, source = cfg["correction"], "科助設定"
+    elif returned and stage.get("resubmit_due"):
+        due, source = stage["resubmit_due"], "系統自動 (退回後 7 天)"
+    elif cfg["due"]:
+        due, source = cfg["due"], "科助設定"
+    else:
+        due, source = auto_due("midterm"), "系統自動 (依學期週次)"
     reason = ""
     if returned and not cfg["allow_resubmit"]:
         reason = "補件尚未開放，請聯絡科助"
     elif cfg["opens"] and today < cfg["opens"]:
         reason = f'{cfg["opens"]} 起開放送件'
-    elif due and today > due and not cfg["allow_late"]:
+    elif due and today > due and not cfg["allow_late"] and source == "科助設定":
         reason = "已超過截止日，請聯絡科助"
-    return dict(due=due, reason=reason, returned=returned,
-                late=bool(due and today > due), allow_late=cfg["allow_late"])
+    return dict(due=due, reason=reason, returned=returned, source=source,
+                late=bool(due and today > due), allow_late=cfg["allow_late"] or source != "科助設定")
+
+
+def stage_window(team, key, today=None):
+    """任一階段的截止日：期中看 window()；其他階段被退回時用退回後 7 天，否則用階段截止日"""
+    st = team["stages"][key]
+    if key == "midterm":
+        return window(st, today)
+    from . import stage_due
+    today = today or datetime.now(TAIPEI).date()
+    returned = st["status"] == "已退回"
+    if returned and st.get("resubmit_due"):
+        due, source = st["resubmit_due"], "系統自動 (退回後 7 天)"
+    else:
+        due = stage_due(key, today).isoformat()
+        source = "科助設定" if settings().get(key) else "系統自動 (依學期週次)"
+    return dict(due=due, reason="", returned=returned, source=source, late=today.isoformat() > due, allow_late=True)
 
 
 @bp.put("/api/projects/midterms/settings")
@@ -66,22 +107,26 @@ def set_dates():
 
 
 def deadlines(who, today):
+    """學生的專題截止提醒 (前 3 天、前 1 天)：期中送件／補件，和各階段被退回後的 7 天補件期限"""
     if who["role"] != "學生":
         return []
+    from . import STAGE_NAME
     cfg = settings()
     result = []
     for team in _store().data.get("im_project_teams", []):
         if team.get("demo") or not any(m["student_id"] == who["student_id"] for m in team["members"]):
             continue
-        st = team["stages"]["midterm"]
-        w = window(st, today)
-        if st["status"] not in ("待送件", "已退回") or not w["due"] or w["reason"]:
-            continue
-        days = (date.fromisoformat(w["due"])-today).days
-        if (days == 3 and cfg["three_days"]) or (days == 1 and cfg["one_day"]):
-            task = "補件" if w["returned"] else "送件"
-            result.append(dict(title=f"專題期中審查{task} · {team['name']}", end_date=w["due"],
-                               office="資管科", link={"tab": "tab-projects"}))
+        for key, st in team["stages"].items():
+            if st["status"] not in ("待送件", "已退回") or (key != "midterm" and st["status"] != "已退回"):
+                continue
+            w = stage_window(team, key, today)
+            if not w["due"] or w["reason"]:
+                continue
+            days = (date.fromisoformat(w["due"])-today).days
+            if (days == 3 and cfg["three_days"]) or (days == 1 and cfg["one_day"]):
+                task = "補件" if w["returned"] else "送件"
+                result.append(dict(title=f"專題{STAGE_NAME[key]}{task} · {team['name']}", end_date=w["due"],
+                                   office="資管科", link={"tab": "tab-projects"}))
     return result
 
 
@@ -101,9 +146,8 @@ def remaining(due, now=None):
 
 
 def submission_info(team, key):
-    from . import stage_due
     st = team["stages"][key]
-    w = window(st) if key == "midterm" else dict(due=stage_due(key).isoformat(), reason="")
+    w = stage_window(team, key)
     ready = team["advisor_status"] == "已確認" and st["status"] in ("待送件", "已退回")
     return dict(due=w["due"], reason=w["reason"], can_notify=bool(ready and not w["reason"] and w["due"]))
 

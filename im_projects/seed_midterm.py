@@ -62,7 +62,6 @@ def prepare(team, number):
     for code,key,role,note in roles[:count]:
         by = "模擬"+role
         st[key] = dict(by=by, account="fixture-"+code, at=stamp, comment=note,
-                       score=85 if key=="signature" else None,
                        image=simulated_mark(team["id"],code))
         st["reviews"].append(dict(at=stamp,by=by,action=role+"通過",comment=note))
     if number == 3:

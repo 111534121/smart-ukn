@@ -19,11 +19,11 @@ p,td{white-space:pre-wrap;overflow-wrap:anywhere}img{max-width:145px;max-height:
 {% for m in team.members %}<tr><td>{{ m.student_id }}</td><td>{{ m.name }}</td></tr>{% endfor %}</table>
 <p>指導老師　{{ team.advisor }} 老師</p>
 <p>中華民國 {{ form.date[:4]|int - 1911 }} 年 {{ form.date[5:7] }} 月 {{ form.date[8:] }} 日</p>
-<table><tr><th>指導老師評分與簽名</th><td>{% if st.signature %}{{ st.signature.score }} 分　<img src="?signature=1" alt="指導老師手寫簽名"><br><small>{{ st.signature.by }} · {{ st.signature.at }}</small><br>{{ st.signature.comment }}{% else %}＿＿＿＿＿＿＿＿{% endif %}</td></tr>
+<table><tr><th>指導老師簽名</th><td>{% if st.signature %}<img src="?signature=1" alt="指導老師手寫簽名"><br><small>{{ st.signature.by }} · {{ st.signature.at }}</small><br>{{ st.signature.comment }}{% else %}＿＿＿＿＿＿＿＿{% endif %}</td></tr>
 {% for title,key,sig in [('科助初審','staff',st.staff_signature),('科主任複審','director',st.director_signature)] %}
 <tr><th>{{ title }}</th><td>{% if sig %}<img src="?signature={{ key }}" alt="{{ title }}"> {{ sig.by }} · {{ sig.at }}<br>{{ sig.comment }}{% else %}尚未簽名{% endif %}</td></tr>
 {% endfor %}
-<tr><th>專題審查小組評分</th><td>{% if st.committee %}{{ st.committee.score }} 分<br><small>{{ st.committee.by }} 代錄 · {{ st.committee.at }}</small>{% else %}＿＿＿＿＿＿＿＿{% endif %}</td></tr></table>
+</table>
 <p>案件 #{{ team.id }} · {{ team.name }} · 第 {{ version }} 版</p>
 {% if st.paper %}<small>紙本收件　{{ st.paper.by }} · {{ st.paper.at }}</small>{% endif %}
 </section>

@@ -73,7 +73,7 @@ def _issue(flow, current, lan):
     token, _ = store.new_sign_token(session["username"], session.get("full_name") or session["username"],
                                     time.time(), minutes=5)
     flow["pending"] = dict(status=current, pending_stage=current, pending_hash=midterm._hash(token),
-                           pending_score=None, version=flow["version"])
+                           version=flow["version"])
     _save()
     path = "/internship/sign#" + token
     base = public_site_url()

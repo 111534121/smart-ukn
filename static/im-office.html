@@ -425,6 +425,7 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#405069}
 <script src="/js/midterm-form.js?v=5"></script>
 <script src="/js/midterm-review.js?v=6"></script>
 <link rel="stylesheet" href="/css/group-tracking.css?v=2"><script src="/js/project-countdown.js"></script><script src="/js/group-tracking.js?v=2"></script><script src="/js/midterm-office.js?v=7"></script>
+<script src="/js/course-slots.js?v=1"></script>
 <script src="/js/class-registrations.js?v=20261227-a"></script>
 <script>window.escapeHtml=window.escapeHtml||(v=>String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;"))</script>
 <link rel="stylesheet" href="/css/department-internships.css"><link rel="stylesheet" href="/css/internship-flow.css"><script src="/js/internship-flow.js"></script><script src="/js/department-internships.js?v=3"></script>
@@ -459,7 +460,7 @@ function paintLineIcons(root = document) {
 paintLineIcons();document.querySelector('#bell').innerHTML=lineIcon('bell','w-5 h-5')
 const $=s=>document.querySelector(s),modal=$('dialog'),view=$('#view')
 
-const titles=['科務首頁','學生資料管理','申請案件管理','科內公告管理','資料收繳管理','證照與競賽管理','專題管理','活動與比賽報名','實習志願與履歷']
+const titles=['科務首頁','學生資料管理','申請案件管理','科內公告管理','資料收繳管理','證照與競賽管理','專題管理','活動與比賽報名','實習志願與履歷','開課時段調整']
 const students=[]
 let advisors=null
 function advisorText(room){
@@ -506,6 +507,7 @@ function go(n,message=''){
  if(!n)return home()
  const box=$('#view section')
  if(n===7)return showClassRegistrations(box)
+ if(n===9)return showCourseSlots(box)
  if(n===6||n===8)box.insertAdjacentHTML('beforebegin',`<div class="di-nav">
   <button aria-pressed="${n===6}" onclick="go(6)">專題管理</button>
   <button aria-pressed="${n===8}" onclick="go(8)">實習志願與履歷</button></div>`)
@@ -659,6 +661,7 @@ const OFFICE_CATALOG = [
  { id: 5, icon: '🏅', group: '審核與收繳作業', name: '證照與競賽管理', desc: '審核學生上傳之證照與競賽獎狀，並可匯出成果統計 CSV', kw: '證照 獎狀 比賽 統計 CSV 成果' },
  { id: 6, icon: '🧑‍💻', group: '專題、實習與活動', name: '專題管理', desc: '檢視專題分組、指導老師、期中審查進度與紙本收件狀態', kw: '專題 分組 指導老師 期中 審查 紙本' },
  { id: 8, icon: '🏢', group: '專題、實習與活動', name: '實習志願與履歷', desc: '查看志願序、遮蔽版履歷、導師審核及合作單位', kw: '實習 志願 廠商 單位 履歷 媒合' },
+ { id: 9, icon: '🕑', group: '專題、實習與活動', name: '開課時段調整', desc: '調整下學期開課的星期與節次，學生選課頁即時顯示衝堂與解法', kw: '選課 開課 時段 節次 衝堂 必修 撞堂 課表' },
  { id: 7, icon: '🎉', group: '專題、實習與活動', name: '活動與比賽報名', desc: '管理科內活動、競賽報名名單與出席簽到紀錄', kw: '活動 比賽 報名 簽到 講座' },
  { id: 3, icon: '📣', group: '公告與資訊', name: '科內公告管理', desc: '發布全科或指定班級公告，並查看各班已讀與未讀人數', kw: '公告 通知 廣播 已讀 未讀 最新消息' },
 ];

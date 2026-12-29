@@ -47,11 +47,8 @@ def render(team, st, version):
         w,h = ImageReader(path).getSize()
         scale = min(148/w, 52/h)
         img = Image(path, width=w*scale, height=h*scale, hAlign="LEFT")
-        score = f"　評分 {sig['score']} 分" if key=="signature" else ""
-        content.append(KeepTogether([Spacer(1,8),text(role+"　"+sig["by"]+score,13,True),
+        content.append(KeepTogether([Spacer(1,8),text(role+"　"+sig["by"],13,True),
                                      text(sig["at"]+"　"+(sig.get("comment") or "未填評語")), img]))
-    if st.get("committee"):
-        content.append(text("審查小組評分　"+str(st["committee"]["score"])))
     if st.get("paper"):
         content.append(text("紙本收件　"+st["paper"]["by"]+"　"+st["paper"]["at"]))
     content.append(PageBreak())
